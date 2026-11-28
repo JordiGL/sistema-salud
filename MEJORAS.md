@@ -51,11 +51,11 @@ Se mezclan catalán, castellano e inglés. Elegir uno.
 
 ## 5. Tests y CI
 
-- `web-app` no tiene ningún test ni script `test`. Prioridad:
-  1. Tests unitarios (Vitest) de `lib/health-criteria.ts`, `lib/stats.ts`, `lib/export-utils.ts` y `lib/schemas.ts`.
-  2. Tests de componentes para el formulario y los modales de edición (los últimos commits arreglan bugs justo ahí).
-  3. Un test E2E (Playwright) del flujo login → crear registro → ver en tabla/gráfica.
-- Añadir GitHub Actions con `lint`, `tsc --noEmit`, tests y `build` en cada PR para `web-app` y `api-app`.
+- ✅ Hecho: Vitest en `web-app` (tests de `lib/`), test de `AuthService` en la API y GitHub Actions (`.github/workflows/ci.yml`) con tipos, tests, build y reglas de arquitectura.
+- Pendiente:
+  1. Tests de componentes para el formulario y los modales de edición (los últimos commits arreglan bugs justo ahí).
+  2. Un test E2E (Playwright) del flujo login → crear registro → ver en tabla/gráfica.
+  3. Hacer que el lint bloquee la CI cuando se arreglen los errores antiguos (4.4).
 
 ---
 
@@ -73,6 +73,6 @@ Se mezclan catalán, castellano e inglés. Elegir uno.
 
 1. ~~1.2, 2.1, 2.2, 2.4, 3.2~~ ✅ hecho.
 2. ~~4.1 + 3.1~~ ✅ hecho (gráficas unificadas en `MetricChart`; TanStack Query queda pendiente junto con 3.3).
-3. Tests y CI (5).
+3. ~~Tests y CI (5)~~ ✅ base hecha.
 4. 1.3 (cookies) + 3.4 (server components).
 5. Resto de UX y limpieza.

@@ -1,5 +1,8 @@
 import { Metric } from "@/types/metrics";
 
+/** Función de traducción (la de next-intl encaja con esta firma). */
+export type Translate = (key: string) => string;
+
 
 const escapeCSV = (value: string | number | null | undefined): string => {
   if (value === null || value === undefined) return "";
@@ -30,8 +33,7 @@ const sanitizeXMLTag = (key: string): string => {
   return safe;
 };
 
-// Ara acceptem 't' com a argument per traduir les claus i valors
-const formatDataForExport = (data: Metric[], t: any) => {
+const formatDataForExport = (data: Metric[], t: Translate): Record<string, string>[] => {
   return data.map((row) => ({
     [t("Export.date")]:
       new Date(row.createdAt).toLocaleDateString() +
@@ -54,65 +56,52 @@ const formatDataForExport = (data: Metric[], t: any) => {
   }));
 };
 
-export const downloadCSV = (data: Metric[], filename: string, t: any) => {
-  const formattedData = formatDataForExport(data, t);
-  if (formattedData.length === 0) return;
+export const buildCSV = (data: Metric[], t: Translate): string | null => {
+  const rows = formatDataForExport(data, t);
+  if (rows.length === 0) return null;
 
-  const headers = Object.keys(formattedData[0]);
-  const csvContent = [
-    headers.map(escapeCSV).join(","), // Headers escaped
-    ...formattedData.map((row) =>
-      headers
-        .map((fieldName) => escapeCSV((row as any)[fieldName]))
-        .join(",")
-    ),
+  const headers = Object.keys(rows[0]);
+  return [
+    headers.map(escapeCSV).join(","),
+    ...rows.map((row) => headers.map((field) => escapeCSV(row[field])).join(",")),
   ].join("\r\n");
-
-  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-  const link = document.createElement("a");
-  if (link.download !== undefined) {
-    const url = URL.createObjectURL(blob);
-    link.setAttribute("href", url);
-    link.setAttribute(
-      "download",
-      `${filename}_${new Date().toISOString().split("T")[0]}.csv`
-    );
-    link.style.visibility = "hidden";
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  }
 };
 
-export const downloadXML = (data: Metric[], filename: string, t: any) => {
-  const formattedData = formatDataForExport(data, t);
-  if (formattedData.length === 0) return;
+export const buildXML = (data: Metric[], t: Translate): string | null => {
+  const rows = formatDataForExport(data, t);
+  if (rows.length === 0) return null;
 
-  let xmlContent = '<?xml version="1.0" encoding="UTF-8"?>\n<registros>\n';
-
-  formattedData.forEach((row) => {
-    xmlContent += "  <registro>\n";
+  let xml = '<?xml version="1.0" encoding="UTF-8"?>\n<registros>\n';
+  rows.forEach((row) => {
+    xml += "  <registro>\n";
     Object.entries(row).forEach(([key, value]) => {
-      const safeKey = sanitizeXMLTag(key);
-      const safeValue = escapeXML(value as string);
-      xmlContent += `    <${safeKey}>${safeValue}</${safeKey}>\n`;
+      const tag = sanitizeXMLTag(key);
+      xml += `    <${tag}>${escapeXML(value)}</${tag}>\n`;
     });
-    xmlContent += "  </registro>\n";
+    xml += "  </registro>\n";
   });
-  xmlContent += "</registros>";
+  return xml + "</registros>";
+};
 
-  const blob = new Blob([xmlContent], { type: "text/xml;charset=utf-8;" });
+const downloadFile = (content: string, filename: string, extension: string, mimeType: string) => {
+  const blob = new Blob([content], { type: `${mimeType};charset=utf-8;` });
+  const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
-  if (link.download !== undefined) {
-    const url = URL.createObjectURL(blob);
-    link.setAttribute("href", url);
-    link.setAttribute(
-      "download",
-      `${filename}_${new Date().toISOString().split("T")[0]}.xml`
-    );
-    link.style.visibility = "hidden";
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  }
+  link.href = url;
+  link.download = `${filename}_${new Date().toISOString().split("T")[0]}.${extension}`;
+  link.style.visibility = "hidden";
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+};
+
+export const downloadCSV = (data: Metric[], filename: string, t: Translate) => {
+  const csv = buildCSV(data, t);
+  if (csv) downloadFile(csv, filename, "csv", "text/csv");
+};
+
+export const downloadXML = (data: Metric[], filename: string, t: Translate) => {
+  const xml = buildXML(data, t);
+  if (xml) downloadFile(xml, filename, "xml", "text/xml");
 };

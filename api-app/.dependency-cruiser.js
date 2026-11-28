@@ -64,6 +64,5 @@ module.exports = {
     tsConfig: {
       fileName: './tsconfig.json',
     },
-    fileExtensions: ['.ts'],
   },
 };

@@ -1,0 +1,47 @@
+import { UnauthorizedException } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+import * as bcrypt from 'bcrypt';
+import { AuthService } from './auth.service';
+import { SupabaseRepository } from '../../health/persistence/supabase.repository';
+
+describe('AuthService', () => {
+  const email = 'admin@example.com';
+  const password = 'secreta';
+
+  let findUnique: jest.Mock;
+  let signAsync: jest.Mock;
+  let service: AuthService;
+
+  beforeEach(async () => {
+    const hash = await bcrypt.hash(password, 4);
+    findUnique = jest.fn().mockResolvedValue({ id: 'u1', email, password: hash });
+    signAsync = jest.fn().mockResolvedValue('token-firmado');
+
+    service = new AuthService(
+      { signAsync } as unknown as JwtService,
+      { user: { findUnique } } as unknown as SupabaseRepository,
+    );
+  });
+
+  it('devuelve un token con credenciales correctas', async () => {
+    await expect(service.signIn(email, password)).resolves.toEqual({
+      access_token: 'token-firmado',
+    });
+    expect(findUnique).toHaveBeenCalledWith({ where: { email } });
+    expect(signAsync).toHaveBeenCalledWith({ sub: 'u1', email, role: 'admin' });
+  });
+
+  it('rechaza una contraseña incorrecta', async () => {
+    await expect(service.signIn(email, 'otra')).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
+    expect(signAsync).not.toHaveBeenCalled();
+  });
+
+  it('rechaza un usuario que no existe', async () => {
+    findUnique.mockResolvedValue(null);
+    await expect(service.signIn('nadie@example.com', password)).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
+  });
+});

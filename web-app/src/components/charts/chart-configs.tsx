@@ -1,18 +1,9 @@
 import { Activity, Heart, Scale, Droplets, TestTube2 } from 'lucide-react';
 import { Metric } from '@/types/metrics';
 import { MetricChartConfig } from './MetricChart';
+import { numeric, paddedDomain } from '@/lib/chart-utils';
 
 const ICON_CLASS = 'text-muted-foreground';
-
-/** Convierte un campo opcional del registro en número, o null si no hay valor. */
-const numeric = (value: unknown): number | null =>
-  value === null || value === undefined || value === '' || isNaN(Number(value)) ? null : Number(value);
-
-/** Eje Y ajustado a los datos con un margen fijo por arriba y por abajo. */
-const paddedDomain = (padding: number) => (values: number[]): [number | string, number | string] =>
-  values.length === 0
-    ? ['auto', 'auto']
-    : [Math.floor(Math.max(0, Math.min(...values) - padding)), Math.ceil(Math.max(...values) + padding)];
 
 export type ChartTab = 'bp' | 'pulse' | 'weight' | 'spo2' | 'ca125';
 

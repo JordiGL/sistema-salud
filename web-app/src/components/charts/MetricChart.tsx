@@ -11,6 +11,7 @@ import { StatsSummary } from '@/components/dashboard/StatsSummary';
 import { downloadCSV, downloadXML } from '@/lib/export-utils';
 import { HistoryTableView } from '@/components/health-history/HistoryTableView';
 import { ChartSkeleton } from './ChartSkeleton';
+import { interpolate } from '@/lib/chart-utils';
 
 import { Card, CardContent, CardHeader, CardFooter } from '@/components/ui/card';
 import { ChartContainer, ChartTooltip, ChartConfig } from '@/components/ui/chart';
@@ -112,17 +113,6 @@ function renderDot({ cx = 0, cy = 0, payload }: DotProps, color: string, active:
     );
   }
   return <circle key={key} cx={cx} cy={cy} r={active ? 6 : 4} fill={color} stroke="#fff" strokeWidth={2} />;
-}
-
-/** Valor de la línea en el instante de un evento, interpolando entre los registros vecinos. */
-function interpolate(points: { timestamp: number; value: number }[], ts: number): number {
-  const nextIdx = points.findIndex(p => p.timestamp > ts);
-  if (nextIdx === 0) return points[0].value;
-  if (nextIdx === -1) return points[points.length - 1].value;
-  const p1 = points[nextIdx - 1];
-  const p2 = points[nextIdx];
-  const ratio = (ts - p1.timestamp) / (p2.timestamp - p1.timestamp);
-  return p1.value + ratio * (p2.value - p1.value);
 }
 
 // --- COMPONENTE ---

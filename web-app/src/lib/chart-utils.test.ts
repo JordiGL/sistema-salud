@@ -1,0 +1,43 @@
+import { describe, it, expect } from 'vitest';
+import { interpolate, numeric, paddedDomain } from './chart-utils';
+
+describe('numeric', () => {
+  it('convierte valores válidos y devuelve null en los vacíos', () => {
+    expect(numeric(72)).toBe(72);
+    expect(numeric('61.5')).toBe(61.5);
+    expect(numeric(0)).toBe(0);
+    expect(numeric(null)).toBeNull();
+    expect(numeric(undefined)).toBeNull();
+    expect(numeric('')).toBeNull();
+    expect(numeric('abc')).toBeNull();
+  });
+});
+
+describe('paddedDomain', () => {
+  it('añade el margen y no baja de 0', () => {
+    expect(paddedDomain(5)([60, 62.3])).toEqual([55, 68]);
+    expect(paddedDomain(5)([2, 10])).toEqual([0, 15]);
+  });
+
+  it('usa auto si no hay datos', () => {
+    expect(paddedDomain(5)([])).toEqual(['auto', 'auto']);
+  });
+});
+
+describe('interpolate', () => {
+  const points = [
+    { timestamp: 100, value: 10 },
+    { timestamp: 200, value: 20 },
+    { timestamp: 400, value: 0 },
+  ];
+
+  it('interpola entre los dos registros vecinos', () => {
+    expect(interpolate(points, 150)).toBe(15);
+    expect(interpolate(points, 300)).toBe(10);
+  });
+
+  it('usa el primer o último valor fuera del rango', () => {
+    expect(interpolate(points, 50)).toBe(10);
+    expect(interpolate(points, 500)).toBe(0);
+  });
+});
