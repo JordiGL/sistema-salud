@@ -34,6 +34,18 @@ jobs:
         run: npm run build
       - name: Lint
         run: npm run lint
+      # E2E: la web real contra una API simulada (e2e/mock-api.mjs), sin base de datos.
+      - name: Instalar navegador para E2E
+        run: npx playwright install --with-deps chromium
+      - name: Tests E2E
+        run: npm run test:e2e
+      - name: Informe E2E (si falla)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: web-app/test-results/
+          retention-days: 7
 
   api:
     name: API (NestJS)

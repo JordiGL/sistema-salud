@@ -1,0 +1,61 @@
+import { test, expect, type Page } from '@playwright/test';
+
+const USER = { email: 'test@example.com', password: 'secreto' };
+
+async function login(page: Page) {
+  await page.goto('/es/login');
+  await page.getByLabel('Nombre de usuario...').fill(USER.email);
+  await page.getByLabel(/contraseña/i).fill(USER.password);
+  await page.getByRole('button', { name: /Entrar/ }).click();
+  await expect(page).toHaveURL(/\/es$/);
+}
+
+test('como invitado se ven los registros pero no se pueden añadir', async ({ page }) => {
+  await page.goto('/es');
+  await expect(page.getByRole('cell', { name: /118.*76/ })).toBeVisible();
+  await expect(page.getByTitle('Desplegar para añadir datos')).toHaveCount(0);
+});
+
+test('credenciales incorrectas muestran un error', async ({ page }) => {
+  await page.goto('/es/login');
+  await page.getByLabel('Nombre de usuario...').fill(USER.email);
+  await page.getByLabel(/contraseña/i).fill('incorrecta');
+  await page.getByRole('button', { name: /Entrar/ }).click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page).toHaveURL(/\/es\/login$/);
+});
+
+test('iniciar sesión, añadir un registro y verlo en la tabla con su estado', async ({ page }) => {
+  await login(page);
+
+  // "Atrás" ya no vuelve al login, y /login con sesión redirige a la principal.
+  await page.goto('/es/login');
+  await expect(page).toHaveURL(/\/es$/);
+
+  // Abre el formulario y guarda un registro con el pulso en alerta (> 120).
+  await page.getByTitle('Desplegar para añadir datos').click();
+  await page.getByPlaceholder('120/80').fill('121/79');
+  await page.getByPlaceholder('80', { exact: true }).fill('130');
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+
+  await expect(page.getByText('Registro guardado correctamente')).toBeVisible();
+  const row = page.getByRole('row').filter({ hasText: '130' });
+  await expect(row).toBeVisible();
+  await expect(row.getByText('121')).toBeVisible();
+  // El pulso está en alerta: lleva el texto de estado para lectores de pantalla.
+  await expect(row.getByText('Alerta:')).toBeAttached();
+});
+
+test('la pantalla de umbrales solo está disponible con sesión', async ({ page }) => {
+  await page.goto('/es');
+  await expect(page.getByRole('button', { name: 'Umbrales' })).toHaveCount(0);
+
+  await login(page);
+  await page.getByRole('button', { name: 'Umbrales' }).click();
+  await expect(page.getByLabel('Pulso · Aviso · Si es mayor que')).toHaveValue('100');
+
+  // Pulsar otra vez vuelve a la pantalla anterior (el historial).
+  await page.getByRole('button', { name: 'Umbrales' }).click();
+  await expect(page.getByLabel('Pulso · Aviso · Si es mayor que')).toHaveCount(0);
+  await expect(page.getByRole('cell', { name: /118.*76/ })).toBeVisible();
+});

@@ -44,9 +44,8 @@ El árbol del Dashboard sigue siendo `'use client'`. Se podría separar en parte
 ## 5. Tests y CI
 
 - ✅ Hecho: Vitest en `web-app` (tests de `lib/`), test de `AuthService` en la API y GitHub Actions (`.github/workflows/ci.yml`) con tipos, tests, build y reglas de arquitectura.
-- Pendiente:
-  1. Tests de componentes para el formulario y los modales de edición (los últimos commits arreglan bugs justo ahí).
-  2. Un test E2E (Playwright) del flujo login → crear registro → ver en tabla/gráfica.
+- ✅ Tests de componentes (Testing Library): formularios de registro y evento, pantalla de umbrales, indicadores de estado y botón de limpiar.
+- ✅ Tests E2E (Playwright) contra una API simulada (`e2e/mock-api.mjs`): invitado, login correcto e incorrecto, añadir un registro y pantalla de umbrales. Se ejecutan en la CI.
 
 ---
 
@@ -64,6 +63,6 @@ El árbol del Dashboard sigue siendo `'use client'`. Se podría separar en parte
 
 1. ~~1.2, 2.1, 2.2, 2.4, 3.2~~ ✅ hecho.
 2. ~~4.1 + 3.1~~ ✅ hecho (gráficas unificadas en `MetricChart`; TanStack Query queda pendiente junto con 3.3).
-3. ~~Tests y CI (5)~~ ✅ base hecha.
+3. ~~Tests y CI (5)~~ ✅ hecho.
 4. ~~1.3 (cookies)~~ ✅ hecho. Pendiente 3.4 (server components).
 5. Resto de UX y limpieza.

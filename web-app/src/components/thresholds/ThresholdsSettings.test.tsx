@@ -1,0 +1,85 @@
+// @vitest-environment jsdom
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { screen, waitFor } from '@testing-library/react';
+import { renderWithIntl } from '@/test/render';
+import { ThresholdsSettings } from './ThresholdsSettings';
+import { ThresholdsProvider } from './ThresholdsContext';
+import { thresholdsApi, ApiError } from '@/lib/api';
+import { DEFAULT_THRESHOLDS, ThresholdConfig } from '@/types/thresholds';
+import { toast } from 'sonner';
+
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
+vi.mock('@/lib/api', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/lib/api')>();
+  return { ...actual, thresholdsApi: { get: vi.fn(), update: vi.fn() } };
+});
+
+const update = vi.mocked(thresholdsApi.update);
+
+const renderSettings = (initial: ThresholdConfig = DEFAULT_THRESHOLDS) =>
+  renderWithIntl(
+    <ThresholdsProvider initialThresholds={initial} metrics={[]}>
+      <ThresholdsSettings />
+    </ThresholdsProvider>,
+  );
+
+const field = (label: string) => screen.getByLabelText(label) as HTMLInputElement;
+
+beforeEach(() => vi.clearAllMocks());
+
+describe('ThresholdsSettings', () => {
+  it('muestra los valores actuales; vacío = sin límite', () => {
+    renderSettings();
+    expect(field('Pulso · Aviso · Si es mayor que')).toHaveValue(100);
+    expect(field('Pulso · Alerta · Si es menor que')).toHaveValue(45);
+    expect(field('Tensión sistólica · Aviso · Si es menor que')).toHaveValue(null);
+  });
+
+  it('Guardar solo se activa cuando hay cambios', async () => {
+    const { user } = renderSettings();
+    const save = screen.getByRole('button', { name: /Guardar/ });
+    expect(save).toBeDisabled();
+
+    await user.clear(field('Pulso · Aviso · Si es mayor que'));
+    await user.type(field('Pulso · Aviso · Si es mayor que'), '90');
+    expect(save).toBeEnabled();
+  });
+
+  it('guarda los umbrales editados', async () => {
+    update.mockImplementation(async config => config);
+    const { user } = renderSettings();
+
+    await user.clear(field('Pulso · Aviso · Si es mayor que'));
+    await user.type(field('Pulso · Aviso · Si es mayor que'), '90');
+    await user.clear(field('Tensión sistólica · Alerta · Si es mayor que'));
+    await user.click(screen.getByRole('button', { name: /Guardar/ }));
+
+    await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
+    const sent = update.mock.calls[0][0];
+    expect(sent.pulse.warning.max).toBe(90);
+    expect(sent.systolic.danger.max).toBeNull();
+    expect(toast.success).toHaveBeenCalledWith('Umbrales guardados');
+    expect(screen.getByRole('button', { name: /Guardar/ })).toBeDisabled();
+  });
+
+  it('muestra el motivo si la API rechaza los valores', async () => {
+    update.mockRejectedValue(new ApiError('pulse: el mínimo debe ser menor que el máximo', 400));
+    const { user } = renderSettings();
+
+    await user.clear(field('Pulso · Aviso · Si es menor que'));
+    await user.type(field('Pulso · Aviso · Si es menor que'), '150');
+    await user.click(screen.getByRole('button', { name: /Guardar/ }));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('pulse: el mínimo debe ser menor que el máximo'));
+  });
+
+  it('"Valores por defecto" restaura los límites de fábrica', async () => {
+    const custom = structuredClone(DEFAULT_THRESHOLDS);
+    custom.spo2.warning.min = 90;
+    const { user } = renderSettings(custom);
+    expect(field('Oxígeno (SpO2) · Aviso · Si es menor que')).toHaveValue(90);
+
+    await user.click(screen.getByRole('button', { name: /Valores por defecto/ }));
+    expect(field('Oxígeno (SpO2) · Aviso · Si es menor que')).toHaveValue(95);
+  });
+});
