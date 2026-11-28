@@ -5,6 +5,7 @@ import { Metric, HealthEvent } from '@/types/metrics';
 import { Pencil, Trash2, FileText, MapPin, MoveHorizontal, ArrowUpDown } from 'lucide-react';
 import { useTranslations, useLocale } from 'next-intl';
 import { HealthCriteria, STATUS_COLORS, HealthStatus } from '@/lib/health-criteria';
+import { StatusValue, BloodPressureValue } from '@/components/ui/StatusValue';
 import { useMetricManager } from '@/hooks/useMetricManager';
 import { EditMetricModal } from '@/components/modals/EditMetricModal';
 import { EditEventModal } from '@/components/modals/EditEventModal';
@@ -325,13 +326,13 @@ export function HistoryTableView({ data, isAdmin, onRefresh, embedded = false, v
                   )}
 
                   {isColumnVisible('bloodPressure') && (
-                    <TableCell>{row.bloodPressure ? <span className="font-bold"><span className={STATUS_COLORS[sysStatus].text}>{sys}</span><span className="text-muted-foreground/40 mx-0.5">/</span><span className={STATUS_COLORS[diaStatus].text}>{dia}</span></span> : <span className="text-muted-foreground/30">-</span>}</TableCell>
+                    <TableCell>{row.bloodPressure ? <span className="font-bold"><BloodPressureValue sys={sys} dia={dia} sysStatus={sysStatus} diaStatus={diaStatus} separatorClassName="text-muted-foreground/40 mx-0.5" /></span> : <span className="text-muted-foreground/30">-</span>}</TableCell>
                   )}
                   {isColumnVisible('pulse') && (
-                    <TableCell className="font-bold">{row.pulse ? <span className={STATUS_COLORS[pulseStatus].text}>{row.pulse}</span> : <span className="text-muted-foreground/30">-</span>}</TableCell>
+                    <TableCell className="font-bold">{row.pulse ? <StatusValue value={row.pulse} status={pulseStatus} /> : <span className="text-muted-foreground/30">-</span>}</TableCell>
                   )}
                   {isColumnVisible('spo2') && (
-                    <TableCell className="font-bold">{row.spo2 ? <span className={STATUS_COLORS[spo2Status].text}>{row.spo2}</span> : <span className="text-muted-foreground/30">-</span>}</TableCell>
+                    <TableCell className="font-bold">{row.spo2 ? <StatusValue value={row.spo2} status={spo2Status} /> : <span className="text-muted-foreground/30">-</span>}</TableCell>
                   )}
                   {isColumnVisible('measurementContext') && (
                     <TableCell>

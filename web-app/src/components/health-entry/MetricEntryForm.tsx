@@ -9,6 +9,7 @@ import { useMetricManager } from '@/hooks/useMetricManager';
 import { metricSchema, MetricFormValues, MetricFormInput } from '@/lib/schemas';
 import { metricApi, ApiError } from '@/lib/api';
 import { SelectOption } from '@/lib/options';
+import { enqueue } from '@/lib/offline-queue';
 import { HoldToClearButton } from './HoldToClearButton';
 import { SaveButton } from './SaveButton';
 
@@ -110,6 +111,13 @@ export function MetricEntryForm({ onSuccess }: { onSuccess: () => void }) {
       toast.success(t('Toast.saveSuccess'));
       onSuccess();
     } catch (err) {
+      // Sin conexión: se guarda en el dispositivo con la hora actual y se enviará al volver la red.
+      if (err instanceof ApiError && err.status === 0) {
+        enqueue({ kind: 'metric', data: { ...data, createdAt: new Date().toISOString() } });
+        form.reset(EMPTY_METRIC);
+        toast.info(t('Offline.savedLocally'));
+        return;
+      }
       toast.error(err instanceof ApiError && err.message === 'UNAUTHORIZED' ? t('Toast.sessionExpired') : t('Toast.errorSaving'));
     }
   };

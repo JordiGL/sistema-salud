@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
 import { toast } from 'sonner';
 import {
   LayoutList, LayoutGrid, List,
@@ -11,6 +11,8 @@ import {
 
 // API
 import { metricApi, authApi } from '@/lib/api';
+import { useOfflineSync } from '@/hooks/useOfflineSync';
+import { WifiOff, CloudUpload } from 'lucide-react';
 import { Metric, HealthEvent } from '@/types/metrics';
 import { downloadCSV, downloadXML } from '@/lib/export-utils';
 
@@ -33,6 +35,7 @@ interface DashboardProps {
 
 export function Dashboard({ initialMetrics, initialEvents, isAuthenticated }: DashboardProps) {
   const t = useTranslations();
+  const locale = useLocale();
   const router = useRouter();
 
   // --- ESTADO ---
@@ -69,6 +72,8 @@ export function Dashboard({ initialMetrics, initialEvents, isAuthenticated }: Da
       toast.error(t('Toast.loadError'));
     }
   }, [t]);
+
+  const { isOnline, pendingCount } = useOfflineSync(refreshData);
 
   useEffect(() => {
     // El token antiguo se guardaba en localStorage; ahora va en una cookie httpOnly.
@@ -147,6 +152,18 @@ export function Dashboard({ initialMetrics, initialEvents, isAuthenticated }: Da
 
         <div className="max-w-7xl mx-auto p-4 md:p-8 space-y-8 w-full">
 
+          {/* --- SIN CONEXIÓN / PENDIENTES --- */}
+          {(!isOnline || pendingCount > 0) && (
+            <div role="status" className="flex items-center gap-2 rounded-xl border border-border bg-muted/50 px-4 py-3 text-sm text-muted-foreground">
+              {isOnline ? <CloudUpload size={16} /> : <WifiOff size={16} />}
+              <span>
+                {!isOnline && t('Offline.offline')}
+                {!isOnline && pendingCount > 0 && ' · '}
+                {pendingCount > 0 && t('Offline.pending', { count: pendingCount })}
+              </span>
+            </div>
+          )}
+
 
           {/* --- FORMULARI --- */}
           {isAdmin && activeTab === 'history' && (
@@ -179,7 +196,7 @@ export function Dashboard({ initialMetrics, initialEvents, isAuthenticated }: Da
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() => downloadCSV(metrics, 'historial_salud', t)}
+                          onClick={() => downloadCSV(metrics, 'historial_salud', t, locale)}
                           className="h-8 px-2 text-muted-foreground hover:text-foreground"
                           title={t('Dashboard.downloadCSV')}
                         >
@@ -189,7 +206,7 @@ export function Dashboard({ initialMetrics, initialEvents, isAuthenticated }: Da
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() => downloadXML(metrics, 'historial_salud', t)}
+                          onClick={() => downloadXML(metrics, 'historial_salud', t, locale)}
                           className="h-8 px-2 text-muted-foreground hover:text-foreground"
                           title={t('Dashboard.downloadXML')}
                         >

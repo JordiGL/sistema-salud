@@ -6,6 +6,7 @@ import { getMessages } from 'next-intl/server';
 import { Toaster } from 'sonner';
 import { ThemeProvider } from "@/components/theme-provider";
 import { SplashScreen } from "@/components/splash-screen";
+import { ServiceWorkerRegister } from "@/components/service-worker";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -52,6 +53,7 @@ export default async function RootLayout({
         <NextIntlClientProvider messages={messages}>
           <ThemeProvider defaultTheme={theme}>
             <SplashScreen />
+            <ServiceWorkerRegister />
             {children}
             <Toaster
               position="top-center"

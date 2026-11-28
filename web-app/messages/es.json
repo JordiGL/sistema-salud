@@ -190,5 +190,15 @@
       "OTHER": "Otro"
     },
     "time": "Hora"
+  },
+  "Status": {
+    "warning": "Aviso",
+    "danger": "Alerta"
+  },
+  "Offline": {
+    "offline": "Sin conexión. Puedes seguir añadiendo registros.",
+    "pending": "{count, plural, one {# registro pendiente de enviar} other {# registros pendientes de enviar}}",
+    "savedLocally": "Sin conexión: guardado en el dispositivo. Se enviará al recuperar la conexión.",
+    "synced": "{count, plural, one {# registro enviado} other {# registros enviados}} al recuperar la conexión"
   }
 }

@@ -34,7 +34,25 @@ describe('buildCSV', () => {
   });
 });
 
+describe('fecha exportada', () => {
+  it('sigue el idioma indicado', () => {
+    const date = new Date('2026-11-20T10:30:00Z');
+    const csvEs = buildCSV([metric({})], t, 'es')!;
+    const csvUs = buildCSV([metric({})], t, 'en-US')!;
+    expect(csvEs).toContain(date.toLocaleDateString('es'));
+    expect(csvUs).toContain(date.toLocaleDateString('en-US'));
+    expect(csvEs).not.toBe(csvUs);
+  });
+});
+
 describe('buildXML', () => {
+  it('quita los acentos de las etiquetas', () => {
+    const accented = (key: string) => ({ 'Export.bp': 'Tensión', 'Export.spo2': 'Oxígeno' })[key] ?? t(key);
+    const xml = buildXML([metric({ bloodPressure: '125/79', spo2: 97 })], accented)!;
+    expect(xml).toContain('<Tension>125/79</Tension>');
+    expect(xml).toContain('<Oxigeno>97</Oxigeno>');
+  });
+
   it('escapa caracteres especiales de XML', () => {
     const xml = buildXML([metric({ notes: '<b> & "x"' })], t)!;
     expect(xml).toContain('<notes>&lt;b&gt; &amp; &quot;x&quot;</notes>');

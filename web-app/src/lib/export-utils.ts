@@ -24,21 +24,23 @@ const escapeXML = (value: string | number | null | undefined): string => {
 };
 
 const sanitizeXMLTag = (key: string): string => {
+  // Quita los acentos (Tensión → Tension, Oxígeno → Oxigeno, ç → c)
+  const plain = key.normalize("NFD").replace(/[̀-ͯ]/g, "");
   // Reemplazar espacios y caracteres inválidos por guiones bajos
-  // XML tags deben comenzar con letra o guion bajo
-  let safe = key.replace(/[^a-zA-Z0-9_\-\.]/g, "_");
+  // Las etiquetas XML deben comenzar con letra o guion bajo
+  let safe = plain.replace(/[^a-zA-Z0-9_\-\.]/g, "_");
   if (/^[^a-zA-Z_]/.test(safe)) {
     safe = "_" + safe;
   }
   return safe;
 };
 
-const formatDataForExport = (data: Metric[], t: Translate): Record<string, string>[] => {
+const formatDataForExport = (data: Metric[], t: Translate, locale?: string): Record<string, string>[] => {
   return data.map((row) => ({
     [t("Export.date")]:
-      new Date(row.createdAt).toLocaleDateString() +
+      new Date(row.createdAt).toLocaleDateString(locale) +
       " " +
-      new Date(row.createdAt).toLocaleTimeString(),
+      new Date(row.createdAt).toLocaleTimeString(locale),
     [t("Export.context")]: row.measurementContext
       ? t(`ContextOptions.${row.measurementContext}`)
       : "-",
@@ -56,8 +58,8 @@ const formatDataForExport = (data: Metric[], t: Translate): Record<string, strin
   }));
 };
 
-export const buildCSV = (data: Metric[], t: Translate): string | null => {
-  const rows = formatDataForExport(data, t);
+export const buildCSV = (data: Metric[], t: Translate, locale?: string): string | null => {
+  const rows = formatDataForExport(data, t, locale);
   if (rows.length === 0) return null;
 
   const headers = Object.keys(rows[0]);
@@ -67,8 +69,8 @@ export const buildCSV = (data: Metric[], t: Translate): string | null => {
   ].join("\r\n");
 };
 
-export const buildXML = (data: Metric[], t: Translate): string | null => {
-  const rows = formatDataForExport(data, t);
+export const buildXML = (data: Metric[], t: Translate, locale?: string): string | null => {
+  const rows = formatDataForExport(data, t, locale);
   if (rows.length === 0) return null;
 
   let xml = '<?xml version="1.0" encoding="UTF-8"?>\n<registros>\n';
@@ -96,12 +98,13 @@ const downloadFile = (content: string, filename: string, extension: string, mime
   URL.revokeObjectURL(url);
 };
 
-export const downloadCSV = (data: Metric[], filename: string, t: Translate) => {
-  const csv = buildCSV(data, t);
+/** `locale`: idioma de la app, para el formato de la fecha. */
+export const downloadCSV = (data: Metric[], filename: string, t: Translate, locale?: string) => {
+  const csv = buildCSV(data, t, locale);
   if (csv) downloadFile(csv, filename, "csv", "text/csv");
 };
 
-export const downloadXML = (data: Metric[], filename: string, t: Translate) => {
-  const xml = buildXML(data, t);
+export const downloadXML = (data: Metric[], filename: string, t: Translate, locale?: string) => {
+  const xml = buildXML(data, t, locale);
   if (xml) downloadFile(xml, filename, "xml", "text/xml");
 };

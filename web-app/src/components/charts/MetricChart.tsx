@@ -252,7 +252,7 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
             <Button
               variant="outline"
               size="sm"
-              onClick={() => downloadCSV(finalData, config.exportName, t)}
+              onClick={() => downloadCSV(finalData, config.exportName, t, locale)}
               className="gap-1.5 text-xs font-bold text-muted-foreground bg-card border-border hover:bg-muted hover:text-foreground"
             >
               <FileSpreadsheet size={14} /> <span>CSV</span>
@@ -260,7 +260,7 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
             <Button
               variant="outline"
               size="sm"
-              onClick={() => downloadXML(finalData, config.exportName, t)}
+              onClick={() => downloadXML(finalData, config.exportName, t, locale)}
               className="gap-1.5 text-xs font-bold text-muted-foreground bg-card border-border hover:bg-muted hover:text-foreground"
             >
               <FileCode size={14} /> <span>XML</span>

@@ -5,6 +5,7 @@ import { Metric } from '@/types/metrics';
 import { Activity, Heart, Droplets, Scale, MapPin, FileText, Pencil, Trash2, TestTube } from 'lucide-react';
 import { useTranslations, useLocale } from 'next-intl';
 import { HealthCriteria, STATUS_COLORS, HealthStatus } from '@/lib/health-criteria';
+import { StatusValue, BloodPressureValue } from '@/components/ui/StatusValue';
 import { useMetricManager } from '@/hooks/useMetricManager';
 import { EditMetricModal } from '@/components/modals/EditMetricModal';
 import { DeleteMetricModal } from '@/components/modals/DeleteMetricModal';
@@ -73,22 +74,20 @@ export function MetricCard({ data, isAdmin, onRefresh }: MetricCardProps) {
             <div className="flex flex-col">
               <span className="text-[10px] font-bold text-muted-foreground uppercase flex items-center gap-1 mb-1 tracking-wider"><Activity size={12} /> {t('Form.bpLabel')}</span>
               <div className="text-2xl font-bold flex items-baseline">
-                <span className={STATUS_COLORS[sysStatus].text}>{sys}</span>
-                <span className="text-muted-foreground text-lg font-light mx-0.5">/</span>
-                <span className={STATUS_COLORS[diaStatus].text}>{dia}</span>
+                <BloodPressureValue sys={sys} dia={dia} sysStatus={sysStatus} diaStatus={diaStatus} separatorClassName="text-muted-foreground text-lg font-light mx-0.5" />
               </div>
             </div>
           )}
           {data.pulse && (
             <div className="flex flex-col">
               <span className="text-[10px] font-bold text-muted-foreground uppercase flex items-center gap-1 mb-1 tracking-wider"><Heart size={12} /> {t('Form.pulseLabel')}</span>
-              <div className={`text-2xl font-bold ${STATUS_COLORS[pulseStatus].text} flex items-baseline gap-1`}>{data.pulse} <span className="text-xs text-muted-foreground font-bold">BPM</span></div>
+              <div className="text-2xl font-bold flex items-baseline gap-1"><StatusValue value={data.pulse} status={pulseStatus} /> <span className="text-xs text-muted-foreground font-bold">BPM</span></div>
             </div>
           )}
           {data.spo2 && (
             <div className="flex flex-col">
               <span className="text-[10px] font-bold text-muted-foreground uppercase flex items-center gap-1 mb-1 tracking-wider"><Droplets size={12} /> {t('Form.spo2Label')}</span>
-              <div className={`text-2xl font-bold ${STATUS_COLORS[spo2Status].text} flex items-baseline`}>{data.spo2}<span className="text-sm text-muted-foreground font-bold">%</span></div>
+              <div className="text-2xl font-bold flex items-baseline"><StatusValue value={data.spo2} status={spo2Status} /><span className="text-sm text-muted-foreground font-bold">%</span></div>
             </div>
           )}
           {data.weight && (

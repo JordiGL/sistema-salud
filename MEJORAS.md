@@ -31,7 +31,7 @@ El árbol del Dashboard sigue siendo `'use client'`. Se podría separar en parte
 
 ### 4.6 Textos sin traducir
 - ✅ Textos fijos y fallback eliminados; las fechas de la interfaz usan el idioma de la app.
-- Pendiente menor: la fecha dentro de los CSV/XML exportados usa el idioma del navegador.
+- ✅ La fecha de los CSV/XML exportados usa el idioma de la app.
 
 ### 4.7 Idioma de los comentarios
 - ✅ Comentarios unificados en castellano.
@@ -53,10 +53,10 @@ El árbol del Dashboard sigue siendo `'use client'`. Se podría separar en parte
 ## 6. Experiencia de usuario y accesibilidad
 
 - **Criterios clínicos fijos**: los umbrales de `health-criteria.ts` (140/90, SpO₂ 93/95…) están en código. Permitir configurarlos por paciente, ya que pueden variar con el tratamiento; y no hay criterio para peso ni CA125.
-- **Accesibilidad de gráficas**: los colores de estado (normal/aviso/alerta) deberían acompañarse de icono o texto, no solo color. Revisar contraste en modo oscuro y que los botones de icono tengan `aria-label`.
+- ✅ Los valores en aviso o alerta llevan icono y texto para lectores de pantalla, no solo color (`StatusValue`).
 - ✅ Login con `autocomplete` y `aria-label`; botones de icono (editar, borrar, guardar, limpiar, pestañas) con texto accesible.
-- **Estado vacío y de error** en las gráficas cuando un filtro no devuelve datos.
-- **PWA**: hay `manifest.ts` e `install-prompt`, pero no service worker ni modo offline; valorar guardar registros sin conexión y sincronizar después.
+- ✅ Estado vacío y aviso de error en las gráficas.
+- ✅ Modo sin conexión: service worker (`public/sw.js`) que guarda la última versión de la página, y cola de registros/eventos que se envían al volver la red (`lib/offline-queue.ts`).
 
 ---
 

@@ -190,5 +190,15 @@
       "OTHER": "Altre"
     },
     "time": "Hora"
+  },
+  "Status": {
+    "warning": "Avís",
+    "danger": "Alerta"
+  },
+  "Offline": {
+    "offline": "Sense connexió. Pots continuar afegint registres.",
+    "pending": "{count, plural, one {# registre pendent d'enviar} other {# registres pendents d'enviar}}",
+    "savedLocally": "Sense connexió: desat al dispositiu. S'enviarà en recuperar la connexió.",
+    "synced": "{count, plural, one {# registre enviat} other {# registres enviats}} en recuperar la connexió"
   }
 }

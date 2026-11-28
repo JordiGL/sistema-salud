@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { eventSchema, EventFormValues } from '@/lib/schemas';
 import { metricApi, ApiError } from '@/lib/api';
 import { EVENT_TYPES } from '@/lib/options';
+import { enqueue } from '@/lib/offline-queue';
 import { HoldToClearButton } from './HoldToClearButton';
 import { SaveButton } from './SaveButton';
 
@@ -34,14 +35,25 @@ export function EventEntryForm({ onSuccess }: { onSuccess: () => void }) {
   });
 
   const onSubmit = async (data: EventFormValues) => {
+    // Une fecha y hora en un único instante
+    const payload = {
+      type: data.type,
+      notes: data.notes,
+      date: new Date(`${data.date}T${data.time || '00:00'}`).toISOString(),
+    };
     try {
-      // Une fecha y hora en un único instante
-      const date = new Date(`${data.date}T${data.time || '00:00'}`).toISOString();
-      await metricApi.createEvent({ type: data.type, notes: data.notes, date });
+      await metricApi.createEvent(payload);
       form.reset(emptyEvent());
       toast.success(t('Toast.eventSaved'));
       onSuccess();
     } catch (err) {
+      // Sin conexión: se guarda en el dispositivo y se enviará al volver la red.
+      if (err instanceof ApiError && err.status === 0) {
+        enqueue({ kind: 'event', data: payload });
+        form.reset(emptyEvent());
+        toast.info(t('Offline.savedLocally'));
+        return;
+      }
       toast.error(err instanceof ApiError && err.message === 'UNAUTHORIZED' ? t('Toast.sessionExpired') : t('Toast.eventError'));
     }
   };
