@@ -16,11 +16,8 @@ import { STORAGE_KEYS, APP_ROUTES } from '@/lib/constants';
 import { downloadCSV, downloadXML } from '@/lib/export-utils';
 
 // Componentes
-import { BloodPressureChart } from '@/components/charts/BloodPressureChart';
-import { PulseChart } from '@/components/charts/PulseChart';
-import { WeightChart } from '@/components/charts/WeightChart';
-import { SpO2Chart } from '@/components/charts/SpO2Chart';
-import { CA125Chart } from '@/components/charts/CA125Chart';
+import { MetricChart } from '@/components/charts/MetricChart';
+import { CHART_CONFIGS } from '@/components/charts/chart-configs';
 import { HistoryGridView } from '@/components/health-history/HistoryGridView';
 import { HistoryTableView } from '@/components/health-history/HistoryTableView';
 import { HealthDataForm } from '@/components/health-entry/HealthDataForm';
@@ -286,11 +283,9 @@ export function Dashboard({ initialMetrics }: DashboardProps) {
               </div>
             )}
 
-            {activeTab === 'bp' && <BloodPressureChart data={metrics} events={events} isAdmin={isAdmin} />}
-            {activeTab === 'pulse' && <PulseChart data={metrics} events={events} isAdmin={isAdmin} />}
-            {activeTab === 'weight' && <WeightChart data={metrics} events={events} isAdmin={isAdmin} />}
-            {activeTab === 'spo2' && <SpO2Chart data={metrics} events={events} isAdmin={isAdmin} />}
-            {activeTab === 'ca125' && <CA125Chart data={metrics} events={events} isAdmin={isAdmin} />}
+            {activeTab !== 'history' && (
+              <MetricChart key={activeTab} config={CHART_CONFIGS[activeTab]} data={metrics} events={events} />
+            )}
           </div>
         </div>
       </div>

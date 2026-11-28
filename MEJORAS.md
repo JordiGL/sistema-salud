@@ -13,10 +13,6 @@ El JWT se guarda en `localStorage` (accesible desde cualquier script, vulnerable
 
 ## 3. Rendimiento
 
-### 3.1 Cada gráfica vuelve a pedir todos los datos
-Las 5 gráficas hacen `metricApi.getAll()` en su `useEffect` al montarse, aunque `Dashboard` ya tiene las métricas. (Ya resuelto con filtros por defecto: se reutilizan los datos del Dashboard.)
-- Mejor aún: adoptar una librería de caché (TanStack Query / SWR) para compartir datos, deduplicar peticiones e invalidar tras crear/editar/borrar.
-
 ### 3.3 `useMetricManager` se ejecuta en cada componente
 Cada componente que lo usa (formulario, cada gráfica, modales…) repite las peticiones de contextos y ubicaciones. Cargar las opciones una vez (contexto React o caché de TanStack Query).
 
@@ -26,12 +22,6 @@ Cada componente que lo usa (formulario, cada gráfica, modales…) repite las pe
 ---
 
 ## 4. Calidad de código y mantenibilidad
-
-### 4.1 Gráficas casi idénticas (≈2.300 líneas)
-`PulseChart` y `SpO2Chart` solo difieren en ~30 líneas; `WeightChart`, `CA125Chart` y `BloodPressureChart` comparten la misma estructura (filtros, eje X personalizado, eventos, exportación, tabla). Extraer:
-- un componente genérico `MetricChart` configurado por métrica (clave, color, rangos de referencia, unidad);
-- `CustomXAxisTick` (repetido en cada fichero) a un fichero compartido;
-- un hook `useChartData(filters)` con la carga y el filtrado por mañana/tarde.
 
 ### 4.2 Código muerto
 - Importaciones duplicadas/obsoletas (p. ej. el comentario `// --- INTERFÍCIES ---` dos veces en `lib/api.ts`, iconos con `// Added` / `// Restored`).
@@ -82,7 +72,7 @@ Se mezclan catalán, castellano e inglés. Elegir uno.
 ## Orden sugerido
 
 1. ~~1.2, 2.1, 2.2, 2.4, 3.2~~ ✅ hecho.
-2. 4.1 + 3.1 juntos (refactor de gráficas con TanStack Query).
+2. ~~4.1 + 3.1~~ ✅ hecho (gráficas unificadas en `MetricChart`; TanStack Query queda pendiente junto con 3.3).
 3. Tests y CI (5).
 4. 1.3 (cookies) + 3.4 (server components).
 5. Resto de UX y limpieza.
