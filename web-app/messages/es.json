@@ -143,7 +143,8 @@
     "bpValidationError": "La tensión sistólica debe ser mayor que la diastólica.",
     "formCleared": "Formulario limpiado",
     "eventSaved": "Evento registrado correctamente",
-    "eventError": "Error al guardar el evento"
+    "eventError": "Error al guardar el evento",
+    "loadError": "No se pudieron cargar los datos. Inténtalo de nuevo."
   },
   "Sidebar": {
     "guestUser": "Usuario Invitado",

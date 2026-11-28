@@ -25,7 +25,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { metricApi, SelectOption, ApiError } from '@/lib/api';
+import { metricApi, ApiError } from '@/lib/api';
+import type { SelectOption } from '@/lib/options';
 import { Metric } from '@/types/metrics';
 import { toast } from 'sonner';
 

@@ -13,11 +13,11 @@ Revisión de `web-app` (Next.js 16 + next-intl) y de los puntos de `api-app` (Ne
 
 ## 3. Rendimiento
 
-### 3.3 `useMetricManager` se ejecuta en cada componente
-Cada componente que lo usa (formulario, cada gráfica, modales…) repite las peticiones de contextos y ubicaciones. Cargar las opciones una vez (contexto React o caché de TanStack Query).
+- ✅ Contextos y lugares como constantes (antes, una petición simulada de 100 ms en cada componente).
+- ✅ Métricas, eventos y sesión se cargan en el servidor; la página llega completa.
 
 ### 3.4 Todo es cliente
-`Dashboard` y casi todo el árbol son `'use client'`. Con la sesión en cookie (1.3) se podría cargar métricas y eventos en el servidor y reducir JavaScript enviado.
+El árbol del Dashboard sigue siendo `'use client'`. Se podría separar en partes de servidor (cabecera, tabla de solo lectura) y de cliente (formularios, gráficas) para enviar menos JavaScript.
 
 ---
 
@@ -35,8 +35,8 @@ Separar en `MetricForm`, `EventForm` .
 ### 4.7 Idioma de los comentarios
 Se mezclan catalán, castellano e inglés. Elegir uno.
 
-### 4.8 `console.error` en producción
-14 llamadas a `console.*`. Centralizar en un pequeño logger y mostrar al usuario un toast cuando falla la carga de una gráfica (ahora solo se registra en consola y la gráfica queda vacía sin aviso).
+### 4.8 Errores visibles
+- ✅ Si falla la carga de datos o de una gráfica, se avisa al usuario con un mensaje.
 
 ---
 

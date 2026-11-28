@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo, type ReactNode } from 'react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, ReferenceLine } from 'recharts';
 import { FileSpreadsheet, FileCode } from 'lucide-react';
 import { useTranslations, useLocale } from 'next-intl';
+import { toast } from 'sonner';
 import { metricApi } from '@/lib/api';
 import { useMetricManager } from '@/hooks/useMetricManager';
 import { Metric, HealthEvent, MetricsFilters } from '@/types/metrics';
@@ -149,11 +150,14 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
     metricApi
       .getAll({ range: dateRange, [filterBy]: filterValue })
       .then(newData => { if (!cancelled) setChartData(newData.reverse()); })
-      .catch(error => console.error('Error filtrando:', error))
+      .catch(error => {
+        console.error('Error al filtrar:', error);
+        if (!cancelled) toast.error(t('Toast.loadError'));
+      })
       .finally(() => { if (!cancelled) setLoading(false); });
 
     return () => { cancelled = true; };
-  }, [dateRange, filterValue, filterBy, initialData]);
+  }, [dateRange, filterValue, filterBy, initialData, t]);
 
   const filterOptions = useMemo(
     () => Array.from(new Set(initialData.map(getFilterValue).filter((v): v is string => !!v))),

@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { toast } from 'sonner';
 import {
   LayoutList, LayoutGrid, List,
   Table, Code
@@ -25,17 +26,18 @@ import { Sidebar, SidebarContent } from '@/components/dashboard/Sidebar';
 
 interface DashboardProps {
   initialMetrics: Metric[];
+  initialEvents: HealthEvent[];
   /** Lo decide el servidor leyendo la cookie de sesión. */
   isAuthenticated: boolean;
 }
 
-export function Dashboard({ initialMetrics, isAuthenticated }: DashboardProps) {
+export function Dashboard({ initialMetrics, initialEvents, isAuthenticated }: DashboardProps) {
   const t = useTranslations();
   const router = useRouter();
 
   // --- ESTATS ---
   const [metrics, setMetrics] = useState<Metric[]>(initialMetrics);
-  const [events, setEvents] = useState<HealthEvent[]>([]);
+  const [events, setEvents] = useState<HealthEvent[]>(initialEvents);
   const [isAdmin, setIsAdmin] = useState(isAuthenticated);
 
   const [activeTab, setActiveTab] = useState<DashboardTab>('history');
@@ -48,6 +50,12 @@ export function Dashboard({ initialMetrics, isAuthenticated }: DashboardProps) {
     setIsAdmin(isAuthenticated);
   }, [isAuthenticated]);
 
+  // Datos nuevos del servidor tras router.refresh().
+  useEffect(() => {
+    setMetrics(initialMetrics);
+    setEvents(initialEvents);
+  }, [initialMetrics, initialEvents]);
+
   const refreshData = useCallback(async () => {
     try {
       const [data, eventsData] = await Promise.all([
@@ -57,14 +65,14 @@ export function Dashboard({ initialMetrics, isAuthenticated }: DashboardProps) {
       setMetrics(data);
       setEvents(eventsData);
     } catch (error) {
-      console.error("Error refrescant dades:", error);
+      console.error("Error al recargar los datos:", error);
+      toast.error(t('Toast.loadError'));
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     // El token antiguo se guardaba en localStorage; ahora va en una cookie httpOnly.
     localStorage.removeItem('health_token');
-    refreshData();
 
     // La API ha rechazado el token (caducado): se vuelve al modo invitado.
     function handleAuthLogout() {
@@ -75,14 +83,14 @@ export function Dashboard({ initialMetrics, isAuthenticated }: DashboardProps) {
 
     window.addEventListener('auth:logout', handleAuthLogout);
     return () => window.removeEventListener('auth:logout', handleAuthLogout);
-  }, [refreshData, router]);
+  }, [router]);
 
   // --- FUNCIONS ---
   async function handleLogout() {
     try {
       await authApi.logout();
     } catch (error) {
-      console.error("Error tancant sessió:", error);
+      console.error("Error al cerrar sesión:", error);
     }
     setIsAdmin(false);
     setActiveTab('history');

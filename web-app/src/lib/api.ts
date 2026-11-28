@@ -10,11 +10,6 @@ export type MetricInput = {
 /** Datos de un evento para crearlo o editarlo. */
 export type EventInput = Partial<Pick<HealthEvent, "type" | "date" | "notes">>;
 
-export interface SelectOption {
-  key: string;
-  value: string;
-}
-
 // --- ERROR CLASS ---
 export class ApiError extends Error {
   constructor(
@@ -201,36 +196,4 @@ export const authApi = {
   login: (credentials: { username: string; password: string }) =>
     authRequest(API_ROUTES.AUTH_LOGIN, credentials),
   logout: () => authRequest(API_ROUTES.AUTH_LOGOUT),
-};
-
-export const optionsApi = {
-  fetchContexts: async (): Promise<SelectOption[]> => {
-    // Simulació (a substituir per endpoint real quan el tinguis)
-    return new Promise((resolve) =>
-      setTimeout(
-        () =>
-          resolve([
-            { key: "exercise", value: "Post-Ejercicio" },
-            { key: "drainage", value: "Post-Drenaje" },
-            { key: "chemo", value: "Post-Quimioterapia" },
-            { key: "stress", value: "Momento de estres" },
-          ]),
-        100
-      )
-    );
-  },
-  fetchLocations: async (): Promise<SelectOption[]> => {
-    return new Promise((resolve) =>
-      setTimeout(
-        () =>
-          resolve([
-            { key: "home", value: "Casa" },
-            { key: "pharmacy", value: "Farmacia" },
-            { key: "cap", value: "CAP" },
-            { key: "ico", value: "ICO" },
-          ]),
-        100
-      )
-    );
-  },
 };

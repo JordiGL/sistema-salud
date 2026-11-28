@@ -1,7 +1,6 @@
 import * as z from "zod"
 
-const CONTEXT_KEYS = ['exercise', 'drainage', 'chemo', 'stress'] as const;
-const LOCATION_KEYS = ['home', 'pharmacy', 'cap', 'ico'] as const;
+import { CONTEXT_KEYS, LOCATION_KEYS } from './options';
 
 export const metricSchema = z.object({
     bloodPressure: z.string()
