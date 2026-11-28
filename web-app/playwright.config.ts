@@ -17,7 +17,8 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${WEB_PORT}`,
     locale: 'es-ES',
-    timezoneId: 'Europe/Madrid',
+    // Distinta de la del servidor (UTC en la CI, Madrid en local): así salen los errores de hidratación por fechas.
+    timezoneId: 'America/New_York',
     trace: 'retain-on-failure',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
@@ -31,7 +32,8 @@ export default defineConfig({
     {
       command: `npx next start -p ${WEB_PORT}`,
       port: WEB_PORT,
-      env: { API_URL: `http://localhost:${API_PORT}` },
+      // Todos los tests inician sesión desde la misma IP: el límite normal (5/min) los cortaría.
+      env: { API_URL: `http://localhost:${API_PORT}`, LOGIN_RATE_LIMIT: '1000' },
       reuseExistingServer: false,
       timeout: 60_000,
     },

@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 import type { ChartPoint, ChartSeries } from './chart-types';
+import { APP_TIME_ZONE } from '@/config/time';
 
 /** Cuadro que aparece al pasar por un punto: fecha y valores, o el evento. */
 export function ChartTooltipBody({
@@ -32,9 +33,9 @@ export function ChartTooltipBody({
       <div className="flex flex-col border-b border-border pb-2 mb-2">
         <span className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">{t('History.cols.date')}</span>
         <span className="text-xs font-bold text-foreground">
-          {date.toLocaleDateString(locale, { day: 'numeric', month: 'numeric', year: 'numeric' })}
+          {date.toLocaleDateString(locale, { timeZone: APP_TIME_ZONE, day: 'numeric', month: 'numeric', year: 'numeric' })}
           <span className="mx-1 text-muted">|</span>
-          {date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', hour12: false })}
+          {date.toLocaleTimeString(locale, { timeZone: APP_TIME_ZONE, hour: '2-digit', minute: '2-digit', hour12: false })}
         </span>
       </div>
 

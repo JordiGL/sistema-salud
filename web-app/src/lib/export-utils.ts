@@ -1,5 +1,6 @@
 import type { HealthEvent, Metric } from "@/types/metrics";
 import type { ThresholdConfig } from "@/types/thresholds";
+import { APP_TIME_ZONE } from "@/config/time";
 
 /** Lo que se puede exportar: mediciones y eventos (en el historial van juntos). */
 export type ExportItem = Metric | HealthEvent;
@@ -51,7 +52,7 @@ const formatDataForExport = (data: ExportItem[], t: Translate, locale?: string):
   return sorted.map((row) => {
     const date = new Date(itemDate(row));
     const base: Record<string, string> = {
-      [t("Export.date")]: date.toLocaleDateString(locale) + " " + date.toLocaleTimeString(locale),
+      [t("Export.date")]: date.toLocaleDateString(locale, { timeZone: APP_TIME_ZONE }) + " " + date.toLocaleTimeString(locale, { timeZone: APP_TIME_ZONE }),
     };
     // La columna de evento solo aparece si hay alguno.
     if (hasEvents) base[t("Export.event")] = isEvent(row) ? t(`HealthEvents.types.${row.type}`) : "-";

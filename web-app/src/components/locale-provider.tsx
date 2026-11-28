@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useState } from 'react';
 import { NextIntlClientProvider, type AbstractIntlMessages } from 'next-intl';
 import type { Locale } from '@/config/locales';
+import { APP_TIME_ZONE } from '@/config/time';
 
 const LocaleSwitchContext = createContext<(locale: Locale) => void>(() => {});
 
@@ -48,7 +49,7 @@ export function LocaleProvider({
   return (
     <LocaleSwitchContext.Provider value={switchLocale}>
       {/* Zona horaria fija: las fechas se ven igual en el servidor y en el navegador. */}
-      <NextIntlClientProvider locale={locale} messages={messagesByLocale[locale]} timeZone="Europe/Madrid">
+      <NextIntlClientProvider locale={locale} messages={messagesByLocale[locale]} timeZone={APP_TIME_ZONE}>
         {children}
       </NextIntlClientProvider>
     </LocaleSwitchContext.Provider>

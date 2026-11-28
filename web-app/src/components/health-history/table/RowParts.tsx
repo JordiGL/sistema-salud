@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { FileText, Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { TableCell } from '@/components/ui/table';
+import { APP_TIME_ZONE } from '@/config/time';
 
 /** Piezas comunes de las filas de la tabla del historial. */
 
@@ -16,9 +17,9 @@ export function DateCell({ date, timeClassName }: { date: Date; timeClassName: s
   return (
     <TableCell className="font-medium text-foreground">
       <div className="flex flex-col">
-        <span>{date.toLocaleDateString(locale)}</span>
+        <span>{date.toLocaleDateString(locale, { timeZone: APP_TIME_ZONE })}</span>
         <span className={`text-xs font-normal ${timeClassName}`}>
-          {date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}
+          {date.toLocaleTimeString(locale, { timeZone: APP_TIME_ZONE, hour: '2-digit', minute: '2-digit' })}
         </span>
       </div>
     </TableCell>

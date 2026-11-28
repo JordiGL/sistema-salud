@@ -13,6 +13,7 @@ import { EditMetricModal } from '@/components/modals/EditMetricModal';
 import { DeleteMetricModal } from '@/components/modals/DeleteMetricModal';
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { APP_TIME_ZONE } from '@/config/time';
 
 interface MetricCardProps {
   data: Metric;
@@ -47,7 +48,7 @@ export function MetricCard({ data, isAdmin, onRefresh }: MetricCardProps) {
         <CardHeader className="p-5 pb-3 border-b border-border flex-row justify-between items-start space-y-0">
           <div className="flex flex-col">
             <span className="h-8 flex items-center text-xs sm:text-sm font-bold text-foreground bg-muted px-2 rounded-md w-fit">
-              {dateObj.toLocaleDateString(locale)} <span className="text-muted-foreground mx-1">|</span> {dateObj.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}
+              {dateObj.toLocaleDateString(locale, { timeZone: APP_TIME_ZONE })} <span className="text-muted-foreground mx-1">|</span> {dateObj.toLocaleTimeString(locale, { timeZone: APP_TIME_ZONE, hour: '2-digit', minute: '2-digit' })}
             </span>
           </div>
           {isAdmin && (

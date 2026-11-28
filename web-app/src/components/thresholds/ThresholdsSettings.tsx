@@ -9,6 +9,7 @@ import { DEFAULT_THRESHOLDS, RangeMetric, ThresholdConfig } from '@/types/thresh
 import { useThresholds } from './ThresholdsContext';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { APP_TIME_ZONE } from '@/config/time';
 
 const RANGE_METRICS: { key: RangeMetric; unit: string }[] = [
   { key: 'systolic', unit: 'mmHg' },
@@ -217,7 +218,7 @@ export function ThresholdsSettings({ onDirtyChange }: {
         <span className="mr-auto text-xs text-muted-foreground">
           {updatedAt
             ? t('lastUpdated', {
-                date: new Date(updatedAt).toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' }),
+                date: new Date(updatedAt).toLocaleString(locale, { timeZone: APP_TIME_ZONE, dateStyle: 'short', timeStyle: 'short' }),
               })
             : t('neverUpdated')}
         </span>

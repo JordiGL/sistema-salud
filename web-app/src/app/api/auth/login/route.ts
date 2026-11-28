@@ -2,8 +2,8 @@ import { NextResponse } from 'next/server';
 import { API_URL, SESSION_COOKIE, getTokenExpiry, sessionCookieOptions } from '@/lib/session';
 import { createRateLimiter } from '@/lib/rate-limit';
 
-// 5 intentos por minuto y por IP.
-const checkRateLimit = createRateLimiter(5, 60_000);
+// 5 intentos por minuto y por IP (LOGIN_RATE_LIMIT permite cambiarlo, p. ej. en los tests E2E).
+const checkRateLimit = createRateLimiter(Number(process.env.LOGIN_RATE_LIMIT) || 5, 60_000);
 
 // Hace login contra la API y guarda el JWT en una cookie httpOnly.
 export async function POST(req: Request) {

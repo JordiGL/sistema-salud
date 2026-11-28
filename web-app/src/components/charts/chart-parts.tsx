@@ -1,5 +1,6 @@
 // Piezas pequeñas de la gráfica: etiquetas del eje X y puntos.
 import type { ChartPoint } from './chart-types';
+import { APP_TIME_ZONE } from '@/config/time';
 
 interface XAxisTickProps {
   x?: number;
@@ -16,9 +17,9 @@ export function XAxisTick({ x, y, payload, hideTime, locale }: XAxisTickProps) {
   return (
     <g transform={`translate(${x},${y})`}>
       <text x={0} y={18} textAnchor="middle" fill="#6b7280" fontSize={10} fontFamily="sans-serif">
-        <tspan x="0" dy="0">{date.toLocaleDateString(locale, { day: '2-digit', month: '2-digit' })}</tspan>
+        <tspan x="0" dy="0">{date.toLocaleDateString(locale, { timeZone: APP_TIME_ZONE, day: '2-digit', month: '2-digit' })}</tspan>
         {!hideTime && (
-          <tspan x="0" dy="14">{date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}</tspan>
+          <tspan x="0" dy="14">{date.toLocaleTimeString(locale, { timeZone: APP_TIME_ZONE, hour: '2-digit', minute: '2-digit' })}</tspan>
         )}
       </text>
     </g>

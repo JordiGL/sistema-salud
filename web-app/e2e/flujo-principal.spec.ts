@@ -85,3 +85,13 @@ test('las gráficas se dibujan y responden a los filtros', async ({ page }) => {
   await page.getByRole('tab', { name: '7 días' }).click();
   await expect(page.locator('.recharts-line-curve')).toBeVisible();
 });
+
+test('las páginas se cargan sin errores de hidratación (fechas en la zona de la app)', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await login(page);
+  // Carga completa con sesión: el servidor pinta las fechas y el navegador las hidrata.
+  await page.reload();
+  await expect(page.getByRole('cell', { name: /118.*76/ })).toBeVisible();
+  expect(errors).toEqual([]);
+});
