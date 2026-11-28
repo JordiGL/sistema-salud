@@ -229,5 +229,27 @@
     "trendRules": "Reglas de tendencia",
     "ca125RiseText": "si sube respecto a la medición anterior más de",
     "weightLossText": "Pérdida respecto al peso máximo de los últimos"
+  },
+  "HistoryFilters": {
+    "search": "Buscar en las notas",
+    "period": "Periodo",
+    "kind": "Tipo",
+    "onlyOutOfRange": "Solo fuera de rango",
+    "noResults": "Ningún registro coincide con los filtros.",
+    "periods": {
+      "all": "Todas las fechas",
+      "7d": "7 días",
+      "30d": "30 días",
+      "90d": "90 días"
+    },
+    "kinds": {
+      "all": "Todos los registros",
+      "bloodPressure": "Tensión",
+      "pulse": "Pulso",
+      "spo2": "Oxígeno",
+      "weight": "Peso",
+      "ca125": "CA125",
+      "events": "Eventos"
+    }
   }
 }

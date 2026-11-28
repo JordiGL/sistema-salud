@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useTranslations, useLocale } from 'next-intl';
 import { toast } from 'sonner';
 import {
-  LayoutList, LayoutGrid, List,
+  LayoutGrid, List,
   Table, Code
 } from 'lucide-react';
 
@@ -23,8 +23,7 @@ import { CHART_CONFIGS, DashboardTab } from '@/components/charts/chart-configs';
 import { ThresholdsProvider } from '@/components/thresholds/ThresholdsContext';
 import { ThresholdsSettings } from '@/components/thresholds/ThresholdsSettings';
 import type { ThresholdConfig } from '@/types/thresholds';
-import { HistoryGridView } from '@/components/health-history/HistoryGridView';
-import { HistoryTableView } from '@/components/health-history/HistoryTableView';
+import { HistoryBody } from '@/components/health-history/HistoryBody';
 import { HealthDataForm } from '@/components/health-entry/HealthDataForm';
 import { Button } from "@/components/ui/button";
 
@@ -237,7 +236,6 @@ export function Dashboard({ initialMetrics, initialEvents, initialThresholds, is
                       </div>
 
                       {/* View Toggle */}
-                      {/* View Toggle */}
                       <div className="flex items-center bg-muted border border-border shadow-inner p-1 rounded-lg">
                         <Button
                           variant="ghost"
@@ -261,33 +259,15 @@ export function Dashboard({ initialMetrics, initialEvents, initialThresholds, is
                     </div>
                   </div>
 
-                  {/* BODY */}
-                  <div className={`min-h-[300px] ${viewMode === 'grid' ? 'p-6 bg-muted/10' : 'p-0'}`}>
-                    {metrics.length === 0 ? (
-                      <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
-                        <div className="p-4 rounded-full bg-muted mb-4 opacity-50">
-                          <LayoutList size={32} />
-                        </div>
-                        <p className="font-medium">{t('Dashboard.noRecords')}</p>
-                      </div>
-                    ) : (
-                      <>
-                        {viewMode === 'grid' ? (
-                          <HistoryGridView
-                            data={metrics}
-                            isAdmin={isAdmin}
-                            onRefresh={refreshData}
-                          />
-                        ) : (
-                          <HistoryTableView
-                            data={[...metrics, ...events]}
-                            isAdmin={isAdmin}
-                            onRefresh={refreshData}
-                            embedded={true}
-                          />
-                        )}
-                      </>
-                    )}
+                  {/* BODY: filtros y registros */}
+                  <div>
+                    <HistoryBody
+                      metrics={metrics}
+                      events={events}
+                      viewMode={viewMode}
+                      isAdmin={isAdmin}
+                      onRefresh={refreshData}
+                    />
                   </div>
 
                 </div>

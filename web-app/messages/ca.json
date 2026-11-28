@@ -229,5 +229,27 @@
     "trendRules": "Regles de tendència",
     "ca125RiseText": "si puja respecte a la mesura anterior més de",
     "weightLossText": "Pèrdua respecte al pes màxim dels últims"
+  },
+  "HistoryFilters": {
+    "search": "Cerca a les notes",
+    "period": "Període",
+    "kind": "Tipus",
+    "onlyOutOfRange": "Només fora de rang",
+    "noResults": "Cap registre coincideix amb els filtres.",
+    "periods": {
+      "all": "Totes les dates",
+      "7d": "7 dies",
+      "30d": "30 dies",
+      "90d": "90 dies"
+    },
+    "kinds": {
+      "all": "Tots els registres",
+      "bloodPressure": "Tensió",
+      "pulse": "Pols",
+      "spo2": "Oxigen",
+      "weight": "Pes",
+      "ca125": "CA125",
+      "events": "Esdeveniments"
+    }
   }
 }

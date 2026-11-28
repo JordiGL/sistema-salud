@@ -1,0 +1,71 @@
+'use client';
+
+import { useMemo, useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { LayoutList, SearchX } from 'lucide-react';
+import type { HealthEvent, Metric } from '@/types/metrics';
+import { useThresholds } from '@/components/thresholds/ThresholdsContext';
+import { DEFAULT_HISTORY_FILTERS, filterHistory, isEventItem } from '@/lib/history-filter';
+import { HistoryFiltersBar } from './HistoryFiltersBar';
+import { HistoryGridView } from './HistoryGridView';
+import { HistoryTableView } from './HistoryTableView';
+
+/** Cuerpo del historial: filtros y la vista (tabla o tarjetas) con lo que pasa el filtro. */
+export function HistoryBody({
+  metrics,
+  events,
+  viewMode,
+  isAdmin,
+  onRefresh,
+}: {
+  metrics: Metric[];
+  events: HealthEvent[];
+  viewMode: 'grid' | 'table';
+  isAdmin: boolean;
+  onRefresh: () => void;
+}) {
+  const t = useTranslations();
+  const { statuses } = useThresholds();
+  const [filters, setFilters] = useState(DEFAULT_HISTORY_FILTERS);
+
+  const filtered = useMemo(
+    () => filterHistory([...metrics, ...events], filters, statuses),
+    [metrics, events, filters, statuses],
+  );
+  // Clave para volver a la primera página al cambiar los filtros.
+  const filterKey = JSON.stringify(filters);
+
+  if (metrics.length === 0 && events.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
+        <div className="p-4 rounded-full bg-muted mb-4 opacity-50">
+          <LayoutList size={32} />
+        </div>
+        <p className="font-medium">{t('Dashboard.noRecords')}</p>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <HistoryFiltersBar filters={filters} onChange={setFilters} />
+      {filtered.length === 0 ? (
+        <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
+          <SearchX size={28} className="mb-3 opacity-60" />
+          <p className="font-medium text-sm">{t('HistoryFilters.noResults')}</p>
+        </div>
+      ) : viewMode === 'grid' ? (
+        <div className="p-6 bg-muted/10">
+          <HistoryGridView
+            key={filterKey}
+            data={filtered.filter((item): item is Metric => !isEventItem(item))}
+            isAdmin={isAdmin}
+            onRefresh={onRefresh}
+          />
+        </div>
+      ) : (
+        <HistoryTableView key={filterKey} data={filtered} isAdmin={isAdmin} onRefresh={onRefresh} embedded />
+      )}
+    </>
+  );
+}
