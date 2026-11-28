@@ -1,5 +1,5 @@
 import { Body, Controller, Post, HttpCode, HttpStatus } from '@nestjs/common';
-import { AuthService } from '../business/auth.service';
+import { AuthService } from '../business/auth.service.js';
 
 // Creamos una clase simple para tipar la entrada
 export class SignInDto {

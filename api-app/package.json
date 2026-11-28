@@ -18,7 +18,7 @@
     "test": "node scripts/vitest.mjs run",
     "test:watch": "node scripts/vitest.mjs",
     "test:cov": "node scripts/vitest.mjs run --coverage",
-    "arch:check": "depcruise src --config .dependency-cruiser.js --include-only \"^src\"",
+    "arch:check": "depcruise src --config .dependency-cruiser.cjs --include-only \"^src\"",
     "arch:graph": "depcruise src --include-only \"^src\" --output-type dot | dot -T svg > architecture.svg"
   },
   "dependencies": {
@@ -64,9 +64,10 @@
     "vitest": "^5.1.2"
   },
   "prisma": {
-    "seed": "ts-node prisma/seed.ts"
+    "seed": "node prisma/seed.ts"
   },
   "engines": {
     "node": "26.x"
-  }
+  },
+  "type": "module"
 }

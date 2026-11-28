@@ -1,5 +1,5 @@
 import { Controller, Get } from '@nestjs/common';
-import { OptionsService } from '../business/options.service';
+import { OptionsService } from '../business/options.service.js';
 
 @Controller('options')
 export class OptionsController {

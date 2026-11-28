@@ -1,10 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { SettingsRepository } from '../persistence/settings.repository';
+import { SettingsRepository } from '../persistence/settings.repository.js';
 import {
   DEFAULT_THRESHOLDS,
   ThresholdConfig,
   parseThresholds,
-} from './thresholds';
+} from './thresholds.js';
 
 const THRESHOLDS_KEY = 'clinical_thresholds';
 

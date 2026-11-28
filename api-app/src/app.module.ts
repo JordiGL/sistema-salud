@@ -1,8 +1,8 @@
 import { Global, Module } from '@nestjs/common';
-import { AuthModule } from './auth/auth.module';
-import { HealthModule } from './health/health.module';
-import { OptionsModule } from './options/options.module';
-import { SettingsModule } from './settings/settings.module';
+import { AuthModule } from './auth/auth.module.js';
+import { HealthModule } from './health/health.module.js';
+import { OptionsModule } from './options/options.module.js';
+import { SettingsModule } from './settings/settings.module.js';
 
 @Global()
 @Module({

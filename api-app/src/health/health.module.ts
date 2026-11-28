@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
-import { AuthModule } from '../auth/auth.module';
-import { HealthController } from './presentation/health.controller';
-import { HealthService } from './business/health.service';
-import { SupabaseRepository } from './persistence/supabase.repository';
+import { AuthModule } from '../auth/auth.module.js';
+import { HealthController } from './presentation/health.controller.js';
+import { HealthService } from './business/health.service.js';
+import { SupabaseRepository } from './persistence/supabase.repository.js';
 
 @Module({
   imports: [AuthModule],

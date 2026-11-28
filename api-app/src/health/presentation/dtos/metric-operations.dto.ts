@@ -1,8 +1,8 @@
 import { IsString, IsOptional, IsEnum } from 'class-validator';
-import { CreateMetricDto } from './create-metric.dto';
+import { CreateMetricDto } from './create-metric.dto.js';
 import { PartialType } from '@nestjs/mapped-types';
 
-import { CreateEventDto } from './create-event.dto';
+import { CreateEventDto } from './create-event.dto.js';
 
 export class UpdateMetricDto extends PartialType(CreateMetricDto) {}
 export class UpdateEventDto extends PartialType(CreateEventDto) {}

@@ -2,8 +2,8 @@ import { describe, it, expect, beforeEach, vi, type Mock } from 'vitest';
 import { UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
-import { AuthService } from './auth.service';
-import { SupabaseRepository } from '../../health/persistence/supabase.repository';
+import { AuthService } from './auth.service.js';
+import { SupabaseRepository } from '../../health/persistence/supabase.repository.js';
 
 describe('AuthService', () => {
   const email = 'admin@example.com';

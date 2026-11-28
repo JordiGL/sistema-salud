@@ -1,7 +1,7 @@
 import { HttpAdapterHost, NestFactory } from '@nestjs/core';
-import { AppModule } from './app.module';
+import { AppModule } from './app.module.js';
 import { ValidationPipe } from '@nestjs/common';
-import { DatabaseExceptionFilter } from './health/persistence/database-exception.filter';
+import { DatabaseExceptionFilter } from './health/persistence/database-exception.filter.js';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);

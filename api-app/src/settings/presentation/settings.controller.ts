@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Put, UseGuards } from '@nestjs/common';
-import { SettingsService } from '../business/settings.service';
-import { AuthGuard } from '../../health/common/guards/auth.guard';
+import { SettingsService } from '../business/settings.service.js';
+import { AuthGuard } from '../../health/common/guards/auth.guard.js';
 
 @Controller('settings')
 export class SettingsController {

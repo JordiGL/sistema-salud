@@ -11,16 +11,16 @@ import {
   ValidationPipe,
   Query,
 } from '@nestjs/common';
-import { HealthService } from '../business/health.service';
-import { CreateMetricDto } from './dtos/create-metric.dto';
-import { CreateEventDto } from './dtos/create-event.dto';
-import { AuthGuard } from '../common/guards/auth.guard';
+import { HealthService } from '../business/health.service.js';
+import { CreateMetricDto } from './dtos/create-metric.dto.js';
+import { CreateEventDto } from './dtos/create-event.dto.js';
+import { AuthGuard } from '../common/guards/auth.guard.js';
 
 import {
   GetHistoryDto,
   UpdateMetricDto,
   UpdateEventDto,
-} from './dtos/metric-operations.dto';
+} from './dtos/metric-operations.dto.js';
 
 // Componente C4: "Health Data Controller"
 @Controller('metrics')

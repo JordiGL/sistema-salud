@@ -1,5 +1,5 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
-import { SupabaseRepository } from '../persistence/supabase.repository';
+import { SupabaseRepository } from '../persistence/supabase.repository.js';
 
 export interface CreateHealthData {
   bloodPressure?: string;

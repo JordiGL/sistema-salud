@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { BadRequestException } from '@nestjs/common';
-import { DEFAULT_THRESHOLDS, parseThresholds } from './thresholds';
+import { DEFAULT_THRESHOLDS, parseThresholds } from './thresholds.js';
 
 const clone = () => structuredClone(DEFAULT_THRESHOLDS);
 
