@@ -7,7 +7,6 @@ export const API_ROUTES = {
   AUTH_LOGOUT: "/api/auth/logout",
 };
 
-export const METRICS_LIMIT = 90;
 
 export const APP_ROUTES = {
   LOGIN: "/login",

@@ -1,6 +1,8 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { usePagedList } from '@/hooks/usePagedList';
+import { ShowMoreButton } from './ShowMoreButton';
 import { Metric, HealthEvent } from '@/types/metrics';
 import { Pencil, Trash2, FileText, MapPin, MoveHorizontal, ArrowUpDown } from 'lucide-react';
 import { useTranslations, useLocale } from 'next-intl';
@@ -109,6 +111,9 @@ export function HistoryTableView({ data, isAdmin, onRefresh, embedded = false, v
     }
     return sortableItems;
   }, [data, sortConfig]);
+
+  // Solo se dibujan los primeros registros; el resto con "Mostrar más".
+  const { visible: visibleRows, remaining, showMore } = usePagedList(sortedData);
 
   const containerClass = embedded
     ? "bg-transparent"
@@ -223,7 +228,7 @@ export function HistoryTableView({ data, isAdmin, onRefresh, embedded = false, v
           </TableHeader>
 
           <TableBody>
-            {sortedData.map((row) => {
+            {visibleRows.map((row) => {
               if (isEvent(row)) {
                 const dateObj = new Date(row.date || row.createdAt);
                 return (
@@ -385,6 +390,7 @@ export function HistoryTableView({ data, isAdmin, onRefresh, embedded = false, v
             })}
           </TableBody>
         </Table>
+        <ShowMoreButton remaining={remaining} onClick={showMore} />
       </div>
 
       {metricToDelete && (

@@ -10,6 +10,7 @@
     "clear": "Limpiar"
   },
   "Dashboard": {
+    "showMore": "Mostrar más ({count} restantes)",
     "logout": "Cerrar Sesión",
     "downloadCSV": "Descargar CSV",
     "downloadXML": "Descargar XML",

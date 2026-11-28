@@ -10,6 +10,7 @@
     "clear": "Netejar"
   },
   "Dashboard": {
+    "showMore": "Mostra'n més ({count} restants)",
     "logout": "Tancar Sessió",
     "downloadCSV": "Descarregar CSV",
     "downloadXML": "Descarregar XML",
