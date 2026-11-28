@@ -56,3 +56,17 @@ describe('eventSchema', () => {
     expect(eventSchema.safeParse({ type: 'chemo', date: 'no es fecha' }).success).toBe(false);
   });
 });
+
+describe('mensajes de error', () => {
+  // Son claves de traducción: FormMessage las muestra en el idioma de la app.
+  const firstMessage = (result: { success: boolean; error?: { issues: { message: string }[] } }) =>
+    result.error?.issues[0]?.message;
+
+  it('devuelven claves del grupo Validation', () => {
+    expect(firstMessage(metricSchema.safeParse({ ...emptyMetric, bloodPressure: '120-80' }))).toBe('Validation.bpFormat');
+    expect(firstMessage(metricSchema.safeParse({ ...emptyMetric, bloodPressure: '70/80' }))).toBe('Validation.bpOrder');
+    expect(firstMessage(metricSchema.safeParse({ ...emptyMetric, pulse: '300' }))).toBe('Validation.tooHigh');
+    expect(firstMessage(metricSchema.safeParse({ ...emptyMetric, spo2: '-1' }))).toBe('Validation.tooLow');
+    expect(firstMessage(eventSchema.safeParse({ type: '', date: '2026-11-20' }))).toBe('Validation.eventType');
+  });
+});

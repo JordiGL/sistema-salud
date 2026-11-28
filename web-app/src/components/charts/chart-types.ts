@@ -1,0 +1,40 @@
+import type { ReactNode } from 'react';
+import type { Metric, HealthEvent, MetricsFilters } from '@/types/metrics';
+import type { RangeMetric } from '@/types/thresholds';
+
+export type DateRange = NonNullable<MetricsFilters['range']>;
+export type TimeOfDay = '24h' | 'am' | 'pm';
+
+export interface ChartSeries {
+  /** Clave del punto en la gráfica (p. ej. "pulse" o "systolic_graph"). */
+  key: string;
+  /** Lee el valor numérico de un registro; null si el registro no tiene este dato. */
+  getValue: (m: Metric) => number | null;
+  /** Umbral con el que se dibujan las líneas de referencia. */
+  thresholdKey?: RangeMetric;
+  /** Clave de traducción dentro de "Charts". */
+  labelKey: string;
+  color: string;
+  stats?: { colorClass?: string; bgClass?: string };
+}
+
+export interface MetricChartConfig {
+  /** Nombre base de los ficheros exportados. */
+  exportName: string;
+  icon: ReactNode;
+  unit: string;
+  series: ChartSeries[];
+  /** Filtro de la cabecera: por contexto de medición o por lugar (peso). */
+  filterBy: 'context' | 'location';
+  /** Rango fijo del eje Y, o una función que lo calcula a partir de todos los valores. */
+  yDomain: [number, number] | ((values: number[]) => [number | string, number | string]);
+  showAvg?: boolean;
+  tableColumns: string[];
+}
+
+/** Punto de la gráfica: un registro o un evento colocado sobre la línea. */
+export type ChartPoint = Partial<Metric> & Partial<HealthEvent> & {
+  timestamp: number;
+  isEvent: boolean;
+  [seriesKey: string]: unknown;
+};

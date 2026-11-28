@@ -81,13 +81,21 @@ export function ThresholdsSettings({ onDirtyChange }: {
       toast.success(t('saved'));
     } catch (err) {
       if (err instanceof ApiError && err.message === 'UNAUTHORIZED') toast.error(t('sessionExpired'));
-      else toast.error(err instanceof ApiError && err.status === 400 ? err.message : t('saveError'));
+      else toast.error(err instanceof ApiError && err.status === 400 ? validationMessage(err) : t('saveError'));
     } finally {
       setSaving(false);
     }
   };
 
   const changed = JSON.stringify(draft) !== JSON.stringify(thresholds);
+
+  // La API devuelve un código y la medida afectada; el texto se muestra en el idioma de la app.
+  const validationMessage = (err: ApiError) => {
+    const { code, metric } = (err.data ?? {}) as { code?: string; metric?: string };
+    if (!code || !t.has(`errors.${code}`)) return t('saveError');
+    const metricLabel = metric && t.has(`metrics.${metric}`) ? t(`metrics.${metric}`) : '';
+    return t(`errors.${code}`, { metric: metricLabel });
+  };
 
   // Cambios sin guardar: se avisa a la pantalla principal y al cerrar o recargar la pestaña.
   useEffect(() => {

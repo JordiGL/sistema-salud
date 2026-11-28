@@ -1,23 +1,86 @@
-# Monitor de Salut 📊
-Full-stack system for health metrics analysis (Blood Pressure, Weight, SpO2, etc.) with a professional "Data Tool" aesthetic.
+# Vital.ai
 
-## 🚀 Tech Stack
-- **Frontend:** Next.js 15 (App Router), TypeScript, Tailwind CSS, Shadcn/ui, Recharts.
-- **Backend:** NestJS, Prisma ORM, PostgreSQL, Supabase.
-- **Key Libraries:** `js-cookie` for theme management, `next-intl` for i18n, `sonner` for notifications.
+Aplicación para registrar y seguir mediciones de salud: tensión, pulso, oxígeno (SpO₂), peso y CA125, además de eventos como sesiones de quimioterapia o visitas médicas. Colorea cada valor según unos umbrales configurables (aviso / alerta), dibuja gráficas, funciona sin conexión, se puede instalar como app y puede enviar notificaciones push cuando se registra un valor en alerta.
 
-## 💡 Key Technical Decisions: Zero Theme Flicker
-The most significant technical implementation is the **Cookie-based Theme Strategy**. Unlike standard `localStorage` approaches (which cause a white flash on page load), this app:
-1. Stores the user's theme preference in a cookie via `js-cookie`.
-2. Reads the cookie server-side in `layout.tsx` using `next/headers`.
-3. Injects the `dark` or `light` class directly into the `<html>` tag during SSR.
-This ensures a 100% flicker-free experience, even during language switching or hard refreshes.
+Está en castellano y catalán. Sin sesión se pueden consultar los datos (modo invitado); para añadir, editar o configurar hay que iniciar sesión.
 
-## 🎨 UI/UX Principles
-- **Minimalist Aesthetic:** Using Slate/Zinc palettes to minimize visual noise.
-- **Admin Discrete UI:** Admin access and logout buttons are minimalist circular icons.
-- **Professional Toasts:** Solid, opaque notifications with color-coded left borders for non-intrusive feedback.
+## Arquitectura
 
-## 🛠️ Setup
-1. **Backend:** `cd api-app && npm install && npx prisma migrate dev && npm run start:dev`
-2. **Frontend:** `cd web-app && npm install && npm run dev`
+```
+Navegador ──► web-app (Next.js, Vercel) ──► api-app (NestJS, Vercel) ──► PostgreSQL (Supabase)
+               │  /api/backend/*  (intermediario)
+               │  /api/auth/*     (login y logout)
+               └─ service worker (sin conexión y notificaciones)
+```
+
+- **web-app**: Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS, componentes de shadcn/ui, Recharts para las gráficas y next-intl para los idiomas.
+  - **Sesión**: el JWT de la API se guarda en una cookie `httpOnly`; el navegador nunca lo ve. Todas las llamadas a la API pasan por `/api/backend/*`, que añade el token. La sesión se renueva sola al pasar la mitad de su duración.
+  - **Sin conexión**: el service worker (`public/sw.js`) guarda las páginas visitadas; los registros creados sin conexión quedan en una cola y se envían al volver la conexión.
+  - **Umbrales**: se guardan en la API y se aplican en la web para colorear cada valor.
+- **api-app**: NestJS 12 (módulos ES), Prisma 7 con el adaptador `pg`, en capas `presentation` → `business` → `persistence`. Las reglas entre capas se comprueban con dependency-cruiser (`npm run arch:check`).
+  - Módulos: `auth` (login y renovación), `health` (mediciones y eventos), `settings` (umbrales), `notifications` (push).
+  - Al guardar una medición nueva fuera de rango, avisa a los dispositivos suscritos con web-push.
+
+Algunas listas y reglas existen en los dos proyectos (claves de contexto y lugar, umbrales por defecto, cálculo de estados). Un test de la web (`src/lib/shared-with-api.test.ts`) comprueba que coinciden.
+
+## Puesta en marcha en local
+
+Requisitos: **Node.js 26** (hay un `.nvmrc`) y una base de datos PostgreSQL (el proyecto usa Supabase).
+
+### API (`api-app`, puerto 3000)
+
+```bash
+cd api-app
+npm install            # genera también el cliente de Prisma
+npx prisma migrate deploy
+npm run start:dev
+```
+
+Variables en `api-app/.env`:
+
+| Variable | Para qué |
+|---|---|
+| `DATABASE_URL` | Conexión de la app (en Supabase, la del *pooler*). |
+| `DIRECT_URL` | Conexión directa, para las migraciones. |
+| `JWT_SECRET` | Clave para firmar las sesiones. |
+| `JWT_EXPIRES_IN` | Duración de la sesión (por defecto `1d`). |
+| `ALLOWED_ORIGINS` | Orígenes permitidos por CORS en producción, separados por comas. |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Notificaciones push. Sin ellas, las notificaciones quedan desactivadas. Se generan con `npx web-push generate-vapid-keys`; `VAPID_SUBJECT` es la URL de la web o un `mailto:`. |
+
+### Web (`web-app`, puerto 3001)
+
+```bash
+cd web-app
+npm install
+npm run dev -- -p 3001
+```
+
+Variables en `web-app/.env.local`:
+
+| Variable | Para qué |
+|---|---|
+| `API_URL` | URL de la API, usada solo desde el servidor (por defecto `http://localhost:3000`). |
+
+El service worker solo se registra en modo producción. Para probar la instalación como app o las notificaciones en local: `npm run build && npx next start -p 3005`.
+
+## Tests
+
+| Proyecto | Comando | Qué cubre |
+|---|---|---|
+| web-app | `npm test` | Lógica y componentes (Vitest + Testing Library). |
+| web-app | `npm run test:e2e` | Flujos completos en Chromium (Playwright) contra una API simulada (`e2e/mock-api.mjs`). Hace falta `npm run build` antes. |
+| web-app | `npm run typecheck`, `npm run lint` | Tipos y estilo. |
+| api-app | `npm test` | Servicios y reglas (Vitest). |
+| api-app | `npm run arch:check` | Reglas entre capas. |
+
+La CI de GitHub Actions (`.github/workflows/ci.yml`) ejecuta todo esto en cada push y en cada PR, además de `npm audit` de las dependencias de producción. Dependabot propone actualizaciones cada semana.
+
+## Despliegue
+
+Los dos proyectos se despliegan en **Vercel** desde GitHub: cada push a `dev` crea un *preview* y cada push a `main` despliega producción. En Vercel hay que configurar las mismas variables de entorno que en local (en la web, `API_URL` apunta a la API de producción).
+
+Las migraciones de la base de datos **no** se aplican solas: se aplican con `npx prisma migrate deploy` desde `api-app`. Si una migración borra columnas que usa el código actual, primero se despliega el código nuevo y después la migración.
+
+### Detalle a tener en cuenta
+
+La API es ESM y el entorno de Vercel no permite que un paquete CommonJS cargue otro ESM con `require`. Un paquete CommonJS que dependa de NestJS 12 (por ejemplo `@nestjs/throttler`) funciona en local pero falla en Vercel con `ERR_REQUIRE_ESM`. Antes de añadir una dependencia a la API, comprobar su formato y probar el *preview*.

@@ -16,15 +16,34 @@ const RANGE_METRICS = [
   'ca125',
 ] as const;
 
-function fail(message: string): never {
-  throw new BadRequestException(message);
+/** Código de cada error, para que la web muestre el mensaje en su idioma. */
+export type ThresholdErrorCode =
+  | 'invalid'
+  | 'notNumber'
+  | 'minAboveMax'
+  | 'dangerMaxBelowWarning'
+  | 'dangerMinAboveWarning'
+  | 'weightDangerBelowWarning'
+  | 'periodDays';
+
+/** 400 con el mensaje (en castellano, para los registros), el código y la medida afectada. */
+function fail(
+  code: ThresholdErrorCode,
+  message: string,
+  field?: string,
+): never {
+  throw new BadRequestException({
+    message,
+    code,
+    metric: field?.split('.')[0],
+  });
 }
 
 /** Número >= 0 o null. */
 function limit(value: unknown, field: string): number | null {
   if (value === null || value === undefined || value === '') return null;
   if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
-    fail(`${field}: debe ser un número positivo o vacío`);
+    fail('notNumber', `${field}: debe ser un número positivo o vacío`, field);
   }
   return value;
 }
@@ -36,7 +55,11 @@ function range(value: unknown, field: string): Range {
     max: limit(r.max, `${field}.max`),
   };
   if (result.min !== null && result.max !== null && result.min >= result.max) {
-    fail(`${field}: el mínimo debe ser menor que el máximo`);
+    fail(
+      'minAboveMax',
+      `${field}: el mínimo debe ser menor que el máximo`,
+      field,
+    );
   }
   return result;
 }
@@ -44,7 +67,7 @@ function range(value: unknown, field: string): Range {
 /** Valida los umbrales recibidos y devuelve una configuración completa y limpia. */
 export function parseThresholds(input: unknown): ThresholdConfig {
   if (typeof input !== 'object' || input === null)
-    fail('Formato de umbrales inválido');
+    fail('invalid', 'Formato de umbrales inválido');
   const data = input as Record<string, Record<string, unknown>>;
   const config = structuredClone(DEFAULT_THRESHOLDS);
 
@@ -60,7 +83,9 @@ export function parseThresholds(input: unknown): ThresholdConfig {
       danger.max < warning.max
     ) {
       fail(
+        'dangerMaxBelowWarning',
         `${metric}: el máximo de alerta debe ser mayor o igual que el de aviso`,
+        metric,
       );
     }
     if (
@@ -69,7 +94,9 @@ export function parseThresholds(input: unknown): ThresholdConfig {
       danger.min > warning.min
     ) {
       fail(
+        'dangerMinAboveWarning',
         `${metric}: el mínimo de alerta debe ser menor o igual que el de aviso`,
+        metric,
       );
     }
     config[metric].warning = warning;
@@ -89,7 +116,11 @@ export function parseThresholds(input: unknown): ThresholdConfig {
     lossDangerPct !== null &&
     lossDangerPct < lossWarningPct
   ) {
-    fail('weight: el % de alerta debe ser mayor o igual que el de aviso');
+    fail(
+      'weightDangerBelowWarning',
+      'weight: el % de alerta debe ser mayor o igual que el de aviso',
+      'weight',
+    );
   }
   const periodDays = weight.periodDays ?? DEFAULT_THRESHOLDS.weight.periodDays;
   if (
@@ -98,7 +129,11 @@ export function parseThresholds(input: unknown): ThresholdConfig {
     periodDays < 1 ||
     periodDays > 365
   ) {
-    fail('weight.periodDays: debe ser un número entero entre 1 y 365');
+    fail(
+      'periodDays',
+      'weight.periodDays: debe ser un número entero entre 1 y 365',
+      'weight',
+    );
   }
   config.weight = { lossWarningPct, lossDangerPct, periodDays };
 

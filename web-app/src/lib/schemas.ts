@@ -2,6 +2,10 @@ import * as z from "zod"
 
 import { CONTEXT_KEYS, LOCATION_KEYS } from './options';
 
+// Los mensajes son claves de traducción (grupo "Validation"); FormMessage las traduce.
+const tooLow = { message: "Validation.tooLow" };
+const tooHigh = { message: "Validation.tooHigh" };
+
 export const metricSchema = z.object({
     bloodPressure: z.string()
         .optional()
@@ -9,12 +13,12 @@ export const metricSchema = z.object({
         .refine((val) => {
             if (!val) return true;
             return /^\d+\/\d+$/.test(val);
-        }, { message: "Formato inválido (Ej: 120/80)" })
+        }, { message: "Validation.bpFormat" })
         .refine((val) => {
             if (!val) return true;
             const [sys, dia] = val.split('/').map(Number);
             return sys >= dia;
-        }, { message: "La sistólica debe ser mayor o igual a la diastólica" }),
+        }, { message: "Validation.bpOrder" }),
 
     measurementContext: z.enum(CONTEXT_KEYS).optional().or(z.literal('')).or(z.literal('-')).transform(val => val === '-' ? '' : val),
 
@@ -24,19 +28,19 @@ export const metricSchema = z.object({
 
     pulse: z.string() // Inputs are strings initially
         .transform(val => val === '' ? undefined : Number(val))
-        .pipe(z.number().min(0).max(250).optional()),
+        .pipe(z.number().min(0, tooLow).max(250, tooHigh).optional()),
 
     spo2: z.string()
         .transform(val => val === '' ? undefined : Number(val))
-        .pipe(z.number().min(0).max(100).optional()),
+        .pipe(z.number().min(0, tooLow).max(100, tooHigh).optional()),
 
     weight: z.string()
         .transform(val => val === '' ? undefined : Number(val))
-        .pipe(z.number().min(0).max(500).optional()),
+        .pipe(z.number().min(0, tooLow).max(500, tooHigh).optional()),
 
     ca125: z.string()
         .transform(val => val === '' ? undefined : Number(val))
-        .pipe(z.number().min(0).optional()),
+        .pipe(z.number().min(0, tooLow).optional()),
 
     createdAt: z.string().optional(),
     editDate: z.string().optional(),
@@ -48,8 +52,8 @@ export type MetricFormValues = z.infer<typeof metricSchema>;
 export type MetricFormInput = z.input<typeof metricSchema>;
 
 export const eventSchema = z.object({
-    type: z.string().min(1, { message: "Selecciona un tipo" }),
-    date: z.string().refine((val) => !isNaN(Date.parse(val)), { message: "Fecha inválida" }),
+    type: z.string().min(1, { message: "Validation.eventType" }),
+    date: z.string().refine((val) => !isNaN(Date.parse(val)), { message: "Validation.date" }),
     time: z.string().optional(),
     notes: z.string().optional(),
 });

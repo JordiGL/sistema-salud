@@ -1,13 +1,8 @@
 {
   "HomePage": {
     "title": "Vital.ai",
-    "newRecord": "Nou Registre",
-    "saveButton": "Desar Registre",
-    "errorSaving": "Error al desar. Revisa les dades.",
     "adminAccess": "Administrador",
-    "adminExit": "Sortir",
-    "sessionExpired": "La teva sessió ha caducat.",
-    "clear": "Netejar"
+    "sessionExpired": "La teva sessió ha caducat."
   },
   "Dashboard": {
     "showMore": "Mostra'n més ({count} restants)",
@@ -23,14 +18,11 @@
     "subtitle": "Introdueix les teves credencials per gestionar registres.",
     "usernamePlaceholder": "Nom d'usuari...",
     "passwordPlaceholder": "Contrasenya...",
-    "errorCredentials": "Credencials incorrectes",
-    "success": "Sessió iniciada correctament",
     "button": "Entrar"
   },
   "Form": {
     "toggleCollapse": "Contraure",
     "toggleExpand": "Desplegar per afegir dades",
-    "clearTitle": "Netejar formulari",
     "physiologicalData": "Dades Fisiològiques",
     "weightControl": "Control de Pes",
     "notes": "Notes",
@@ -38,7 +30,6 @@
     "contextPlaceholder": "Context General",
     "locationLabel": "Lloc de pesatge",
     "locationPlaceholder": "On?",
-    "dateLabel": "Data i Hora",
     "bpLabel": "Tensió",
     "pulseLabel": "Pulsacions",
     "weightLabel": "Pes",
@@ -46,17 +37,7 @@
     "spo2Label": "SpO2",
     "ca125Label": "CA125",
     "notesPlaceholder": "Ex: Avui m'he sentit una mica marejat...",
-    "contextHint": "Selecciona això si mesures Tensió, Pulsacions, SpO2 o CA125",
-    "aiButtonLabel": "ESCÀNER IA",
-    "aiScanning": "Analitzant...",
-    "aiButtonTitle": "Escanejar mesura amb IA",
-    "aiErrorAnalysis": "Error analitzant la imatge",
-    "aiErrorRead": "No s'ha pogut llegir la imatge. Prova amb més llum.",
-    "Errors": {
-      "invalidBP": "La tensió sistòlica ha de ser major que la diastòlica."
-    },
-    "holdToClear": "Mantingues premut per netejar",
-    "clearing": "Deixa anar per cancel·lar"
+    "holdToClear": "Mantingues premut per netejar"
   },
   "Charts": {
     "bpTitle": "Tensió Arterial",
@@ -86,13 +67,10 @@
     "delete": "Eliminar",
     "tableView": "Vista Llista",
     "cardView": "Vista Targetes",
-    "confirmDelete": "Estàs segur que vols eliminar aquest registre?",
     "scrollHint": "Desplaça per veure més",
     "deleteTitle": "Eliminar registre?",
     "editTitle": "Editar Registre",
-    "cancel": "Cancel·lar",
     "save": "Desar",
-    "clickToRead": "Fes clic per llegir la nota completa",
     "close": "Tancar",
     "cols": {
       "date": "Data",
@@ -105,8 +83,7 @@
       "note": "Nota",
       "actions": "Accions",
       "ca125": "CA125"
-    },
-    "records": "Registres"
+    }
   },
   "ContextOptions": {
     "exercise": "Post-Exercici",
@@ -135,16 +112,12 @@
     "saveSuccess": "Registre guardat correctament",
     "updateSuccess": "Registre actualitzat correctament",
     "deleteSuccess": "Registre eliminat correctament",
-    "genericError": "Error desconegut",
     "deleteError": "No s'ha pogut eliminar el registre",
-    "analysisSuccess": "Imatge analitzada correctament",
     "loginSuccess": "Sessió iniciada correctament",
     "loginTooManyAttempts": "Massa intents. Espera un minut i torna-ho a provar.",
     "loginError": "Credencials incorrectes",
     "sessionExpired": "La teva sessió ha caducat.",
     "errorSaving": "Error al desar. Revisa les dades.",
-    "bpValidationError": "La tensió sistòlica ha de ser major que la diastòlica.",
-    "formCleared": "Formulari netejat",
     "eventSaved": "Esdeveniment registrat correctament",
     "eventError": "Error en desar l'esdeveniment",
     "loadError": "No s'han pogut carregar les dades. Torna-ho a provar."
@@ -172,7 +145,6 @@
     "event": "Esdeveniment"
   },
   "HealthEvents": {
-    "records": "Esdeveniments",
     "newEvent": "Nou Esdeveniment",
     "type": "Tipus",
     "typePlaceholder": "-- Esdeveniment --",
@@ -180,7 +152,6 @@
     "notes": "Notes",
     "save": "Desar Esdeveniment",
     "label": "Tipus",
-    "success": "Esdeveniment registrat correctament",
     "deleteTitle": "Eliminar esdeveniment?",
     "editEvent": "Editar Esdeveniment",
     "types": {
@@ -233,7 +204,16 @@
     "weightLossText": "Pèrdua respecte al pes màxim dels últims",
     "lastUpdated": "Última modificació: {date}",
     "neverUpdated": "Valors per defecte (sense modificar)",
-    "unsavedConfirm": "Hi ha canvis sense desar als llindars. Vols sortir sense desar?"
+    "unsavedConfirm": "Hi ha canvis sense desar als llindars. Vols sortir sense desar?",
+    "errors": {
+      "invalid": "Els llindars no tenen un format vàlid.",
+      "notNumber": "{metric}: els límits han de ser números positius o estar buits.",
+      "minAboveMax": "{metric}: el mínim ha de ser més petit que el màxim.",
+      "dangerMaxBelowWarning": "{metric}: el màxim d'alerta ha de ser més gran o igual que el d'avís.",
+      "dangerMinAboveWarning": "{metric}: el mínim d'alerta ha de ser més petit o igual que el d'avís.",
+      "weightDangerBelowWarning": "{metric}: el % d'alerta ha de ser més gran o igual que el d'avís.",
+      "periodDays": "{metric}: els dies han de ser un nombre enter entre 1 i 365."
+    }
   },
   "HistoryFilters": {
     "search": "Cerca a les notes",
@@ -297,5 +277,13 @@
       "light": "Clar",
       "dark": "Fosc"
     }
+  },
+  "Validation": {
+    "bpFormat": "Format no vàlid (p. ex.: 120/80)",
+    "bpOrder": "La sistòlica ha de ser més gran o igual que la diastòlica",
+    "tooLow": "El valor és massa baix",
+    "tooHigh": "El valor és massa alt",
+    "eventType": "Selecciona un tipus",
+    "date": "Data no vàlida"
   }
 }

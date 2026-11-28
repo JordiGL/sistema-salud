@@ -1,13 +1,8 @@
 {
   "HomePage": {
     "title": "Vital.ai",
-    "newRecord": "Nuevo Registro",
-    "saveButton": "Guardar Registro",
-    "errorSaving": "Error al guardar. Revisa los datos.",
     "adminAccess": "Administrador",
-    "adminExit": "Salir",
-    "sessionExpired": "Tu sesión ha caducado.",
-    "clear": "Limpiar"
+    "sessionExpired": "Tu sesión ha caducado."
   },
   "Dashboard": {
     "showMore": "Mostrar más ({count} restantes)",
@@ -23,14 +18,11 @@
     "subtitle": "Introduce tus credenciales para gestionar registros.",
     "usernamePlaceholder": "Nombre de usuario...",
     "passwordPlaceholder": "Contraseña...",
-    "errorCredentials": "Credenciales incorrectas",
-    "success": "Sesión iniciada correctamente",
     "button": "Entrar"
   },
   "Form": {
     "toggleCollapse": "Contraer",
     "toggleExpand": "Desplegar para añadir datos",
-    "clearTitle": "Limpiar formulario",
     "physiologicalData": "Datos Fisiológicos",
     "weightControl": "Control de Peso",
     "notes": "Notas Adicionales",
@@ -38,7 +30,6 @@
     "contextPlaceholder": "Contexto General",
     "locationLabel": "Lugar de pesaje",
     "locationPlaceholder": "¿Dónde?",
-    "dateLabel": "Fecha y Hora",
     "bpLabel": "Tensión",
     "pulseLabel": "Pulso",
     "weightLabel": "Peso",
@@ -46,17 +37,7 @@
     "spo2Label": "SpO2",
     "ca125Label": "CA125",
     "notesPlaceholder": "Ej: Hoy me he sentido un poco mareado...",
-    "contextHint": "Selecciona esto si mides Tensión, Pulso, SpO2 o CA125",
-    "aiButtonLabel": "ESCÁNER IA",
-    "aiScanning": "Analizando...",
-    "aiButtonTitle": "Escanear medición con IA",
-    "aiErrorAnalysis": "Error analizando la imagen",
-    "aiErrorRead": "No se pudo leer la imagen. Prueba con más luz.",
-    "Errors": {
-      "invalidBP": "La tensión sistólica debe ser mayor que la diastólica."
-    },
-    "holdToClear": "Mantén presionado para limpiar",
-    "clearing": "Suelta para cancelar"
+    "holdToClear": "Mantén presionado para limpiar"
   },
   "Charts": {
     "bpTitle": "Tensión Arterial",
@@ -86,13 +67,10 @@
     "delete": "Eliminar",
     "tableView": "Vista Lista",
     "cardView": "Vista Tarjetas",
-    "confirmDelete": "¿Estás seguro de que deseas eliminar este registro?",
     "scrollHint": "Desliza para ver más",
     "deleteTitle": "¿Eliminar registro?",
     "editTitle": "Editar Registro",
-    "cancel": "Cancelar",
     "save": "Guardar",
-    "clickToRead": "Haz clic para leer la nota completa",
     "close": "Cerrar",
     "cols": {
       "date": "Fecha",
@@ -105,8 +83,7 @@
       "note": "Nota",
       "actions": "Acciones",
       "ca125": "CA125"
-    },
-    "records": "Registros"
+    }
   },
   "ContextOptions": {
     "exercise": "Post-Ejercicio",
@@ -135,16 +112,12 @@
     "saveSuccess": "Registro guardado correctamente",
     "updateSuccess": "Registro actualizado correctamente",
     "deleteSuccess": "Registro eliminado correctamente",
-    "genericError": "Error desconocido",
     "deleteError": "No se pudo eliminar el registro",
-    "analysisSuccess": "Imagen analizada correctamente",
     "loginSuccess": "Sesión iniciada correctamente",
     "loginTooManyAttempts": "Demasiados intentos. Espera un minuto y vuelve a probar.",
     "loginError": "Credenciales incorrectas",
     "sessionExpired": "Tu sesión ha caducado.",
     "errorSaving": "Error al guardar. Revisa los datos.",
-    "bpValidationError": "La tensión sistólica debe ser mayor que la diastólica.",
-    "formCleared": "Formulario limpiado",
     "eventSaved": "Evento registrado correctamente",
     "eventError": "Error al guardar el evento",
     "loadError": "No se pudieron cargar los datos. Inténtalo de nuevo."
@@ -172,7 +145,6 @@
     "event": "Evento"
   },
   "HealthEvents": {
-    "records": "Eventos",
     "newEvent": "Nuevo Evento",
     "type": "Tipo",
     "typePlaceholder": "-- Evento --",
@@ -180,7 +152,6 @@
     "notes": "Notas",
     "save": "Guardar Evento",
     "label": "Tipo",
-    "success": "Evento registrado correctamente",
     "deleteTitle": "¿Eliminar evento?",
     "editEvent": "Editar Evento",
     "types": {
@@ -233,7 +204,16 @@
     "weightLossText": "Pérdida respecto al peso máximo de los últimos",
     "lastUpdated": "Última modificación: {date}",
     "neverUpdated": "Valores por defecto (sin modificar)",
-    "unsavedConfirm": "Hay cambios sin guardar en los umbrales. ¿Salir sin guardar?"
+    "unsavedConfirm": "Hay cambios sin guardar en los umbrales. ¿Salir sin guardar?",
+    "errors": {
+      "invalid": "Los umbrales no tienen un formato válido.",
+      "notNumber": "{metric}: los límites deben ser números positivos o estar vacíos.",
+      "minAboveMax": "{metric}: el mínimo debe ser menor que el máximo.",
+      "dangerMaxBelowWarning": "{metric}: el máximo de alerta debe ser mayor o igual que el de aviso.",
+      "dangerMinAboveWarning": "{metric}: el mínimo de alerta debe ser menor o igual que el de aviso.",
+      "weightDangerBelowWarning": "{metric}: el % de alerta debe ser mayor o igual que el de aviso.",
+      "periodDays": "{metric}: los días deben ser un número entero entre 1 y 365."
+    }
   },
   "HistoryFilters": {
     "search": "Buscar en las notas",
@@ -297,5 +277,13 @@
       "light": "Claro",
       "dark": "Oscuro"
     }
+  },
+  "Validation": {
+    "bpFormat": "Formato inválido (ej.: 120/80)",
+    "bpOrder": "La sistólica debe ser mayor o igual que la diastólica",
+    "tooLow": "El valor es demasiado bajo",
+    "tooHigh": "El valor es demasiado alto",
+    "eventType": "Selecciona un tipo",
+    "date": "Fecha inválida"
   }
 }

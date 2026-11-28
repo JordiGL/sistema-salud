@@ -64,4 +64,18 @@ describe('parseThresholds', () => {
     config.weight.periodDays = 0;
     expect(() => parseThresholds(config)).toThrow(BadRequestException);
   });
+
+  it('el error lleva un código y la medida, para traducirlo en la web', () => {
+    const config = clone();
+    config.spo2.danger.min = 96; // aviso en 95
+    try {
+      parseThresholds(config);
+      expect.unreachable();
+    } catch (error) {
+      expect((error as BadRequestException).getResponse()).toMatchObject({
+        code: 'dangerMinAboveWarning',
+        metric: 'spo2',
+      });
+    }
+  });
 });

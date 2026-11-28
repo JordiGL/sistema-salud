@@ -67,14 +67,17 @@ describe('ThresholdsSettings', () => {
   });
 
   it('muestra el motivo si la API rechaza los valores', async () => {
-    update.mockRejectedValue(new ApiError('pulse: el mínimo debe ser menor que el máximo', 400));
+    update.mockRejectedValue(
+      new ApiError('pulse: el mínimo debe ser menor que el máximo', 400, { code: 'minAboveMax', metric: 'pulse' }),
+    );
     const { user } = renderSettings();
 
     await user.clear(field('Pulso · Aviso · Si es menor que'));
     await user.type(field('Pulso · Aviso · Si es menor que'), '150');
     await user.click(screen.getByRole('button', { name: /Guardar/ }));
 
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('pulse: el mínimo debe ser menor que el máximo'));
+    // Traducido en la web a partir del código, con el nombre de la medida.
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Pulso: el mínimo debe ser menor que el máximo.'));
   });
 
   it('"Valores por defecto" restaura los límites de fábrica', async () => {
