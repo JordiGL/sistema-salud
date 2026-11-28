@@ -28,12 +28,13 @@
     "@nestjs/jwt": "^12.0.5",
     "@nestjs/mapped-types": "^12.0.1",
     "@nestjs/platform-express": "^12.6.3",
-    "@prisma/client": "5.22.0",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
     "bcrypt": "^6.0.0",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.3",
     "passport-jwt": "^4.0.1",
-    "prisma": "5.22.0",
+    "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1"
   },
@@ -47,6 +48,7 @@
     "@types/express": "^5.0.0",
     "@types/node": "^26.6.11",
     "@types/passport-jwt": "^4.0.1",
+    "@types/pg": "^8.23.1",
     "@types/supertest": "^6.0.2",
     "dependency-cruiser": "^17.3.6",
     "eslint": "^10.16.0",
@@ -54,20 +56,22 @@
     "eslint-plugin-prettier": "^5.2.2",
     "globals": "^17.14.0",
     "prettier": "^3.4.2",
+    "prisma": "7.10.1",
     "source-map-support": "^0.5.21",
     "supertest": "^7.0.0",
     "ts-loader": "^9.5.2",
     "ts-node": "^10.9.2",
     "tsconfig-paths": "^4.2.0",
+    "tsx": "^4.23.15",
     "typescript": "^5.7.3",
     "typescript-eslint": "^8.20.0",
     "vitest": "^5.1.2"
   },
-  "prisma": {
-    "seed": "node prisma/seed.ts"
-  },
   "engines": {
     "node": "26.x"
   },
-  "type": "module"
+  "type": "module",
+  "overrides": {
+    "effect": "^3.22.5"
+  }
 }

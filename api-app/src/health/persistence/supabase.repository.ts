@@ -1,10 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import {
-  PrismaClient,
   HealthMetric,
   HealthEvent,
   Prisma,
-} from '@prisma/client';
+  User,
+} from '../../generated/prisma/client.js';
+import { PrismaService } from '../../database/persistence/prisma.service.js';
 
 export interface MetricsFilter {
   startDate?: Date;
@@ -15,15 +16,17 @@ export interface MetricsFilter {
 }
 
 @Injectable()
-export class SupabaseRepository extends PrismaClient {
-  async onModuleInit() {
-    await this.$connect();
+export class SupabaseRepository {
+  constructor(private readonly prisma: PrismaService) {}
+
+  findUserByEmail(email: string): Promise<User | null> {
+    return this.prisma.user.findUnique({ where: { email } });
   }
 
   async createMetric(
     data: Prisma.HealthMetricCreateInput,
   ): Promise<HealthMetric> {
-    return this.healthMetric.create({ data });
+    return this.prisma.healthMetric.create({ data });
   }
 
   // MODIFICADO: Ahora acepta un objeto de filtros opcional
@@ -47,7 +50,7 @@ export class SupabaseRepository extends PrismaClient {
       whereClause.weightLocation = filters.location;
     }
 
-    return this.healthMetric.findMany({
+    return this.prisma.healthMetric.findMany({
       where: whereClause,
       orderBy: { createdAt: 'desc' },
       // Opcional: Limitar resultados si se pide (ej: últimos 100)
@@ -59,14 +62,14 @@ export class SupabaseRepository extends PrismaClient {
     id: string,
     data: Prisma.HealthMetricUpdateInput,
   ): Promise<HealthMetric> {
-    return this.healthMetric.update({
+    return this.prisma.healthMetric.update({
       where: { id },
       data,
     });
   }
 
   async deleteMetric(id: string): Promise<HealthMetric> {
-    return this.healthMetric.delete({
+    return this.prisma.healthMetric.delete({
       where: { id },
     });
   }
@@ -74,7 +77,7 @@ export class SupabaseRepository extends PrismaClient {
   // --- HEALTH EVENTS ---
 
   async createEvent(data: Prisma.HealthEventCreateInput): Promise<HealthEvent> {
-    return this.healthEvent.create({ data });
+    return this.prisma.healthEvent.create({ data });
   }
 
   async findAllEvents(filters?: MetricsFilter): Promise<HealthEvent[]> {
@@ -85,7 +88,7 @@ export class SupabaseRepository extends PrismaClient {
         lte: filters.endDate || new Date(),
       };
     }
-    return this.healthEvent.findMany({
+    return this.prisma.healthEvent.findMany({
       where,
       orderBy: { date: 'desc' },
       take: filters?.limit,
@@ -93,14 +96,14 @@ export class SupabaseRepository extends PrismaClient {
   }
 
   async deleteEvent(id: string): Promise<HealthEvent> {
-    return this.healthEvent.delete({ where: { id } });
+    return this.prisma.healthEvent.delete({ where: { id } });
   }
 
   async updateEvent(
     id: string,
     data: Prisma.HealthEventUpdateInput,
   ): Promise<HealthEvent> {
-    return this.healthEvent.update({
+    return this.prisma.healthEvent.update({
       where: { id },
       data,
     });

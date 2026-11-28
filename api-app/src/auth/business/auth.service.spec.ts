@@ -20,7 +20,7 @@ describe('AuthService', () => {
 
     service = new AuthService(
       { signAsync } as unknown as JwtService,
-      { user: { findUnique } } as unknown as SupabaseRepository,
+      { findUserByEmail: findUnique } as unknown as SupabaseRepository,
     );
   });
 
@@ -28,7 +28,7 @@ describe('AuthService', () => {
     await expect(service.signIn(email, password)).resolves.toEqual({
       access_token: 'token-firmado',
     });
-    expect(findUnique).toHaveBeenCalledWith({ where: { email } });
+    expect(findUnique).toHaveBeenCalledWith(email);
     expect(signAsync).toHaveBeenCalledWith({ sub: 'u1', email, role: 'admin' });
   });
 

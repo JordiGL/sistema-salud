@@ -48,10 +48,10 @@ module.exports = {
         'Solo la capa de Persistencia puede tocar la librería de BD (Prisma).',
       severity: 'error',
       from: {
-        pathNot: '^src/([^/]+)/persistence',
+        pathNot: ['^src/([^/]+)/persistence', '^src/generated'],
       },
       to: {
-        path: 'prisma', // detecta imports de @prisma/client
+        path: '(@prisma|^src/generated/prisma)', // cliente generado y paquetes de Prisma
       },
     },
   ],

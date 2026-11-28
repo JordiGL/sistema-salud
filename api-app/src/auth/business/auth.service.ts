@@ -1,13 +1,13 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { SupabaseRepository } from '../../health/persistence/supabase.repository.js'; // O donde tengas PrismaClient
+import { SupabaseRepository } from '../../health/persistence/supabase.repository.js';
 import * as bcrypt from 'bcrypt';
 
 @Injectable()
 export class AuthService {
   constructor(
     private jwtService: JwtService,
-    private prisma: SupabaseRepository,
+    private repository: SupabaseRepository,
   ) {}
 
   // MODIFICADO: Ahora acepta email y password
@@ -16,9 +16,7 @@ export class AuthService {
     password: string,
   ): Promise<{ access_token: string }> {
     // 1. Buscamos el usuario por el email que nos llega del frontend
-    const user = await this.prisma.user.findUnique({
-      where: { email: email },
-    });
+    const user = await this.repository.findUserByEmail(email);
 
     if (!user) {
       throw new UnauthorizedException('Usuario no encontrado');

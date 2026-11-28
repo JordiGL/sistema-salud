@@ -1,15 +1,15 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaClient } from '@prisma/client';
+import { OptionsRepository } from '../persistence/options.repository.js';
 
 @Injectable()
 export class OptionsService {
-  private prisma = new PrismaClient();
+  constructor(private readonly repository: OptionsRepository) {}
 
-  async getContextOptions() {
-    return this.prisma.contextOption.findMany({ orderBy: { value: 'asc' } });
+  getContextOptions() {
+    return this.repository.getContextOptions();
   }
 
-  async getLocationOptions() {
-    return this.prisma.locationOption.findMany({ orderBy: { value: 'asc' } });
+  getLocationOptions() {
+    return this.repository.getLocationOptions();
   }
 }

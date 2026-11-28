@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi, type Mock } from 'vitest';
 import { ArgumentsHost } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma } from '../../generated/prisma/client.js';
 import { DatabaseExceptionFilter } from './database-exception.filter.js';
 
 const prismaError = (code: string) =>
