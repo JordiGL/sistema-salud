@@ -1,0 +1,3 @@
+# Aplicación privada con datos de salud: no indexar.
+User-agent: *
+Disallow: /

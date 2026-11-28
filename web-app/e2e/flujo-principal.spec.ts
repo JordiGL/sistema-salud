@@ -10,10 +10,12 @@ async function login(page: Page) {
   await expect(page).toHaveURL(/\/es$/);
 }
 
-test('como invitado se ven los registros pero no se pueden añadir', async ({ page }) => {
-  await page.goto('/es');
-  await expect(page.getByRole('cell', { name: /118.*76/ })).toBeVisible();
-  await expect(page.getByTitle('Desplegar para añadir datos')).toHaveCount(0);
+test('sin sesión no se ven datos: cualquier página lleva al login', async ({ page }) => {
+  for (const path of ['/es', '/ca', '/']) {
+    await page.goto(path);
+    await expect(page).toHaveURL(/\/(es|ca)\/login$/);
+  }
+  await expect(page.getByRole('cell', { name: /118.*76/ })).toHaveCount(0);
 });
 
 test('credenciales incorrectas muestran un error', async ({ page }) => {
@@ -46,10 +48,7 @@ test('iniciar sesión, añadir un registro y verlo en la tabla con su estado', a
   await expect(row.getByText('Alerta:')).toBeAttached();
 });
 
-test('la pantalla de ajustes solo está disponible con sesión', async ({ page }) => {
-  await page.goto('/es');
-  await expect(page.getByRole('button', { name: 'Ajustes' })).toHaveCount(0);
-
+test('la pantalla de ajustes se abre y se cierra desde la barra lateral', async ({ page }) => {
   await login(page);
   await page.getByRole('button', { name: 'Ajustes' }).click();
   await expect(page.getByLabel('Pulso · Aviso · Si es mayor que')).toHaveValue('100');
@@ -78,7 +77,7 @@ test('al cambiar de idioma desde Ajustes se sigue en Ajustes', async ({ page }) 
 });
 
 test('las gráficas se dibujan y responden a los filtros', async ({ page }) => {
-  await page.goto('/es');
+  await login(page);
   await page.getByRole('button', { name: 'Pulso' }).first().click();
   await expect(page.locator('.recharts-line-curve')).toBeVisible();
   await expect(page.locator('.recharts-line-dots circle')).not.toHaveCount(0);

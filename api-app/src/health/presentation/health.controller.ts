@@ -22,8 +22,9 @@ import {
   UpdateEventDto,
 } from './dtos/metric-operations.dto.js';
 
-// Componente C4: "Health Data Controller"
+// Datos de salud: todas las rutas exigen sesión (lectura incluida).
 @Controller('metrics')
+@UseGuards(AuthGuard)
 export class HealthController {
   constructor(private readonly healthService: HealthService) {}
 
@@ -35,7 +36,6 @@ export class HealthController {
     return this.healthService.recordHealthData(createMetricDto);
   }
 
-  // El visitante puede consultar sin Auth
   @Get()
   async getAllMetrics(@Query() filters: GetHistoryDto) {
     // Pasamos el nuevo parámetro al servicio (que a su vez lo pasará al repo)

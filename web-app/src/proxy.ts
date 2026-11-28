@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import createMiddleware from "next-intl/middleware";
-import { LOCALES, DEFAULT_LOCALE } from "./config/locales";
+import { LOCALES, DEFAULT_LOCALE, isLocale } from "./config/locales";
 import { SESSION_COOKIE, getTokenExpiry, isTokenValid, shouldRenewToken } from "./lib/session-token";
 
 const intlMiddleware = createMiddleware({
@@ -34,6 +34,12 @@ export default async function proxy(request: NextRequest) {
   const loginMatch = request.nextUrl.pathname.match(/^\/(\w+)\/login\/?$/);
   if (loginMatch && loggedIn) {
     return NextResponse.redirect(new URL(`/${loginMatch[1]}`, request.url));
+  }
+
+  // Sin sesión solo se puede ver el login: los datos de salud no son públicos.
+  const localeMatch = request.nextUrl.pathname.match(/^\/(\w+)(?:\/|$)/);
+  if (!loggedIn && !loginMatch && localeMatch && isLocale(localeMatch[1])) {
+    return NextResponse.redirect(new URL(`/${localeMatch[1]}/login`, request.url));
   }
 
   const response = intlMiddleware(request);

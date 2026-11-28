@@ -26,6 +26,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
       title: "Vital.ai",
     },
     manifest: `/manifest.webmanifest?lang=${locale}`,
+    // Datos de salud: que los buscadores no indexen nada.
+    robots: { index: false, follow: false },
   };
 }
 

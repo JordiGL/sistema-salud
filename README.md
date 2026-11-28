@@ -2,7 +2,7 @@
 
 Aplicación para registrar y seguir mediciones de salud: tensión, pulso, oxígeno (SpO₂), peso y CA125, además de eventos como sesiones de quimioterapia o visitas médicas. Colorea cada valor según unos umbrales configurables (aviso / alerta), dibuja gráficas, funciona sin conexión, se puede instalar como app y puede enviar notificaciones push cuando se registra un valor en alerta.
 
-Está en castellano y catalán. Sin sesión se pueden consultar los datos (modo invitado); para añadir, editar o configurar hay que iniciar sesión.
+Está en castellano y catalán. Los datos de salud son privados: sin sesión solo se ve la pantalla de login, y la API rechaza cualquier lectura sin sesión. Ver [PRIVACIDAD.md](PRIVACIDAD.md).
 
 ## Arquitectura
 
