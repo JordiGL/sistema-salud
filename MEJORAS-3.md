@@ -17,7 +17,7 @@ Revisión del código (web y API) y de la web en funcionamiento, con capturas en
 
 Decidir antes de nada; afecta a la API, a la web y al service worker (que guarda páginas con datos).
 
-### 1.2 Dependencias sin uso
+### 1.2 Dependencias sin uso ✅
 - Web: `next-themes` (el tema usa un proveedor propio).
 - API: `passport-jwt` y `@types/passport-jwt` (la autenticación usa `@nestjs/jwt` directamente).
 
