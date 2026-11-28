@@ -22,15 +22,13 @@ export default function LoginPage() {
     setError(false);
 
     try {
-      const data = await authApi.login({ username, password });
-
-      // 2. Guardamos token
-      authApi.setToken(data.access_token);
+      // La web guarda el token en una cookie httpOnly.
+      await authApi.login({ username, password });
 
       toast.success(t('Toast.loginSuccess'));
 
-      // 3. Redirigimos
       router.push('/');
+      router.refresh();
 
     } catch (err) {
       setError(true);

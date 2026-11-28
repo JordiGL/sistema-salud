@@ -6,8 +6,8 @@ Revisión de `web-app` (Next.js 16 + next-intl) y de los puntos de `api-app` (Ne
 
 ## 1. Seguridad (prioridad alta)
 
-### 1.3 Token en `localStorage`
-El JWT se guarda en `localStorage` (accesible desde cualquier script, vulnerable a XSS). Valorar pasarlo a cookie `httpOnly` + `Secure` + `SameSite`. Esto además permitiría proteger rutas desde el middleware y renderizar en servidor sabiendo si hay sesión.
+- ✅ Token en cookie `httpOnly` (1.3): la web hace de intermediario con la API (`/api/backend`).
+- La API devuelve 500 en vez de 404 al editar o borrar un registro que no existe (Prisma lanza `P2025`). Capturarlo y devolver `NotFoundException`.
 
 ---
 
@@ -31,9 +31,6 @@ Separar en `MetricForm`, `EventForm` .
 
 ### 4.4 Tipado
 Hay ~70 usos de `any` / `as any` (p. ej. `range: dateRange as any`, `resolver: zodResolver(metricSchema) as any`, `data: any` en `saveMetric`). Tiparlos con los tipos de `types/metrics.ts` y `schemas.ts`.
-
-### 4.5 Lógica de JWT en el componente
-El decodificado manual del JWT en `Dashboard.checkAuth` debería ir a `lib/auth.ts` (o desaparecer si se pasa a cookie). Además `isAdmin` en realidad significa "hay sesión": renombrar a `isAuthenticated` o añadir roles reales.
 
 ### 4.6 Textos sin traducir
 - `chartConfig` de las gráficas tiene etiquetas en castellano fijas ("Pulsaciones (BPM)").
@@ -74,5 +71,5 @@ Se mezclan catalán, castellano e inglés. Elegir uno.
 1. ~~1.2, 2.1, 2.2, 2.4, 3.2~~ ✅ hecho.
 2. ~~4.1 + 3.1~~ ✅ hecho (gráficas unificadas en `MetricChart`; TanStack Query queda pendiente junto con 3.3).
 3. ~~Tests y CI (5)~~ ✅ base hecha.
-4. 1.3 (cookies) + 3.4 (server components).
+4. ~~1.3 (cookies)~~ ✅ hecho. Pendiente 3.4 (server components).
 5. Resto de UX y limpieza.

@@ -10,9 +10,8 @@ import {
 } from 'lucide-react';
 
 // Imports de la nova API i Constants
-import { metricApi } from '@/lib/api';
+import { metricApi, authApi } from '@/lib/api';
 import { Metric, HealthEvent } from '@/types/metrics';
-import { STORAGE_KEYS, APP_ROUTES } from '@/lib/constants';
 import { downloadCSV, downloadXML } from '@/lib/export-utils';
 
 // Componentes
@@ -27,9 +26,11 @@ import { Sidebar, SidebarContent } from '@/components/dashboard/Sidebar';
 
 interface DashboardProps {
   initialMetrics: Metric[];
+  /** Lo decide el servidor leyendo la cookie de sesión. */
+  isAuthenticated: boolean;
 }
 
-export function Dashboard({ initialMetrics }: DashboardProps) {
+export function Dashboard({ initialMetrics, isAuthenticated }: DashboardProps) {
   const t = useTranslations();
   const locale = useLocale();
   const router = useRouter();
@@ -37,76 +38,41 @@ export function Dashboard({ initialMetrics }: DashboardProps) {
   // --- ESTATS ---
   const [metrics, setMetrics] = useState<Metric[]>(initialMetrics);
   const [events, setEvents] = useState<HealthEvent[]>([]);
-  const [isAdmin, setIsAdmin] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(isAuthenticated);
 
   const [activeTab, setActiveTab] = useState<'history' | 'bp' | 'pulse' | 'weight' | 'spo2' | 'ca125'>('history');
   const [viewMode, setViewMode] = useState<'grid' | 'table'>('table');
 
   // --- EFECTES ---
 
+  // Si el servidor cambia el estado de sesión (login, logout, router.refresh), se sincroniza.
   useEffect(() => {
-    checkAuth();
-    refreshData(); // Load initial data including events
+    setIsAdmin(isAuthenticated);
+  }, [isAuthenticated]);
 
+  useEffect(() => {
+    // El token antiguo se guardaba en localStorage; ahora va en una cookie httpOnly.
+    localStorage.removeItem('health_token');
+    refreshData();
+
+    // La API ha rechazado el token (caducado): se vuelve al modo invitado.
     function handleAuthLogout() {
       setIsAdmin(false);
       setActiveTab('history');
       router.refresh();
-      // Opcional: Mostrar un toast informatiu
     }
 
     window.addEventListener('auth:logout', handleAuthLogout);
-    window.addEventListener('focus', checkAuth); // Revalidar al tornar a la pestanya
-
-    return () => {
-      window.removeEventListener('auth:logout', handleAuthLogout);
-      window.removeEventListener('focus', checkAuth);
-    };
+    return () => window.removeEventListener('auth:logout', handleAuthLogout);
   }, []);
 
   // --- FUNCIONS ---
-  function checkAuth() {
-    const token = localStorage.getItem(STORAGE_KEYS.TOKEN);
-    if (!token) {
-      setIsAdmin(false);
-      return;
-    }
-
+  async function handleLogout() {
     try {
-      // Validar expiració del JWT
-      const payloadBase64 = token.split('.')[1];
-      if (payloadBase64) {
-        // Fixar format base64url a base64 estàndard per atob
-        const base64 = payloadBase64.replace(/-/g, '+').replace(/_/g, '/');
-        const jsonPayload = decodeURIComponent(
-          atob(base64)
-            .split('')
-            .map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
-            .join('')
-        );
-
-        const payload = JSON.parse(jsonPayload);
-
-        // Comprovar si ha expirat (amb 10s de marge)
-        if (payload.exp && Date.now() >= (payload.exp * 1000 - 10000)) {
-          localStorage.removeItem(STORAGE_KEYS.TOKEN);
-          setIsAdmin(false);
-          return;
-        }
-      }
-    } catch (e) {
-      console.error("Error validant token:", e);
-      // Si el token és invàlid, el treiem per seguretat
-      localStorage.removeItem(STORAGE_KEYS.TOKEN);
-      setIsAdmin(false);
-      return;
+      await authApi.logout();
+    } catch (error) {
+      console.error("Error tancant sessió:", error);
     }
-
-    setIsAdmin(true);
-  }
-
-  function handleLogout() {
-    localStorage.removeItem(STORAGE_KEYS.TOKEN);
     setIsAdmin(false);
     setActiveTab('history');
     router.refresh();

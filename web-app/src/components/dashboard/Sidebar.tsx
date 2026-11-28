@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/sheet";
 import { ModeToggle } from "@/components/mode-toggle";
 import { InstallPrompt } from "@/components/install-prompt";
-import { STORAGE_KEYS, APP_ROUTES } from '@/lib/constants';
+import { APP_ROUTES } from '@/lib/constants';
 
 interface SidebarProps {
     isAdmin: boolean;

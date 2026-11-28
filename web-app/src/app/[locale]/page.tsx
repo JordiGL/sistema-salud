@@ -1,20 +1,13 @@
 import { metricApi } from '@/lib/api';
+import { getSessionToken } from '@/lib/session';
 import { Dashboard } from '@/components/dashboard/Dashboard';
-import { Metric } from '@/types/metrics';
 
-interface PageProps {
-  params: { locale: string };
-  searchParams: { [key: string]: string | string[] | undefined };
-}
-
-export default async function Home({ params, searchParams }: PageProps) {
-
-
-  const metrics: Metric[] = await metricApi.getAll();
+export default async function Home() {
+  const [metrics, token] = await Promise.all([metricApi.getAll(), getSessionToken()]);
 
   return (
     <main>
-      <Dashboard initialMetrics={metrics} />
+      <Dashboard initialMetrics={metrics} isAuthenticated={!!token} />
     </main>
   );
 }

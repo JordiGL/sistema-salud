@@ -1,4 +1,4 @@
-import { STORAGE_KEYS, API_ROUTES } from "./constants";
+import { API_ROUTES } from "./constants";
 
 // --- INTERFÍCIES ---
 
@@ -30,30 +30,25 @@ async function httpClient<T>(
   options: RequestInit = {}
 ): Promise<T> {
   const { headers, ...customConfig } = options;
-  const token =
-    typeof window !== "undefined"
-      ? localStorage.getItem(STORAGE_KEYS.TOKEN)
-      : null;
 
   const config: RequestInit = {
     ...customConfig,
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...headers,
-    },
+    headers: { "Content-Type": "application/json", ...headers },
   };
 
-  const url = endpoint.startsWith("http")
-    ? endpoint
-    : `${API_ROUTES.BASE}${endpoint}`;
+  // En el navegador se pasa por el intermediario de la web (/api/backend), que añade
+  // el token de la cookie httpOnly. En el servidor se llama a la API directamente.
+  const base =
+    typeof window === "undefined"
+      ? process.env.API_URL || API_ROUTES.BASE
+      : API_ROUTES.PROXY;
+  const url = `${base}${endpoint}`;
 
   try {
     const response = await fetch(url, config);
 
     if (response.status === 401) {
       if (typeof window !== "undefined") {
-        localStorage.removeItem(STORAGE_KEYS.TOKEN);
         window.dispatchEvent(new Event("auth:logout"));
       }
       throw new ApiError("UNAUTHORIZED", 401);
@@ -188,45 +183,23 @@ export const metricApi = {
 };
 
 
-export interface LoginResponse {
-  access_token: string;
+// Login y logout los gestiona la propia web (rutas /api/auth/*), que guarda el token en una cookie httpOnly.
+async function authRequest(path: string, body?: unknown) {
+  const response = await fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw new ApiError(error.message || "Error", response.status, error);
+  }
 }
 
 export const authApi = {
   login: (credentials: { username: string; password: string }) =>
-    httpClient<LoginResponse>(API_ROUTES.AUTH_LOGIN, {
-      method: "POST",
-      body: JSON.stringify({
-        email: credentials.username,
-        password: credentials.password,
-      }),
-    }),
-
-  getToken: () => {
-    if (typeof window !== "undefined") {
-      return localStorage.getItem(STORAGE_KEYS.TOKEN);
-    }
-    return null;
-  },
-
-  setToken: (token: string) => {
-    if (typeof window !== "undefined") {
-      localStorage.setItem(STORAGE_KEYS.TOKEN, token);
-    }
-  },
-
-  logout: () => {
-    if (typeof window !== "undefined") {
-      localStorage.removeItem(STORAGE_KEYS.TOKEN);
-    }
-  },
-
-  isAuthenticated: () => {
-    if (typeof window !== "undefined") {
-      return !!localStorage.getItem(STORAGE_KEYS.TOKEN);
-    }
-    return false;
-  }
+    authRequest(API_ROUTES.AUTH_LOGIN, credentials),
+  logout: () => authRequest(API_ROUTES.AUTH_LOGOUT),
 };
 
 export const optionsApi = {
