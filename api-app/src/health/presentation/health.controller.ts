@@ -16,12 +16,16 @@ import { CreateMetricDto } from './dtos/create-metric.dto';
 import { CreateEventDto } from './dtos/create-event.dto';
 import { AuthGuard } from '../common/guards/auth.guard';
 
-import { GetHistoryDto, UpdateMetricDto, UpdateEventDto } from './dtos/metric-operations.dto';
+import {
+  GetHistoryDto,
+  UpdateMetricDto,
+  UpdateEventDto,
+} from './dtos/metric-operations.dto';
 
 // Componente C4: "Health Data Controller"
 @Controller('metrics')
 export class HealthController {
-  constructor(private readonly healthService: HealthService) { }
+  constructor(private readonly healthService: HealthService) {}
 
   // Relación C4: webApp -> authGuard -> healthController (Solo para POST)
   @Post()
@@ -77,8 +81,10 @@ export class HealthController {
 
   @Patch('events/:id')
   @UseGuards(AuthGuard)
-  async updateEvent(@Param('id') id: string, @Body() updateData: UpdateEventDto) {
+  async updateEvent(
+    @Param('id') id: string,
+    @Body() updateData: UpdateEventDto,
+  ) {
     return this.healthService.updateEvent(id, updateData);
   }
 }
-

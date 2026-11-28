@@ -8,7 +8,7 @@ export class AuthService {
   constructor(
     private jwtService: JwtService,
     private prisma: SupabaseRepository,
-  ) { }
+  ) {}
 
   // MODIFICADO: Ahora acepta email y password
   async signIn(

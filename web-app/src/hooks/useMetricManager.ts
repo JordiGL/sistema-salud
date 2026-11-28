@@ -43,7 +43,7 @@ export function useMetricManager() {
 
   const translateOption = (category: string, option: SelectOption) => {
     const translationKey = `${category}.${option.key}`;
-    const translated = t(translationKey as any);
+    const translated = t(translationKey);
     return translated === translationKey ? option.value : translated;
   };
 

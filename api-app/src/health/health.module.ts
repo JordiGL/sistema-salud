@@ -9,4 +9,4 @@ import { SupabaseRepository } from './persistence/supabase.repository';
   controllers: [HealthController],
   providers: [HealthService, SupabaseRepository],
 })
-export class HealthModule { }
+export class HealthModule {}

@@ -14,7 +14,7 @@ interface StatsSummaryProps {
   showAvg?: boolean;
 }
 
-export function StatsSummary({ data, colorClass, bgClass, unit = '', label, legendDotColor, legendDotClassName, showAvg = true }: StatsSummaryProps) {
+export function StatsSummary({ data, colorClass, unit = '', label, legendDotColor, legendDotClassName, showAvg = true }: StatsSummaryProps) {
   const t = useTranslations('Charts.stats');
   const stats = calculateStats(data);
 

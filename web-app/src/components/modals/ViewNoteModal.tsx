@@ -1,7 +1,7 @@
 'use client';
 
 import { FileText, Calendar, Check } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from "@/components/ui/button";
 
@@ -14,6 +14,7 @@ interface ViewNoteModalProps {
 
 export function ViewNoteModal({ isOpen, onClose, note, date }: ViewNoteModalProps) {
   const t = useTranslations();
+  const locale = useLocale();
 
   if (!isOpen) return null;
 
@@ -28,7 +29,7 @@ export function ViewNoteModal({ isOpen, onClose, note, date }: ViewNoteModalProp
           <DialogDescription asChild>
             <div className="text-xs text-muted-foreground flex items-center gap-1 font-medium mt-1">
               <Calendar size={12} />
-              {date.toLocaleDateString()} - {date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+              {date.toLocaleDateString(locale)} - {date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}
             </div>
           </DialogDescription>
         </DialogHeader>

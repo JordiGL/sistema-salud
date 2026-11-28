@@ -31,8 +31,8 @@ export function DeleteMetricModal({ isOpen, onClose, metricId, onSuccess, type =
       toast.success(t('Toast.deleteSuccess'));
       onSuccess();
       onClose();
-    } catch (e: any) {
-      toast.error(e.message || t('Toast.deleteError'));
+    } catch {
+      toast.error(t('Toast.deleteError'));
     } finally {
       setIsSubmitting(false);
     }
@@ -47,7 +47,7 @@ export function DeleteMetricModal({ isOpen, onClose, metricId, onSuccess, type =
           <div className="flex flex-col items-center text-center gap-4">
             <div className="bg-metric-alert/20 p-3 rounded-full text-metric-alert"><AlertTriangle size={32} /></div>
             <DialogTitle className="text-lg font-bold text-foreground text-center">
-              {type === 'event' ? t('HealthEvents.deleteTitle') || t('History.deleteTitle') : t('History.deleteTitle')}
+              {type === 'event' ? t('HealthEvents.deleteTitle') : t('History.deleteTitle')}
             </DialogTitle>
           </div>
         </DialogHeader>

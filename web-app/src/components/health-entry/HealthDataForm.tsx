@@ -4,21 +4,16 @@ import { useState, useRef, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import * as z from 'zod';
 import {
-    Plus,
-    Minus,
-    X,
     ChevronDown,
     ChevronUp,
     Save,
-    RotateCw,
     Eraser,
     Loader2,
-    Activity, // Added
-    Calendar,  // Added
-    Heart, // Restored
-    Scale // Restored
+    Activity,
+    Calendar,
+    Heart,
+    Scale
 } from 'lucide-react';
 import { useMetricManager } from '@/hooks/useMetricManager';
 import { metricSchema, MetricFormValues, MetricFormInput, eventSchema, EventFormValues } from '@/lib/schemas';
@@ -44,7 +39,6 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
-import { Metric } from '@/types/metrics';
 
 interface HealthDataFormProps {
     onSuccess: () => void;
@@ -55,8 +49,8 @@ export function HealthDataForm({ onSuccess }: HealthDataFormProps) {
     const { contextOptions, locationOptions, translateOption } = useMetricManager();
     const [isOpen, setIsOpen] = useState(false);
 
-    const form = useForm<MetricFormInput>({
-        resolver: zodResolver(metricSchema) as any,
+    const form = useForm<MetricFormInput, unknown, MetricFormValues>({
+        resolver: zodResolver(metricSchema),
         defaultValues: {
             bloodPressure: '',
             pulse: '', // String inputs for easier handling of empty states
@@ -87,11 +81,11 @@ export function HealthDataForm({ onSuccess }: HealthDataFormProps) {
             form.reset();
             toast.success(t('Toast.saveSuccess'));
             onSuccess();
-        } catch (err: any) {
+        } catch (err) {
             if (err instanceof ApiError && err.message === "UNAUTHORIZED") {
                 toast.error(t('Toast.sessionExpired'));
             } else {
-                toast.error(err.message || t('Toast.errorSaving'));
+                toast.error(t('Toast.errorSaving'));
             }
         }
     };
@@ -100,18 +94,9 @@ export function HealthDataForm({ onSuccess }: HealthDataFormProps) {
 
     const onEventSubmit = async (data: EventFormValues) => {
         try {
-            // Combine date and time
-            const hasTime = !!data.time;
-            const dateStr = data.date;
-            const timeStr = data.time || '00:00';
-
-            const dateObj = new Date(`${dateStr}T${timeStr}`);
-            const payload = {
-                ...data,
-                date: dateObj.toISOString()
-            };
-
-            await metricApi.createEvent(payload);
+            // Une fecha y hora en un único instante
+            const dateObj = new Date(`${data.date}T${data.time || '00:00'}`);
+            await metricApi.createEvent({ type: data.type, notes: data.notes, date: dateObj.toISOString() });
             eventForm.reset({
                 type: '',
                 date: new Date().toLocaleDateString('en-CA'),
@@ -119,10 +104,14 @@ export function HealthDataForm({ onSuccess }: HealthDataFormProps) {
                 notes: ''
             });
 
-            toast.success("Evento registrado correctamente");
+            toast.success(t('Toast.eventSaved'));
             onSuccess();
-        } catch (err: any) {
-            toast.error(err.message || "Error al guardar el evento");
+        } catch (err) {
+            if (err instanceof ApiError && err.message === "UNAUTHORIZED") {
+                toast.error(t('Toast.sessionExpired'));
+            } else {
+                toast.error(t('Toast.eventError'));
+            }
         }
     };
 
@@ -277,7 +266,7 @@ export function HealthDataForm({ onSuccess }: HealthDataFormProps) {
 
                     {activeTab === 'metrics' ? (
                         <Form {...form}>
-                            <form onSubmit={form.handleSubmit(onSubmit as any)} className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                            <form onSubmit={form.handleSubmit(onSubmit)} className="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
                                 {/* SECCIÓN 1: DATOS FISIOLÓGICOS */}
                                 <div className="lg:col-span-8 p-5 rounded-xl border border-border bg-muted/30">
@@ -456,7 +445,7 @@ export function HealthDataForm({ onSuccess }: HealthDataFormProps) {
                                             onTouchStart={handleResetStart}
                                             onTouchEnd={handleResetEnd}
                                             className="relative overflow-hidden h-auto px-6 py-4 rounded-xl font-bold text-muted-foreground border-dashed border-border bg-background hover:bg-hover hover:text-foreground group select-none"
-                                            title={t('Form.holdToClear') || "Mantén presionado para limpiar"}
+                                            title={t('Form.holdToClear')}
                                         >
                                             <div
                                                 className={`absolute inset-y-0 left-0 transition-all ease-linear duration-75 pointer-events-none ${resetProgress >= 100 ? 'bg-metric-alert/50' : 'bg-metric-alert/30'}`}
@@ -563,7 +552,7 @@ export function HealthDataForm({ onSuccess }: HealthDataFormProps) {
                                         onTouchStart={handleEventResetStart}
                                         onTouchEnd={handleEventResetEnd}
                                         className="relative overflow-hidden h-auto px-6 py-4 rounded-xl font-bold text-muted-foreground border-dashed border-border bg-background hover:bg-hover hover:text-foreground group select-none"
-                                        title={t('Form.holdToClear') || "Mantén presionado para limpiar"}
+                                        title={t('Form.holdToClear')}
                                     >
                                         <div
                                             className={`absolute inset-y-0 left-0 transition-all ease-linear duration-75 pointer-events-none ${eventResetProgress >= 100 ? 'bg-metric-alert/50' : 'bg-metric-alert/30'}`}

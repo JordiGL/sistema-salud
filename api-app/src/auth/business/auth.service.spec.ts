@@ -14,7 +14,9 @@ describe('AuthService', () => {
 
   beforeEach(async () => {
     const hash = await bcrypt.hash(password, 4);
-    findUnique = jest.fn().mockResolvedValue({ id: 'u1', email, password: hash });
+    findUnique = jest
+      .fn()
+      .mockResolvedValue({ id: 'u1', email, password: hash });
     signAsync = jest.fn().mockResolvedValue('token-firmado');
 
     service = new AuthService(
@@ -40,8 +42,8 @@ describe('AuthService', () => {
 
   it('rechaza un usuario que no existe', async () => {
     findUnique.mockResolvedValue(null);
-    await expect(service.signIn('nadie@example.com', password)).rejects.toBeInstanceOf(
-      UnauthorizedException,
-    );
+    await expect(
+      service.signIn('nadie@example.com', password),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
   });
 });

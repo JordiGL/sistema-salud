@@ -2,8 +2,8 @@
 
 import { useMemo, useState } from 'react';
 import { Metric, HealthEvent } from '@/types/metrics';
-import { Pencil, Trash2, FileText, MapPin, MoveHorizontal, ArrowUpDown, Syringe } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { Pencil, Trash2, FileText, MapPin, MoveHorizontal, ArrowUpDown } from 'lucide-react';
+import { useTranslations, useLocale } from 'next-intl';
 import { HealthCriteria, STATUS_COLORS, HealthStatus } from '@/lib/health-criteria';
 import { useMetricManager } from '@/hooks/useMetricManager';
 import { EditMetricModal } from '@/components/modals/EditMetricModal';
@@ -20,6 +20,17 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
+function SortIcon({ active }: { active: boolean }) {
+  return (
+    <ArrowUpDown
+      size={14}
+      className={`ml-1 transition-all ${active ? 'text-primary opacity-100' : 'text-muted-foreground/50 opacity-0 group-hover:opacity-50'}`}
+    />
+  );
+}
+
+const isEvent = (item: Metric | HealthEvent): item is HealthEvent => 'type' in item && item.type !== undefined;
+
 interface HistoryTableViewProps {
   data: (Metric | HealthEvent)[];
   isAdmin: boolean;
@@ -30,6 +41,7 @@ interface HistoryTableViewProps {
 
 export function HistoryTableView({ data, isAdmin, onRefresh, embedded = false, visibleColumns }: HistoryTableViewProps) {
   const t = useTranslations();
+  const locale = useLocale();
   const { renderContext, renderLocation, contextOptions, locationOptions, translateOption } = useMetricManager();
 
   const [metricToDelete, setMetricToDelete] = useState<Metric | HealthEvent | null>(null);
@@ -59,8 +71,8 @@ export function HistoryTableView({ data, isAdmin, onRefresh, embedded = false, v
     const sortableItems = [...data];
     if (sortConfig.key !== null) {
       sortableItems.sort((a, b) => {
-        let aValue: any = (a as any)[sortConfig.key!];
-        let bValue: any = (b as any)[sortConfig.key!];
+        let aValue: unknown = (a as unknown as Record<string, unknown>)[sortConfig.key!];
+        let bValue: unknown = (b as unknown as Record<string, unknown>)[sortConfig.key!];
 
         // Manejo especial para Tensión (sys/dia) -> ordenamos por sistólica
         if (sortConfig.key === 'bloodPressure') {
@@ -72,9 +84,8 @@ export function HistoryTableView({ data, isAdmin, onRefresh, embedded = false, v
         }
         // Manejo de fechas
         else if (sortConfig.key === 'createdAt') {
-          const getDate = (item: any) => {
-            return new Date(item.date || item.createdAt).getTime();
-          };
+          const getDate = (item: Metric | HealthEvent) =>
+            new Date(isEvent(item) ? item.date || item.createdAt : item.createdAt).getTime();
           aValue = getDate(a);
           bValue = getDate(b);
         }
@@ -83,10 +94,10 @@ export function HistoryTableView({ data, isAdmin, onRefresh, embedded = false, v
         if (aValue === undefined || aValue === null || aValue === -1) return 1;
         if (bValue === undefined || bValue === null || bValue === -1) return -1;
 
-        if (aValue < bValue) {
+        if ((aValue as number) < (bValue as number)) {
           return sortConfig.direction === 'asc' ? -1 : 1;
         }
-        if (aValue > bValue) {
+        if ((aValue as number) > (bValue as number)) {
           return sortConfig.direction === 'asc' ? 1 : -1;
         }
         return 0;
@@ -94,16 +105,6 @@ export function HistoryTableView({ data, isAdmin, onRefresh, embedded = false, v
     }
     return sortableItems;
   }, [data, sortConfig]);
-
-  const SortIcon = ({ columnKey }: { columnKey: keyof Metric }) => {
-    const isActive = sortConfig.key === columnKey;
-    return (
-      <ArrowUpDown
-        size={14}
-        className={`ml-1 transition-all ${isActive ? 'text-primary opacity-100' : 'text-muted-foreground/50 opacity-0 group-hover:opacity-50'}`}
-      />
-    );
-  };
 
   const containerClass = embedded
     ? "bg-transparent"
@@ -125,7 +126,7 @@ export function HistoryTableView({ data, isAdmin, onRefresh, embedded = false, v
                 >
                   <div className="flex items-center">
                     {t('History.cols.date')}
-                    <SortIcon columnKey="createdAt" />
+                    <SortIcon active={sortConfig.key === 'createdAt'} />
                   </div>
                 </TableHead>
               )}
@@ -136,7 +137,7 @@ export function HistoryTableView({ data, isAdmin, onRefresh, embedded = false, v
                 >
                   <div className="flex items-center">
                     {t('History.cols.bp')}
-                    <SortIcon columnKey="bloodPressure" />
+                    <SortIcon active={sortConfig.key === 'bloodPressure'} />
                   </div>
                 </TableHead>
               )}
@@ -147,7 +148,7 @@ export function HistoryTableView({ data, isAdmin, onRefresh, embedded = false, v
                 >
                   <div className="flex items-center">
                     {t('History.cols.pulse')}
-                    <SortIcon columnKey="pulse" />
+                    <SortIcon active={sortConfig.key === 'pulse'} />
                   </div>
                 </TableHead>
               )}
@@ -158,7 +159,7 @@ export function HistoryTableView({ data, isAdmin, onRefresh, embedded = false, v
                 >
                   <div className="flex items-center">
                     {t('History.cols.spo2')}
-                    <SortIcon columnKey="spo2" />
+                    <SortIcon active={sortConfig.key === 'spo2'} />
                   </div>
                 </TableHead>
               )}
@@ -169,7 +170,7 @@ export function HistoryTableView({ data, isAdmin, onRefresh, embedded = false, v
                 >
                   <div className="flex items-center">
                     {t('History.cols.context')}
-                    <SortIcon columnKey="measurementContext" />
+                    <SortIcon active={sortConfig.key === 'measurementContext'} />
                   </div>
                 </TableHead>
               )}
@@ -180,7 +181,7 @@ export function HistoryTableView({ data, isAdmin, onRefresh, embedded = false, v
                 >
                   <div className="flex items-center">
                     {t('History.cols.ca125')}
-                    <SortIcon columnKey="ca125" />
+                    <SortIcon active={sortConfig.key === 'ca125'} />
                   </div>
                 </TableHead>
               )}
@@ -191,7 +192,7 @@ export function HistoryTableView({ data, isAdmin, onRefresh, embedded = false, v
                 >
                   <div className="flex items-center">
                     {t('History.cols.weight')}
-                    <SortIcon columnKey="weight" />
+                    <SortIcon active={sortConfig.key === 'weight'} />
                   </div>
                 </TableHead>
               )}
@@ -202,7 +203,7 @@ export function HistoryTableView({ data, isAdmin, onRefresh, embedded = false, v
                 >
                   <div className="flex items-center">
                     {t('History.cols.site')}
-                    <SortIcon columnKey="weightLocation" />
+                    <SortIcon active={sortConfig.key === 'weightLocation'} />
                   </div>
                 </TableHead>
               )}
@@ -219,8 +220,6 @@ export function HistoryTableView({ data, isAdmin, onRefresh, embedded = false, v
 
           <TableBody>
             {sortedData.map((row) => {
-              const isEvent = (item: any): item is HealthEvent => item.type !== undefined;
-
               if (isEvent(row)) {
                 const dateObj = new Date(row.date || row.createdAt);
                 return (
@@ -228,8 +227,8 @@ export function HistoryTableView({ data, isAdmin, onRefresh, embedded = false, v
                     {isColumnVisible('createdAt') && (
                       <TableCell className="font-medium text-foreground">
                         <div className="flex flex-col">
-                          <span>{dateObj.toLocaleDateString()}</span>
-                          <span className="text-xs opacity-70 font-normal">{dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                          <span>{dateObj.toLocaleDateString(locale)}</span>
+                          <span className="text-xs opacity-70 font-normal">{dateObj.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}</span>
                         </div>
                       </TableCell>
                     )}
@@ -237,7 +236,7 @@ export function HistoryTableView({ data, isAdmin, onRefresh, embedded = false, v
                     {isColumnVisible('bloodPressure') && (
                       <TableCell>
                         <span className="text-xs text-muted-foreground bg-muted px-2 py-1 rounded-full font-medium inline-block border border-border">
-                          {t(('HealthEvents.types.' + row.type) as any)}
+                          {t(`HealthEvents.types.${row.type}`)}
                         </span>
                       </TableCell>
                     )}
@@ -254,7 +253,7 @@ export function HistoryTableView({ data, isAdmin, onRefresh, embedded = false, v
                           <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() => setNoteToView(row as any)}
+                            onClick={() => setNoteToView(row)}
                             className="h-8 w-full justify-start p-1.5 hover:bg-event-chemo-muted"
                             title={row.notes}
                           >
@@ -319,8 +318,8 @@ export function HistoryTableView({ data, isAdmin, onRefresh, embedded = false, v
                   {isColumnVisible('createdAt') && (
                     <TableCell className="font-medium text-foreground">
                       <div className="flex flex-col">
-                        <span>{dateObj.toLocaleDateString()}</span>
-                        <span className="text-xs text-muted-foreground font-normal">{dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                        <span>{dateObj.toLocaleDateString(locale)}</span>
+                        <span className="text-xs text-muted-foreground font-normal">{dateObj.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}</span>
                       </div>
                     </TableCell>
                   )}
@@ -400,7 +399,7 @@ export function HistoryTableView({ data, isAdmin, onRefresh, embedded = false, v
           onClose={() => setMetricToDelete(null)}
           metricId={metricToDelete.id}
           onSuccess={onRefresh}
-          type={(metricToDelete as any).type ? 'event' : 'metric'}
+          type={isEvent(metricToDelete) ? 'event' : 'metric'}
         />
       )}
 

@@ -141,7 +141,9 @@
     "sessionExpired": "La teva sessió ha caducat.",
     "errorSaving": "Error al desar. Revisa les dades.",
     "bpValidationError": "La tensió sistòlica ha de ser major que la diastòlica.",
-    "formCleared": "Formulari netejat"
+    "formCleared": "Formulari netejat",
+    "eventSaved": "Esdeveniment registrat correctament",
+    "eventError": "Error en desar l'esdeveniment"
   },
   "Sidebar": {
     "guestUser": "Usuari Convidat",

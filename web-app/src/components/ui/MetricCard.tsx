@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Metric } from '@/types/metrics';
 import { Activity, Heart, Droplets, Scale, MapPin, FileText, Pencil, Trash2, TestTube } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
 import { HealthCriteria, STATUS_COLORS, HealthStatus } from '@/lib/health-criteria';
 import { useMetricManager } from '@/hooks/useMetricManager';
 import { EditMetricModal } from '@/components/modals/EditMetricModal';
@@ -19,6 +19,7 @@ interface MetricCardProps {
 
 export function MetricCard({ data, isAdmin, onRefresh }: MetricCardProps) {
   const t = useTranslations();
+  const locale = useLocale();
   const { renderContext, renderLocation, contextOptions, locationOptions, translateOption } = useMetricManager();
   const dateObj = new Date(data.createdAt);
 
@@ -51,7 +52,7 @@ export function MetricCard({ data, isAdmin, onRefresh }: MetricCardProps) {
         <CardHeader className="p-5 pb-3 border-b border-border flex-row justify-between items-start space-y-0">
           <div className="flex flex-col">
             <span className="h-8 flex items-center text-xs sm:text-sm font-bold text-foreground bg-muted px-2 rounded-md w-fit">
-              {dateObj.toLocaleDateString()} <span className="text-muted-foreground mx-1">|</span> {dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+              {dateObj.toLocaleDateString(locale)} <span className="text-muted-foreground mx-1">|</span> {dateObj.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}
             </span>
           </div>
           {isAdmin && (

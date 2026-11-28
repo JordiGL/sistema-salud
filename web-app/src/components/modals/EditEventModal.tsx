@@ -78,27 +78,18 @@ export function EditEventModal({ isOpen, onClose, event, onSuccess }: EditEventM
 
     const handleSubmit = async (data: EventFormValues) => {
         try {
-            // Combine date and time
-            const dateStr = data.date;
-            const timeStr = data.time || '00:00';
-            const dateObj = new Date(`${dateStr}T${timeStr}`);
-
-            const payload = {
-                ...data,
-                date: dateObj.toISOString()
-            };
-
-            // Remove internal time field if desired, but API ignores extra
-            await metricApi.updateEvent(event.id, payload);
+            // Une fecha y hora en un único instante
+            const dateObj = new Date(`${data.date}T${data.time || '00:00'}`);
+            await metricApi.updateEvent(event.id, { type: data.type, notes: data.notes, date: dateObj.toISOString() });
 
             toast.success(t('Toast.updateSuccess'));
             onSuccess();
             onClose();
-        } catch (e: any) {
+        } catch (e) {
             if (e instanceof ApiError && e.message === "UNAUTHORIZED") {
                 toast.error(t('Toast.sessionExpired'));
             } else {
-                toast.error(e.message || t('Toast.errorSaving'));
+                toast.error(t('Toast.errorSaving'));
             }
         }
     };
@@ -132,7 +123,7 @@ export function EditEventModal({ isOpen, onClose, event, onSuccess }: EditEventM
                                         <SelectContent>
                                             {EVENT_TYPES.map(type => (
                                                 <SelectItem key={type} value={type}>
-                                                    {t(`HealthEvents.types.${type}` as any)}
+                                                    {t(`HealthEvents.types.${type}`)}
                                                 </SelectItem>
                                             ))}
                                         </SelectContent>

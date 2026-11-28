@@ -5,7 +5,7 @@ import { useTranslations, useLocale } from 'next-intl';
 import Link from 'next/link';
 import {
     Menu, Activity, Heart, Scale, Droplets, TestTube,
-    LayoutList, ShieldCheck, Sparkles, LogOut, ClipboardList,
+    ShieldCheck, LogOut, ClipboardList,
     Globe
 } from 'lucide-react';
 
@@ -13,20 +13,19 @@ import { Button } from "@/components/ui/button";
 import {
     Sheet,
     SheetContent,
-    SheetHeader,
     SheetTitle,
     SheetDescription,
     SheetTrigger,
-    SheetFooter,
 } from "@/components/ui/sheet";
 import { ModeToggle } from "@/components/mode-toggle";
 import { InstallPrompt } from "@/components/install-prompt";
 import { APP_ROUTES } from '@/lib/constants';
+import type { DashboardTab } from '@/components/charts/chart-configs';
 
 interface SidebarProps {
     isAdmin: boolean;
-    activeTab: string;
-    setActiveTab: (tab: any) => void;
+    activeTab: DashboardTab;
+    setActiveTab: (tab: DashboardTab) => void;
     onLogout: () => void;
 }
 
@@ -38,7 +37,7 @@ export function SidebarContent({ isAdmin, activeTab, setActiveTab, onLogout, onC
     const t = useTranslations();
     const locale = useLocale();
 
-    const tabs = [
+    const tabs: { id: DashboardTab; label: string; icon: typeof Activity }[] = [
         { id: 'history', label: t('Tabs.history'), icon: ClipboardList },
         { id: 'bp', label: t('Tabs.bp'), icon: Activity },
         { id: 'pulse', label: t('Tabs.pulse'), icon: Heart },
@@ -47,7 +46,7 @@ export function SidebarContent({ isAdmin, activeTab, setActiveTab, onLogout, onC
         { id: 'ca125', label: t('Tabs.ca125'), icon: TestTube },
     ];
 
-    const handleTabClick = (id: string) => {
+    const handleTabClick = (id: DashboardTab) => {
         setActiveTab(id);
         if (onClose) onClose();
     };

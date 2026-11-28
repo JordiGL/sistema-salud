@@ -42,8 +42,8 @@ interface EditMetricModalProps {
 export function EditMetricModal({ isOpen, onClose, metric, onSuccess, contextOptions, locationOptions, translateOption }: EditMetricModalProps) {
   const t = useTranslations();
 
-  const form = useForm<MetricFormInput>({
-    resolver: zodResolver(metricSchema) as any,
+  const form = useForm<MetricFormInput, unknown, MetricFormValues>({
+    resolver: zodResolver(metricSchema),
     defaultValues: {
       bloodPressure: '',
       pulse: '',
@@ -85,24 +85,21 @@ export function EditMetricModal({ isOpen, onClose, metric, onSuccess, contextOpt
 
   const handleSubmit = async (data: MetricFormValues) => {
     try {
-      const submitData = { ...data };
-      if (submitData.editDate) {
-        const timeStr = submitData.editTime || '00:00';
-        submitData.createdAt = new Date(`${submitData.editDate}T${timeStr}`).toISOString();
-      } else {
-        delete submitData.createdAt;
-      }
-      delete (submitData as any).editDate;
-      delete (submitData as any).editTime;
+      // editDate/editTime son campos del formulario; a la API solo va createdAt.
+      const { editDate, editTime, createdAt, ...rest } = data;
+      const submitData = editDate
+        ? { ...rest, createdAt: new Date(`${editDate}T${editTime || '00:00'}`).toISOString() }
+        : rest;
+      void createdAt;
       await metricApi.update(metric.id, submitData);
       toast.success(t('Toast.updateSuccess'));
       onSuccess();
       onClose();
-    } catch (e: any) {
+    } catch (e) {
       if (e instanceof ApiError && e.message === "UNAUTHORIZED") {
         toast.error(t('Toast.sessionExpired'));
       } else {
-        toast.error(e.message || t('Toast.errorSaving'));
+        toast.error(t('Toast.errorSaving'));
       }
     }
   };
@@ -119,7 +116,7 @@ export function EditMetricModal({ isOpen, onClose, metric, onSuccess, contextOpt
         </DialogHeader>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(handleSubmit as any)} className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-2">
+          <form onSubmit={form.handleSubmit(handleSubmit)} className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-2">
 
             {/* DATE (Full width top) */}
             <div className="lg:col-span-12 grid grid-cols-2 gap-4 md:w-2/3 lg:w-1/2">
@@ -128,7 +125,7 @@ export function EditMetricModal({ isOpen, onClose, metric, onSuccess, contextOpt
                 name="editDate"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs font-bold text-muted-foreground uppercase tracking-wider">{t('HealthEvents.date') || 'Fecha'}</FormLabel>
+                    <FormLabel className="text-xs font-bold text-muted-foreground uppercase tracking-wider">{t('HealthEvents.date')}</FormLabel>
                     <FormControl>
                       <Input type="date" className="bg-background border-border text-foreground" {...field} value={field.value || ''} />
                     </FormControl>

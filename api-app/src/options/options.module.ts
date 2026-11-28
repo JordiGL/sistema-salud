@@ -6,4 +6,4 @@ import { OptionsService } from './business/options.service';
   controllers: [OptionsController],
   providers: [OptionsService],
 })
-export class OptionsModule { }
+export class OptionsModule {}

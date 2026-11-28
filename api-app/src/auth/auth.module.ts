@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { JwtModule } from '@nestjs/jwt';
+import { JwtModule, JwtSignOptions } from '@nestjs/jwt';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { AuthService } from './business/auth.service';
 import { AuthController } from './presentation/auth.controller';
@@ -13,7 +13,8 @@ import { SupabaseRepository } from '../health/persistence/supabase.repository';
       useFactory: (configService: ConfigService) => ({
         secret: configService.get<string>('JWT_SECRET'),
         signOptions: {
-          expiresIn: (configService.get<string>('JWT_EXPIRES_IN') || '1d') as any,
+          expiresIn: (configService.get<string>('JWT_EXPIRES_IN') ||
+            '1d') as JwtSignOptions['expiresIn'],
         },
       }),
     }),
@@ -22,4 +23,4 @@ import { SupabaseRepository } from '../health/persistence/supabase.repository';
   providers: [AuthService, SupabaseRepository],
   exports: [JwtModule, AuthService],
 })
-export class AuthModule { }
+export class AuthModule {}

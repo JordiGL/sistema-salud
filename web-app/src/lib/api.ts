@@ -1,11 +1,14 @@
 import { API_ROUTES } from "./constants";
-
-// --- INTERFÍCIES ---
-
 import { Metric, MetricsFilters, HealthEvent } from "@/types/metrics";
 
-// --- INTERFÍCIES ---
-// (Las interfaces Metric y MetricsFilters ahora se importan de types/metrics.ts)
+/** Datos de un registro tal y como salen del formulario (texto, número o vacío). */
+export type MetricInput = {
+  [K in "bloodPressure" | "measurementContext" | "weightLocation" | "notes" | "pulse" | "spo2" | "weight" | "ca125"]?:
+    string | number | null;
+} & { createdAt?: string };
+
+/** Datos de un evento para crearlo o editarlo. */
+export type EventInput = Partial<Pick<HealthEvent, "type" | "date" | "notes">>;
 
 export interface SelectOption {
   key: string;
@@ -17,7 +20,7 @@ export class ApiError extends Error {
   constructor(
     public message: string,
     public status: number,
-    public data?: any
+    public data?: unknown
   ) {
     super(message);
     this.name = "ApiError";
@@ -57,7 +60,7 @@ async function httpClient<T>(
     if (!response.ok) {
       const errorBody = await response.json().catch(() => ({}));
       const message =
-        errorBody.message || errorBody.error || "Error desconegut";
+        errorBody.message || errorBody.error || `Error ${response.status}`;
       throw new ApiError(message, response.status, errorBody);
     }
 
@@ -66,25 +69,23 @@ async function httpClient<T>(
   } catch (error) {
     if (error instanceof ApiError) throw error;
     throw new ApiError(
-      error instanceof Error ? error.message : "Error de xarxa",
+      error instanceof Error ? error.message : "Network error",
       0
     );
   }
 }
 
-// Sanitize payload: Converts empty strings/NaN to undefined/null for backend
-function preparePayload(data: any): Partial<Metric> {
-  const clean: any = {};
+// Convierte cadenas vacías y NaN en null antes de enviar a la API.
+function preparePayload(data: MetricInput): Record<string, string | number | null> {
+  const clean: Record<string, string | number | null> = {};
 
-  // Helper per netejar camps numèrics
-  const cleanNumber = (val: any) => {
+  const cleanNumber = (val: unknown) => {
     if (val === '' || val === null || val === undefined) return null;
     const num = Number(val);
     return isNaN(num) ? null : num;
   };
 
-  // Helper per netejar strings
-  const cleanString = (val: any) => {
+  const cleanString = (val: unknown) => {
     if (!val || typeof val !== 'string') return null;
     return val.trim() === '' ? null : val.trim();
   };
@@ -139,13 +140,13 @@ export const metricApi = {
     });
   },
 
-  create: (data: any) =>
+  create: (data: MetricInput) =>
     httpClient<Metric>(API_ROUTES.METRICS, {
       method: "POST",
       body: JSON.stringify(preparePayload(data)),
     }),
 
-  update: (id: string, data: any) =>
+  update: (id: string, data: MetricInput) =>
     httpClient<Metric>(`${API_ROUTES.METRICS}/${id}`, {
       method: "PATCH",
       body: JSON.stringify(preparePayload(data)),
@@ -166,7 +167,7 @@ export const metricApi = {
     );
   },
 
-  createEvent: (data: any) =>
+  createEvent: (data: EventInput) =>
     httpClient<HealthEvent>(`${API_ROUTES.METRICS}/events`, {
       method: "POST",
       body: JSON.stringify(data),
@@ -175,7 +176,7 @@ export const metricApi = {
   deleteEvent: (id: string) =>
     httpClient<void>(`${API_ROUTES.METRICS}/events/${id}`, { method: "DELETE" }),
 
-  updateEvent: (id: string, data: any) =>
+  updateEvent: (id: string, data: EventInput) =>
     httpClient<HealthEvent>(`${API_ROUTES.METRICS}/events/${id}`, {
       method: "PATCH",
       body: JSON.stringify(data),

@@ -7,7 +7,7 @@ Revisión de `web-app` (Next.js 16 + next-intl) y de los puntos de `api-app` (Ne
 ## 1. Seguridad (prioridad alta)
 
 - ✅ Token en cookie `httpOnly` (1.3): la web hace de intermediario con la API (`/api/backend`).
-- La API devuelve 500 en vez de 404 al editar o borrar un registro que no existe (Prisma lanza `P2025`). Capturarlo y devolver `NotFoundException`.
+- ✅ La API devuelve 404 (y no 500) al editar o borrar un registro que no existe.
 
 ---
 
@@ -23,20 +23,14 @@ Cada componente que lo usa (formulario, cada gráfica, modales…) repite las pe
 
 ## 4. Calidad de código y mantenibilidad
 
-### 4.2 Código muerto
-- Importaciones duplicadas/obsoletas (p. ej. el comentario `// --- INTERFÍCIES ---` dos veces en `lib/api.ts`, iconos con `// Added` / `// Restored`).
+- ✅ Lint a 0 errores en web y API, sin `any`; el lint ya bloquea la CI.
 
 ### 4.3 `HealthDataForm.tsx` demasiado grande (680 líneas)
 Separar en `MetricForm`, `EventForm` .
 
-### 4.4 Tipado
-Hay ~70 usos de `any` / `as any` (p. ej. `range: dateRange as any`, `resolver: zodResolver(metricSchema) as any`, `data: any` en `saveMetric`). Tiparlos con los tipos de `types/metrics.ts` y `schemas.ts`.
-
 ### 4.6 Textos sin traducir
-- `chartConfig` de las gráficas tiene etiquetas en castellano fijas ("Pulsaciones (BPM)").
-- Los fallback `t('...') || "..."` no sirven: `t()` nunca devuelve vacío. Asegurarse de que las claves existen en `ca.json` y `es.json` y quitar los fallback.
-- `"Error desconegut"` fijo en `lib/api.ts`.
-- `toLocaleDateString(undefined, …)` usa el idioma del navegador, no el de la app: usar el `locale` de next-intl.
+- ✅ Textos fijos y fallback eliminados; las fechas de la interfaz usan el idioma de la app.
+- Pendiente menor: la fecha dentro de los CSV/XML exportados usa el idioma del navegador.
 
 ### 4.7 Idioma de los comentarios
 Se mezclan catalán, castellano e inglés. Elegir uno.
@@ -52,7 +46,6 @@ Se mezclan catalán, castellano e inglés. Elegir uno.
 - Pendiente:
   1. Tests de componentes para el formulario y los modales de edición (los últimos commits arreglan bugs justo ahí).
   2. Un test E2E (Playwright) del flujo login → crear registro → ver en tabla/gráfica.
-  3. Hacer que el lint bloquee la CI cuando se arreglen los errores antiguos (4.4).
 
 ---
 

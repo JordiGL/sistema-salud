@@ -1,5 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaClient, HealthMetric, HealthEvent, Prisma } from '@prisma/client';
+import {
+  PrismaClient,
+  HealthMetric,
+  HealthEvent,
+  Prisma,
+} from '@prisma/client';
 
 export interface MetricsFilter {
   startDate?: Date;
@@ -15,7 +20,9 @@ export class SupabaseRepository extends PrismaClient {
     await this.$connect();
   }
 
-  async createMetric(data: Prisma.HealthMetricCreateInput): Promise<HealthMetric> {
+  async createMetric(
+    data: Prisma.HealthMetricCreateInput,
+  ): Promise<HealthMetric> {
     return this.healthMetric.create({ data });
   }
 
@@ -89,7 +96,10 @@ export class SupabaseRepository extends PrismaClient {
     return this.healthEvent.delete({ where: { id } });
   }
 
-  async updateEvent(id: string, data: Prisma.HealthEventUpdateInput): Promise<HealthEvent> {
+  async updateEvent(
+    id: string,
+    data: Prisma.HealthEventUpdateInput,
+  ): Promise<HealthEvent> {
     return this.healthEvent.update({
       where: { id },
       data,

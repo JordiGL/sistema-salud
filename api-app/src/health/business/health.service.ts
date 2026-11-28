@@ -1,6 +1,5 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { SupabaseRepository } from '../persistence/supabase.repository';
-import { HealthMetric } from '@prisma/client';
 
 export interface CreateHealthData {
   bloodPressure?: string;
@@ -31,7 +30,7 @@ export interface GetHistoryDto {
 
 @Injectable()
 export class HealthService {
-  constructor(private readonly repository: SupabaseRepository) { }
+  constructor(private readonly repository: SupabaseRepository) {}
 
   async recordHealthData(data: CreateHealthData) {
     // Validaciones de negocio
@@ -86,20 +85,18 @@ export class HealthService {
   }
 
   // Editar
-  // Editar
   async updateHealthData(id: string, data: Partial<CreateHealthData>) {
-    const updatePayload: any = { ...data };
-    if (updatePayload.createdAt) {
-      updatePayload.createdAt = new Date(updatePayload.createdAt);
-    }
-    return this.repository.updateMetric(id, updatePayload);
+    const { createdAt, ...rest } = data;
+    return this.repository.updateMetric(id, {
+      ...rest,
+      ...(createdAt ? { createdAt: new Date(createdAt) } : {}),
+    });
   }
 
   // --- HEALTH EVENTS ---
 
   async recordEvent(data: CreateEventData) {
     const eventDate = data.date ? new Date(data.date) : new Date();
-    // @ts-ignore
     return this.repository.createEvent({
       type: data.type,
       notes: data.notes,
@@ -123,7 +120,6 @@ export class HealthService {
       startDate = d;
     }
 
-    // @ts-ignore
     return this.repository.findAllEvents({
       startDate,
     });
@@ -134,14 +130,10 @@ export class HealthService {
   }
 
   async updateEvent(id: string, data: Partial<CreateEventData>) {
-    // Exclude 'time' if it exists in the payload, as it's not a database field
-    const { time, ...rest } = data as any;
-    const updatePayload: any = { ...rest };
-
-    if (updatePayload.date) {
-      updatePayload.date = new Date(updatePayload.date);
-    }
-    return this.repository.updateEvent(id, updatePayload);
+    const { date, ...rest } = data;
+    return this.repository.updateEvent(id, {
+      ...rest,
+      ...(date ? { date: new Date(date) } : {}),
+    });
   }
 }
-

@@ -1,9 +1,8 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import Link from 'next/link';
+import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { useTranslations, useLocale } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import {
   LayoutList, LayoutGrid, List,
   Table, Code
@@ -16,7 +15,7 @@ import { downloadCSV, downloadXML } from '@/lib/export-utils';
 
 // Componentes
 import { MetricChart } from '@/components/charts/MetricChart';
-import { CHART_CONFIGS } from '@/components/charts/chart-configs';
+import { CHART_CONFIGS, DashboardTab } from '@/components/charts/chart-configs';
 import { HistoryGridView } from '@/components/health-history/HistoryGridView';
 import { HistoryTableView } from '@/components/health-history/HistoryTableView';
 import { HealthDataForm } from '@/components/health-entry/HealthDataForm';
@@ -32,7 +31,6 @@ interface DashboardProps {
 
 export function Dashboard({ initialMetrics, isAuthenticated }: DashboardProps) {
   const t = useTranslations();
-  const locale = useLocale();
   const router = useRouter();
 
   // --- ESTATS ---
@@ -40,7 +38,7 @@ export function Dashboard({ initialMetrics, isAuthenticated }: DashboardProps) {
   const [events, setEvents] = useState<HealthEvent[]>([]);
   const [isAdmin, setIsAdmin] = useState(isAuthenticated);
 
-  const [activeTab, setActiveTab] = useState<'history' | 'bp' | 'pulse' | 'weight' | 'spo2' | 'ca125'>('history');
+  const [activeTab, setActiveTab] = useState<DashboardTab>('history');
   const [viewMode, setViewMode] = useState<'grid' | 'table'>('table');
 
   // --- EFECTES ---
@@ -49,6 +47,19 @@ export function Dashboard({ initialMetrics, isAuthenticated }: DashboardProps) {
   useEffect(() => {
     setIsAdmin(isAuthenticated);
   }, [isAuthenticated]);
+
+  const refreshData = useCallback(async () => {
+    try {
+      const [data, eventsData] = await Promise.all([
+        metricApi.getAll(),
+        metricApi.getEvents()
+      ]);
+      setMetrics(data);
+      setEvents(eventsData);
+    } catch (error) {
+      console.error("Error refrescant dades:", error);
+    }
+  }, []);
 
   useEffect(() => {
     // El token antiguo se guardaba en localStorage; ahora va en una cookie httpOnly.
@@ -64,7 +75,7 @@ export function Dashboard({ initialMetrics, isAuthenticated }: DashboardProps) {
 
     window.addEventListener('auth:logout', handleAuthLogout);
     return () => window.removeEventListener('auth:logout', handleAuthLogout);
-  }, []);
+  }, [refreshData, router]);
 
   // --- FUNCIONS ---
   async function handleLogout() {
@@ -76,19 +87,6 @@ export function Dashboard({ initialMetrics, isAuthenticated }: DashboardProps) {
     setIsAdmin(false);
     setActiveTab('history');
     router.refresh();
-  }
-
-  async function refreshData() {
-    try {
-      const [data, eventsData] = await Promise.all([
-        metricApi.getAll(),
-        metricApi.getEvents()
-      ]);
-      setMetrics(data);
-      setEvents(eventsData);
-    } catch (error) {
-      console.error("Error refrescant dades:", error);
-    }
   }
 
   // --- HEADER TITLE ---

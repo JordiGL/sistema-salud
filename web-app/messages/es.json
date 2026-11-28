@@ -141,7 +141,9 @@
     "sessionExpired": "Tu sesión ha caducado.",
     "errorSaving": "Error al guardar. Revisa los datos.",
     "bpValidationError": "La tensión sistólica debe ser mayor que la diastólica.",
-    "formCleared": "Formulario limpiado"
+    "formCleared": "Formulario limpiado",
+    "eventSaved": "Evento registrado correctamente",
+    "eventError": "Error al guardar el evento"
   },
   "Sidebar": {
     "guestUser": "Usuario Invitado",

@@ -11,4 +11,4 @@ import { OptionsModule } from './options/options.module';
     OptionsModule, // 3. Registra rutas de selectores
   ],
 })
-export class AppModule { }
+export class AppModule {}

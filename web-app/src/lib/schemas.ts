@@ -43,10 +43,6 @@ export const metricSchema = z.object({
     editDate: z.string().optional(),
     editTime: z.string().optional(),
 
-}).refine(data => {
-    // At least one metric or note is present? User didn't specify, but usually good practice.
-    // Not enforcing for now as legacy code didn't seem to enforce strictly other than individual checks.
-    return true;
 });
 
 export type MetricFormValues = z.infer<typeof metricSchema>;

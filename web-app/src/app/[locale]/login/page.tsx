@@ -30,7 +30,7 @@ export default function LoginPage() {
       router.push('/');
       router.refresh();
 
-    } catch (err) {
+    } catch {
       setError(true);
       toast.error(t('Toast.loginError'));
     } finally {

@@ -32,10 +32,8 @@ jobs:
         run: npm test
       - name: Build
         run: npm run build
-      # Hay errores de lint antiguos (ver MEJORAS.md, 4.4): se muestran pero no bloquean.
-      - name: Lint (informativo)
+      - name: Lint
         run: npm run lint
-        continue-on-error: true
 
   api:
     name: API (NestJS)
@@ -55,6 +53,8 @@ jobs:
       - run: npm ci
       - name: Tipos
         run: npx tsc --noEmit
+      - name: Lint
+        run: npx eslint "{src,test}/**/*.ts"
       - name: Reglas de arquitectura
         run: npm run arch:check
       - name: Tests
