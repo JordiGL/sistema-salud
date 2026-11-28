@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 import { Type } from 'class-transformer';
 import {
+  IsDefined,
   IsIn,
   IsOptional,
   IsString,
@@ -31,12 +32,15 @@ class PushSubscriptionDto {
   @IsUrl({ protocols: ['https'], require_tld: false })
   endpoint: string;
 
+  @IsDefined()
   @ValidateNested()
   @Type(() => SubscriptionKeysDto)
   keys: SubscriptionKeysDto;
 }
 
 class SubscribeDto {
+  // @ValidateNested deja pasar un valor ausente: hace falta @IsDefined.
+  @IsDefined()
   @ValidateNested()
   @Type(() => PushSubscriptionDto)
   subscription: PushSubscriptionDto;
