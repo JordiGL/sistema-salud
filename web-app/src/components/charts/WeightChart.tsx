@@ -81,24 +81,22 @@ export function WeightChart({ data: initialData, events = [], isAdmin }: { data:
     return [Math.floor(Math.max(0, min - 5)), Math.ceil(max + 5)];
   }, [initialData]);
 
-  // Server-Side Filtering
+  // Con los filtros por defecto se usan los datos del Dashboard; si no, se piden a la API.
   useEffect(() => {
-    const loadFilteredData = async () => {
-      setLoading(true);
-      try {
-        const newData = await metricApi.getAll({
-          range: dateRange as any,
-          location: locationFilter
-        });
-        setChartData(newData.reverse());
-      } catch (error) {
-        console.error("Error filtrando:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-    loadFilteredData();
-  }, [dateRange, locationFilter]);
+    if (dateRange === 'all' && locationFilter === 'all') {
+      setChartData([...initialData].reverse());
+      return;
+    }
+
+    let cancelled = false;
+    setLoading(true);
+    metricApi.getAll({ range: dateRange as any, location: locationFilter })
+      .then(newData => { if (!cancelled) setChartData(newData.reverse()); })
+      .catch(error => console.error("Error filtrando:", error))
+      .finally(() => { if (!cancelled) setLoading(false); });
+
+    return () => { cancelled = true; };
+  }, [dateRange, locationFilter, initialData]);
 
   // Client-Side Filtering
   const finalData = useMemo(() => {

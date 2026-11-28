@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Lock, ArrowRight, Loader2, User } from 'lucide-react'; // Changed Mail to User
+import { Lock, ArrowRight, Loader2, User } from 'lucide-react';
 import { authApi } from '@/lib/api';
 import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 
 export default function LoginPage() {
   const t = useTranslations();
-  const [username, setUsername] = useState(''); // Changed email to username
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
@@ -22,11 +22,6 @@ export default function LoginPage() {
     setError(false);
 
     try {
-      // 1. Enviamos username y password usando authApi
-      // Nota: authApi.login espera 'email', pero ahora le pasaremos 'username'. 
-      // El backend debe soportar esto o authApi debe mapearlo.
-      // Sabiendo que authApi usa 'any' o un DTO, pasaremos { username, password } 
-      // y asumiremos que la API lo maneja o que authApi se ajusta.
       const data = await authApi.login({ username, password });
 
       // 2. Guardamos token

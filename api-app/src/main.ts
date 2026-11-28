@@ -7,12 +7,20 @@ async function bootstrap() {
 
   app.useGlobalPipes(new ValidationPipe({ transform: true }));
 
-  // 1. CORS: Acceptar tothom (*) o posar la URL del teu frontend a Vercel
+  // 1. CORS: solo los orígenes permitidos.
+  // En producción se leen de ALLOWED_ORIGINS (separados por comas).
+  const productionOrigins = (
+    process.env.ALLOWED_ORIGINS ?? 'https://vitalai-golojodev.vercel.app'
+  )
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
   app.enableCors({
     origin:
       process.env.NODE_ENV === 'production'
-        ? ['https://sistema-salud.vercel.app', /\.vercel\.app$/] // Posa la teva URL de producció
-        : ['http://localhost:3000', 'http://localhost:3001'], // Localhost per desenvolupament
+        ? productionOrigins
+        : ['http://localhost:3000', 'http://localhost:3001'],
     credentials: true,
   });
 

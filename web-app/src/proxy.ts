@@ -1,14 +1,12 @@
 import createMiddleware from "next-intl/middleware";
+import { LOCALES, DEFAULT_LOCALE } from "./config/locales";
 
 export default createMiddleware({
-    // Lista de idiomas soportados
-    locales: ["es", "ca"],
-
-    // Idioma por defecto si no detecta ninguno
-    defaultLocale: "es",
+  locales: LOCALES,
+  defaultLocale: DEFAULT_LOCALE,
 });
 
 export const config = {
-    // Ignorar archivos internos de next, imágenes, etc.
-    matcher: ['/((?!api|_next|_vercel|.*\\..*).*)'],
+  // Ignorar archivos internos de next, imágenes, etc.
+  matcher: ['/((?!api|_next|_vercel|.*\\..*).*)'],
 };

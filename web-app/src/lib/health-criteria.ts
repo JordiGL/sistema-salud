@@ -41,7 +41,6 @@ export class HealthCriteria {
     return "normal";
   }
 
-  // ... (El resto de métodos getPulseStatus, getSpO2Status y getWorstStatus se quedan igual)
   static getPulseStatus(bpm: number): HealthStatus {
     if (bpm > 120 || bpm < 45) return "danger";
     if (bpm > 100 || bpm < 60) return "warning";

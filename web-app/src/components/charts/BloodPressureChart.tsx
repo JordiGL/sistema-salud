@@ -71,24 +71,22 @@ export function BloodPressureChart({ data: initialData, events = [], isAdmin }: 
     return Array.from(new Set(contexts));
   }, [initialData]);
 
+  // Con los filtros por defecto se usan los datos del Dashboard; si no, se piden a la API.
   useEffect(() => {
-    const loadFilteredData = async () => {
-      setLoading(true);
-      try {
-        const newData = await metricApi.getAll({
-          range: dateRange as any,
-          context: contextFilter
-        });
-        setChartData(newData.reverse());
-      } catch (error) {
-        console.error("Error filtrando:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
+    if (dateRange === 'all' && contextFilter === 'all') {
+      setChartData([...initialData].reverse());
+      return;
+    }
 
-    loadFilteredData();
-  }, [dateRange, contextFilter]);
+    let cancelled = false;
+    setLoading(true);
+    metricApi.getAll({ range: dateRange as any, context: contextFilter })
+      .then(newData => { if (!cancelled) setChartData(newData.reverse()); })
+      .catch(error => console.error("Error filtrando:", error))
+      .finally(() => { if (!cancelled) setLoading(false); });
+
+    return () => { cancelled = true; };
+  }, [dateRange, contextFilter, initialData]);
 
   const finalData = useMemo(() => {
     let result = chartData.filter(d => d.systolic_graph !== undefined && d.systolic_graph !== null);
