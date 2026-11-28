@@ -1,0 +1,66 @@
+import { BadRequestException } from '@nestjs/common';
+import { DEFAULT_THRESHOLDS, parseThresholds } from './thresholds';
+
+const clone = () => structuredClone(DEFAULT_THRESHOLDS);
+
+describe('parseThresholds', () => {
+  it('acepta los valores por defecto', () => {
+    expect(parseThresholds(clone())).toEqual(DEFAULT_THRESHOLDS);
+  });
+
+  it('deja sin límite lo que no se envía', () => {
+    expect(parseThresholds({})).toEqual({
+      ...DEFAULT_THRESHOLDS,
+      systolic: {
+        warning: { min: null, max: null },
+        danger: { min: null, max: null },
+      },
+      diastolic: {
+        warning: { min: null, max: null },
+        danger: { min: null, max: null },
+      },
+      pulse: {
+        warning: { min: null, max: null },
+        danger: { min: null, max: null },
+      },
+      spo2: {
+        warning: { min: null, max: null },
+        danger: { min: null, max: null },
+      },
+      ca125: {
+        warning: { min: null, max: null },
+        danger: { min: null, max: null },
+        riseWarningPct: null,
+      },
+      weight: { lossWarningPct: null, lossDangerPct: null, periodDays: 30 },
+    });
+  });
+
+  it('rechaza una alerta más suave que el aviso', () => {
+    const config = clone();
+    config.systolic.danger.max = 120; // aviso en 129
+    expect(() => parseThresholds(config)).toThrow(BadRequestException);
+  });
+
+  it('rechaza un mínimo mayor que el máximo', () => {
+    const config = clone();
+    config.pulse.warning = { min: 110, max: 100 };
+    expect(() => parseThresholds(config)).toThrow(BadRequestException);
+  });
+
+  it('rechaza números negativos o texto', () => {
+    const negative = clone();
+    negative.spo2.warning.min = -1;
+    expect(() => parseThresholds(negative)).toThrow(BadRequestException);
+
+    const text = clone() as unknown as { pulse: { warning: { min: unknown } } };
+    text.pulse.warning.min = 'sesenta';
+    expect(() => parseThresholds(text)).toThrow(BadRequestException);
+  });
+
+  it('valida el periodo del peso', () => {
+    const config = clone();
+    config.weight.periodDays = 0;
+    expect(() => parseThresholds(config)).toThrow(BadRequestException);
+  });
+});

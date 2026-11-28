@@ -66,3 +66,10 @@ model DailyBriefing {
   trend_es  String
   createdAt DateTime @default(now())
 }
+
+// Configuracion de la app (clave -> JSON). Por ahora: umbrales clinicos.
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}

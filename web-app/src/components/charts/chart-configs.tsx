@@ -6,7 +6,7 @@ import { numeric, paddedDomain } from '@/lib/chart-utils';
 const ICON_CLASS = 'text-muted-foreground';
 
 export type ChartTab = 'bp' | 'pulse' | 'weight' | 'spo2' | 'ca125';
-export type DashboardTab = 'history' | ChartTab;
+export type DashboardTab = 'history' | ChartTab | 'thresholds';
 
 export const CHART_CONFIGS: Record<ChartTab, MetricChartConfig> = {
   bp: {
@@ -18,6 +18,7 @@ export const CHART_CONFIGS: Record<ChartTab, MetricChartConfig> = {
     series: [
       {
         key: 'systolic_graph',
+        thresholdKey: 'systolic',
         getValue: (m: Metric) => numeric(m.systolic_graph),
         labelKey: 'systolic',
         color: 'var(--chart-systolic)',
@@ -25,6 +26,7 @@ export const CHART_CONFIGS: Record<ChartTab, MetricChartConfig> = {
       },
       {
         key: 'diastolic_graph',
+        thresholdKey: 'diastolic',
         getValue: (m: Metric) => numeric(m.diastolic_graph),
         labelKey: 'diastolic',
         color: 'var(--chart-diastolic)',
@@ -38,7 +40,7 @@ export const CHART_CONFIGS: Record<ChartTab, MetricChartConfig> = {
     unit: 'bpm',
     filterBy: 'context',
     yDomain: [40, 180],
-    series: [{ key: 'pulse', getValue: m => numeric(m.pulse), labelKey: 'pulseTitle', color: 'var(--chart-metric)' }],
+    series: [{ key: 'pulse', thresholdKey: 'pulse', getValue: m => numeric(m.pulse), labelKey: 'pulseTitle', color: 'var(--chart-metric)' }],
     tableColumns: ['createdAt', 'measurementContext', 'pulse', 'notes'],
   },
   weight: {
@@ -57,7 +59,7 @@ export const CHART_CONFIGS: Record<ChartTab, MetricChartConfig> = {
     unit: '%',
     filterBy: 'context',
     yDomain: [90, 100],
-    series: [{ key: 'spo2', getValue: m => numeric(m.spo2), labelKey: 'spo2Title', color: 'var(--chart-metric)' }],
+    series: [{ key: 'spo2', thresholdKey: 'spo2', getValue: m => numeric(m.spo2), labelKey: 'spo2Title', color: 'var(--chart-metric)' }],
     tableColumns: ['createdAt', 'measurementContext', 'spo2', 'notes'],
   },
   ca125: {
@@ -67,7 +69,7 @@ export const CHART_CONFIGS: Record<ChartTab, MetricChartConfig> = {
     filterBy: 'context',
     yDomain: values => (values.length === 0 ? [0, 'auto'] : [0, Math.ceil(Math.max(...values) * 1.2)]),
     showAvg: false,
-    series: [{ key: 'ca125', getValue: m => numeric(m.ca125), labelKey: 'ca125Title', color: 'var(--chart-metric)' }],
+    series: [{ key: 'ca125', thresholdKey: 'ca125', getValue: m => numeric(m.ca125), labelKey: 'ca125Title', color: 'var(--chart-metric)' }],
     tableColumns: ['createdAt', 'measurementContext', 'ca125', 'notes'],
   },
 };

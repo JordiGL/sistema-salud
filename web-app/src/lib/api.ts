@@ -1,5 +1,6 @@
 import { API_ROUTES } from "./constants";
 import { Metric, MetricsFilters, HealthEvent } from "@/types/metrics";
+import type { ThresholdConfig } from "@/types/thresholds";
 
 /** Datos de un registro tal y como salen del formulario (texto, número o vacío). */
 export type MetricInput = {
@@ -196,4 +197,13 @@ export const authApi = {
   login: (credentials: { username: string; password: string }) =>
     authRequest(API_ROUTES.AUTH_LOGIN, credentials),
   logout: () => authRequest(API_ROUTES.AUTH_LOGOUT),
+};
+
+export const thresholdsApi = {
+  get: () => httpClient<ThresholdConfig>("/settings/thresholds", { cache: "no-store" }),
+  update: (config: ThresholdConfig) =>
+    httpClient<ThresholdConfig>("/settings/thresholds", {
+      method: "PUT",
+      body: JSON.stringify(config),
+    }),
 };

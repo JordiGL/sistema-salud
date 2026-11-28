@@ -13,6 +13,8 @@ import { downloadCSV, downloadXML } from '@/lib/export-utils';
 import { HistoryTableView } from '@/components/health-history/HistoryTableView';
 import { ChartSkeleton } from './ChartSkeleton';
 import { interpolate } from '@/lib/chart-utils';
+import { useThresholds } from '@/components/thresholds/ThresholdsContext';
+import type { RangeMetric } from '@/types/thresholds';
 
 import { Card, CardContent, CardHeader, CardFooter } from '@/components/ui/card';
 import { ChartContainer, ChartTooltip, ChartConfig } from '@/components/ui/chart';
@@ -30,6 +32,8 @@ export interface ChartSeries {
   key: string;
   /** Lee el valor numérico de un registro; null si el registro no tiene este dato. */
   getValue: (m: Metric) => number | null;
+  /** Umbral con el que se dibujan las líneas de referencia. */
+  thresholdKey?: RangeMetric;
   /** Clave de traducción dentro de "Charts". */
   labelKey: string;
   color: string;
@@ -124,6 +128,7 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
   const tFilter = useTranslations('Filters');
   const locale = useLocale();
   const { renderContext, renderLocation } = useMetricManager();
+  const { thresholds } = useThresholds();
 
   const { series, filterBy } = config;
   const primary = series[0];
@@ -226,6 +231,18 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
 
     return points.sort((a, b) => a.timestamp - b.timestamp);
   }, [finalData, chartEvents, series]);
+
+  // Líneas de referencia: límites de aviso y alerta de cada serie (sin repetir valores).
+  const referenceLines = useMemo(() => {
+    const lines = new Map<number, 'warning' | 'danger'>();
+    for (const s of series) {
+      if (!s.thresholdKey) continue;
+      const { warning, danger } = thresholds[s.thresholdKey];
+      for (const v of [warning.min, warning.max]) if (v !== null && !lines.has(v)) lines.set(v, 'warning');
+      for (const v of [danger.min, danger.max]) if (v !== null) lines.set(v, 'danger');
+    }
+    return [...lines.entries()].map(([y, level]) => ({ y, level }));
+  }, [series, thresholds]);
 
   const uniqueEventTypes = useMemo(() => Array.from(new Set(chartEvents.map(e => e.type))), [chartEvents]);
 
@@ -412,6 +429,17 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
                         strokeWidth={3}
                         dot={(props: DotProps) => renderDot(props, s.color, false)}
                         activeDot={(props: DotProps) => renderDot(props, s.color, true)}
+                      />
+                    ))}
+
+                    {referenceLines.map(({ y, level }) => (
+                      <ReferenceLine
+                        key={`th-${y}`}
+                        y={y}
+                        stroke={level === 'danger' ? 'var(--metric-alert)' : 'var(--metric-warning)'}
+                        strokeDasharray="6 4"
+                        strokeOpacity={0.6}
+                        ifOverflow="hidden"
                       />
                     ))}
 

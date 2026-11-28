@@ -52,7 +52,7 @@ El árbol del Dashboard sigue siendo `'use client'`. Se podría separar en parte
 
 ## 6. Experiencia de usuario y accesibilidad
 
-- **Criterios clínicos fijos**: los umbrales de `health-criteria.ts` (140/90, SpO₂ 93/95…) están en código. Permitir configurarlos por paciente, ya que pueden variar con el tratamiento; y no hay criterio para peso ni CA125.
+- ✅ Umbrales clínicos configurables desde la pantalla "Umbrales" (guardados en la tabla `Setting`), con reglas para peso (pérdida en un periodo) y CA125 (valor y subida), y líneas de referencia en las gráficas.
 - ✅ Los valores en aviso o alerta llevan icono y texto para lectores de pantalla, no solo color (`StatusValue`).
 - ✅ Login con `autocomplete` y `aria-label`; botones de icono (editar, borrar, guardar, limpiar, pestañas) con texto accesible.
 - ✅ Estado vacío y aviso de error en las gráficas.

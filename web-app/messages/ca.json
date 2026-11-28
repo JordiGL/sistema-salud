@@ -200,5 +200,31 @@
     "pending": "{count, plural, one {# registre pendent d'enviar} other {# registres pendents d'enviar}}",
     "savedLocally": "Sense connexió: desat al dispositiu. S'enviarà en recuperar la connexió.",
     "synced": "{count, plural, one {# registre enviat} other {# registres enviats}} en recuperar la connexió"
+  },
+  "Thresholds": {
+    "title": "Llindars",
+    "intro": "Valors a partir dels quals un registre es marca com a avís (groc) o alerta (vermell). Ajusta'ls segons les indicacions de l'equip mèdic. Deixa un camp buit per no posar límit.",
+    "warning": "Avís",
+    "danger": "Alerta",
+    "below": "Si és menor que",
+    "above": "Si és més gran que",
+    "ca125Rise": "Avís si puja més de (respecte a l'anterior)",
+    "weightHelp": "Es compara cada pes amb el màxim registrat en el període anterior.",
+    "weightLoss": "pèrdua de més de",
+    "weightPeriod": "Període",
+    "days": "dies",
+    "restoreDefaults": "Valors per defecte",
+    "save": "Desar",
+    "saved": "Llindars desats",
+    "saveError": "No s'han pogut desar els llindars",
+    "sessionExpired": "La teva sessió ha caducat.",
+    "metrics": {
+      "systolic": "Tensió sistòlica",
+      "diastolic": "Tensió diastòlica",
+      "pulse": "Pols",
+      "spo2": "Oxigen (SpO2)",
+      "ca125": "CA125",
+      "weight": "Pes"
+    }
   }
 }

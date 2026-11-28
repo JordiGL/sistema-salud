@@ -1,0 +1,36 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { SettingsRepository } from '../persistence/settings.repository';
+import {
+  DEFAULT_THRESHOLDS,
+  ThresholdConfig,
+  parseThresholds,
+} from './thresholds';
+
+const THRESHOLDS_KEY = 'clinical_thresholds';
+
+@Injectable()
+export class SettingsService {
+  private readonly logger = new Logger(SettingsService.name);
+
+  constructor(private readonly repository: SettingsRepository) {}
+
+  /** Umbrales guardados, o los de por defecto si no hay o son inválidos. */
+  async getThresholds(): Promise<ThresholdConfig> {
+    const stored = await this.repository.getValue(THRESHOLDS_KEY);
+    if (stored === null) return DEFAULT_THRESHOLDS;
+    try {
+      return parseThresholds(stored);
+    } catch (error) {
+      this.logger.warn(
+        `Umbrales guardados inválidos, se usan los de por defecto: ${String(error)}`,
+      );
+      return DEFAULT_THRESHOLDS;
+    }
+  }
+
+  async updateThresholds(input: unknown): Promise<ThresholdConfig> {
+    const config = parseThresholds(input);
+    await this.repository.setValue(THRESHOLDS_KEY, config);
+    return config;
+  }
+}

@@ -200,5 +200,31 @@
     "pending": "{count, plural, one {# registro pendiente de enviar} other {# registros pendientes de enviar}}",
     "savedLocally": "Sin conexión: guardado en el dispositivo. Se enviará al recuperar la conexión.",
     "synced": "{count, plural, one {# registro enviado} other {# registros enviados}} al recuperar la conexión"
+  },
+  "Thresholds": {
+    "title": "Umbrales",
+    "intro": "Valores a partir de los cuales un registro se marca como aviso (amarillo) o alerta (rojo). Ajústalos según las indicaciones del equipo médico. Deja un campo vacío para no poner límite.",
+    "warning": "Aviso",
+    "danger": "Alerta",
+    "below": "Si es menor que",
+    "above": "Si es mayor que",
+    "ca125Rise": "Aviso si sube más de (respecto a la anterior)",
+    "weightHelp": "Se compara cada peso con el máximo registrado en el periodo anterior.",
+    "weightLoss": "pérdida de más de",
+    "weightPeriod": "Periodo",
+    "days": "días",
+    "restoreDefaults": "Valores por defecto",
+    "save": "Guardar",
+    "saved": "Umbrales guardados",
+    "saveError": "No se pudieron guardar los umbrales",
+    "sessionExpired": "Tu sesión ha caducado.",
+    "metrics": {
+      "systolic": "Tensión sistólica",
+      "diastolic": "Tensión diastólica",
+      "pulse": "Pulso",
+      "spo2": "Oxígeno (SpO2)",
+      "ca125": "CA125",
+      "weight": "Peso"
+    }
   }
 }

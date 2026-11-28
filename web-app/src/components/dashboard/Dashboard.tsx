@@ -19,6 +19,9 @@ import { downloadCSV, downloadXML } from '@/lib/export-utils';
 // Componentes
 import { MetricChart } from '@/components/charts/MetricChart';
 import { CHART_CONFIGS, DashboardTab } from '@/components/charts/chart-configs';
+import { ThresholdsProvider } from '@/components/thresholds/ThresholdsContext';
+import { ThresholdsSettings } from '@/components/thresholds/ThresholdsSettings';
+import type { ThresholdConfig } from '@/types/thresholds';
 import { HistoryGridView } from '@/components/health-history/HistoryGridView';
 import { HistoryTableView } from '@/components/health-history/HistoryTableView';
 import { HealthDataForm } from '@/components/health-entry/HealthDataForm';
@@ -29,11 +32,12 @@ import { Sidebar, SidebarContent } from '@/components/dashboard/Sidebar';
 interface DashboardProps {
   initialMetrics: Metric[];
   initialEvents: HealthEvent[];
+  initialThresholds: ThresholdConfig;
   /** Lo decide el servidor leyendo la cookie de sesión. */
   isAuthenticated: boolean;
 }
 
-export function Dashboard({ initialMetrics, initialEvents, isAuthenticated }: DashboardProps) {
+export function Dashboard({ initialMetrics, initialEvents, initialThresholds, isAuthenticated }: DashboardProps) {
   const t = useTranslations();
   const locale = useLocale();
   const router = useRouter();
@@ -111,11 +115,13 @@ export function Dashboard({ initialMetrics, initialEvents, isAuthenticated }: Da
       case 'weight': return t('Charts.weightTitle');
       case 'spo2': return t('Charts.spo2Title');
       case 'ca125': return t('Charts.ca125Title');
+      case 'thresholds': return t('Thresholds.title');
       default: return 'Vital.ai';
     }
   };
 
   return (
+    <ThresholdsProvider initialThresholds={initialThresholds} metrics={metrics}>
     <div className="min-h-screen bg-background font-sans text-foreground flex">
 
       {/* --- DESKTOP SIDEBAR --- */}
@@ -272,12 +278,15 @@ export function Dashboard({ initialMetrics, initialEvents, isAuthenticated }: Da
               </div>
             )}
 
-            {activeTab !== 'history' && (
+            {activeTab === 'thresholds' && isAdmin && <ThresholdsSettings />}
+
+            {activeTab !== 'history' && activeTab !== 'thresholds' && (
               <MetricChart key={activeTab} config={CHART_CONFIGS[activeTab]} data={metrics} events={events} />
             )}
           </div>
         </div>
       </div>
     </div>
+    </ThresholdsProvider>
   );
 }

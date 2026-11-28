@@ -4,7 +4,9 @@ import { useState } from 'react';
 import { Metric } from '@/types/metrics';
 import { Activity, Heart, Droplets, Scale, MapPin, FileText, Pencil, Trash2, TestTube } from 'lucide-react';
 import { useTranslations, useLocale } from 'next-intl';
-import { HealthCriteria, STATUS_COLORS, HealthStatus } from '@/lib/health-criteria';
+import { STATUS_COLORS } from '@/lib/health-criteria';
+import { overallStatus, parseBloodPressure } from '@/lib/thresholds';
+import { useMetricStatuses } from '@/components/thresholds/ThresholdsContext';
 import { StatusValue, BloodPressureValue } from '@/components/ui/StatusValue';
 import { useMetricManager } from '@/hooks/useMetricManager';
 import { EditMetricModal } from '@/components/modals/EditMetricModal';
@@ -27,24 +29,16 @@ export function MetricCard({ data, isAdmin, onRefresh }: MetricCardProps) {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
 
-  // ... (Calcul d'estats visuals igual que abans) ...
-  let sysStatus: HealthStatus = 'normal';
-  let diaStatus: HealthStatus = 'normal';
-  let sys = 0, dia = 0;
-  if (data.bloodPressure) {
-    const parts = data.bloodPressure.split('/');
-    if (parts.length === 2) { sys = Number(parts[0]); dia = Number(parts[1]); sysStatus = HealthCriteria.getSystolicStatus(sys); diaStatus = HealthCriteria.getDiastolicStatus(dia); }
-  }
-  let pulseStatus: HealthStatus = 'normal';
-  if (data.pulse) pulseStatus = HealthCriteria.getPulseStatus(data.pulse);
-  let spo2Status: HealthStatus = 'normal';
-  if (data.spo2) spo2Status = HealthCriteria.getSpO2Status(data.spo2);
-  const activeStatuses: HealthStatus[] = [];
-  if (data.bloodPressure) { activeStatuses.push(sysStatus); activeStatuses.push(diaStatus); }
-  if (data.pulse) activeStatuses.push(pulseStatus);
-  if (data.spo2) activeStatuses.push(spo2Status);
-  const overallStatus = HealthCriteria.getWorstStatus(activeStatuses);
-  const cardStyles = STATUS_COLORS[overallStatus];
+  // Estados calculados con los umbrales configurados
+  const statuses = useMetricStatuses(data.id);
+  const bp = parseBloodPressure(data.bloodPressure);
+  const sys = bp?.sys ?? 0;
+  const dia = bp?.dia ?? 0;
+  const sysStatus = statuses?.systolic ?? 'normal';
+  const diaStatus = statuses?.diastolic ?? 'normal';
+  const pulseStatus = statuses?.pulse ?? 'normal';
+  const spo2Status = statuses?.spo2 ?? 'normal';
+  const cardStyles = STATUS_COLORS[overallStatus(statuses)];
 
   return (
     <>
@@ -93,14 +87,14 @@ export function MetricCard({ data, isAdmin, onRefresh }: MetricCardProps) {
           {data.weight && (
             <div className="flex flex-col col-span-2 sm:col-span-1">
               <span className="text-[10px] font-bold text-muted-foreground uppercase flex items-center gap-1 mb-1 tracking-wider"><Scale size={12} /> {t('Form.weightLabel')}</span>
-              <div className="text-2xl font-bold text-foreground flex items-baseline gap-1">{data.weight} <span className="text-xs text-muted-foreground font-bold">kg</span></div>
+              <div className="text-2xl font-bold flex items-baseline gap-1"><StatusValue value={data.weight} status={statuses?.weight ?? 'normal'} /> <span className="text-xs text-muted-foreground font-bold">kg</span></div>
               {data.weightLocation && <div className="flex items-center gap-1 text-xs text-muted-foreground mt-1 font-medium"><MapPin size={10} /> {renderLocation(data.weightLocation)}</div>}
             </div>
           )}
           {data.ca125 && (
             <div className="flex flex-col">
               <span className="text-[10px] font-bold text-muted-foreground uppercase flex items-center gap-1 mb-1 tracking-wider"><TestTube size={12} /> {t('Form.ca125Label')}</span>
-              <div className="text-2xl font-bold text-foreground flex items-baseline gap-1">{data.ca125}</div>
+              <div className="text-2xl font-bold flex items-baseline gap-1"><StatusValue value={data.ca125} status={statuses?.ca125 ?? 'normal'} /></div>
             </div>
           )}
 

@@ -1,6 +1,7 @@
 import { AlertTriangle, AlertOctagon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { STATUS_COLORS, HealthStatus, HealthCriteria } from '@/lib/health-criteria';
+import { STATUS_COLORS, HealthStatus } from '@/lib/health-criteria';
+import { worstStatus } from '@/lib/thresholds';
 
 /** Icono de aviso o alerta, con texto oculto para lectores de pantalla. Nada si el estado es normal. */
 function StatusIcon({ status }: { status: HealthStatus }) {
@@ -40,7 +41,7 @@ export function BloodPressureValue({ sys, dia, sysStatus, diaStatus, separatorCl
   return (
     <span className="inline-flex items-baseline gap-1">
       <span className="self-center inline-flex">
-        <StatusIcon status={HealthCriteria.getWorstStatus([sysStatus, diaStatus])} />
+        <StatusIcon status={worstStatus([sysStatus, diaStatus])} />
       </span>
       <span>
         <span className={STATUS_COLORS[sysStatus].text}>{sys}</span>

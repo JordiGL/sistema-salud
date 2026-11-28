@@ -5,7 +5,7 @@ import { useTranslations, useLocale } from 'next-intl';
 import Link from 'next/link';
 import {
     Menu, Activity, Heart, Scale, Droplets, TestTube,
-    ShieldCheck, LogOut, ClipboardList,
+    ShieldCheck, LogOut, SlidersHorizontal, ClipboardList,
     Globe
 } from 'lucide-react';
 
@@ -44,6 +44,8 @@ export function SidebarContent({ isAdmin, activeTab, setActiveTab, onLogout, onC
         { id: 'weight', label: t('Tabs.weight'), icon: Scale },
         { id: 'spo2', label: t('Tabs.spo2'), icon: Droplets },
         { id: 'ca125', label: t('Tabs.ca125'), icon: TestTube },
+        // Configuración: solo con sesión iniciada
+        ...(isAdmin ? [{ id: 'thresholds' as const, label: t('Thresholds.title'), icon: SlidersHorizontal }] : []),
     ];
 
     const handleTabClick = (id: DashboardTab) => {

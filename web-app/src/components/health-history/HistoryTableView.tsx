@@ -4,7 +4,9 @@ import { useMemo, useState } from 'react';
 import { Metric, HealthEvent } from '@/types/metrics';
 import { Pencil, Trash2, FileText, MapPin, MoveHorizontal, ArrowUpDown } from 'lucide-react';
 import { useTranslations, useLocale } from 'next-intl';
-import { HealthCriteria, STATUS_COLORS, HealthStatus } from '@/lib/health-criteria';
+import { STATUS_COLORS, HealthStatus } from '@/lib/health-criteria';
+import { parseBloodPressure, worstStatus } from '@/lib/thresholds';
+import { useThresholds } from '@/components/thresholds/ThresholdsContext';
 import { StatusValue, BloodPressureValue } from '@/components/ui/StatusValue';
 import { useMetricManager } from '@/hooks/useMetricManager';
 import { EditMetricModal } from '@/components/modals/EditMetricModal';
@@ -44,6 +46,7 @@ export function HistoryTableView({ data, isAdmin, onRefresh, embedded = false, v
   const t = useTranslations();
   const locale = useLocale();
   const { renderContext, renderLocation, contextOptions, locationOptions, translateOption } = useMetricManager();
+  const { statuses } = useThresholds();
 
   const [metricToDelete, setMetricToDelete] = useState<Metric | HealthEvent | null>(null);
   const [metricToEdit, setMetricToEdit] = useState<Metric | null>(null);
@@ -282,37 +285,27 @@ export function HistoryTableView({ data, isAdmin, onRefresh, embedded = false, v
 
               const dateObj = new Date(row.createdAt);
 
-              let sysStatus: HealthStatus = 'normal';
-              let diaStatus: HealthStatus = 'normal';
-              let sys = 0, dia = 0;
-              const activeStatuses: HealthStatus[] = [];
+              // Estados calculados con los umbrales configurados
+              const s = statuses.get(row.id);
+              const bp = parseBloodPressure(row.bloodPressure);
+              const sys = bp?.sys ?? 0;
+              const dia = bp?.dia ?? 0;
+              const sysStatus: HealthStatus = s?.systolic ?? 'normal';
+              const diaStatus: HealthStatus = s?.diastolic ?? 'normal';
+              const pulseStatus: HealthStatus = s?.pulse ?? 'normal';
+              const spo2Status: HealthStatus = s?.spo2 ?? 'normal';
+              const ca125Status: HealthStatus = s?.ca125 ?? 'normal';
+              const weightStatus: HealthStatus = s?.weight ?? 'normal';
 
-              if (isColumnVisible('bloodPressure') && row.bloodPressure) {
-                const parts = row.bloodPressure.split('/');
-                if (parts.length === 2) {
-                  sys = Number(parts[0]);
-                  dia = Number(parts[1]);
-                  sysStatus = HealthCriteria.getSystolicStatus(sys);
-                  diaStatus = HealthCriteria.getDiastolicStatus(dia);
-                  activeStatuses.push(sysStatus);
-                  activeStatuses.push(diaStatus);
-                }
-              }
-
-              let pulseStatus: HealthStatus = 'normal';
-              if (isColumnVisible('pulse') && row.pulse) {
-                pulseStatus = HealthCriteria.getPulseStatus(row.pulse);
-                activeStatuses.push(pulseStatus);
-              }
-
-              let spo2Status: HealthStatus = 'normal';
-              if (isColumnVisible('spo2') && row.spo2) {
-                spo2Status = HealthCriteria.getSpO2Status(row.spo2);
-                activeStatuses.push(spo2Status);
-              }
-
-              const overallStatus = HealthCriteria.getWorstStatus(activeStatuses);
-              const rowStyles = STATUS_COLORS[overallStatus];
+              // El borde de la fila refleja solo las columnas visibles
+              const visibleStatuses: HealthStatus[] = [
+                ...(isColumnVisible('bloodPressure') ? [sysStatus, diaStatus] : []),
+                ...(isColumnVisible('pulse') ? [pulseStatus] : []),
+                ...(isColumnVisible('spo2') ? [spo2Status] : []),
+                ...(isColumnVisible('ca125') ? [ca125Status] : []),
+                ...(isColumnVisible('weight') ? [weightStatus] : []),
+              ];
+              const rowStyles = STATUS_COLORS[worstStatus(visibleStatuses)];
 
               return (
                 <TableRow key={row.id} className={`hover:bg-hover transition-colors border-l-4 ${rowStyles.border}`}>
@@ -344,10 +337,10 @@ export function HistoryTableView({ data, isAdmin, onRefresh, embedded = false, v
                     </TableCell>
                   )}
                   {isColumnVisible('ca125') && (
-                    <TableCell className="border-l border-border">{row.ca125 ? <span className="font-bold text-foreground">{row.ca125}</span> : <span className="text-muted-foreground/30">-</span>}</TableCell>
+                    <TableCell className="border-l border-border">{row.ca125 ? <span className="font-bold"><StatusValue value={row.ca125} status={ca125Status} /></span> : <span className="text-muted-foreground/30">-</span>}</TableCell>
                   )}
                   {isColumnVisible('weight') && (
-                    <TableCell className="border-l border-border">{row.weight ? <span className="font-bold text-foreground">{row.weight}</span> : <span className="text-muted-foreground/30">-</span>}</TableCell>
+                    <TableCell className="border-l border-border">{row.weight ? <span className="font-bold"><StatusValue value={row.weight} status={weightStatus} /></span> : <span className="text-muted-foreground/30">-</span>}</TableCell>
                   )}
 
                   {isColumnVisible('weightLocation') && (
