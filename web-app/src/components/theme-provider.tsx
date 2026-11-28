@@ -39,13 +39,32 @@ export function ThemeProvider({
     }, [theme]);
 
     const handleSetTheme = (newTheme: Theme) => {
-        setTheme(newTheme);
         Cookies.set("theme", newTheme, { expires: 365 });
 
-        const root = document.documentElement;
-        root.classList.remove("light", "dark");
-        root.classList.add(newTheme);
-        root.style.colorScheme = newTheme;
+        const apply = () => {
+            // Sin transiciones durante el cambio: si no, cada elemento cambia de color a su
+            // ritmo (150–700 ms) y durante un momento se mezclan colores de los dos temas.
+            const style = document.createElement("style");
+            style.textContent = "*,*::before,*::after{transition:none!important}";
+            document.head.appendChild(style);
+
+            const root = document.documentElement;
+            root.classList.remove("light", "dark");
+            root.classList.add(newTheme);
+            root.style.colorScheme = newTheme;
+            setTheme(newTheme);
+
+            // Fuerza que se apliquen los estilos antes de reactivar las transiciones.
+            void window.getComputedStyle(document.body).opacity;
+            requestAnimationFrame(() => style.remove());
+        };
+
+        // Si el navegador lo admite, fundido suave de toda la página a la vez.
+        if (document.startViewTransition && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            document.startViewTransition(apply);
+        } else {
+            apply();
+        }
     };
 
     return (
