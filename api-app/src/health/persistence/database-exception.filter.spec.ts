@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi, type Mock } from 'vitest';
 import { ArgumentsHost } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { DatabaseExceptionFilter } from './database-exception.filter';
@@ -9,13 +10,13 @@ const prismaError = (code: string) =>
   });
 
 describe('DatabaseExceptionFilter', () => {
-  let json: jest.Mock;
-  let status: jest.Mock;
+  let json: Mock;
+  let status: Mock;
   let host: ArgumentsHost;
 
   beforeEach(() => {
-    json = jest.fn();
-    status = jest.fn().mockReturnValue({ json });
+    json = vi.fn();
+    status = vi.fn().mockReturnValue({ json });
     host = {
       switchToHttp: () => ({ getResponse: () => ({ status }) }),
     } as unknown as ArgumentsHost;

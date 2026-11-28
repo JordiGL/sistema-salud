@@ -356,7 +356,9 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
                       dataKey="timestamp"
                       type="number"
                       domain={['dataMin', 'dataMax']}
-                      tick={props => <XAxisTick {...props} locale={locale} hideTime={combinedData.length > 30} />}
+                      tick={({ x, y, payload }) => (
+                        <XAxisTick x={Number(x)} y={Number(y)} payload={payload} locale={locale} hideTime={combinedData.length > 30} />
+                      )}
                       interval="preserveStartEnd"
                       minTickGap={50}
                       axisLine={false}

@@ -20,11 +20,9 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
-          node-version: 22
+          node-version: 26
           cache: npm
           cache-dependency-path: web-app/package-lock.json
-      # Misma versión de npm que en local: el lockfile se genera con npm 11.
-      - run: npm install -g npm@11
       - run: npm ci
       - name: Tipos
         run: npm run typecheck
@@ -57,11 +55,9 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
-          node-version: 22
+          node-version: 26
           cache: npm
           cache-dependency-path: api-app/package-lock.json
-      # Misma versión de npm que en local: el lockfile se genera con npm 11.
-      - run: npm install -g npm@11
       - run: npm ci
       - name: Tipos
         run: npx tsc --noEmit

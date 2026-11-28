@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, vi, type Mock } from 'vitest';
 import { UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
@@ -8,16 +9,14 @@ describe('AuthService', () => {
   const email = 'admin@example.com';
   const password = 'secreta';
 
-  let findUnique: jest.Mock;
-  let signAsync: jest.Mock;
+  let findUnique: Mock;
+  let signAsync: Mock;
   let service: AuthService;
 
   beforeEach(async () => {
     const hash = await bcrypt.hash(password, 4);
-    findUnique = jest
-      .fn()
-      .mockResolvedValue({ id: 'u1', email, password: hash });
-    signAsync = jest.fn().mockResolvedValue('token-firmado');
+    findUnique = vi.fn().mockResolvedValue({ id: 'u1', email, password: hash });
+    signAsync = vi.fn().mockResolvedValue('token-firmado');
 
     service = new AuthService(
       { signAsync } as unknown as JwtService,

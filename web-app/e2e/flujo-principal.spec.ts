@@ -59,3 +59,13 @@ test('la pantalla de umbrales solo está disponible con sesión', async ({ page 
   await expect(page.getByLabel('Pulso · Aviso · Si es mayor que')).toHaveCount(0);
   await expect(page.getByRole('cell', { name: /118.*76/ })).toBeVisible();
 });
+
+test('las gráficas se dibujan y responden a los filtros', async ({ page }) => {
+  await page.goto('/es');
+  await page.getByRole('button', { name: 'Pulso' }).first().click();
+  await expect(page.locator('.recharts-line-curve')).toBeVisible();
+  await expect(page.locator('.recharts-line-dots circle')).not.toHaveCount(0);
+  // El filtro por fechas pide los datos a la API y la gráfica se vuelve a dibujar.
+  await page.getByRole('tab', { name: '7 días' }).click();
+  await expect(page.locator('.recharts-line-curve')).toBeVisible();
+});
