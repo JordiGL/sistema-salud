@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { metricApi } from '@/lib/api';
@@ -9,14 +9,29 @@ import { flushPending, getPending, QUEUE_CHANGED, PendingItem } from '@/lib/offl
 const send = (item: PendingItem) =>
   item.kind === 'metric' ? metricApi.create(item.data) : metricApi.createEvent(item.data);
 
+// Estado de la conexión y de la cola leído directamente del navegador.
+const subscribeOnline = (onChange: () => void) => {
+  window.addEventListener('online', onChange);
+  window.addEventListener('offline', onChange);
+  return () => {
+    window.removeEventListener('online', onChange);
+    window.removeEventListener('offline', onChange);
+  };
+};
+
+const subscribeQueue = (onChange: () => void) => {
+  window.addEventListener(QUEUE_CHANGED, onChange);
+  return () => window.removeEventListener(QUEUE_CHANGED, onChange);
+};
+
 /**
  * Envía los registros guardados sin conexión cuando vuelve la red (y al cargar la página).
  * Devuelve si hay conexión y cuántos pendientes quedan.
  */
 export function useOfflineSync(onSynced: () => void) {
   const t = useTranslations('Offline');
-  const [isOnline, setIsOnline] = useState(true);
-  const [pendingCount, setPendingCount] = useState(0);
+  const isOnline = useSyncExternalStore(subscribeOnline, () => navigator.onLine, () => true);
+  const pendingCount = useSyncExternalStore(subscribeQueue, () => getPending().length, () => 0);
   const syncing = useRef(false);
 
   const sync = useCallback(async () => {
@@ -33,26 +48,11 @@ export function useOfflineSync(onSynced: () => void) {
     }
   }, [onSynced, t]);
 
+  // Intenta enviar al cargar y cada vez que vuelve la conexión.
   useEffect(() => {
-    const updateCount = () => setPendingCount(getPending().length);
-    const goOnline = () => {
-      setIsOnline(true);
-      sync();
-    };
-    const goOffline = () => setIsOnline(false);
-
-    setIsOnline(navigator.onLine);
-    updateCount();
     sync();
-
-    window.addEventListener('online', goOnline);
-    window.addEventListener('offline', goOffline);
-    window.addEventListener(QUEUE_CHANGED, updateCount);
-    return () => {
-      window.removeEventListener('online', goOnline);
-      window.removeEventListener('offline', goOffline);
-      window.removeEventListener(QUEUE_CHANGED, updateCount);
-    };
+    window.addEventListener('online', sync);
+    return () => window.removeEventListener('online', sync);
   }, [sync]);
 
   return { isOnline, pendingCount };

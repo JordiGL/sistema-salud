@@ -63,16 +63,19 @@ export function Dashboard({ initialMetrics, initialEvents, initialThresholds, is
 
   // --- EFECTOS ---
 
-  // Si el servidor cambia el estado de sesión (login, logout, router.refresh), se sincroniza.
-  useEffect(() => {
-    setIsAdmin(isAuthenticated);
-  }, [isAuthenticated]);
-
-  // Datos nuevos del servidor tras router.refresh().
-  useEffect(() => {
-    setMetrics(initialMetrics);
-    setEvents(initialEvents);
-  }, [initialMetrics, initialEvents]);
+  // Si el servidor envía datos o sesión nuevos (login, logout, router.refresh), se recogen.
+  // Se ajusta el estado durante el render, como recomienda React, en lugar de en un efecto.
+  const [serverProps, setServerProps] = useState({ isAuthenticated, initialMetrics, initialEvents });
+  if (
+    serverProps.isAuthenticated !== isAuthenticated ||
+    serverProps.initialMetrics !== initialMetrics ||
+    serverProps.initialEvents !== initialEvents
+  ) {
+    if (serverProps.isAuthenticated !== isAuthenticated) setIsAdmin(isAuthenticated);
+    if (serverProps.initialMetrics !== initialMetrics) setMetrics(initialMetrics);
+    if (serverProps.initialEvents !== initialEvents) setEvents(initialEvents);
+    setServerProps({ isAuthenticated, initialMetrics, initialEvents });
+  }
 
   const refreshData = useCallback(async () => {
     try {

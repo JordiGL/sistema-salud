@@ -137,32 +137,38 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
   const getFilterValue = (m: Partial<Metric>): string | undefined =>
     (byContext ? m.measurementContext : m.weightLocation) ?? undefined;
 
-  const [chartData, setChartData] = useState<Metric[]>(() => [...initialData].reverse());
-  const [loading, setLoading] = useState(false);
   const [dateRange, setDateRange] = useState<DateRange>('all');
   const [filterValue, setFilterValue] = useState<string>('all');
   const [timeOfDay, setTimeOfDay] = useState<TimeOfDay>('24h');
 
   // Con los filtros por defecto se usan los datos del Dashboard; si no, se piden a la API.
+  const isFiltered = dateRange !== 'all' || filterValue !== 'all';
+  const filterKey = `${dateRange}|${filterValue}`;
+  const defaultData = useMemo(() => [...initialData].reverse(), [initialData]);
+  // Último resultado recibido de la API, con los filtros con los que se pidió.
+  const [fetched, setFetched] = useState<{ key: string; data: Metric[] } | null>(null);
+
   useEffect(() => {
-    if (dateRange === 'all' && filterValue === 'all') {
-      setChartData([...initialData].reverse());
-      return;
-    }
+    if (!isFiltered) return;
 
     let cancelled = false;
-    setLoading(true);
     metricApi
       .getAll({ range: dateRange, [filterBy]: filterValue })
-      .then(newData => { if (!cancelled) setChartData(newData.reverse()); })
+      .then(newData => { if (!cancelled) setFetched({ key: filterKey, data: newData.reverse() }); })
       .catch(error => {
         console.error('Error al filtrar:', error);
-        if (!cancelled) toast.error(t('Toast.loadError'));
-      })
-      .finally(() => { if (!cancelled) setLoading(false); });
+        if (!cancelled) {
+          toast.error(t('Toast.loadError'));
+          setFetched({ key: filterKey, data: [] });
+        }
+      });
 
     return () => { cancelled = true; };
-  }, [dateRange, filterValue, filterBy, initialData, t]);
+  }, [isFiltered, filterKey, dateRange, filterValue, filterBy, t]);
+
+  // Mientras llegan los datos filtrados se siguen mostrando los anteriores (semitransparentes).
+  const loading = isFiltered && fetched?.key !== filterKey;
+  const chartData = !isFiltered ? defaultData : fetched?.data ?? defaultData;
 
   const filterOptions = useMemo(
     () => Array.from(new Set(initialData.map(getFilterValue).filter((v): v is string => !!v))),
