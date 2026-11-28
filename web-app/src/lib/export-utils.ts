@@ -1,4 +1,11 @@
-import { Metric } from "@/types/metrics";
+import type { HealthEvent, Metric } from "@/types/metrics";
+import type { ThresholdConfig } from "@/types/thresholds";
+
+/** Lo que se puede exportar: mediciones y eventos (en el historial van juntos). */
+export type ExportItem = Metric | HealthEvent;
+
+const isEvent = (item: ExportItem): item is HealthEvent => "type" in item && item.type !== undefined;
+const itemDate = (item: ExportItem) => (isEvent(item) ? item.date || item.createdAt : item.createdAt);
 
 /** Función de traducción (la de next-intl encaja con esta firma). */
 export type Translate = (key: string) => string;
@@ -35,30 +42,48 @@ const sanitizeXMLTag = (key: string): string => {
   return safe;
 };
 
-const formatDataForExport = (data: Metric[], t: Translate, locale?: string): Record<string, string>[] => {
-  return data.map((row) => ({
-    [t("Export.date")]:
-      new Date(row.createdAt).toLocaleDateString(locale) +
-      " " +
-      new Date(row.createdAt).toLocaleTimeString(locale),
-    [t("Export.context")]: row.measurementContext
-      ? t(`ContextOptions.${row.measurementContext}`)
-      : "-",
-    [t("Export.bp")]: row.bloodPressure || "-",
-    [t("Export.pulse")]: row.pulse ? row.pulse.toString() : "-",
-    [t("Export.spo2")]: row.spo2 ? row.spo2.toString() : "-",
-    [t("Export.weight")]: row.weight ? row.weight.toString() : "-",
-    [t("Export.location")]: row.weightLocation
-      ? t(`LocationOptions.${row.weightLocation}`)
-      : "-",
-    [t("Export.ca125")]: row.ca125 ? row.ca125.toString() : "-",
-    [t("Export.notes")]: row.notes
-      ? row.notes.replace(/(\r\n|\n|\r)/gm, " ")
-      : "-",
-  }));
+const formatDataForExport = (data: ExportItem[], t: Translate, locale?: string): Record<string, string>[] => {
+  // Más reciente primero, mediciones y eventos mezclados por fecha.
+  const sorted = [...data].sort((a, b) => new Date(itemDate(b)).getTime() - new Date(itemDate(a)).getTime());
+  const hasEvents = sorted.some(isEvent);
+  const clean = (notes?: string | null) => (notes ? notes.replace(/(\r\n|\n|\r)/gm, " ") : "-");
+
+  return sorted.map((row) => {
+    const date = new Date(itemDate(row));
+    const base: Record<string, string> = {
+      [t("Export.date")]: date.toLocaleDateString(locale) + " " + date.toLocaleTimeString(locale),
+    };
+    // La columna de evento solo aparece si hay alguno.
+    if (hasEvents) base[t("Export.event")] = isEvent(row) ? t(`HealthEvents.types.${row.type}`) : "-";
+
+    if (isEvent(row)) {
+      return {
+        ...base,
+        [t("Export.context")]: "-",
+        [t("Export.bp")]: "-",
+        [t("Export.pulse")]: "-",
+        [t("Export.spo2")]: "-",
+        [t("Export.weight")]: "-",
+        [t("Export.location")]: "-",
+        [t("Export.ca125")]: "-",
+        [t("Export.notes")]: clean(row.notes),
+      };
+    }
+    return {
+      ...base,
+      [t("Export.context")]: row.measurementContext ? t(`ContextOptions.${row.measurementContext}`) : "-",
+      [t("Export.bp")]: row.bloodPressure || "-",
+      [t("Export.pulse")]: row.pulse ? row.pulse.toString() : "-",
+      [t("Export.spo2")]: row.spo2 ? row.spo2.toString() : "-",
+      [t("Export.weight")]: row.weight ? row.weight.toString() : "-",
+      [t("Export.location")]: row.weightLocation ? t(`LocationOptions.${row.weightLocation}`) : "-",
+      [t("Export.ca125")]: row.ca125 ? row.ca125.toString() : "-",
+      [t("Export.notes")]: clean(row.notes),
+    };
+  });
 };
 
-export const buildCSV = (data: Metric[], t: Translate, locale?: string): string | null => {
+export const buildCSV = (data: ExportItem[], t: Translate, locale?: string): string | null => {
   const rows = formatDataForExport(data, t, locale);
   if (rows.length === 0) return null;
 
@@ -69,7 +94,7 @@ export const buildCSV = (data: Metric[], t: Translate, locale?: string): string 
   ].join("\r\n");
 };
 
-export const buildXML = (data: Metric[], t: Translate, locale?: string): string | null => {
+export const buildXML = (data: ExportItem[], t: Translate, locale?: string): string | null => {
   const rows = formatDataForExport(data, t, locale);
   if (rows.length === 0) return null;
 
@@ -99,12 +124,34 @@ const downloadFile = (content: string, filename: string, extension: string, mime
 };
 
 /** `locale`: idioma de la app, para el formato de la fecha. */
-export const downloadCSV = (data: Metric[], filename: string, t: Translate, locale?: string) => {
+export const downloadCSV = (data: ExportItem[], filename: string, t: Translate, locale?: string) => {
   const csv = buildCSV(data, t, locale);
   if (csv) downloadFile(csv, filename, "csv", "text/csv");
 };
 
-export const downloadXML = (data: Metric[], filename: string, t: Translate, locale?: string) => {
+export const downloadXML = (data: ExportItem[], filename: string, t: Translate, locale?: string) => {
   const xml = buildXML(data, t, locale);
   if (xml) downloadFile(xml, filename, "xml", "text/xml");
+};
+
+/** Copia de seguridad completa: los datos tal cual vienen de la API, para guardar o restaurar. */
+export const buildBackup = (
+  data: { metrics: Metric[]; events: HealthEvent[]; thresholds: ThresholdConfig },
+  now = new Date(),
+): string =>
+  JSON.stringify(
+    {
+      app: "vital.ai",
+      version: 1,
+      exportedAt: now.toISOString(),
+      metrics: data.metrics,
+      events: data.events,
+      thresholds: data.thresholds,
+    },
+    null,
+    2,
+  );
+
+export const downloadBackup = (data: Parameters<typeof buildBackup>[0], filename: string) => {
+  downloadFile(buildBackup(data), filename, "json", "application/json");
 };

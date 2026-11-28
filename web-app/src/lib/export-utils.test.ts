@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { buildCSV, buildXML } from './export-utils';
+import { buildBackup, buildCSV, buildXML } from './export-utils';
+import { DEFAULT_THRESHOLDS } from '@/types/thresholds';
 import { Metric } from '@/types/metrics';
 
 // Traducción falsa: devuelve la última parte de la clave.
@@ -58,5 +59,36 @@ describe('buildXML', () => {
     expect(xml).toContain('<notes>&lt;b&gt; &amp; &quot;x&quot;</notes>');
     expect(xml.startsWith('<?xml')).toBe(true);
     expect(xml.match(/<registro>/g)).toHaveLength(1);
+  });
+});
+
+describe('exportación con eventos', () => {
+  const event = { id: 'e1', date: '2026-11-25T09:00:00Z', createdAt: '2026-11-25T09:00:00Z', type: 'CHEMOTHERAPY', notes: 'Ciclo 4' };
+
+  it('añade la columna de evento y ordena por fecha, lo más reciente primero', () => {
+    const csv = buildCSV([metric({ pulse: 70 }), event], t)!;
+    const [header, first, second] = csv.split('\r\n');
+    expect(header.split(',')[1]).toBe('event');
+    expect(first).toContain('CHEMOTHERAPY');
+    expect(first).toContain('Ciclo 4');
+    expect(second).toContain('70');
+  });
+
+  it('sin eventos no añade la columna', () => {
+    expect(buildCSV([metric({ pulse: 70 })], t)!.split('\r\n')[0]).not.toContain('event');
+  });
+});
+
+describe('buildBackup', () => {
+  it('incluye mediciones, eventos, umbrales y la fecha', () => {
+    const backup = JSON.parse(
+      buildBackup(
+        { metrics: [metric({ pulse: 70 })], events: [], thresholds: DEFAULT_THRESHOLDS },
+        new Date('2026-11-28T10:00:00Z'),
+      ),
+    );
+    expect(backup).toMatchObject({ app: 'vital.ai', version: 1, exportedAt: '2026-11-28T10:00:00.000Z', events: [] });
+    expect(backup.metrics[0].pulse).toBe(70);
+    expect(backup.thresholds).toEqual(DEFAULT_THRESHOLDS);
   });
 });

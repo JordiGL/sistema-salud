@@ -15,7 +15,8 @@
     "downloadCSV": "Descarregar CSV",
     "downloadXML": "Descarregar XML",
     "noRecords": "No hi ha registres encara.",
-    "installApp": "Instal·lar Aplicació"
+    "installApp": "Instal·lar Aplicació",
+    "downloadBackup": "Descarrega una còpia de seguretat completa (JSON)"
   },
   "Login": {
     "title": "Accés Admin",
@@ -167,7 +168,8 @@
     "weight": "Pes",
     "location": "Lloc",
     "ca125": "CA125",
-    "notes": "Notes"
+    "notes": "Notes",
+    "event": "Esdeveniment"
   },
   "HealthEvents": {
     "records": "Esdeveniments",

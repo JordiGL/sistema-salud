@@ -2,11 +2,10 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { useTranslations, useLocale } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import {
-  LayoutGrid, List,
-  Table, Code
+  LayoutGrid, List
 } from 'lucide-react';
 
 // API
@@ -15,7 +14,7 @@ import { clearSessionData } from '@/lib/clear-session-data';
 import { useOfflineSync } from '@/hooks/useOfflineSync';
 import { WifiOff, CloudUpload } from 'lucide-react';
 import { Metric, HealthEvent } from '@/types/metrics';
-import { downloadCSV, downloadXML } from '@/lib/export-utils';
+import { ExportButtons } from '@/components/health-history/ExportButtons';
 
 // Componentes
 import { MetricChart } from '@/components/charts/MetricChart';
@@ -39,7 +38,6 @@ interface DashboardProps {
 
 export function Dashboard({ initialMetrics, initialEvents, initialThresholds, isAuthenticated }: DashboardProps) {
   const t = useTranslations();
-  const locale = useLocale();
   const router = useRouter();
 
   // --- ESTADO ---
@@ -212,28 +210,8 @@ export function Dashboard({ initialMetrics, initialEvents, initialThresholds, is
 
                     {/* Controls */}
                     <div className="flex items-center gap-3">
-                      {/* Export Group */}
-                      <div className="flex items-center bg-card rounded-lg border border-border p-1 shadow-sm">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => downloadCSV(metrics, 'historial_salud', t, locale)}
-                          className="h-8 px-2 text-muted-foreground hover:text-foreground"
-                          title={t('Dashboard.downloadCSV')}
-                        >
-                          <Table size={16} className="mr-1" /> <span className="text-xs font-bold">CSV</span>
-                        </Button>
-                        <div className="w-px h-4 bg-border mx-1"></div>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => downloadXML(metrics, 'historial_salud', t, locale)}
-                          className="h-8 px-2 text-muted-foreground hover:text-foreground"
-                          title={t('Dashboard.downloadXML')}
-                        >
-                          <Code size={16} className="mr-1" /> <span className="text-xs font-bold">XML</span>
-                        </Button>
-                      </div>
+                      {/* Exportar */}
+                      <ExportButtons metrics={metrics} events={events} />
 
                       {/* View Toggle */}
                       <div className="flex items-center bg-muted border border-border shadow-inner p-1 rounded-lg">
