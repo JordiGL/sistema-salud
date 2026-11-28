@@ -27,19 +27,19 @@ Quitarlas reduce lo que hay que mantener y vigilar con Dependabot.
 
 ## 2. Móvil
 
-### 2.1 Cabecera del historial cortada
+### 2.1 Cabecera del historial cortada ✅
 En 390 px, la fila de contador + CSV/XML/JSON + vista tabla/tarjetas no cabe: el selector de vista queda cortado por la derecha. Agrupar la exportación en un menú ("Exportar ▾") o pasar los botones a una segunda línea.
 
-### 2.2 Tabla del historial en móvil
+### 2.2 Tabla del historial en móvil ✅
 La tabla obliga a desplazarse en horizontal ("Desliza para ver más") y solo se ven 3-4 columnas. En móvil, empezar con la vista de **tarjetas** (y recordar la elección del usuario).
 
-### 2.3 Umbrales en móvil
+### 2.3 Umbrales en móvil ✅
 La tabla de umbrales (5 medidas × 4 límites) también se desplaza en horizontal y las columnas de alerta quedan fuera. En móvil, mostrar una tarjeta por medida con sus cuatro campos.
 
-### 2.4 Pestañas de Ajustes
+### 2.4 Pestañas de Ajustes ✅
 "Apariencia" queda cortada en 390 px. Permitir desplazar las pestañas o mostrar solo iconos en pantallas estrechas.
 
-### 2.5 Avisos (toasts) encima de la cabecera
+### 2.5 Avisos (toasts) encima de la cabecera ✅
 El aviso "Sesión iniciada correctamente" tapa el título y el botón del menú durante unos segundos. En móvil, mostrarlos abajo.
 
 ---

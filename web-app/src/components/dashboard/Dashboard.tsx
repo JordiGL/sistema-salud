@@ -15,6 +15,7 @@ import { useOfflineSync } from '@/hooks/useOfflineSync';
 import { WifiOff, CloudUpload } from 'lucide-react';
 import { Metric, HealthEvent } from '@/types/metrics';
 import { ExportButtons } from '@/components/health-history/ExportButtons';
+import { useViewMode } from '@/hooks/useViewMode';
 
 // Componentes
 import { MetricChart } from '@/components/charts/MetricChart';
@@ -63,7 +64,8 @@ export function Dashboard({ initialMetrics, initialEvents, initialThresholds, is
     if (tab === 'settings') setPreviousTab(activeTab);
     setActiveTab(tab);
   };
-  const [viewMode, setViewMode] = useState<'grid' | 'table'>('table');
+  // Tarjetas o tabla: se recuerda en el dispositivo (en móvil empieza con tarjetas).
+  const [viewMode, setViewMode] = useViewMode();
 
   // --- EFECTOS ---
 
@@ -207,20 +209,20 @@ export function Dashboard({ initialMetrics, initialEvents, initialThresholds, is
                 <div className="bg-card border border-border rounded-xl shadow-sm overflow-hidden flex flex-col">
 
                   {/* HEADER DE LA SECCIÓ DE HISTORIAL */}
-                  <div className="p-4 border-b border-border bg-muted/30 flex flex-row justify-between items-center gap-4">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold bg-primary/10 px-2.5 py-1 rounded-full border border-primary/20">
-                        {metrics.length}
-                      </span>
-                    </div>
+                  {/* En móvil: contador y vista en la primera línea, exportar debajo a todo el ancho. */}
+                  <div className="p-4 border-b border-border bg-muted/30 flex flex-wrap items-center justify-between gap-3">
+                    <span className="order-1 text-xs font-bold bg-primary/10 px-2.5 py-1 rounded-full border border-primary/20">
+                      {metrics.length}
+                    </span>
 
-                    {/* Controls */}
-                    <div className="flex items-center gap-3">
-                      {/* Exportar */}
-                      <ExportButtons metrics={metrics} events={events} />
+                    <ExportButtons
+                      metrics={metrics}
+                      events={events}
+                      className="order-3 w-full sm:order-2 sm:w-auto sm:ml-auto"
+                    />
 
-                      {/* View Toggle */}
-                      <div className="flex items-center bg-muted border border-border shadow-inner p-1 rounded-lg">
+                    {/* Vista: tarjetas o tabla */}
+                    <div className="order-2 sm:order-3 flex items-center bg-muted border border-border shadow-inner p-1 rounded-lg">
                         <Button
                           variant="ghost"
                           size="icon"
@@ -239,7 +241,6 @@ export function Dashboard({ initialMetrics, initialEvents, initialThresholds, is
                         >
                           <List size={16} />
                         </Button>
-                      </div>
                     </div>
                   </div>
 

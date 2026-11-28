@@ -8,7 +8,15 @@ import { downloadBackup, downloadCSV, downloadXML } from '@/lib/export-utils';
 import type { HealthEvent, Metric } from '@/types/metrics';
 
 /** Exportación del historial: CSV y XML (mediciones y eventos) y copia completa en JSON. */
-export function ExportButtons({ metrics, events }: { metrics: Metric[]; events: HealthEvent[] }) {
+export function ExportButtons({
+  metrics,
+  events,
+  className = '',
+}: {
+  metrics: Metric[];
+  events: HealthEvent[];
+  className?: string;
+}) {
   const t = useTranslations();
   const locale = useLocale();
   const { thresholds } = useThresholds();
@@ -18,7 +26,7 @@ export function ExportButtons({ metrics, events }: { metrics: Metric[]; events: 
   const divider = <div className="w-px h-4 bg-border mx-1" />;
 
   return (
-    <div className="flex items-center bg-card rounded-lg border border-border p-1 shadow-sm">
+    <div className={`flex items-center justify-center bg-card rounded-lg border border-border p-1 shadow-sm ${className}`}>
       <Button
         variant="ghost"
         size="sm"

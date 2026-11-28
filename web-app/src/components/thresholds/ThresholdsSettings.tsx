@@ -10,6 +10,7 @@ import { useThresholds } from './ThresholdsContext';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { APP_TIME_ZONE } from '@/config/time';
+import { useIsMobile } from '@/hooks/useMediaQuery';
 
 const RANGE_METRICS: { key: RangeMetric; unit: string }[] = [
   { key: 'systolic', unit: 'mmHg' },
@@ -109,56 +110,89 @@ export function ThresholdsSettings({ onDirtyChange }: {
   useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
   const levelColor = (level: 'warning' | 'danger') => (level === 'danger' ? 'text-metric-alert' : 'text-metric-warning');
   const sideLabel = (side: 'min' | 'max') => (side === 'min' ? t('below') : t('above'));
+  const isMobile = useIsMobile();
 
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
-      {/* LÍMITES POR MEDIDA */}
-      <section className="bg-card border border-border rounded-2xl shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-border/50 bg-muted/30">
-                <th rowSpan={2} className="text-left font-semibold px-5 py-3 align-bottom">{t('metric')}</th>
-                {LEVELS.map(level => (
-                  <th key={level} colSpan={2} className={`px-3 pt-3 pb-1 font-semibold text-center ${levelColor(level)}`}>
-                    {t(level)}
-                  </th>
+      {/* LÍMITES POR MEDIDA: en móvil una tarjeta por medida; en pantallas anchas, tabla */}
+      {isMobile ? (
+        <div className="space-y-3">
+          {RANGE_METRICS.map(({ key, unit }) => (
+            <section key={key} className="bg-card border border-border rounded-2xl shadow-sm p-4 space-y-3">
+              <h3 className="font-medium text-foreground">
+                {t(`metrics.${key}`)} <span className="ml-1 text-xs text-muted-foreground font-normal">{unit}</span>
+              </h3>
+              <div className="grid grid-cols-[4.5rem_1fr_1fr] items-center gap-x-2 gap-y-2">
+                {/* Cabecera una sola vez: "si es menor que" / "si es mayor que" */}
+                <span />
+                {SIDES.map(side => (
+                  <span key={side} className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
+                    {sideLabel(side)}
+                  </span>
                 ))}
-              </tr>
-              <tr className="border-b border-border bg-muted/30">
-                {LEVELS.flatMap(level =>
-                  SIDES.map(side => (
-                    <th key={`${level}-${side}`} className="px-3 pb-3 text-[11px] font-bold text-muted-foreground uppercase tracking-wider text-center whitespace-nowrap">
-                      {sideLabel(side)}
-                    </th>
+                {LEVELS.map(level => [
+                  <span key={`${level}-label`} className={`text-sm font-semibold ${levelColor(level)}`}>{t(level)}</span>,
+                  ...SIDES.map(side => (
+                    <NumberInput
+                      key={`${level}-${side}`}
+                      label={`${t(`metrics.${key}`)} · ${t(level)} · ${sideLabel(side)}`}
+                      value={draft[key][level][side]}
+                      onChange={v => update(c => { c[key][level][side] = v; })}
+                    />
                   )),
-                )}
-              </tr>
-            </thead>
-            <tbody>
-              {RANGE_METRICS.map(({ key, unit }) => (
-                <tr key={key} className="border-b border-border last:border-0 hover:bg-hover/50 transition-colors">
-                  <td className="px-5 py-3 whitespace-nowrap">
-                    <span className="font-medium text-foreground">{t(`metrics.${key}`)}</span>
-                    <span className="ml-2 text-xs text-muted-foreground">{unit}</span>
-                  </td>
+                ])}
+              </div>
+            </section>
+          ))}
+        </div>
+      ) : (
+        <section className="bg-card border border-border rounded-2xl shadow-sm overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-border/50 bg-muted/30">
+                  <th rowSpan={2} className="text-left font-semibold px-5 py-3 align-bottom">{t('metric')}</th>
+                  {LEVELS.map(level => (
+                    <th key={level} colSpan={2} className={`px-3 pt-3 pb-1 font-semibold text-center ${levelColor(level)}`}>
+                      {t(level)}
+                    </th>
+                  ))}
+                </tr>
+                <tr className="border-b border-border bg-muted/30">
                   {LEVELS.flatMap(level =>
                     SIDES.map(side => (
-                      <td key={`${level}-${side}`} className="px-3 py-3 text-center">
-                        <NumberInput
-                          label={`${t(`metrics.${key}`)} · ${t(level)} · ${sideLabel(side)}`}
-                          value={draft[key][level][side]}
-                          onChange={v => update(c => { c[key][level][side] = v; })}
-                        />
-                      </td>
+                      <th key={`${level}-${side}`} className="px-3 pb-3 text-[11px] font-bold text-muted-foreground uppercase tracking-wider text-center whitespace-nowrap">
+                        {sideLabel(side)}
+                      </th>
                     )),
                   )}
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+              </thead>
+              <tbody>
+                {RANGE_METRICS.map(({ key, unit }) => (
+                  <tr key={key} className="border-b border-border last:border-0 hover:bg-hover/50 transition-colors">
+                    <td className="px-5 py-3 whitespace-nowrap">
+                      <span className="font-medium text-foreground">{t(`metrics.${key}`)}</span>
+                      <span className="ml-2 text-xs text-muted-foreground">{unit}</span>
+                    </td>
+                    {LEVELS.flatMap(level =>
+                      SIDES.map(side => (
+                        <td key={`${level}-${side}`} className="px-3 py-3 text-center">
+                          <NumberInput
+                            label={`${t(`metrics.${key}`)} · ${t(level)} · ${sideLabel(side)}`}
+                            value={draft[key][level][side]}
+                            onChange={v => update(c => { c[key][level][side] = v; })}
+                          />
+                        </td>
+                      )),
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
 
       {/* REGLAS DE TENDENCIA */}
       <section className="bg-card border border-border rounded-2xl shadow-sm p-5 space-y-4">

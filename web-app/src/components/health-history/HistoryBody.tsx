@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { LayoutList, SearchX } from 'lucide-react';
 import type { HealthEvent, Metric } from '@/types/metrics';
 import { useThresholds } from '@/components/thresholds/ThresholdsContext';
-import { DEFAULT_HISTORY_FILTERS, filterHistory, isEventItem } from '@/lib/history-filter';
+import { DEFAULT_HISTORY_FILTERS, filterHistory } from '@/lib/history-filter';
 import { HistoryFiltersBar } from './HistoryFiltersBar';
 import { HistoryGridView } from './HistoryGridView';
 import { HistoryTableView } from './HistoryTableView';
@@ -55,13 +55,8 @@ export function HistoryBody({
           <p className="font-medium text-sm">{t('HistoryFilters.noResults')}</p>
         </div>
       ) : viewMode === 'grid' ? (
-        <div className="p-6 bg-muted/10">
-          <HistoryGridView
-            key={filterKey}
-            data={filtered.filter((item): item is Metric => !isEventItem(item))}
-            isAdmin={isAdmin}
-            onRefresh={onRefresh}
-          />
+        <div className="p-3 sm:p-6 bg-muted/10">
+          <HistoryGridView key={filterKey} data={filtered} isAdmin={isAdmin} onRefresh={onRefresh} />
         </div>
       ) : (
         <HistoryTableView key={filterKey} data={filtered} isAdmin={isAdmin} onRefresh={onRefresh} embedded />

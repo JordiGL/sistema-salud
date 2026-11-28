@@ -18,3 +18,18 @@ if (typeof window !== 'undefined') {
     disconnect() {}
   };
 }
+
+// jsdom no tiene matchMedia (lo usa useMediaQuery): pantalla de escritorio por defecto.
+if (typeof window !== 'undefined' && !window.matchMedia) {
+  window.matchMedia = (query: string) =>
+    ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    }) as MediaQueryList;
+}
