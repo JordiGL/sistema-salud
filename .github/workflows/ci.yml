@@ -73,3 +73,35 @@ jobs:
         run: npm test
       - name: Build
         run: npm run build
+
+  migrations:
+    # Solo en main: avisa (falla) si hay migraciones de la base de datos sin aplicar.
+    # No las aplica: si una migración borra columnas, primero tiene que estar desplegado
+    # el código nuevo. Se aplican a mano con `npx prisma migrate deploy` (ver README).
+    name: Migraciones pendientes
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api-app
+    env:
+      DIRECT_URL: ${{ secrets.DIRECT_URL }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: api-app/package-lock.json
+      - name: Sin secreto DIRECT_URL no se puede comprobar
+        if: env.DIRECT_URL == ''
+        run: echo "::warning::Añade el secreto DIRECT_URL en GitHub para comprobar las migraciones."
+      - run: npm ci
+        if: env.DIRECT_URL != ''
+      - name: Comprobar migraciones
+        if: env.DIRECT_URL != ''
+        run: |
+          if ! npx prisma migrate status; then
+            echo "::error::Hay migraciones sin aplicar en la base de datos. Aplícalas con 'npx prisma migrate deploy' desde api-app (ver README)."
+            exit 1
+          fi

@@ -79,8 +79,38 @@ La CI de GitHub Actions (`.github/workflows/ci.yml`) ejecuta todo esto en cada p
 
 Los dos proyectos se despliegan en **Vercel** desde GitHub: cada push a `dev` crea un *preview* y cada push a `main` despliega producción. En Vercel hay que configurar las mismas variables de entorno que en local (en la web, `API_URL` apunta a la API de producción).
 
-Las migraciones de la base de datos **no** se aplican solas: se aplican con `npx prisma migrate deploy` desde `api-app`. Si una migración borra columnas que usa el código actual, primero se despliega el código nuevo y después la migración.
-
-### Detalle a tener en cuenta
+### Dependencias de la API en Vercel
 
 La API es ESM y el entorno de Vercel no permite que un paquete CommonJS cargue otro ESM con `require`. Un paquete CommonJS que dependa de NestJS 12 (por ejemplo `@nestjs/throttler`) funciona en local pero falla en Vercel con `ERR_REQUIRE_ESM`. Antes de añadir una dependencia a la API, comprobar su formato y probar el *preview*.
+
+## Operación
+
+### Errores en producción
+
+No hay servicios externos de errores, para que los datos de salud no salgan de Vercel y Supabase. Los errores inesperados se escriben en los logs de Vercel como una línea JSON con `"level":"error"`, el origen (`"source":"api"` o `"web"`), el método, la ruta, el tipo de error y la traza. **Nunca** incluyen el cuerpo ni los parámetros de la petición.
+
+- Para verlos: Vercel → proyecto → **Logs**, y buscar `"level":"error"`.
+- Si la web falla al mostrar una página, se ve una pantalla de error con un **código**; ese código (`digest`) aparece en la línea del log correspondiente.
+- La API responde `Error interno` sin detalles en los errores no previstos (500).
+
+### Copias de seguridad
+
+Supabase solo hace copias automáticas descargables en los planes de pago. Comprueba tu plan en Supabase → **Database → Backups**. Además, desde `api-app`:
+
+```bash
+npm run backup                                    # copia completa en api-app/backups/ (fuera de git)
+npm run restore -- backups/backup-....json        # muestra qué restauraría, sin cambiar nada
+npm run restore -- backups/backup-....json --confirm
+```
+
+- La copia incluye mediciones, eventos, umbrales, suscripciones de notificaciones y el usuario (con la contraseña cifrada). Guárdala en un sitio seguro, fuera del repositorio.
+- La restauración **solo añade** lo que falta; los registros que ya existen (mismo id) no se tocan. Para volver exactamente al estado de la copia, primero hay que vaciar las tablas.
+- El botón **JSON** del historial descarga también una copia de los datos (sin usuarios), útil como copia rápida desde el móvil.
+
+### Migraciones de la base de datos
+
+Las migraciones **no** se aplican solas: se aplican con `npx prisma migrate deploy` desde `api-app`.
+
+- Si una migración **borra** columnas o tablas que usa el código actual: primero se despliega el código nuevo y después la migración.
+- Si solo **añade**: se puede aplicar antes de desplegar.
+- En cada push a `main`, la CI ejecuta `prisma migrate status` y falla si queda alguna sin aplicar. Para ello necesita el secreto `DIRECT_URL` en GitHub (Settings → Secrets and variables → Actions). Sin él, la comprobación se salta con un aviso.

@@ -19,14 +19,14 @@ export class AuthService {
     const user = await this.repository.findUserByEmail(email);
 
     if (!user) {
-      throw new UnauthorizedException('Usuario no encontrado');
+      throw new UnauthorizedException('Credenciales incorrectas');
     }
 
     // 2. Comparamos contraseña
     const isMatch = await bcrypt.compare(password, user.password);
 
     if (!isMatch) {
-      throw new UnauthorizedException('Contraseña incorrecta');
+      throw new UnauthorizedException('Credenciales incorrectas');
     }
 
     return this.issueToken(user.id, user.email);
@@ -39,7 +39,7 @@ export class AuthService {
   async refresh(email: string): Promise<{ access_token: string }> {
     const user = await this.repository.findUserByEmail(email);
     if (!user) {
-      throw new UnauthorizedException('Usuario no encontrado');
+      throw new UnauthorizedException('Credenciales incorrectas');
     }
     return this.issueToken(user.id, user.email);
   }

@@ -19,7 +19,9 @@
     "test:watch": "node scripts/vitest.mjs",
     "test:cov": "node scripts/vitest.mjs run --coverage",
     "arch:check": "depcruise src --config .dependency-cruiser.cjs --include-only \"^src\"",
-    "arch:graph": "depcruise src --include-only \"^src\" --output-type dot | dot -T svg > architecture.svg"
+    "arch:graph": "depcruise src --include-only \"^src\" --output-type dot | dot -T svg > architecture.svg",
+    "backup": "tsx scripts/backup.ts",
+    "restore": "tsx scripts/restore.ts"
   },
   "dependencies": {
     "@nestjs/common": "^12.6.3",

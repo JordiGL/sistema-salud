@@ -285,5 +285,11 @@
     "tooHigh": "El valor és massa alt",
     "eventType": "Selecciona un tipus",
     "date": "Data no vàlida"
+  },
+  "ErrorPage": {
+    "title": "Alguna cosa ha fallat",
+    "description": "No s'ha pogut mostrar aquesta pàgina. Torna-ho a provar; si continua fallant, prova-ho més tard.",
+    "retry": "Torna-ho a provar",
+    "code": "Codi: {code}"
   }
 }

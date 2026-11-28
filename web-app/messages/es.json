@@ -285,5 +285,11 @@
     "tooHigh": "El valor es demasiado alto",
     "eventType": "Selecciona un tipo",
     "date": "Fecha inválida"
+  },
+  "ErrorPage": {
+    "title": "Algo ha fallado",
+    "description": "No se ha podido mostrar esta página. Prueba otra vez; si sigue fallando, inténtalo más tarde.",
+    "retry": "Reintentar",
+    "code": "Código: {code}"
   }
 }

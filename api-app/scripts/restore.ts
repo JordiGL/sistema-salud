@@ -1,0 +1,54 @@
+// Restaura una copia hecha con `npm run backup`.
+// Uso (desde api-app):  npm run restore -- backups/backup-....json            (solo muestra qué haría)
+//                       npm run restore -- backups/backup-....json --confirm  (lo hace)
+//
+// Solo AÑADE lo que falta: los registros que ya existen (mismo id) no se tocan ni se borran.
+// Para volver exactamente al estado de la copia en una base de datos con otros datos,
+// primero hay que vaciar las tablas a mano.
+import { readFileSync } from 'node:fs';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { PrismaClient, Prisma } from '../src/generated/prisma/client.js';
+
+const [file, flag] = process.argv.slice(2);
+if (!file) {
+  console.error('Indica el archivo: npm run restore -- backups/backup-....json [--confirm]');
+  process.exit(1);
+}
+const confirm = flag === '--confirm';
+
+const backup = JSON.parse(readFileSync(file, 'utf8'));
+if (backup.app !== 'vital.ai' || backup.version !== 1) {
+  console.error('El archivo no es una copia de Vital.ai compatible.');
+  process.exit(1);
+}
+const { healthMetrics, healthEvents, users, settings, pushSubscriptions } = backup.tables;
+
+console.log(`Copia del ${backup.createdAt}:`);
+for (const [table, rows] of Object.entries(backup.tables)) console.log(`  ${table}: ${(rows as unknown[]).length}`);
+
+if (!confirm) {
+  console.log('\nNo se ha cambiado nada. Para restaurar, repite el comando con --confirm.');
+  process.exit(0);
+}
+
+process.loadEnvFile();
+const prisma = new PrismaClient({
+  adapter: new PrismaPg({ connectionString: process.env.DIRECT_URL ?? process.env.DATABASE_URL }),
+});
+
+// skipDuplicates: lo que ya existe se queda como está.
+const results = await prisma.$transaction([
+  prisma.user.createMany({ data: users, skipDuplicates: true }),
+  prisma.healthMetric.createMany({ data: healthMetrics, skipDuplicates: true }),
+  prisma.healthEvent.createMany({ data: healthEvents, skipDuplicates: true }),
+  prisma.setting.createMany({
+    data: settings.map((s: { key: string; value: Prisma.InputJsonValue; updatedAt: string }) => s),
+    skipDuplicates: true,
+  }),
+  prisma.pushSubscription.createMany({ data: pushSubscriptions, skipDuplicates: true }),
+]);
+await prisma.$disconnect();
+
+const names = ['users', 'healthMetrics', 'healthEvents', 'settings', 'pushSubscriptions'];
+console.log('\nAñadidos:');
+results.forEach((r, i) => console.log(`  ${names[i]}: ${r.count}`));
