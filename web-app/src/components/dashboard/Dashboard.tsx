@@ -25,7 +25,6 @@ import { HistoryGridView } from '@/components/health-history/HistoryGridView';
 import { HistoryTableView } from '@/components/health-history/HistoryTableView';
 import { HealthDataForm } from '@/components/health-entry/HealthDataForm';
 import { Button } from "@/components/ui/button";
-import { DailyBriefingSection } from '@/components/dashboard/DailyBriefingSection';
 
 import { Sidebar, SidebarContent } from '@/components/dashboard/Sidebar';
 
@@ -179,8 +178,6 @@ export function Dashboard({ initialMetrics }: DashboardProps) {
 
         <div className="max-w-7xl mx-auto p-4 md:p-8 space-y-8 w-full">
 
-          {/* --- AI BRIEFING --- */}
-          {activeTab === 'history' && <DailyBriefingSection metrics={metrics} isAdmin={isAdmin} />}
 
           {/* --- FORMULARI --- */}
           {isAdmin && activeTab === 'history' && (

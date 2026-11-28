@@ -14,15 +14,7 @@
     "downloadCSV": "Descarregar CSV",
     "downloadXML": "Descarregar XML",
     "noRecords": "No hi ha registres encara.",
-    "installApp": "Instal·lar Aplicació",
-    "dailyBriefing": "Informe"
-  },
-  "Briefing": {
-    "status": "Estat",
-    "trend": "Tendència",
-    "error": "No s'ha pogut generar l'informe.",
-    "retry": "Reintentar",
-    "generate": "Generar informe amb IA"
+    "installApp": "Instal·lar Aplicació"
   },
   "Login": {
     "title": "Accés Admin",
@@ -37,8 +29,6 @@
     "toggleCollapse": "Contraure",
     "toggleExpand": "Desplegar per afegir dades",
     "clearTitle": "Netejar formulari",
-    "autoSave": "Guardat automàtic",
-    "enableAutoSave": "Activar Guardat automàtic",
     "physiologicalData": "Dades Fisiològiques",
     "weightControl": "Control de Pes",
     "notes": "Notes",
@@ -58,7 +48,6 @@
     "aiButtonLabel": "ESCÀNER IA",
     "aiScanning": "Analitzant...",
     "aiButtonTitle": "Escanejar mesura amb IA",
-    "aiAutoNote": "Escanejat amb IA",
     "aiErrorAnalysis": "Error analitzant la imatge",
     "aiErrorRead": "No s'ha pogut llegir la imatge. Prova amb més llum.",
     "Errors": {
@@ -151,22 +140,12 @@
     "loginError": "Credencials incorrectes",
     "sessionExpired": "La teva sessió ha caducat.",
     "errorSaving": "Error al desar. Revisa les dades.",
-    "aiScanning": "Analitzant...",
-    "aiErrorRead": "No s'ha pogut llegir la imatge. Prova amb més llum.",
     "bpValidationError": "La tensió sistòlica ha de ser major que la diastòlica.",
-    "aiAutoSaveSuccess": "Registre guardat automàticament (IA)",
-    "undo": "Desfer",
-    "undoSuccess": "Registre desfet correctament",
-    "errorUndo": "Error al desfer el registre",
-    "autoSaveFailedValidation": "L'autodesat ha fallat la validació. Revisa les dades.",
     "formCleared": "Formulari netejat"
   },
   "Sidebar": {
     "guestUser": "Usuari Convidat",
     "menu": "MENÚ",
-    "aiInsights": "Insights IA",
-    "aiDescription": "Analitza tendències de salut amb la nostra integració avançada de Gemini IA.",
-    "exploreInsights": "Explorar Insights",
     "login": "Iniciar Sessió",
     "lang": "Idioma",
     "theme": "Tema",

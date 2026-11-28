@@ -14,15 +14,7 @@
     "downloadCSV": "Descargar CSV",
     "downloadXML": "Descargar XML",
     "noRecords": "No hay registros todavía.",
-    "installApp": "Instalar Aplicación",
-    "dailyBriefing": "Informe"
-  },
-  "Briefing": {
-    "status": "Estado",
-    "trend": "Tendencia",
-    "error": "No se pudo generar el informe.",
-    "retry": "Reintentar",
-    "generate": "Generar informe con IA"
+    "installApp": "Instalar Aplicación"
   },
   "Login": {
     "title": "Acceso Admin",
@@ -37,8 +29,6 @@
     "toggleCollapse": "Contraer",
     "toggleExpand": "Desplegar para añadir datos",
     "clearTitle": "Limpiar formulario",
-    "autoSave": "Guardado automático",
-    "enableAutoSave": "Activar Guardado automático",
     "physiologicalData": "Datos Fisiológicos",
     "weightControl": "Control de Peso",
     "notes": "Notas Adicionales",
@@ -58,7 +48,6 @@
     "aiButtonLabel": "ESCÁNER IA",
     "aiScanning": "Analizando...",
     "aiButtonTitle": "Escanear medición con IA",
-    "aiAutoNote": "Escaneado con IA",
     "aiErrorAnalysis": "Error analizando la imagen",
     "aiErrorRead": "No se pudo leer la imagen. Prueba con más luz.",
     "Errors": {
@@ -151,22 +140,12 @@
     "loginError": "Credenciales incorrectas",
     "sessionExpired": "Tu sesión ha caducado.",
     "errorSaving": "Error al guardar. Revisa los datos.",
-    "aiScanning": "Analizando...",
-    "aiErrorRead": "No se pudo leer la imagen. Prueba con más luz.",
     "bpValidationError": "La tensión sistólica debe ser mayor que la diastólica.",
-    "aiAutoSaveSuccess": "Registro guardado automáticamente (IA)",
-    "undo": "Deshacer",
-    "undoSuccess": "Registro deshecho correctamente",
-    "errorUndo": "Error al deshacer el registro",
-    "autoSaveFailedValidation": "El autoguardado falló la validación. Revisa los datos.",
     "formCleared": "Formulario limpiado"
   },
   "Sidebar": {
     "guestUser": "Usuario Invitado",
     "menu": "MENU",
-    "aiInsights": "Insights IA",
-    "aiDescription": "Analiza tendencias de salud con nuestra integración avanzada de Gemini IA.",
-    "exploreInsights": "Explorar Insights",
     "login": "Iniciar Sesión",
     "lang": "Idioma",
     "theme": "Tema",

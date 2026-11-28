@@ -8,11 +8,9 @@ import * as z from 'zod';
 import {
     Plus,
     Minus,
-    Camera,
     X,
     ChevronDown,
     ChevronUp,
-    Zap, // Import Zap icon
     Save,
     RotateCw,
     Eraser,
@@ -23,8 +21,6 @@ import {
     Scale // Restored
 } from 'lucide-react';
 import { useMetricManager } from '@/hooks/useMetricManager';
-import { useHealthAnalysis } from '@/hooks/useHealthAnalysis';
-import { AIAnalysisButton } from '@/components/forms/AIAnalysisButton';
 import { metricSchema, MetricFormValues, MetricFormInput, eventSchema, EventFormValues } from '@/lib/schemas';
 import { metricApi, ApiError } from '@/lib/api';
 import { toast } from 'sonner';
@@ -41,7 +37,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { Toggle } from "@/components/ui/toggle";
 import {
     Select,
     SelectContent,
@@ -59,7 +54,6 @@ export function HealthDataForm({ onSuccess }: HealthDataFormProps) {
     const t = useTranslations();
     const { contextOptions, locationOptions, translateOption } = useMetricManager();
     const [isOpen, setIsOpen] = useState(false);
-    const [autoSave, setAutoSave] = useState(false);
 
     const form = useForm<MetricFormInput>({
         resolver: zodResolver(metricSchema) as any,
@@ -87,43 +81,11 @@ export function HealthDataForm({ onSuccess }: HealthDataFormProps) {
         }
     });
 
-    const {
-        isScanning,
-        fileInputRef,
-        analyzeImage,
-        triggerFileInput
-    } = useHealthAnalysis();
-
-    // Integració AI
-    const handleUndo = async (id: string, data: any) => {
+    const saveMetric = async (data: MetricFormValues) => {
         try {
-            await metricApi.delete(id);
-            toast.info(t('Toast.undoSuccess') || "Desfet correctament");
-            // Restore values
-            form.reset(data);
-            onSuccess();
-        } catch (err) {
-            toast.error(t('Toast.errorUndo') || "Error al desfer");
-        }
-    };
-
-    const saveMetric = async (data: any, isAuto: boolean = false) => {
-        try {
-            const newMetric = await metricApi.create(data);
+            await metricApi.create(data);
             form.reset();
-
-            if (isAuto) {
-                toast.success(t('Toast.aiAutoSaveSuccess') || "AI analysis successful: Record saved automatically", {
-                    action: {
-                        label: t('Toast.undo') || "Undo",
-                        onClick: () => handleUndo(newMetric.id, data),
-                    },
-                    duration: 5000,
-                });
-            } else {
-                toast.success(t('Toast.saveSuccess'));
-            }
-
+            toast.success(t('Toast.saveSuccess'));
             onSuccess();
         } catch (err: any) {
             if (err instanceof ApiError && err.message === "UNAUTHORIZED") {
@@ -134,37 +96,7 @@ export function HealthDataForm({ onSuccess }: HealthDataFormProps) {
         }
     };
 
-    const handleCameraCapture = async (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
-
-        // Pass skipSuccessToast if autoSave is enabled so we can show the custom auto-save toast instead
-        const result = await analyzeImage(file, { skipSuccessToast: autoSave });
-
-        if (result) {
-            // Actualizar formulario
-            if (result.bloodPressure) form.setValue('bloodPressure', result.bloodPressure);
-            if (result.pulse) form.setValue('pulse', result.pulse.toString());
-            if (result.spo2) form.setValue('spo2', result.spo2.toString());
-            if (result.weight) form.setValue('weight', result.weight.toString());
-
-            if (!isOpen && !autoSave) setIsOpen(true);
-
-            // Auto-save logic
-            if (autoSave) {
-                // Wait for form updates to settle (optional, but good practice)
-                // Trigger validation
-                const isValid = await form.trigger();
-                if (isValid) {
-                    await saveMetric(form.getValues(), true);
-                } else {
-                    toast.warning(t('Toast.autoSaveFailedValidation') || "Auto-save failed validation");
-                }
-            }
-        }
-    };
-
-    const onSubmit = (data: MetricFormValues) => saveMetric(data, false);
+    const onSubmit = (data: MetricFormValues) => saveMetric(data);
 
     const onEventSubmit = async (data: EventFormValues) => {
         try {
@@ -331,33 +263,6 @@ export function HealthDataForm({ onSuccess }: HealthDataFormProps) {
                 </div>
 
                 <div className="flex items-center gap-4">
-                    <div onClick={(e) => e.stopPropagation()}>
-                        <Toggle
-                            pressed={autoSave}
-                            onPressedChange={setAutoSave}
-                            variant="outline"
-                            size="sm"
-                            aria-label={t('Form.autoSave')}
-                            title={autoSave ? t('Form.autoSave') : t('Form.enableAutoSave')}
-                            className={`
-                                gap-2 transition-all bg-background shadow-sm
-                                border-2 border-dotted border-muted-foreground/40 text-muted-foreground
-                                data-[state=on]:border-solid data-[state=on]:bg-primary/10 data-[state=on]:text-primary data-[state=on]:border-primary
-                                hover:bg-accent hover:text-accent-foreground font-medium
-                            `}
-                        >
-                            <Zap size={16} className={autoSave ? "fill-current" : ""} />
-                        </Toggle>
-                    </div>
-
-                    <AIAnalysisButton
-                        isScanning={isScanning}
-                        isSubmitting={form.formState.isSubmitting}
-                        fileInputRef={fileInputRef}
-                        onFileChange={handleCameraCapture}
-                        onButtonClick={triggerFileInput}
-                    />
-
                     <div className="text-muted-foreground">
                         {isOpen ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
                     </div>
