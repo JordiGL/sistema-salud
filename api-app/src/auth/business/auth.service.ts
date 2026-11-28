@@ -29,9 +29,26 @@ export class AuthService {
       throw new UnauthorizedException('Contraseña incorrecta');
     }
 
-    const payload = { sub: user.id, email: user.email, role: 'admin' };
-    return {
-      access_token: await this.jwtService.signAsync(payload),
-    };
+    return this.issueToken(user.id, user.email);
+  }
+
+  /**
+   * Renueva la sesión: con un token todavía válido se emite otro con la caducidad
+   * completa. Se comprueba que el usuario siga existiendo.
+   */
+  async refresh(email: string): Promise<{ access_token: string }> {
+    const user = await this.repository.findUserByEmail(email);
+    if (!user) {
+      throw new UnauthorizedException('Usuario no encontrado');
+    }
+    return this.issueToken(user.id, user.email);
+  }
+
+  private async issueToken(
+    id: string,
+    email: string,
+  ): Promise<{ access_token: string }> {
+    const payload = { sub: id, email, role: 'admin' };
+    return { access_token: await this.jwtService.signAsync(payload) };
   }
 }

@@ -45,4 +45,18 @@ describe('AuthService', () => {
       service.signIn('nadie@example.com', password),
     ).rejects.toBeInstanceOf(UnauthorizedException);
   });
+
+  it('renueva el token si el usuario sigue existiendo', async () => {
+    await expect(service.refresh(email)).resolves.toEqual({
+      access_token: 'token-firmado',
+    });
+    expect(signAsync).toHaveBeenCalledWith({ sub: 'u1', email, role: 'admin' });
+  });
+
+  it('no renueva el token de un usuario que ya no existe', async () => {
+    findUnique.mockResolvedValue(null);
+    await expect(service.refresh(email)).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
+  });
 });
