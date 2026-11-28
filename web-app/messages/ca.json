@@ -256,5 +256,8 @@
       "ca125": "CA125",
       "events": "Esdeveniments"
     }
+  },
+  "App": {
+    "description": "Seguiment de tensió, pols, oxigen, pes i CA125, amb avisos segons els teus llindars."
   }
 }

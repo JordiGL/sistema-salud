@@ -256,5 +256,8 @@
       "ca125": "CA125",
       "events": "Eventos"
     }
+  },
+  "App": {
+    "description": "Seguimiento de tensión, pulso, oxígeno, peso y CA125, con avisos según tus umbrales."
   }
 }

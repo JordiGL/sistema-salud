@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "../globals.css";
 import { NextIntlClientProvider } from 'next-intl';
-import { getMessages } from 'next-intl/server';
+import { getMessages, getTranslations } from 'next-intl/server';
 import { Toaster } from 'sonner';
 import { ThemeProvider } from "@/components/theme-provider";
 import { SplashScreen } from "@/components/splash-screen";
@@ -10,16 +10,21 @@ import { ServiceWorkerRegister } from "@/components/service-worker";
 
 const inter = Inter({ subsets: ["latin"] });
 
-export const metadata: Metadata = {
-  title: "Vital.ai",
-  description: "App de seguimiento",
-  appleWebApp: {
-    capable: true,
-    statusBarStyle: "default",
+// El manifiesto y la descripción van en el idioma de la página.
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "App" });
+  return {
     title: "Vital.ai",
-  },
-  manifest: "/manifest.webmanifest",
-};
+    description: t("description"),
+    appleWebApp: {
+      capable: true,
+      statusBarStyle: "default",
+      title: "Vital.ai",
+    },
+    manifest: `/manifest.webmanifest?lang=${locale}`,
+  };
+}
 
 export const viewport = {
   themeColor: [
