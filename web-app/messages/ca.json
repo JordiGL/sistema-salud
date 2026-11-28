@@ -137,6 +137,7 @@
     "deleteError": "No s'ha pogut eliminar el registre",
     "analysisSuccess": "Imatge analitzada correctament",
     "loginSuccess": "Sessió iniciada correctament",
+    "loginTooManyAttempts": "Massa intents. Espera un minut i torna-ho a provar.",
     "loginError": "Credencials incorrectes",
     "sessionExpired": "La teva sessió ha caducat.",
     "errorSaving": "Error al desar. Revisa les dades.",

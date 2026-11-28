@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Lock, ArrowRight, Loader2, User } from 'lucide-react';
-import { authApi } from '@/lib/api';
+import { ApiError, authApi } from '@/lib/api';
 import { toast } from 'sonner';
 import { useTranslations, useLocale } from 'next-intl';
 import { Button } from "@/components/ui/button";
@@ -14,13 +14,13 @@ export default function LoginPage() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const router = useRouter();
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    setError(false);
+    setError(null);
 
     try {
       // La web guarda el token en una cookie httpOnly.
@@ -32,9 +32,11 @@ export default function LoginPage() {
       router.replace(`/${locale}`);
       router.refresh();
 
-    } catch {
-      setError(true);
-      toast.error(t('Toast.loginError'));
+    } catch (err) {
+      // 429: demasiados intentos seguidos.
+      const message = t(err instanceof ApiError && err.status === 429 ? 'Toast.loginTooManyAttempts' : 'Toast.loginError');
+      setError(message);
+      toast.error(message);
     } finally {
       setLoading(false);
     }
@@ -96,7 +98,7 @@ export default function LoginPage() {
 
           {error && (
             <div role="alert" className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 flex items-center justify-center gap-2 text-destructive text-xs font-medium animate-in slide-in-from-top-1">
-              <span>{t('Toast.loginError')}</span>
+              <span>{error}</span>
             </div>
           )}
 

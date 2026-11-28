@@ -1,8 +1,21 @@
 import { NextResponse } from 'next/server';
 import { API_URL, SESSION_COOKIE, getTokenExpiry, sessionCookieOptions } from '@/lib/session';
+import { createRateLimiter } from '@/lib/rate-limit';
+
+// 5 intentos por minuto y por IP.
+const checkRateLimit = createRateLimiter(5, 60_000);
 
 // Hace login contra la API y guarda el JWT en una cookie httpOnly.
 export async function POST(req: Request) {
+  const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'desconocida';
+  const { allowed, retryAfter } = checkRateLimit(ip);
+  if (!allowed) {
+    return NextResponse.json(
+      { message: 'Demasiados intentos' },
+      { status: 429, headers: { 'Retry-After': String(retryAfter) } },
+    );
+  }
+
   const { username, password } = await req.json().catch(() => ({}));
   if (typeof username !== 'string' || typeof password !== 'string') {
     return NextResponse.json({ message: 'Datos inválidos' }, { status: 400 });
@@ -17,6 +30,9 @@ export async function POST(req: Request) {
 
   if (!apiResponse) {
     return NextResponse.json({ message: 'No se puede conectar con la API' }, { status: 502 });
+  }
+  if (apiResponse.status === 429) {
+    return NextResponse.json({ message: 'Demasiados intentos' }, { status: 429 });
   }
   if (!apiResponse.ok) {
     return NextResponse.json({ message: 'Credenciales incorrectas' }, { status: 401 });

@@ -137,6 +137,7 @@
     "deleteError": "No se pudo eliminar el registro",
     "analysisSuccess": "Imagen analizada correctamente",
     "loginSuccess": "Sesión iniciada correctamente",
+    "loginTooManyAttempts": "Demasiados intentos. Espera un minuto y vuelve a probar.",
     "loginError": "Credenciales incorrectas",
     "sessionExpired": "Tu sesión ha caducado.",
     "errorSaving": "Error al guardar. Revisa los datos.",

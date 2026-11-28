@@ -1,0 +1,23 @@
+# Avisos y PR automáticas de actualizaciones (sobre todo de seguridad).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /web-app
+    target-branch: dev
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 5
+    groups:
+      menores:
+        update-types: [minor, patch]
+  - package-ecosystem: npm
+    directory: /api-app
+    target-branch: dev
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 5
+    groups:
+      menores:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: dev
+    schedule: { interval: monthly }

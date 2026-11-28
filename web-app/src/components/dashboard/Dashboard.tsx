@@ -11,6 +11,7 @@ import {
 
 // API
 import { metricApi, authApi } from '@/lib/api';
+import { clearSessionData } from '@/lib/clear-session-data';
 import { useOfflineSync } from '@/hooks/useOfflineSync';
 import { WifiOff, CloudUpload } from 'lucide-react';
 import { Metric, HealthEvent } from '@/types/metrics';
@@ -115,6 +116,7 @@ export function Dashboard({ initialMetrics, initialEvents, initialThresholds, is
     } catch (error) {
       console.error("Error al cerrar sesión:", error);
     }
+    await clearSessionData();
     setIsAdmin(false);
     setActiveTab('history');
     router.refresh();

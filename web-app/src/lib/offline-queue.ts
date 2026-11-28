@@ -49,3 +49,9 @@ export async function flushPending(send: (item: PendingItem) => Promise<unknown>
   }
   return sent;
 }
+
+/** Vacía la cola (al cerrar sesión: los pendientes eran de esa sesión). */
+export function clearPending() {
+  if (typeof window === 'undefined') return;
+  save([]);
+}

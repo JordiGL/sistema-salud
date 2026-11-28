@@ -24,6 +24,8 @@ jobs:
           cache: npm
           cache-dependency-path: web-app/package-lock.json
       - run: npm ci
+      - name: Vulnerabilidades (dependencias de producción)
+        run: npm audit --omit=dev --audit-level=high
       - name: Tipos
         run: npm run typecheck
       - name: Tests
@@ -59,6 +61,8 @@ jobs:
           cache: npm
           cache-dependency-path: api-app/package-lock.json
       - run: npm ci
+      - name: Vulnerabilidades (dependencias de producción)
+        run: npm audit --omit=dev --audit-level=high
       - name: Tipos
         run: npx tsc --noEmit
       - name: Lint
