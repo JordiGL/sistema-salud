@@ -8,5 +8,6 @@ import { SettingsRepository } from './persistence/settings.repository.js';
   imports: [AuthModule],
   controllers: [SettingsController],
   providers: [SettingsService, SettingsRepository],
+  exports: [SettingsService],
 })
 export class SettingsModule {}

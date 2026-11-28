@@ -7,32 +7,46 @@ export function SplashScreen() {
     const [shouldRender, setShouldRender] = useState(true);
 
     useEffect(() => {
-        // Evita el scroll mientras se muestra la pantalla inicial
-        if (isVisible) {
-            document.body.style.overflow = "hidden";
+        // Ya se vio en esta sesión (el script del layout lo ha ocultado): se quita sin esperar.
+        const root = document.documentElement;
+        let seen = root.dataset.splashSeen === '1';
+        try {
+            seen = seen || sessionStorage.getItem('vitalai-splash') === '1';
+            sessionStorage.setItem('vitalai-splash', '1');
+        } catch {
+            // Sin sessionStorage (modo privado estricto): se muestra cada vez.
         }
+        if (seen) {
+            const timer = setTimeout(() => setShouldRender(false), 0);
+            return () => clearTimeout(timer);
+        }
+
+        // Evita el scroll mientras se muestra la pantalla inicial
+        document.body.style.overflow = "hidden";
 
         const timer = setTimeout(() => {
             setIsVisible(false);
             document.body.style.overflow = "unset";
-
-            // Remove from DOM after transition
+            // Se quita del DOM al acabar la transición
             setTimeout(() => {
+                // Ya visto: si se vuelve a montar (cambio de idioma), el CSS lo oculta al instante.
+                root.dataset.splashSeen = '1';
                 setShouldRender(false);
-            }, 500); // 500ms matches the transition duration
-        }, 2000); // Show for 2 seconds
+            }, 500); // 500ms = duración de la transición
+        }, 2000); // Se muestra 2 segundos
 
         return () => {
             clearTimeout(timer);
             document.body.style.overflow = "unset";
         };
-    }, [isVisible]);
+    }, []);
 
     if (!shouldRender) return null;
 
     return (
         <div
-            className={`fixed inset-0 z-[100] flex h-screen w-screen flex-col items-center justify-center bg-background transition-opacity duration-500 ${isVisible ? "opacity-100" : "opacity-0 pointer-events-none"
+            data-testid="splash"
+            className={`[html[data-splash-seen]_&]:hidden fixed inset-0 z-[100] flex h-screen w-screen flex-col items-center justify-center bg-background transition-opacity duration-500 ${isVisible ? "opacity-100" : "opacity-0 pointer-events-none"
                 }`}
         >
             <div className="w-24 h-24 md:w-32 md:h-32">

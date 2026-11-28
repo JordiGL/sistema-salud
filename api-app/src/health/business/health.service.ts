@@ -1,5 +1,6 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { SupabaseRepository } from '../persistence/supabase.repository.js';
+import { NotificationsService } from '../../notifications/business/notifications.service.js';
 
 export interface CreateHealthData {
   bloodPressure?: string;
@@ -28,7 +29,10 @@ export interface GetHistoryDto {
 
 @Injectable()
 export class HealthService {
-  constructor(private readonly repository: SupabaseRepository) {}
+  constructor(
+    private readonly repository: SupabaseRepository,
+    private readonly notifications: NotificationsService,
+  ) {}
 
   async recordHealthData(data: CreateHealthData) {
     // Validaciones de negocio
@@ -45,7 +49,13 @@ export class HealthService {
       }
     }
 
-    return this.repository.createMetric(data);
+    const created = await this.repository.createMetric(data);
+    // Aviso a los dispositivos suscritos si el registro está fuera de rango.
+    // Se espera antes de responder: en Vercel la función se detiene al responder.
+    await this.notifications.notifyNewMetric(created, () =>
+      this.repository.findAllMetrics(),
+    );
+    return created;
   }
 
   // MODIFICADO: Lógica de negocio para calcular fechas

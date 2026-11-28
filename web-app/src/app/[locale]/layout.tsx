@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "../globals.css";
-import { NextIntlClientProvider } from 'next-intl';
-import { getMessages, getTranslations } from 'next-intl/server';
+import { getTranslations } from 'next-intl/server';
+import { LocaleProvider } from '@/components/locale-provider';
+import { isLocale } from '@/config/locales';
+import es from '../../../messages/es.json';
+import ca from '../../../messages/ca.json';
 import { Toaster } from 'sonner';
 import { ThemeProvider } from "@/components/theme-provider";
 import { SplashScreen } from "@/components/splash-screen";
@@ -47,7 +50,6 @@ export default async function RootLayout({
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
-  const messages = await getMessages();
 
   const cookieStore = await cookies();
   const theme = cookieStore.get("theme")?.value || "light";
@@ -55,7 +57,14 @@ export default async function RootLayout({
   return (
     <html lang={locale} className={theme} suppressHydrationWarning>
       <body className={inter.className}>
-        <NextIntlClientProvider messages={messages}>
+        {/* El splash solo se ve la primera vez en cada sesión: este script lo oculta
+            antes de pintar si ya se vio (p. ej. al recargar o cambiar de idioma). */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: "try{if(sessionStorage.getItem('vitalai-splash'))document.documentElement.dataset.splashSeen='1'}catch(e){}",
+          }}
+        />
+        <LocaleProvider initialLocale={isLocale(locale) ? locale : 'es'} messagesByLocale={{ es, ca }}>
           <ThemeProvider defaultTheme={theme}>
             <SplashScreen />
             <ServiceWorkerRegister />
@@ -81,7 +90,7 @@ export default async function RootLayout({
               }}
             />
           </ThemeProvider>
-        </NextIntlClientProvider>
+        </LocaleProvider>
       </body>
     </html>
   );

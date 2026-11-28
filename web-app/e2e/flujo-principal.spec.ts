@@ -46,18 +46,35 @@ test('iniciar sesión, añadir un registro y verlo en la tabla con su estado', a
   await expect(row.getByText('Alerta:')).toBeAttached();
 });
 
-test('la pantalla de umbrales solo está disponible con sesión', async ({ page }) => {
+test('la pantalla de ajustes solo está disponible con sesión', async ({ page }) => {
   await page.goto('/es');
-  await expect(page.getByRole('button', { name: 'Umbrales' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Ajustes' })).toHaveCount(0);
 
   await login(page);
-  await page.getByRole('button', { name: 'Umbrales' }).click();
+  await page.getByRole('button', { name: 'Ajustes' }).click();
   await expect(page.getByLabel('Pulso · Aviso · Si es mayor que')).toHaveValue('100');
 
   // Pulsar otra vez vuelve a la pantalla anterior (el historial).
-  await page.getByRole('button', { name: 'Umbrales' }).click();
+  await page.getByRole('button', { name: 'Ajustes' }).click();
   await expect(page.getByLabel('Pulso · Aviso · Si es mayor que')).toHaveCount(0);
   await expect(page.getByRole('cell', { name: /118.*76/ })).toBeVisible();
+});
+
+test('al cambiar de idioma desde Ajustes se sigue en Ajustes', async ({ page }) => {
+  // La primera vez sí se ve el splash.
+  await page.goto('/es');
+  await expect(page.getByTestId('splash')).toBeVisible();
+  await login(page);
+  await page.getByRole('button', { name: 'Ajustes' }).click();
+  await page.getByRole('tab', { name: 'Apariencia' }).click();
+  await page.getByRole('button', { name: 'Català' }).click();
+
+  // Solo cambian los textos: misma pantalla y pestaña, dirección en /ca.
+  await expect(page).toHaveURL(/\/ca$/);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ca');
+  await expect(page.getByRole('tab', { name: 'Aparença' })).toHaveAttribute('aria-selected', 'true');
+  // El splash ya se vio al entrar: no vuelve a salir al cambiar de idioma.
+  await expect(page.getByTestId('splash')).toBeHidden({ timeout: 300 });
 });
 
 test('las gráficas se dibujan y responden a los filtros', async ({ page }) => {

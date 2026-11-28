@@ -6,7 +6,7 @@ import { numeric, paddedDomain } from '@/lib/chart-utils';
 const ICON_CLASS = 'text-muted-foreground';
 
 export type ChartTab = 'bp' | 'pulse' | 'weight' | 'spo2' | 'ca125';
-export type DashboardTab = 'history' | ChartTab | 'thresholds';
+export type DashboardTab = 'history' | ChartTab | 'settings';
 
 export const CHART_CONFIGS: Record<ChartTab, MetricChartConfig> = {
   bp: {

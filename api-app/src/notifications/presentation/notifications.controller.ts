@@ -1,0 +1,93 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
+import { Type } from 'class-transformer';
+import {
+  IsIn,
+  IsOptional,
+  IsString,
+  IsUrl,
+  ValidateNested,
+} from 'class-validator';
+import { NotificationsService } from '../business/notifications.service.js';
+import { AuthGuard } from '../../health/common/guards/auth.guard.js';
+
+class SubscriptionKeysDto {
+  @IsString()
+  p256dh: string;
+
+  @IsString()
+  auth: string;
+}
+
+class PushSubscriptionDto {
+  @IsUrl({ protocols: ['https'], require_tld: false })
+  endpoint: string;
+
+  @ValidateNested()
+  @Type(() => SubscriptionKeysDto)
+  keys: SubscriptionKeysDto;
+}
+
+class SubscribeDto {
+  @ValidateNested()
+  @Type(() => PushSubscriptionDto)
+  subscription: PushSubscriptionDto;
+
+  @IsIn(['danger', 'warning'])
+  minLevel: 'danger' | 'warning';
+
+  @IsOptional()
+  @IsIn(['es', 'ca'])
+  locale?: string;
+}
+
+class EndpointDto {
+  @IsString()
+  endpoint: string;
+}
+
+@Controller('notifications')
+export class NotificationsController {
+  constructor(private readonly notifications: NotificationsService) {}
+
+  /** Público: el navegador la necesita para suscribirse. */
+  @Get('public-key')
+  getPublicKey() {
+    return this.notifications.getPublicKey();
+  }
+
+  @Post('subscriptions')
+  @UseGuards(AuthGuard)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  subscribe(@Body() body: SubscribeDto) {
+    return this.notifications.subscribe({
+      endpoint: body.subscription.endpoint,
+      p256dh: body.subscription.keys.p256dh,
+      auth: body.subscription.keys.auth,
+      minLevel: body.minLevel,
+      locale: body.locale ?? 'es',
+    });
+  }
+
+  @Delete('subscriptions')
+  @UseGuards(AuthGuard)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  unsubscribe(@Body() body: EndpointDto) {
+    return this.notifications.unsubscribe(body.endpoint);
+  }
+
+  @Post('test')
+  @UseGuards(AuthGuard)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  sendTest(@Body() body: EndpointDto) {
+    return this.notifications.sendTest(body.endpoint);
+  }
+}

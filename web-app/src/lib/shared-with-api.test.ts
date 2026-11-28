@@ -4,6 +4,9 @@ import { DEFAULT_THRESHOLDS } from '@/types/thresholds';
 // Archivos de la API sin dependencias, importados directamente.
 import { CONTEXT_KEYS, LOCATION_KEYS } from '../../../api-app/src/health/business/metric-options';
 import { DEFAULT_THRESHOLDS as API_DEFAULT_THRESHOLDS } from '../../../api-app/src/settings/business/default-thresholds';
+import { computeStatuses as apiComputeStatuses } from '../../../api-app/src/settings/business/metric-status';
+import { computeStatuses } from './thresholds';
+import type { Metric } from '@/types/metrics';
 
 // Web y API tienen copias de estas listas y valores: si cambia una, este test avisa.
 describe('valores compartidos con la API', () => {
@@ -14,5 +17,17 @@ describe('valores compartidos con la API', () => {
 
   it('los umbrales por defecto coinciden', () => {
     expect(DEFAULT_THRESHOLDS).toEqual(API_DEFAULT_THRESHOLDS);
+  });
+
+  it('los estados de cada registro se calculan igual (la API los usa para notificar)', () => {
+    const day = (d: number) => new Date(Date.UTC(2026, 10, d)).toISOString();
+    const metrics = [
+      { id: '1', createdAt: day(1), bloodPressure: '150/95', pulse: 50, spo2: 92, weight: 70, ca125: 20 },
+      { id: '2', createdAt: day(5), bloodPressure: '125/82', pulse: 101, spo2: 96, weight: 66, ca125: 40 },
+      { id: '3', createdAt: day(10), pulse: 70, weight: 62, ca125: 30 },
+      { id: '4', createdAt: day(20), bloodPressure: 'mal', weight: 69 },
+    ] as Metric[];
+    const config = { ...DEFAULT_THRESHOLDS, ca125: { ...DEFAULT_THRESHOLDS.ca125, riseWarningPct: 10 } };
+    expect(apiComputeStatuses(metrics, config)).toEqual(computeStatuses(metrics, config));
   });
 });

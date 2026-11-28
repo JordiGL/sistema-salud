@@ -259,5 +259,43 @@
   },
   "App": {
     "description": "Seguimiento de tensión, pulso, oxígeno, peso y CA125, con avisos según tus umbrales."
+  },
+  "Notifications": {
+    "title": "Notificaciones",
+    "description": "Recibe un aviso en este dispositivo cuando se registre una medición fuera de rango.",
+    "level": "Qué notificar",
+    "levels": {
+      "danger": "Solo alertas",
+      "warning": "Avisos y alertas"
+    },
+    "enable": "Activar en este dispositivo",
+    "disable": "Desactivar",
+    "test": "Enviar prueba",
+    "enabled": "Notificaciones activadas en este dispositivo.",
+    "error": "No se han podido cambiar las notificaciones.",
+    "testError": "No se ha podido enviar la notificación de prueba.",
+    "unsupported": "Este navegador no admite notificaciones, o la app no está publicada (en desarrollo no funcionan).",
+    "needs-install": "En iPhone y iPad las notificaciones solo funcionan con la app instalada: Compartir → Añadir a pantalla de inicio.",
+    "denied": "Las notificaciones están bloqueadas para esta web. Permítelas en los ajustes del navegador y recarga la página."
+  },
+  "Settings": {
+    "title": "Ajustes",
+    "tabs": {
+      "thresholds": "Umbrales",
+      "notifications": "Notificaciones",
+      "appearance": "Apariencia"
+    },
+    "language": "Idioma",
+    "languageHint": "Idioma de la aplicación en este dispositivo.",
+    "languages": {
+      "es": "Castellano",
+      "ca": "Català"
+    },
+    "theme": "Tema",
+    "themeHint": "Colores claros u oscuros.",
+    "themes": {
+      "light": "Claro",
+      "dark": "Oscuro"
+    }
   }
 }

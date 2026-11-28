@@ -259,5 +259,43 @@
   },
   "App": {
     "description": "Seguiment de tensió, pols, oxigen, pes i CA125, amb avisos segons els teus llindars."
+  },
+  "Notifications": {
+    "title": "Notificacions",
+    "description": "Rep un avís en aquest dispositiu quan es registri una mesura fora de rang.",
+    "level": "Què notificar",
+    "levels": {
+      "danger": "Només alertes",
+      "warning": "Avisos i alertes"
+    },
+    "enable": "Activa en aquest dispositiu",
+    "disable": "Desactiva",
+    "test": "Envia una prova",
+    "enabled": "Notificacions activades en aquest dispositiu.",
+    "error": "No s'han pogut canviar les notificacions.",
+    "testError": "No s'ha pogut enviar la notificació de prova.",
+    "unsupported": "Aquest navegador no admet notificacions, o l'app no està publicada (en desenvolupament no funcionen).",
+    "needs-install": "A l'iPhone i l'iPad les notificacions només funcionen amb l'app instal·lada: Comparteix → Afegeix a la pantalla d'inici.",
+    "denied": "Les notificacions estan bloquejades per a aquest web. Permet-les a la configuració del navegador i torna a carregar la pàgina."
+  },
+  "Settings": {
+    "title": "Configuració",
+    "tabs": {
+      "thresholds": "Llindars",
+      "notifications": "Notificacions",
+      "appearance": "Aparença"
+    },
+    "language": "Idioma",
+    "languageHint": "Idioma de l'aplicació en aquest dispositiu.",
+    "languages": {
+      "es": "Castellano",
+      "ca": "Català"
+    },
+    "theme": "Tema",
+    "themeHint": "Colors clars o foscos.",
+    "themes": {
+      "light": "Clar",
+      "dark": "Fosc"
+    }
   }
 }

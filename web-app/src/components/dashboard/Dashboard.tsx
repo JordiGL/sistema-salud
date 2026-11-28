@@ -20,7 +20,7 @@ import { ExportButtons } from '@/components/health-history/ExportButtons';
 import { MetricChart } from '@/components/charts/MetricChart';
 import { CHART_CONFIGS, DashboardTab } from '@/components/charts/chart-configs';
 import { ThresholdsProvider } from '@/components/thresholds/ThresholdsContext';
-import { ThresholdsSettings } from '@/components/thresholds/ThresholdsSettings';
+import { SettingsScreen } from '@/components/settings/SettingsScreen';
 import type { ThresholdConfig } from '@/types/thresholds';
 import { HistoryBody } from '@/components/health-history/HistoryBody';
 import { HealthDataForm } from '@/components/health-entry/HealthDataForm';
@@ -53,14 +53,14 @@ export function Dashboard({ initialMetrics, initialEvents, initialThresholds, is
   const [thresholdsDirty, setThresholdsDirty] = useState(false);
 
   const changeTab = (tab: DashboardTab) => {
-    if (activeTab === 'thresholds' && thresholdsDirty) {
+    if (activeTab === 'settings' && thresholdsDirty) {
       if (!window.confirm(t('Thresholds.unsavedConfirm'))) return;
     }
-    if (tab === 'thresholds' && activeTab === 'thresholds') {
+    if (tab === 'settings' && activeTab === 'settings') {
       setActiveTab(previousTab);
       return;
     }
-    if (tab === 'thresholds') setPreviousTab(activeTab);
+    if (tab === 'settings') setPreviousTab(activeTab);
     setActiveTab(tab);
   };
   const [viewMode, setViewMode] = useState<'grid' | 'table'>('table');
@@ -134,7 +134,7 @@ export function Dashboard({ initialMetrics, initialEvents, initialThresholds, is
       case 'weight': return t('Charts.weightTitle');
       case 'spo2': return t('Charts.spo2Title');
       case 'ca125': return t('Charts.ca125Title');
-      case 'thresholds': return t('Thresholds.title');
+      case 'settings': return t('Settings.title');
       default: return 'Vital.ai';
     }
   };
@@ -258,9 +258,9 @@ export function Dashboard({ initialMetrics, initialEvents, initialThresholds, is
               </div>
             )}
 
-            {activeTab === 'thresholds' && isAdmin && <ThresholdsSettings onDirtyChange={setThresholdsDirty} />}
+            {activeTab === 'settings' && isAdmin && <SettingsScreen onDirtyChange={setThresholdsDirty} />}
 
-            {activeTab !== 'history' && activeTab !== 'thresholds' && (
+            {activeTab !== 'history' && activeTab !== 'settings' && (
               <MetricChart key={activeTab} config={CHART_CONFIGS[activeTab]} data={metrics} events={events} />
             )}
           </div>

@@ -199,6 +199,25 @@ export const authApi = {
   logout: () => authRequest(API_ROUTES.AUTH_LOGOUT),
 };
 
+export const notificationsApi = {
+  getPublicKey: () => httpClient<{ publicKey: string }>("/notifications/public-key", { cache: "no-store" }),
+  subscribe: (subscription: PushSubscriptionJSON, minLevel: "danger" | "warning", locale: string) =>
+    httpClient<null>("/notifications/subscriptions", {
+      method: "POST",
+      body: JSON.stringify({ subscription, minLevel, locale }),
+    }),
+  unsubscribe: (endpoint: string) =>
+    httpClient<null>("/notifications/subscriptions", {
+      method: "DELETE",
+      body: JSON.stringify({ endpoint }),
+    }),
+  sendTest: (endpoint: string) =>
+    httpClient<null>("/notifications/test", {
+      method: "POST",
+      body: JSON.stringify({ endpoint }),
+    }),
+};
+
 export const thresholdsApi = {
   get: () => httpClient<ThresholdConfig>("/settings/thresholds", { cache: "no-store" }),
   getUpdatedAt: () =>

@@ -1,0 +1,151 @@
+import {
+  Injectable,
+  Logger,
+  NotFoundException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
+import { sendNotification, setVapidDetails } from 'web-push';
+import { PushSubscriptionRepository } from '../persistence/push-subscription.repository.js';
+import { SettingsService } from '../../settings/business/settings.service.js';
+import {
+  computeStatuses,
+  worstStatus,
+  type HealthStatus,
+  type StatusMetric,
+} from '../../settings/business/metric-status.js';
+import {
+  buildAlertMessage,
+  buildTestMessage,
+  toLocale,
+  type PushPayload,
+} from './notification-message.js';
+
+export interface SubscribeInput {
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  minLevel: 'danger' | 'warning';
+  locale: string;
+}
+
+/**
+ * Notificaciones push. Necesita las variables VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY
+ * y VAPID_SUBJECT; sin ellas, las notificaciones quedan desactivadas.
+ */
+@Injectable()
+export class NotificationsService {
+  private readonly logger = new Logger(NotificationsService.name);
+  private configured: boolean | null = null;
+
+  constructor(
+    private readonly repository: PushSubscriptionRepository,
+    private readonly settings: SettingsService,
+  ) {}
+
+  private ensureConfigured(): boolean {
+    if (this.configured !== null) return this.configured;
+    const { VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT } = process.env;
+    this.configured = !!(
+      VAPID_PUBLIC_KEY &&
+      VAPID_PRIVATE_KEY &&
+      VAPID_SUBJECT
+    );
+    if (this.configured) {
+      setVapidDetails(VAPID_SUBJECT!, VAPID_PUBLIC_KEY!, VAPID_PRIVATE_KEY!);
+    } else {
+      this.logger.warn('Notificaciones desactivadas: faltan las claves VAPID.');
+    }
+    return this.configured;
+  }
+
+  /** Clave pública que el navegador necesita para suscribirse. */
+  getPublicKey(): { publicKey: string } {
+    if (!this.ensureConfigured()) {
+      throw new ServiceUnavailableException('Notificaciones no configuradas');
+    }
+    return { publicKey: process.env.VAPID_PUBLIC_KEY! };
+  }
+
+  async subscribe(input: SubscribeInput): Promise<void> {
+    await this.repository.upsert({ ...input, locale: toLocale(input.locale) });
+  }
+
+  async unsubscribe(endpoint: string): Promise<void> {
+    await this.repository.deleteByEndpoint(endpoint);
+  }
+
+  async sendTest(endpoint: string): Promise<void> {
+    if (!this.ensureConfigured()) {
+      throw new ServiceUnavailableException('Notificaciones no configuradas');
+    }
+    const subscription = await this.repository.findByEndpoint(endpoint);
+    if (!subscription) throw new NotFoundException('Dispositivo no suscrito');
+    await this.send(
+      subscription,
+      buildTestMessage(toLocale(subscription.locale)),
+    );
+  }
+
+  /**
+   * Avisa a los dispositivos suscritos si el registro nuevo está en aviso o alerta.
+   * `loadAll` carga todos los registros (el peso y el CA125 dependen de los anteriores);
+   * solo se llama si hay alguien suscrito. Nunca lanza: un fallo aquí no debe
+   * impedir guardar el registro.
+   */
+  async notifyNewMetric(
+    metric: StatusMetric,
+    loadAll: () => Promise<StatusMetric[]>,
+  ): Promise<void> {
+    try {
+      if (!this.ensureConfigured()) return;
+      const subscriptions = await this.repository.findAll();
+      if (subscriptions.length === 0) return;
+
+      const [all, thresholds] = await Promise.all([
+        loadAll(),
+        this.settings.getThresholds(),
+      ]);
+      const statuses = computeStatuses(all, thresholds).get(metric.id);
+      if (!statuses) return;
+      const level = worstStatus(Object.values(statuses) as HealthStatus[]);
+      if (level === 'normal') return;
+
+      const targets = subscriptions.filter(
+        (s) => level === 'danger' || s.minLevel === 'warning',
+      );
+      await Promise.all(
+        targets.map((s) =>
+          this.send(
+            s,
+            buildAlertMessage(metric, statuses, level, toLocale(s.locale)),
+          ),
+        ),
+      );
+    } catch (error) {
+      this.logger.error(`No se pudo enviar la notificación: ${String(error)}`);
+    }
+  }
+
+  private async send(
+    subscription: { endpoint: string; p256dh: string; auth: string },
+    payload: PushPayload,
+  ): Promise<void> {
+    try {
+      await sendNotification(
+        {
+          endpoint: subscription.endpoint,
+          keys: { p256dh: subscription.p256dh, auth: subscription.auth },
+        },
+        JSON.stringify(payload),
+      );
+    } catch (error) {
+      // 404/410: el navegador ya no tiene esa suscripción; se borra.
+      const status = (error as { statusCode?: number }).statusCode;
+      if (status === 404 || status === 410) {
+        await this.repository.deleteByEndpoint(subscription.endpoint);
+        return;
+      }
+      throw error;
+    }
+  }
+}

@@ -47,3 +47,18 @@ model Setting {
   value     Json
   updatedAt DateTime @updatedAt
 }
+
+// Dispositivos suscritos a las notificaciones push (alertas de mediciones).
+model PushSubscription {
+  id        String   @id @default(uuid())
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  /// Nivel mínimo que se notifica: "danger" (solo alertas) o "warning" (avisos y alertas).
+  minLevel  String   @default("danger")
+  /// Idioma de los textos de la notificación ("es" o "ca").
+  locale    String   @default("es")
+  createdAt DateTime @default(now())
+
+  @@map("push_subscriptions")
+}

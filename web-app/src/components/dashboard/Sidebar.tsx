@@ -3,9 +3,10 @@
 import * as React from "react"
 import { useTranslations, useLocale } from 'next-intl';
 import Link from 'next/link';
+import { useSwitchLocale } from '@/components/locale-provider';
 import {
     Menu, Activity, Heart, Scale, Droplets, TestTube,
-    ShieldCheck, LogOut, SlidersHorizontal, ClipboardList,
+    ShieldCheck, LogOut, Settings, ClipboardList,
 } from 'lucide-react';
 
 import { Button } from "@/components/ui/button";
@@ -35,6 +36,7 @@ interface SidebarContentProps extends SidebarProps {
 export function SidebarContent({ isAdmin, activeTab, setActiveTab, onLogout, onClose }: SidebarContentProps) {
     const t = useTranslations();
     const locale = useLocale();
+    const switchLocale = useSwitchLocale();
 
     const tabs: { id: DashboardTab; label: string; icon: typeof Activity }[] = [
         { id: 'history', label: t('Tabs.history'), icon: ClipboardList },
@@ -146,29 +148,29 @@ export function SidebarContent({ isAdmin, activeTab, setActiveTab, onLogout, onC
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     {/* Language */}
                     <div className="flex h-8.5 items-center gap-1 bg-background p-1 rounded-full shadow-sm border border-border" aria-label={t('Sidebar.lang')}>
-                        <Link href="/es" className={`px-2.5 py-1 rounded-full text-xs font-bold transition-all ${locale === 'es' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground bg-muted/30 hover:bg-hover hover:text-foreground'}`}>ES</Link>
-                        <Link href="/ca" className={`px-2.5 py-1 rounded-full text-xs font-bold transition-all ${locale === 'ca' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground bg-muted/30 hover:bg-hover hover:text-foreground'}`}>CA</Link>
+                        <button type="button" onClick={() => switchLocale('es')} aria-pressed={locale === 'es'} className={`px-2.5 py-1 rounded-full text-xs font-bold transition-all ${locale === 'es' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground bg-muted/30 hover:bg-hover hover:text-foreground'}`}>ES</button>
+                        <button type="button" onClick={() => switchLocale('ca')} aria-pressed={locale === 'ca'} className={`px-2.5 py-1 rounded-full text-xs font-bold transition-all ${locale === 'ca' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground bg-muted/30 hover:bg-hover hover:text-foreground'}`}>CA</button>
                     </div>
 
-                    {/* Preferencias: instalar, tema y umbrales */}
+                    {/* Preferencias: instalar, tema y ajustes */}
                     <div className="flex items-center gap-1">
                         <InstallPrompt />
                         <ModeToggle />
-                        {/* Umbrales: solo con sesión iniciada */}
+                        {/* Ajustes: solo con sesión iniciada */}
                         {isAdmin && (
                             <Button
                                 variant="outline"
                                 size="icon"
-                                aria-current={activeTab === 'thresholds' ? 'page' : undefined}
-                                className={`w-9 h-9 rounded-full border shadow-sm transition-all ${activeTab === 'thresholds'
+                                aria-current={activeTab === 'settings' ? 'page' : undefined}
+                                className={`w-9 h-9 rounded-full border shadow-sm transition-all ${activeTab === 'settings'
                                     ? 'bg-primary text-primary-foreground border-primary hover:bg-primary/90 hover:text-primary-foreground'
                                     : 'border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground'
                                     }`}
-                                onClick={() => handleTabClick('thresholds')}
-                                title={t('Thresholds.title')}
+                                onClick={() => handleTabClick('settings')}
+                                title={t('Settings.title')}
                             >
-                                <SlidersHorizontal size={16} />
-                                <span className="sr-only">{t('Thresholds.title')}</span>
+                                <Settings size={16} />
+                                <span className="sr-only">{t('Settings.title')}</span>
                             </Button>
                         )}
                     </div>
