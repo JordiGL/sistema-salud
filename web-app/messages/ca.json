@@ -203,14 +203,11 @@
   },
   "Thresholds": {
     "title": "Llindars",
-    "intro": "Valors a partir dels quals un registre es marca com a avís (groc) o alerta (vermell). Ajusta'ls segons les indicacions de l'equip mèdic. Deixa un camp buit per no posar límit.",
     "warning": "Avís",
     "danger": "Alerta",
     "below": "Si és menor que",
     "above": "Si és més gran que",
     "ca125Rise": "Avís si puja més de (respecte a l'anterior)",
-    "weightHelp": "Es compara cada pes amb el màxim registrat en el període anterior.",
-    "weightLoss": "pèrdua de més de",
     "weightPeriod": "Període",
     "days": "dies",
     "restoreDefaults": "Valors per defecte",
@@ -225,6 +222,10 @@
       "spo2": "Oxigen (SpO2)",
       "ca125": "CA125",
       "weight": "Pes"
-    }
+    },
+    "metric": "Mesura",
+    "trendRules": "Regles de tendència",
+    "ca125RiseText": "si puja respecte a la mesura anterior més de",
+    "weightLossText": "Pèrdua respecte al pes màxim dels últims"
   }
 }

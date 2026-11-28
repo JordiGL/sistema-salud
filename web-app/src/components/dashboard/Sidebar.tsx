@@ -6,7 +6,6 @@ import Link from 'next/link';
 import {
     Menu, Activity, Heart, Scale, Droplets, TestTube,
     ShieldCheck, LogOut, SlidersHorizontal, ClipboardList,
-    Globe
 } from 'lucide-react';
 
 import { Button } from "@/components/ui/button";
@@ -44,8 +43,6 @@ export function SidebarContent({ isAdmin, activeTab, setActiveTab, onLogout, onC
         { id: 'weight', label: t('Tabs.weight'), icon: Scale },
         { id: 'spo2', label: t('Tabs.spo2'), icon: Droplets },
         { id: 'ca125', label: t('Tabs.ca125'), icon: TestTube },
-        // Configuración: solo con sesión iniciada
-        ...(isAdmin ? [{ id: 'thresholds' as const, label: t('Thresholds.title'), icon: SlidersHorizontal }] : []),
     ];
 
     const handleTabClick = (id: DashboardTab) => {
@@ -53,15 +50,35 @@ export function SidebarContent({ isAdmin, activeTab, setActiveTab, onLogout, onC
         if (onClose) onClose();
     };
 
+    const navButton = (tab: { id: DashboardTab; label: string; icon: typeof Activity }) => {
+        const Icon = tab.icon;
+        const isActive = activeTab === tab.id;
+        return (
+            <Button
+                key={tab.id}
+                variant="ghost"
+                aria-current={isActive ? 'page' : undefined}
+                className={`w-full justify-start gap-4 h-11 px-4 rounded-lg transition-all duration-200 ${isActive
+                    ? "bg-secondary/80 text-foreground font-semibold shadow-sm ring-1 ring-border/50"
+                    : "text-muted-foreground hover:text-foreground hover:bg-hover"
+                    }`}
+                onClick={() => handleTabClick(tab.id)}
+            >
+                <Icon size={18} />
+                {tab.label}
+            </Button>
+        );
+    };
+
     return (
         <div className="flex flex-col h-full bg-card">
-            {/* HEADER */}
-            <div className="p-6 border-b border-border">
+            {/* HEADER (en el panel móvil deja hueco a la derecha para la ✕ de cerrar) */}
+            <div className={`p-6 border-b border-border ${onClose ? 'pr-14' : ''}`}>
                 <div className="flex items-center gap-4">
-                    <div className="h-10 w-10 rounded-lg bg-primary flex items-center justify-center text-primary-foreground shadow-md">
+                    <div className="h-10 w-10 shrink-0 rounded-lg bg-primary flex items-center justify-center text-primary-foreground shadow-md">
                         <Activity size={20} className="stroke-[2.5]" />
                     </div>
-                    <div className="text-left space-y-0.5">
+                    <div className="text-left space-y-0.5 flex-1 min-w-0">
                         <span className="text-lg font-bold tracking-tight block">Vital.ai</span>
                         <div className="flex items-center gap-1.5">
                             {isAdmin ? (
@@ -74,6 +91,38 @@ export function SidebarContent({ isAdmin, activeTab, setActiveTab, onLogout, onC
                             )}
                         </div>
                     </div>
+
+                    {/* Sesión: cerrar o iniciar */}
+                    {isAdmin ? (
+                        <Button
+                            variant="outline"
+                            size="icon"
+                            className="w-9 h-9 shrink-0 rounded-full border border-border bg-background shadow-sm hover:bg-destructive/10 hover:border-destructive/30 group transition-all"
+                            onClick={() => {
+                                onLogout();
+                                if (onClose) onClose();
+                            }}
+                            title={t('Dashboard.logout')}
+                        >
+                            <LogOut size={16} className="text-muted-foreground group-hover:text-destructive transition-colors" />
+                            <span className="sr-only">{t('Dashboard.logout')}</span>
+                        </Button>
+                    ) : (
+                        <Link
+                            href={`/${locale}${APP_ROUTES.LOGIN}`}
+                            title={t('Sidebar.login')}
+                            onClick={() => { if (onClose) onClose(); }}
+                        >
+                            <Button
+                                variant="outline"
+                                size="icon"
+                                className="w-9 h-9 rounded-full border border-border bg-background shadow-sm hover:bg-hover transition-all text-muted-foreground hover:text-foreground"
+                            >
+                                <ShieldCheck size={16} />
+                                <span className="sr-only">{t('Sidebar.login')}</span>
+                            </Button>
+                        </Link>
+                    )}
                 </div>
             </div>
 
@@ -86,24 +135,7 @@ export function SidebarContent({ isAdmin, activeTab, setActiveTab, onLogout, onC
                         {t('Sidebar.menu')}
                     </h4>
 
-                    {tabs.map((tab) => {
-                        const Icon = tab.icon;
-                        const isActive = activeTab === tab.id;
-                        return (
-                            <Button
-                                key={tab.id}
-                                variant="ghost"
-                                className={`w-full justify-start gap-4 h-11 px-4 rounded-lg transition-all duration-200 ${isActive
-                                    ? "bg-secondary/80 text-foreground font-semibold shadow-sm ring-1 ring-border/50"
-                                    : "text-muted-foreground hover:text-foreground hover:bg-hover"
-                                    }`}
-                                onClick={() => handleTabClick(tab.id)}
-                            >
-                                <Icon size={18} />
-                                {tab.label}
-                            </Button>
-                        )
-                    })}
+                    {tabs.map(navButton)}
                 </div>
             </div>
 
@@ -111,48 +143,33 @@ export function SidebarContent({ isAdmin, activeTab, setActiveTab, onLogout, onC
             <div className="p-4 border-t border-border bg-muted/20 space-y-4">
 
                 {/* Controls Row */}
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                     {/* Language */}
-                    <div className="flex h-8.5 items-center gap-2 bg-background p-1 rounded-full shadow-sm border border-border">
-                        <Globe size={14} className="ml-2 text-muted-foreground" />
-                        <Link href="/es" className={`px-3 py-1 rounded-full text-xs font-bold transition-all ${locale === 'es' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground bg-muted/30 hover:bg-hover hover:text-foreground'}`}>ES</Link>
-                        <Link href="/ca" className={`px-3 py-1 rounded-full text-xs font-bold transition-all ${locale === 'ca' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground bg-muted/30 hover:bg-hover hover:text-foreground'}`}>CA</Link>
+                    <div className="flex h-8.5 items-center gap-1 bg-background p-1 rounded-full shadow-sm border border-border" aria-label={t('Sidebar.lang')}>
+                        <Link href="/es" className={`px-2.5 py-1 rounded-full text-xs font-bold transition-all ${locale === 'es' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground bg-muted/30 hover:bg-hover hover:text-foreground'}`}>ES</Link>
+                        <Link href="/ca" className={`px-2.5 py-1 rounded-full text-xs font-bold transition-all ${locale === 'ca' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground bg-muted/30 hover:bg-hover hover:text-foreground'}`}>CA</Link>
                     </div>
 
-                    {/* Theme & Auth & Install */}
+                    {/* Preferencias: instalar, tema y umbrales */}
                     <div className="flex items-center gap-1">
                         <InstallPrompt />
                         <ModeToggle />
-
-                        {isAdmin ? (
+                        {/* Umbrales: solo con sesión iniciada */}
+                        {isAdmin && (
                             <Button
                                 variant="outline"
                                 size="icon"
-                                className="w-9 h-9 rounded-full border border-border bg-background shadow-sm hover:bg-destructive/10 hover:border-destructive/30 group transition-all"
-                                onClick={() => {
-                                    onLogout();
-                                    if (onClose) onClose();
-                                }}
-                                title={t('Dashboard.logout')}
+                                aria-current={activeTab === 'thresholds' ? 'page' : undefined}
+                                className={`w-9 h-9 rounded-full border shadow-sm transition-all ${activeTab === 'thresholds'
+                                    ? 'bg-primary text-primary-foreground border-primary hover:bg-primary/90 hover:text-primary-foreground'
+                                    : 'border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground'
+                                    }`}
+                                onClick={() => handleTabClick('thresholds')}
+                                title={t('Thresholds.title')}
                             >
-                                <LogOut size={16} className="text-muted-foreground group-hover:text-destructive transition-colors" />
-                                <span className="sr-only">{t('Dashboard.logout')}</span>
+                                <SlidersHorizontal size={16} />
+                                <span className="sr-only">{t('Thresholds.title')}</span>
                             </Button>
-                        ) : (
-                            <Link
-                                href={`/${locale}${APP_ROUTES.LOGIN}`}
-                                title={t('Sidebar.login')}
-                                onClick={() => { if (onClose) onClose(); }}
-                            >
-                                <Button
-                                    variant="outline"
-                                    size="icon"
-                                    className="w-9 h-9 rounded-full border border-border bg-background shadow-sm hover:bg-hover transition-all text-muted-foreground hover:text-foreground"
-                                >
-                                    <ShieldCheck size={16} />
-                                    <span className="sr-only">{t('Sidebar.login')}</span>
-                                </Button>
-                            </Link>
                         )}
                     </div>
                 </div>

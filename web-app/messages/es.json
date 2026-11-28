@@ -203,14 +203,11 @@
   },
   "Thresholds": {
     "title": "Umbrales",
-    "intro": "Valores a partir de los cuales un registro se marca como aviso (amarillo) o alerta (rojo). Ajústalos según las indicaciones del equipo médico. Deja un campo vacío para no poner límite.",
     "warning": "Aviso",
     "danger": "Alerta",
     "below": "Si es menor que",
     "above": "Si es mayor que",
     "ca125Rise": "Aviso si sube más de (respecto a la anterior)",
-    "weightHelp": "Se compara cada peso con el máximo registrado en el periodo anterior.",
-    "weightLoss": "pérdida de más de",
     "weightPeriod": "Periodo",
     "days": "días",
     "restoreDefaults": "Valores por defecto",
@@ -225,6 +222,10 @@
       "spo2": "Oxígeno (SpO2)",
       "ca125": "CA125",
       "weight": "Peso"
-    }
+    },
+    "metric": "Medida",
+    "trendRules": "Reglas de tendencia",
+    "ca125RiseText": "si sube respecto a la medición anterior más de",
+    "weightLossText": "Pérdida respecto al peso máximo de los últimos"
   }
 }

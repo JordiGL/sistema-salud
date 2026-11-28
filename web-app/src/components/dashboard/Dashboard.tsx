@@ -48,6 +48,17 @@ export function Dashboard({ initialMetrics, initialEvents, initialThresholds, is
   const [isAdmin, setIsAdmin] = useState(isAuthenticated);
 
   const [activeTab, setActiveTab] = useState<DashboardTab>('history');
+  // Pantalla en la que se estaba antes de abrir Umbrales, para volver al pulsar otra vez.
+  const [previousTab, setPreviousTab] = useState<DashboardTab>('history');
+
+  const changeTab = (tab: DashboardTab) => {
+    if (tab === 'thresholds' && activeTab === 'thresholds') {
+      setActiveTab(previousTab);
+      return;
+    }
+    if (tab === 'thresholds') setPreviousTab(activeTab);
+    setActiveTab(tab);
+  };
   const [viewMode, setViewMode] = useState<'grid' | 'table'>('table');
 
   // --- EFECTOS ---
@@ -129,7 +140,7 @@ export function Dashboard({ initialMetrics, initialEvents, initialThresholds, is
         <SidebarContent
           isAdmin={isAdmin}
           activeTab={activeTab}
-          setActiveTab={setActiveTab}
+          setActiveTab={changeTab}
           onLogout={handleLogout}
         />
       </aside>
@@ -144,7 +155,7 @@ export function Dashboard({ initialMetrics, initialEvents, initialThresholds, is
             <Sidebar
               isAdmin={isAdmin}
               activeTab={activeTab}
-              setActiveTab={setActiveTab}
+              setActiveTab={changeTab}
               onLogout={handleLogout}
             />
 

@@ -7,7 +7,6 @@ import { Loader2, RotateCcw, Save } from 'lucide-react';
 import { thresholdsApi, ApiError } from '@/lib/api';
 import { DEFAULT_THRESHOLDS, RangeMetric, ThresholdConfig } from '@/types/thresholds';
 import { useThresholds } from './ThresholdsContext';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 
@@ -19,30 +18,31 @@ const RANGE_METRICS: { key: RangeMetric; unit: string }[] = [
   { key: 'ca125', unit: 'U/ml' },
 ];
 
-/** Campo numérico; vacío = sin límite (null). */
-function NumberInput({ value, onChange, label, unit }: {
+const LEVELS = ['warning', 'danger'] as const;
+const SIDES = ['min', 'max'] as const;
+
+/** Campo numérico compacto; vacío = sin límite (null). */
+function NumberInput({ value, onChange, label, suffix }: {
   value: number | null;
   onChange: (value: number | null) => void;
   label: string;
-  unit: string;
+  suffix?: string;
 }) {
   return (
-    <label className="flex flex-col gap-1">
-      <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">{label}</span>
-      <div className="flex items-center gap-2">
-        <Input
-          type="number"
-          inputMode="decimal"
-          min={0}
-          step="any"
-          value={value ?? ''}
-          onChange={e => onChange(e.target.value === '' ? null : Number(e.target.value))}
-          className="font-mono bg-background"
-          aria-label={label}
-        />
-        <span className="text-xs text-muted-foreground w-10 shrink-0">{unit}</span>
-      </div>
-    </label>
+    <div className="inline-flex items-center gap-1.5">
+      <Input
+        type="number"
+        inputMode="decimal"
+        min={0}
+        step="any"
+        value={value ?? ''}
+        placeholder="—"
+        onChange={e => onChange(e.target.value === '' ? null : Number(e.target.value))}
+        className="w-20 h-9 font-mono bg-background text-center placeholder:text-muted-foreground/40"
+        aria-label={label}
+      />
+      {suffix && <span className="text-xs text-muted-foreground">{suffix}</span>}
+    </div>
   );
 }
 
@@ -77,81 +77,112 @@ export function ThresholdsSettings() {
   };
 
   const changed = JSON.stringify(draft) !== JSON.stringify(thresholds);
+  const levelColor = (level: 'warning' | 'danger') => (level === 'danger' ? 'text-metric-alert' : 'text-metric-warning');
+  const sideLabel = (side: 'min' | 'max') => (side === 'min' ? t('below') : t('above'));
 
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
-      <p className="text-sm text-muted-foreground max-w-3xl">{t('intro')}</p>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {RANGE_METRICS.map(({ key, unit }) => (
-          <Card key={key} className="rounded-2xl">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-base">{t(`metrics.${key}`)}</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {(['warning', 'danger'] as const).map(level => (
-                <div key={level} className="space-y-2">
-                  <div className={`text-sm font-semibold ${level === 'danger' ? 'text-metric-alert' : 'text-metric-warning'}`}>
+      {/* LÍMITES POR MEDIDA */}
+      <section className="bg-card border border-border rounded-2xl shadow-sm overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-border/50 bg-muted/30">
+                <th rowSpan={2} className="text-left font-semibold px-5 py-3 align-bottom">{t('metric')}</th>
+                {LEVELS.map(level => (
+                  <th key={level} colSpan={2} className={`px-3 pt-3 pb-1 font-semibold text-center ${levelColor(level)}`}>
                     {t(level)}
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <NumberInput
-                      label={t('below')}
-                      unit={unit}
-                      value={draft[key][level].min}
-                      onChange={v => update(c => { c[key][level].min = v; })}
-                    />
-                    <NumberInput
-                      label={t('above')}
-                      unit={unit}
-                      value={draft[key][level].max}
-                      onChange={v => update(c => { c[key][level].max = v; })}
-                    />
-                  </div>
-                </div>
+                  </th>
+                ))}
+              </tr>
+              <tr className="border-b border-border bg-muted/30">
+                {LEVELS.flatMap(level =>
+                  SIDES.map(side => (
+                    <th key={`${level}-${side}`} className="px-3 pb-3 text-[11px] font-bold text-muted-foreground uppercase tracking-wider text-center whitespace-nowrap">
+                      {sideLabel(side)}
+                    </th>
+                  )),
+                )}
+              </tr>
+            </thead>
+            <tbody>
+              {RANGE_METRICS.map(({ key, unit }) => (
+                <tr key={key} className="border-b border-border last:border-0 hover:bg-hover/50 transition-colors">
+                  <td className="px-5 py-3 whitespace-nowrap">
+                    <span className="font-medium text-foreground">{t(`metrics.${key}`)}</span>
+                    <span className="ml-2 text-xs text-muted-foreground">{unit}</span>
+                  </td>
+                  {LEVELS.flatMap(level =>
+                    SIDES.map(side => (
+                      <td key={`${level}-${side}`} className="px-3 py-3 text-center">
+                        <NumberInput
+                          label={`${t(`metrics.${key}`)} · ${t(level)} · ${sideLabel(side)}`}
+                          value={draft[key][level][side]}
+                          onChange={v => update(c => { c[key][level][side] = v; })}
+                        />
+                      </td>
+                    )),
+                  )}
+                </tr>
               ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
 
-              {key === 'ca125' && (
-                <NumberInput
-                  label={t('ca125Rise')}
-                  unit="%"
-                  value={draft.ca125.riseWarningPct}
-                  onChange={v => update(c => { c.ca125.riseWarningPct = v; })}
-                />
-              )}
-            </CardContent>
-          </Card>
-        ))}
+      {/* REGLAS DE TENDENCIA */}
+      <section className="bg-card border border-border rounded-2xl shadow-sm p-5 space-y-4">
+        <h3 className="font-semibold">{t('trendRules')}</h3>
 
-        <Card className="rounded-2xl">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base">{t('metrics.weight')}</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <p className="text-xs text-muted-foreground">{t('weightHelp')}</p>
-            <div className="grid grid-cols-2 gap-3">
+        <div className="grid gap-4 lg:grid-cols-2">
+          <div className="rounded-xl border border-border bg-muted/20 p-4 space-y-3">
+            <div className="font-medium">{t('metrics.ca125')}</div>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground">
+              <span className={`font-semibold ${levelColor('warning')}`}>{t('warning')}</span>
+              <span>{t('ca125RiseText')}</span>
               <NumberInput
-                label={`${t('warning')} · ${t('weightLoss')}`}
-                unit="%"
-                value={draft.weight.lossWarningPct}
-                onChange={v => update(c => { c.weight.lossWarningPct = v; })}
-              />
-              <NumberInput
-                label={`${t('danger')} · ${t('weightLoss')}`}
-                unit="%"
-                value={draft.weight.lossDangerPct}
-                onChange={v => update(c => { c.weight.lossDangerPct = v; })}
+                label={t('ca125Rise')}
+                suffix="%"
+                value={draft.ca125.riseWarningPct}
+                onChange={v => update(c => { c.ca125.riseWarningPct = v; })}
               />
             </div>
-            <NumberInput
-              label={t('weightPeriod')}
-              unit={t('days')}
-              value={draft.weight.periodDays}
-              onChange={v => update(c => { c.weight.periodDays = v ?? DEFAULT_THRESHOLDS.weight.periodDays; })}
-            />
-          </CardContent>
-        </Card>
-      </div>
+          </div>
+
+          <div className="rounded-xl border border-border bg-muted/20 p-4 space-y-3">
+            <div className="font-medium">{t('metrics.weight')}</div>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground">
+              <span>{t('weightLossText')}</span>
+              <NumberInput
+                label={t('weightPeriod')}
+                suffix={t('days')}
+                value={draft.weight.periodDays}
+                onChange={v => update(c => { c.weight.periodDays = v ?? DEFAULT_THRESHOLDS.weight.periodDays; })}
+              />
+            </div>
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+              <div className="inline-flex items-center gap-2">
+                <span className={`font-semibold ${levelColor('warning')}`}>{t('warning')}</span>
+                <NumberInput
+                  label={`${t('metrics.weight')} · ${t('warning')}`}
+                  suffix="%"
+                  value={draft.weight.lossWarningPct}
+                  onChange={v => update(c => { c.weight.lossWarningPct = v; })}
+                />
+              </div>
+              <div className="inline-flex items-center gap-2">
+                <span className={`font-semibold ${levelColor('danger')}`}>{t('danger')}</span>
+                <NumberInput
+                  label={`${t('metrics.weight')} · ${t('danger')}`}
+                  suffix="%"
+                  value={draft.weight.lossDangerPct}
+                  onChange={v => update(c => { c.weight.lossDangerPct = v; })}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
 
       <div className="flex flex-wrap gap-3 justify-end">
         <Button variant="outline" onClick={() => setDraft(structuredClone(DEFAULT_THRESHOLDS))} className="gap-2">
