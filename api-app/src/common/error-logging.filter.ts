@@ -30,20 +30,22 @@ export function logServerError(exception: unknown, request?: Request) {
 }
 
 /**
- * Errores no previstos (500): se registran y se responde un mensaje genérico, sin detalles.
- * Los HttpException (400, 401, 404…) siguen su camino normal sin registrarse.
+ * - Errores HTTP lanzados por la API (400, 401, 404, 503…): mantienen su código y mensaje;
+ *   los 5xx además se registran.
+ * - Errores no previstos: se registran y se responde 500 con un mensaje genérico, sin detalles.
  */
 @Catch()
 export class ErrorLoggingFilter extends BaseExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost) {
-    if (
-      exception instanceof HttpException &&
-      exception.getStatus() < Number(HttpStatus.INTERNAL_SERVER_ERROR)
-    ) {
+    const http = host.switchToHttp();
+
+    if (exception instanceof HttpException) {
+      if (exception.getStatus() >= Number(HttpStatus.INTERNAL_SERVER_ERROR)) {
+        logServerError(exception, http.getRequest<Request>());
+      }
       return super.catch(exception, host);
     }
 
-    const http = host.switchToHttp();
     logServerError(exception, http.getRequest<Request>());
     http.getResponse<Response>().status(HttpStatus.INTERNAL_SERVER_ERROR).json({
       statusCode: HttpStatus.INTERNAL_SERVER_ERROR,

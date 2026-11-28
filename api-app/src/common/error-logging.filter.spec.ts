@@ -7,7 +7,11 @@ import {
   afterEach,
   type MockInstance,
 } from 'vitest';
-import { ArgumentsHost, BadRequestException } from '@nestjs/common';
+import {
+  ArgumentsHost,
+  BadRequestException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { ErrorLoggingFilter } from './error-logging.filter.js';
 
 function makeHost(path = '/metrics') {
@@ -64,5 +68,24 @@ describe('ErrorLoggingFilter', () => {
     ).mockImplementation(() => undefined);
     filter.catch(new BadRequestException('mal'), host);
     expect(log).not.toHaveBeenCalled();
+  });
+
+  it('un 5xx lanzado por la API conserva su código y mensaje, y se registra', () => {
+    const { host, response } = makeHost('/notifications/public-key');
+    const superCatch = vi
+      .spyOn(Object.getPrototypeOf(ErrorLoggingFilter.prototype), 'catch')
+      .mockImplementation(() => undefined);
+    const error = new ServiceUnavailableException(
+      'Notificaciones no configuradas',
+    );
+
+    new ErrorLoggingFilter().catch(error, host);
+
+    expect(superCatch).toHaveBeenCalledWith(error, host); // respuesta normal: 503 con su mensaje
+    expect(response.status).not.toHaveBeenCalled();
+    expect(JSON.parse(String(log.mock.calls[0][0]))).toMatchObject({
+      path: '/notifications/public-key',
+      message: 'Notificaciones no configuradas',
+    });
   });
 });
