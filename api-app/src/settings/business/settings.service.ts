@@ -28,6 +28,12 @@ export class SettingsService {
     }
   }
 
+  /** Fecha del último guardado de los umbrales (null si nunca se han guardado). */
+  async getThresholdsUpdatedAt(): Promise<{ updatedAt: string | null }> {
+    const date = await this.repository.getUpdatedAt(THRESHOLDS_KEY);
+    return { updatedAt: date?.toISOString() ?? null };
+  }
+
   async updateThresholds(input: unknown): Promise<ThresholdConfig> {
     const config = parseThresholds(input);
     await this.repository.setValue(THRESHOLDS_KEY, config);

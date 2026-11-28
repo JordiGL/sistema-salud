@@ -230,7 +230,10 @@
     "metric": "Mesura",
     "trendRules": "Regles de tendència",
     "ca125RiseText": "si puja respecte a la mesura anterior més de",
-    "weightLossText": "Pèrdua respecte al pes màxim dels últims"
+    "weightLossText": "Pèrdua respecte al pes màxim dels últims",
+    "lastUpdated": "Última modificació: {date}",
+    "neverUpdated": "Valors per defecte (sense modificar)",
+    "unsavedConfirm": "Hi ha canvis sense desar als llindars. Vols sortir sense desar?"
   },
   "HistoryFilters": {
     "search": "Cerca a les notes",

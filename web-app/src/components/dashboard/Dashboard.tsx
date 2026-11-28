@@ -49,7 +49,13 @@ export function Dashboard({ initialMetrics, initialEvents, initialThresholds, is
   // Pantalla en la que se estaba antes de abrir Umbrales, para volver al pulsar otra vez.
   const [previousTab, setPreviousTab] = useState<DashboardTab>('history');
 
+  // Cambios sin guardar en Umbrales: se pide confirmación antes de salir de esa pantalla.
+  const [thresholdsDirty, setThresholdsDirty] = useState(false);
+
   const changeTab = (tab: DashboardTab) => {
+    if (activeTab === 'thresholds' && thresholdsDirty) {
+      if (!window.confirm(t('Thresholds.unsavedConfirm'))) return;
+    }
     if (tab === 'thresholds' && activeTab === 'thresholds') {
       setActiveTab(previousTab);
       return;
@@ -252,7 +258,7 @@ export function Dashboard({ initialMetrics, initialEvents, initialThresholds, is
               </div>
             )}
 
-            {activeTab === 'thresholds' && isAdmin && <ThresholdsSettings />}
+            {activeTab === 'thresholds' && isAdmin && <ThresholdsSettings onDirtyChange={setThresholdsDirty} />}
 
             {activeTab !== 'history' && activeTab !== 'thresholds' && (
               <MetricChart key={activeTab} config={CHART_CONFIGS[activeTab]} data={metrics} events={events} />

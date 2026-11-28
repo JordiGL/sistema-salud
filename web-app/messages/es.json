@@ -230,7 +230,10 @@
     "metric": "Medida",
     "trendRules": "Reglas de tendencia",
     "ca125RiseText": "si sube respecto a la medición anterior más de",
-    "weightLossText": "Pérdida respecto al peso máximo de los últimos"
+    "weightLossText": "Pérdida respecto al peso máximo de los últimos",
+    "lastUpdated": "Última modificación: {date}",
+    "neverUpdated": "Valores por defecto (sin modificar)",
+    "unsavedConfirm": "Hay cambios sin guardar en los umbrales. ¿Salir sin guardar?"
   },
   "HistoryFilters": {
     "search": "Buscar en las notas",

@@ -12,6 +12,11 @@ export class SettingsController {
     return this.settingsService.getThresholds();
   }
 
+  @Get('thresholds/updated-at')
+  getThresholdsUpdatedAt() {
+    return this.settingsService.getThresholdsUpdatedAt();
+  }
+
   @Put('thresholds')
   @UseGuards(AuthGuard)
   updateThresholds(@Body() body: unknown) {

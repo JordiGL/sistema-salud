@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useEffect, useState } from 'react';
+import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { Loader2, RotateCcw, Save } from 'lucide-react';
 import { thresholdsApi, ApiError } from '@/lib/api';
@@ -47,11 +47,21 @@ function NumberInput({ value, onChange, label, suffix }: {
 }
 
 /** Pantalla para configurar los umbrales clínicos (solo con sesión iniciada). */
-export function ThresholdsSettings() {
+export function ThresholdsSettings({ onDirtyChange }: {
+  /** Avisa si hay cambios sin guardar (para confirmar antes de salir de la pantalla). */
+  onDirtyChange?: (dirty: boolean) => void;
+} = {}) {
   const t = useTranslations('Thresholds');
+  const locale = useLocale();
   const { thresholds, setThresholds } = useThresholds();
   const [draft, setDraft] = useState<ThresholdConfig>(() => structuredClone(thresholds));
   const [saving, setSaving] = useState(false);
+  const [updatedAt, setUpdatedAt] = useState<string | null>(null);
+
+  // Fecha del último guardado.
+  useEffect(() => {
+    thresholdsApi.getUpdatedAt().then(r => setUpdatedAt(r.updatedAt)).catch(() => {});
+  }, []);
 
   const update = (mutate: (config: ThresholdConfig) => void) => {
     setDraft(prev => {
@@ -67,6 +77,7 @@ export function ThresholdsSettings() {
       const saved = await thresholdsApi.update(draft);
       setThresholds(saved);
       setDraft(structuredClone(saved));
+      setUpdatedAt(new Date().toISOString());
       toast.success(t('saved'));
     } catch (err) {
       if (err instanceof ApiError && err.message === 'UNAUTHORIZED') toast.error(t('sessionExpired'));
@@ -77,6 +88,16 @@ export function ThresholdsSettings() {
   };
 
   const changed = JSON.stringify(draft) !== JSON.stringify(thresholds);
+
+  // Cambios sin guardar: se avisa a la pantalla principal y al cerrar o recargar la pestaña.
+  useEffect(() => {
+    onDirtyChange?.(changed);
+    if (!changed) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [changed, onDirtyChange]);
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
   const levelColor = (level: 'warning' | 'danger') => (level === 'danger' ? 'text-metric-alert' : 'text-metric-warning');
   const sideLabel = (side: 'min' | 'max') => (side === 'min' ? t('below') : t('above'));
 
@@ -184,7 +205,14 @@ export function ThresholdsSettings() {
         </div>
       </section>
 
-      <div className="flex flex-wrap gap-3 justify-end">
+      <div className="flex flex-wrap items-center gap-3 justify-end">
+        <span className="mr-auto text-xs text-muted-foreground">
+          {updatedAt
+            ? t('lastUpdated', {
+                date: new Date(updatedAt).toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' }),
+              })
+            : t('neverUpdated')}
+        </span>
         <Button variant="outline" onClick={() => setDraft(structuredClone(DEFAULT_THRESHOLDS))} className="gap-2">
           <RotateCcw size={16} /> {t('restoreDefaults')}
         </Button>

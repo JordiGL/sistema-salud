@@ -11,15 +11,19 @@ import { toast } from 'sonner';
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 vi.mock('@/lib/api', async importOriginal => {
   const actual = await importOriginal<typeof import('@/lib/api')>();
-  return { ...actual, thresholdsApi: { get: vi.fn(), update: vi.fn() } };
+  return { ...actual, thresholdsApi: {
+      get: vi.fn(),
+      update: vi.fn(),
+      getUpdatedAt: vi.fn().mockResolvedValue({ updatedAt: '2026-11-20T10:00:00Z' }),
+    } };
 });
 
 const update = vi.mocked(thresholdsApi.update);
 
-const renderSettings = (initial: ThresholdConfig = DEFAULT_THRESHOLDS) =>
+const renderSettings = (initial: ThresholdConfig = DEFAULT_THRESHOLDS, onDirtyChange?: (dirty: boolean) => void) =>
   renderWithIntl(
     <ThresholdsProvider initialThresholds={initial} metrics={[]}>
-      <ThresholdsSettings />
+      <ThresholdsSettings onDirtyChange={onDirtyChange} />
     </ThresholdsProvider>,
   );
 
@@ -81,5 +85,19 @@ describe('ThresholdsSettings', () => {
 
     await user.click(screen.getByRole('button', { name: /Valores por defecto/ }));
     expect(field('Oxígeno (SpO2) · Aviso · Si es menor que')).toHaveValue(95);
+  });
+
+  it('muestra la fecha de la última modificación', async () => {
+    renderSettings();
+    expect(await screen.findByText(/Última modificación: 20\/11\/26/)).toBeInTheDocument();
+  });
+
+  it('avisa de los cambios sin guardar', async () => {
+    const onDirtyChange = vi.fn();
+    const { user } = renderSettings(DEFAULT_THRESHOLDS, onDirtyChange);
+    expect(onDirtyChange).toHaveBeenLastCalledWith(false);
+    await user.clear(field('Pulso · Aviso · Si es mayor que'));
+    await user.type(field('Pulso · Aviso · Si es mayor que'), '110');
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true);
   });
 });

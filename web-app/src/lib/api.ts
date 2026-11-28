@@ -201,6 +201,8 @@ export const authApi = {
 
 export const thresholdsApi = {
   get: () => httpClient<ThresholdConfig>("/settings/thresholds", { cache: "no-store" }),
+  getUpdatedAt: () =>
+    httpClient<{ updatedAt: string | null }>("/settings/thresholds/updated-at", { cache: "no-store" }),
   update: (config: ThresholdConfig) =>
     httpClient<ThresholdConfig>("/settings/thresholds", {
       method: "PUT",

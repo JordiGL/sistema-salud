@@ -12,6 +12,14 @@ export class SettingsRepository {
     return setting?.value ?? null;
   }
 
+  async getUpdatedAt(key: string): Promise<Date | null> {
+    const setting = await this.prisma.setting.findUnique({
+      where: { key },
+      select: { updatedAt: true },
+    });
+    return setting?.updatedAt ?? null;
+  }
+
   async setValue(key: string, value: unknown): Promise<void> {
     const json = value as Prisma.InputJsonValue;
     await this.prisma.setting.upsert({
