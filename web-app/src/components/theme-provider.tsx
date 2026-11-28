@@ -19,20 +19,20 @@ export function ThemeProvider({
     children: React.ReactNode;
     defaultTheme?: string;
 }) {
-    // Prefer the cookie value on the client, or fallback to server-passed default
-    // Note: During SSR, Cookies.get() is undefined, so defaultTheme is used (which comes from server cookies)
+    // En el cliente manda la cookie; si no hay, el tema que pasa el servidor
+    // En el servidor Cookies.get() es undefined y se usa defaultTheme (leído de la cookie en el servidor)
     const [theme, setTheme] = useState<Theme>(
         (defaultTheme as Theme) || "light"
     );
 
     useEffect(() => {
         const root = document.documentElement;
-        // Ensure the class is present on mount (in case hydration missed it or for soft navs)
+        // Asegura la clase del tema al montar (por si la hidratación no la puso)
         root.classList.remove("light", "dark");
         root.classList.add(theme);
         root.style.colorScheme = theme;
 
-        // Also set the cookie if it's missing (sync client state)
+        // Crea la cookie si falta
         if (!Cookies.get("theme")) {
             Cookies.set("theme", theme, { expires: 365 });
         }

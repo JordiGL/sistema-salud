@@ -25,15 +25,16 @@ El árbol del Dashboard sigue siendo `'use client'`. Se podría separar en parte
 
 - ✅ Lint a 0 errores en web y API, sin `any`; el lint ya bloquea la CI.
 
-### 4.3 `HealthDataForm.tsx` demasiado grande (680 líneas)
-Separar en `MetricForm`, `EventForm` .
+### 4.3 Formulario de entrada
+- ✅ `HealthDataForm` (680 líneas) dividido en `MetricEntryForm`, `EventEntryForm`, `HoldToClearButton` y `SaveButton`.
+- ✅ Crear y editar eventos ofrecen los mismos 8 tipos (`EVENT_TYPES` en `lib/options.ts`).
 
 ### 4.6 Textos sin traducir
 - ✅ Textos fijos y fallback eliminados; las fechas de la interfaz usan el idioma de la app.
 - Pendiente menor: la fecha dentro de los CSV/XML exportados usa el idioma del navegador.
 
 ### 4.7 Idioma de los comentarios
-Se mezclan catalán, castellano e inglés. Elegir uno.
+- ✅ Comentarios unificados en castellano.
 
 ### 4.8 Errores visibles
 - ✅ Si falla la carga de datos o de una gráfica, se avisa al usuario con un mensaje.
@@ -53,7 +54,7 @@ Se mezclan catalán, castellano e inglés. Elegir uno.
 
 - **Criterios clínicos fijos**: los umbrales de `health-criteria.ts` (140/90, SpO₂ 93/95…) están en código. Permitir configurarlos por paciente, ya que pueden variar con el tratamiento; y no hay criterio para peso ni CA125.
 - **Accesibilidad de gráficas**: los colores de estado (normal/aviso/alerta) deberían acompañarse de icono o texto, no solo color. Revisar contraste en modo oscuro y que los botones de icono tengan `aria-label`.
-- **Login**: los campos deberían tener `autocomplete="username"` / `"current-password"` y `<label>` visibles o `aria-label`.
+- ✅ Login con `autocomplete` y `aria-label`; botones de icono (editar, borrar, guardar, limpiar, pestañas) con texto accesible.
 - **Estado vacío y de error** en las gráficas cuando un filtro no devuelve datos.
 - **PWA**: hay `manifest.ts` e `install-prompt`, pero no service worker ni modo offline; valorar guardar registros sin conexión y sincronizar después.
 

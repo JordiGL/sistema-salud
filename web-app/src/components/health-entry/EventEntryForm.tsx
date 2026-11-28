@@ -1,0 +1,131 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { toast } from 'sonner';
+import { eventSchema, EventFormValues } from '@/lib/schemas';
+import { metricApi, ApiError } from '@/lib/api';
+import { EVENT_TYPES } from '@/lib/options';
+import { HoldToClearButton } from './HoldToClearButton';
+import { SaveButton } from './SaveButton';
+
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+
+const LABEL_CLASS = 'text-xs font-bold text-muted-foreground uppercase tracking-wider';
+
+/** Formulario vacío con la fecha y hora actuales. */
+const emptyEvent = (): EventFormValues => ({
+  type: '',
+  date: new Date().toLocaleDateString('en-CA'),
+  time: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
+  notes: '',
+});
+
+export function EventEntryForm({ onSuccess }: { onSuccess: () => void }) {
+  const t = useTranslations();
+
+  const form = useForm<EventFormValues>({
+    resolver: zodResolver(eventSchema),
+    defaultValues: emptyEvent(),
+  });
+
+  const onSubmit = async (data: EventFormValues) => {
+    try {
+      // Une fecha y hora en un único instante
+      const date = new Date(`${data.date}T${data.time || '00:00'}`).toISOString();
+      await metricApi.createEvent({ type: data.type, notes: data.notes, date });
+      form.reset(emptyEvent());
+      toast.success(t('Toast.eventSaved'));
+      onSuccess();
+    } catch (err) {
+      toast.error(err instanceof ApiError && err.message === 'UNAUTHORIZED' ? t('Toast.sessionExpired') : t('Toast.eventError'));
+    }
+  };
+
+  return (
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <FormField
+            control={form.control}
+            name="type"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className={LABEL_CLASS}>{t('HealthEvents.type')}</FormLabel>
+                <Select onValueChange={field.onChange} value={field.value || ''}>
+                  <FormControl>
+                    <SelectTrigger className="bg-background border-border">
+                      <SelectValue placeholder={t('HealthEvents.typePlaceholder')} />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    {EVENT_TYPES.map(type => (
+                      <SelectItem key={type} value={type}>{t(`HealthEvents.types.${type}`)}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <div className="grid grid-cols-2 gap-2">
+            <FormField
+              control={form.control}
+              name="date"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className={LABEL_CLASS}>{t('HealthEvents.date')}</FormLabel>
+                  <FormControl>
+                    <Input type="date" className="bg-background border-border text-foreground" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="time"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className={LABEL_CLASS}>{t('HealthEvents.time')}</FormLabel>
+                  <FormControl>
+                    <Input type="time" className="bg-background border-border text-foreground" {...field} value={field.value || ''} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+        </div>
+
+        <FormField
+          control={form.control}
+          name="notes"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel className="text-sm font-medium text-foreground">{t('HealthEvents.notes')}</FormLabel>
+              <FormControl>
+                <Textarea
+                  placeholder={t('HealthEvents.notes')}
+                  className="bg-background border-border text-foreground placeholder:text-muted-foreground h-32 resize-none"
+                  {...field}
+                />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <div className="flex gap-3 justify-end pt-2">
+          <HoldToClearButton title={t('Form.holdToClear')} durationMs={1000} onComplete={() => form.reset(emptyEvent())} />
+          <SaveButton isSubmitting={form.formState.isSubmitting} label={t('HealthEvents.save')} />
+        </div>
+      </form>
+    </Form>
+  );
+}

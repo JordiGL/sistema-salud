@@ -5,11 +5,12 @@ import { useRouter } from 'next/navigation';
 import { Lock, ArrowRight, Loader2, User } from 'lucide-react';
 import { authApi } from '@/lib/api';
 import { toast } from 'sonner';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
 import { Button } from "@/components/ui/button";
 
 export default function LoginPage() {
   const t = useTranslations();
+  const locale = useLocale();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -27,7 +28,8 @@ export default function LoginPage() {
 
       toast.success(t('Toast.loginSuccess'));
 
-      router.push('/');
+      // replace: el login no queda en el historial, así "atrás" no vuelve a él.
+      router.replace(`/${locale}`);
       router.refresh();
 
     } catch {
@@ -60,6 +62,9 @@ export default function LoginPage() {
               </div>
               <input
                 type="text"
+                name="username"
+                autoComplete="username"
+                aria-label={t('Login.usernamePlaceholder')}
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder={t('Login.usernamePlaceholder')}
@@ -77,6 +82,9 @@ export default function LoginPage() {
               </div>
               <input
                 type="password"
+                name="password"
+                autoComplete="current-password"
+                aria-label={t('Login.passwordPlaceholder')}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder={t('Login.passwordPlaceholder')}
@@ -87,7 +95,7 @@ export default function LoginPage() {
           </div>
 
           {error && (
-            <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 flex items-center justify-center gap-2 text-destructive text-xs font-medium animate-in slide-in-from-top-1">
+            <div role="alert" className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 flex items-center justify-center gap-2 text-destructive text-xs font-medium animate-in slide-in-from-top-1">
               <span>{t('Toast.loginError')}</span>
             </div>
           )}

@@ -266,10 +266,10 @@ export function HistoryTableView({ data, isAdmin, onRefresh, embedded = false, v
                     {isAdmin && isColumnVisible('actions') && (
                       <TableCell className="border-l border-border text-right">
                         <div className="flex justify-end gap-2">
-                          <Button variant="outline" size="icon" onClick={() => setEventToEdit(row)} className="h-8 w-8 text-muted-foreground hover:bg-primary hover:text-primary-foreground hover:border-primary">
+                          <Button variant="outline" size="icon" aria-label={t('History.edit')} title={t('History.edit')} onClick={() => setEventToEdit(row)} className="h-8 w-8 text-muted-foreground hover:bg-primary hover:text-primary-foreground hover:border-primary">
                             <Pencil size={16} />
                           </Button>
-                          <Button variant="destructive" size="icon" onClick={() => setMetricToDelete(row)} className="h-8 w-8">
+                          <Button variant="destructive" size="icon" aria-label={t('History.delete')} title={t('History.delete')} onClick={() => setMetricToDelete(row)} className="h-8 w-8">
                             <Trash2 size={16} />
                           </Button>
                         </div>
@@ -377,10 +377,10 @@ export function HistoryTableView({ data, isAdmin, onRefresh, embedded = false, v
                   {isAdmin && isColumnVisible('actions') && (
                     <TableCell className="border-l border-border text-right">
                       <div className="flex justify-end gap-2">
-                        <Button variant="outline" size="icon" onClick={() => setMetricToEdit(row)} className="h-8 w-8 text-foreground border border-input shadow-sm hover:bg-accent hover:text-accent-foreground hover:border-accent">
+                        <Button variant="outline" size="icon" aria-label={t('History.edit')} title={t('History.edit')} onClick={() => setMetricToEdit(row)} className="h-8 w-8 text-foreground border border-input shadow-sm hover:bg-accent hover:text-accent-foreground hover:border-accent">
                           <Pencil size={16} />
                         </Button>
-                        <Button variant="destructive" size="icon" onClick={() => setMetricToDelete(row)} className="h-8 w-8">
+                        <Button variant="destructive" size="icon" aria-label={t('History.delete')} title={t('History.delete')} onClick={() => setMetricToDelete(row)} className="h-8 w-8">
                           <Trash2 size={16} />
                         </Button>
                       </div>

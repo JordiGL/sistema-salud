@@ -9,7 +9,7 @@ import {
   Table, Code
 } from 'lucide-react';
 
-// Imports de la nova API i Constants
+// API
 import { metricApi, authApi } from '@/lib/api';
 import { Metric, HealthEvent } from '@/types/metrics';
 import { downloadCSV, downloadXML } from '@/lib/export-utils';
@@ -35,7 +35,7 @@ export function Dashboard({ initialMetrics, initialEvents, isAuthenticated }: Da
   const t = useTranslations();
   const router = useRouter();
 
-  // --- ESTATS ---
+  // --- ESTADO ---
   const [metrics, setMetrics] = useState<Metric[]>(initialMetrics);
   const [events, setEvents] = useState<HealthEvent[]>(initialEvents);
   const [isAdmin, setIsAdmin] = useState(isAuthenticated);
@@ -43,7 +43,7 @@ export function Dashboard({ initialMetrics, initialEvents, isAuthenticated }: Da
   const [activeTab, setActiveTab] = useState<DashboardTab>('history');
   const [viewMode, setViewMode] = useState<'grid' | 'table'>('table');
 
-  // --- EFECTES ---
+  // --- EFECTOS ---
 
   // Si el servidor cambia el estado de sesión (login, logout, router.refresh), se sincroniza.
   useEffect(() => {
@@ -85,7 +85,7 @@ export function Dashboard({ initialMetrics, initialEvents, isAuthenticated }: Da
     return () => window.removeEventListener('auth:logout', handleAuthLogout);
   }, [router]);
 
-  // --- FUNCIONS ---
+  // --- FUNCIONES ---
   async function handleLogout() {
     try {
       await authApi.logout();

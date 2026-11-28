@@ -4,14 +4,12 @@ export interface ChartStats {
   avg: number;
 }
 
-// Ara acceptem (number | null | undefined)[]
 export function calculateStats(
   data: (number | null | undefined)[]
 ): ChartStats | null {
   if (!data || data.length === 0) return null;
 
-  // Filtrem per quedar-nos només amb números vàlids
-  // TypeScript entendrà que 'validData' és number[] gràcies al predicate "val is number" implícit
+  // Solo números válidos
   const validData = data.filter(
     (n): n is number => typeof n === "number" && !isNaN(n)
   );

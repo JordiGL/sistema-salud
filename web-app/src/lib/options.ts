@@ -21,3 +21,15 @@ export const LOCATION_OPTIONS: SelectOption[] = [
   { key: 'cap', value: 'CAP' },
   { key: 'ico', value: 'ICO' },
 ];
+
+/** Tipos de evento (se traducen con HealthEvents.types.*). */
+export const EVENT_TYPES = [
+  'CHEMOTHERAPY',
+  'DOCTOR_VISIT',
+  'BLOOD_TEST',
+  'IMAGING',
+  'MEDICATION_CHANGE',
+  'SYMPTOM_FLARE',
+  'HOSPITALIZATION',
+  'OTHER',
+] as const;

@@ -8,7 +8,7 @@ import {
   IsIn,
 } from 'class-validator';
 
-// ARREGLAT: Usem les claus en anglès que envia el frontend
+// Claves en inglés, las mismas que envía el frontend
 const CONTEXT_KEYS = ['exercise', 'drainage', 'chemo', 'stress'];
 const LOCATION_KEYS = ['home', 'pharmacy', 'cap', 'ico'];
 

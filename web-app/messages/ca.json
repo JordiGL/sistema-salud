@@ -188,6 +188,7 @@
       "SYMPTOM_FLARE": "Agudització Símptomes",
       "HOSPITALIZATION": "Hospitalització",
       "OTHER": "Altre"
-    }
+    },
+    "time": "Hora"
   }
 }

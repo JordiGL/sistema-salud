@@ -7,7 +7,7 @@ export function SplashScreen() {
     const [shouldRender, setShouldRender] = useState(true);
 
     useEffect(() => {
-        // Prevent scrolling when splash screen is active
+        // Evita el scroll mientras se muestra la pantalla inicial
         if (isVisible) {
             document.body.style.overflow = "hidden";
         }

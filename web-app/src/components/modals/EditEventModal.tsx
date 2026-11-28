@@ -25,6 +25,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
+import { EVENT_TYPES } from '@/lib/options';
 import { metricApi, ApiError } from '@/lib/api';
 import { HealthEvent } from '@/types/metrics';
 import { toast } from 'sonner';
@@ -35,17 +36,6 @@ interface EditEventModalProps {
     event: HealthEvent;
     onSuccess: () => void;
 }
-
-const EVENT_TYPES = [
-    'CHEMOTHERAPY',
-    'DOCTOR_VISIT',
-    'BLOOD_TEST',
-    'IMAGING',
-    'MEDICATION_CHANGE',
-    'SYMPTOM_FLARE',
-    'HOSPITALIZATION',
-    'OTHER'
-];
 
 export function EditEventModal({ isOpen, onClose, event, onSuccess }: EditEventModalProps) {
     const t = useTranslations();
@@ -62,8 +52,8 @@ export function EditEventModal({ isOpen, onClose, event, onSuccess }: EditEventM
     useEffect(() => {
         if (event && isOpen) {
             const d = new Date(event.date);
-            // Use local date/time for editing to ensure consistency
-            // en-CA gives YYYY-MM-DD
+            // Fecha y hora locales para editar
+            // en-CA da el formato AAAA-MM-DD
             const localDate = d.toLocaleDateString('en-CA');
             const localTime = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 
@@ -152,7 +142,7 @@ export function EditEventModal({ isOpen, onClose, event, onSuccess }: EditEventM
                                 name="time"
                                 render={({ field }) => (
                                     <FormItem>
-                                        <FormLabel className="text-xs font-bold text-muted-foreground uppercase">Hora</FormLabel>
+                                        <FormLabel className="text-xs font-bold text-muted-foreground uppercase">{t('HealthEvents.time')}</FormLabel>
                                         <FormControl>
                                             <Input type="time" className="bg-background border-input text-foreground" {...field} value={field.value || ''} />
                                         </FormControl>

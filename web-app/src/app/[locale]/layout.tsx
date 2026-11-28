@@ -30,7 +30,7 @@ export const viewport = {
   maximumScale: 1,
 };
 
-// CAMBIO IMPORTANTE: Definimos params como Promise
+// En Next.js 15+ params es una Promise
 import { cookies } from 'next/headers';
 
 export default async function RootLayout({

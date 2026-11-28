@@ -1,5 +1,5 @@
 export default function Loading() {
-    // Return null to avoid an intrusive loading screen during route transitions.
-    // The initial splash screen is handled by the SplashScreen component in layout.tsx
+    // Devuelve null para no mostrar una pantalla de carga al cambiar de ruta.
+    // La pantalla inicial la muestra el componente SplashScreen de layout.tsx.
     return null;
 }

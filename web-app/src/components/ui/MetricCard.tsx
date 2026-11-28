@@ -57,10 +57,10 @@ export function MetricCard({ data, isAdmin, onRefresh }: MetricCardProps) {
           </div>
           {isAdmin && (
             <div className="flex gap-2">
-              <Button variant="outline" size="icon" onClick={() => setIsEditModalOpen(true)} className="h-8 w-8 text-foreground border border-input shadow-sm hover:bg-accent hover:text-accent-foreground hover:border-accent">
+              <Button variant="outline" size="icon" aria-label={t('History.edit')} title={t('History.edit')} onClick={() => setIsEditModalOpen(true)} className="h-8 w-8 text-foreground border border-input shadow-sm hover:bg-accent hover:text-accent-foreground hover:border-accent">
                 <Pencil size={16} />
               </Button>
-              <Button variant="destructive" size="icon" onClick={() => setIsDeleteModalOpen(true)} className="h-8 w-8">
+              <Button variant="destructive" size="icon" aria-label={t('History.delete')} title={t('History.delete')} onClick={() => setIsDeleteModalOpen(true)} className="h-8 w-8">
                 <Trash2 size={16} />
               </Button>
             </div>

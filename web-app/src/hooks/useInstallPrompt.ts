@@ -11,9 +11,9 @@ export function useInstallPrompt() {
 
     useEffect(() => {
         const handleBeforeInstallPrompt = (e: Event) => {
-            // Prevent the mini-infobar from appearing on mobile
+            // Evita la barra de instalación automática en móvil
             e.preventDefault();
-            // Stash the event so it can be triggered later.
+            // Guarda el evento para lanzarlo después
             setDeferredPrompt(e as BeforeInstallPromptEvent);
             setIsInstallable(true);
         };
@@ -30,13 +30,13 @@ export function useInstallPrompt() {
             return;
         }
 
-        // Show the install prompt
+        // Muestra el diálogo de instalación
         await deferredPrompt.prompt();
 
-        // Wait for the user to respond to the prompt
+        // Espera la respuesta del usuario
         const { outcome } = await deferredPrompt.userChoice;
 
-        // We've used the prompt, and can't use it again, discard it
+        // El diálogo solo se puede usar una vez
         setDeferredPrompt(null);
         setIsInstallable(false);
 

@@ -10,7 +10,7 @@ export type MetricInput = {
 /** Datos de un evento para crearlo o editarlo. */
 export type EventInput = Partial<Pick<HealthEvent, "type" | "date" | "notes">>;
 
-// --- ERROR CLASS ---
+// --- ERRORES ---
 export class ApiError extends Error {
   constructor(
     public message: string,
@@ -22,7 +22,7 @@ export class ApiError extends Error {
   }
 }
 
-// --- CORE HTTP CLIENT ---
+// --- CLIENTE HTTP ---
 async function httpClient<T>(
   endpoint: string,
   options: RequestInit = {}
@@ -105,7 +105,7 @@ function preparePayload(data: MetricInput): Record<string, string | number | nul
   return clean;
 }
 
-// --- MÈTODES PÚBLICS ---
+// --- MÉTODOS PÚBLICOS ---
 
 export const metricApi = {
   getAll: async (filters?: MetricsFilters) => {
@@ -121,7 +121,7 @@ export const metricApi = {
       { cache: "no-store" }
     );
 
-    // Mapper per les gràfiques
+    // Separa la tensión en sistólica y diastólica para las gráficas
     return data.map((item) => {
       let sys, dia;
       if (item.bloodPressure) {
