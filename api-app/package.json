@@ -50,7 +50,7 @@
     "@types/node": "^26.6.11",
     "@types/passport-jwt": "^4.0.1",
     "@types/pg": "^8.23.1",
-    "@types/supertest": "^6.0.2",
+    "@types/supertest": "^7.2.1",
     "@types/web-push": "^3.6.4",
     "dependency-cruiser": "^17.3.6",
     "eslint": "^10.16.0",
