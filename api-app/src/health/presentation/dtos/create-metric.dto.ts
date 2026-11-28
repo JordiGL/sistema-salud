@@ -8,9 +8,7 @@ import {
   IsIn,
 } from 'class-validator';
 
-// Claves en inglés, las mismas que envía el frontend
-const CONTEXT_KEYS = ['exercise', 'drainage', 'chemo', 'stress'];
-const LOCATION_KEYS = ['home', 'pharmacy', 'cap', 'ico'];
+import { CONTEXT_KEYS, LOCATION_KEYS } from '../../business/metric-options.js';
 
 export class CreateMetricDto {
   @IsOptional()

@@ -32,6 +32,4 @@ export interface HealthEvent {
     createdAt: string;
     type: string;
     notes?: string;
-    severity?: string;
-    medication?: string;
 }

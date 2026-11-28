@@ -17,12 +17,4 @@ export class CreateEventDto {
   @IsOptional()
   @IsString()
   notes?: string;
-
-  @IsOptional()
-  @IsString()
-  severity?: string;
-
-  @IsOptional()
-  @IsString()
-  medication?: string;
 }

@@ -30,8 +30,6 @@ model HealthEvent {
   date        DateTime @default(now()) // Event date might differ from creation date
   type        String   @default("CHEMOTHERAPY")
   notes       String?
-  severity    String?  // Potential future use: "Low", "High"
-  medication  String?  // Optional: medication details if needed
 
   @@map("health_events")
 }
@@ -41,31 +39,6 @@ model User {
   email         String          @unique
   password      String
   createdAt     DateTime        @default(now())
-}
-
-model ContextOption {
-  id        Int      @id @default(autoincrement())
-  key       String   @unique
-  value     String
-  createdAt DateTime @default(now())
-}
-
-model LocationOption {
-  id        Int      @id @default(autoincrement())
-  key       String   @unique
-  value     String
-  createdAt DateTime @default(now())
-}
-
-/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
-model DailyBriefing {
-  id        String   @id @default(uuid())
-  date      String   @unique
-  status_ca String
-  trend_ca  String
-  status_es String
-  trend_es  String
-  createdAt DateTime @default(now())
 }
 
 // Configuracion de la app (clave -> JSON). Por ahora: umbrales clinicos.

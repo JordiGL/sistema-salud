@@ -17,8 +17,6 @@ export interface CreateEventData {
   type: string;
   notes?: string;
   date?: Date | string;
-  severity?: string;
-  medication?: string;
 }
 
 // DTO para los filtros que vendrán del Controller
@@ -45,10 +43,6 @@ export class HealthService {
           );
         }
       }
-    }
-
-    if (data.spo2 && data.spo2 < 90) {
-      console.warn('WARNING: Critical oxygen level detected.');
     }
 
     return this.repository.createMetric(data);
@@ -101,8 +95,6 @@ export class HealthService {
       type: data.type,
       notes: data.notes,
       date: eventDate,
-      severity: data.severity,
-      medication: data.medication,
     });
   }
 

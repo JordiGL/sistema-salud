@@ -9,7 +9,7 @@ try {
 
 export default defineConfig({
   schema: 'prisma/schema.prisma',
-  migrations: { path: 'prisma/migrations', seed: 'tsx prisma/seed.ts' },
+  migrations: { path: 'prisma/migrations' },
   // La CLI (migrate) usa la conexión directa; la app usa el pooler (DATABASE_URL).
   datasource: { url: process.env.DIRECT_URL ?? process.env.DATABASE_URL ?? '' },
 });
