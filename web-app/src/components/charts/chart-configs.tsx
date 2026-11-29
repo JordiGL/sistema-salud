@@ -2,6 +2,7 @@ import { Activity, Heart, Scale, Droplets, TestTube2 } from 'lucide-react';
 import { Metric } from '@/types/metrics';
 import { MetricChartConfig } from './MetricChart';
 import { numeric, paddedDomain } from '@/lib/chart-utils';
+import { parseBloodPressure } from '@/lib/thresholds';
 
 const ICON_CLASS = 'text-muted-foreground';
 
@@ -19,7 +20,8 @@ export const CHART_CONFIGS: Record<ChartTab, MetricChartConfig> = {
       {
         key: 'systolic_graph',
         thresholdKey: 'systolic',
-        getValue: (m: Metric) => numeric(m.systolic_graph),
+        // Se calcula aquí a partir de "120/80": no depende de quién haya traído los datos.
+        getValue: (m: Metric) => parseBloodPressure(m.bloodPressure)?.sys ?? null,
         labelKey: 'systolic',
         color: 'var(--chart-systolic)',
         stats: { colorClass: 'text-foreground', bgClass: 'bg-card' },
@@ -27,7 +29,7 @@ export const CHART_CONFIGS: Record<ChartTab, MetricChartConfig> = {
       {
         key: 'diastolic_graph',
         thresholdKey: 'diastolic',
-        getValue: (m: Metric) => numeric(m.diastolic_graph),
+        getValue: (m: Metric) => parseBloodPressure(m.bloodPressure)?.dia ?? null,
         labelKey: 'diastolic',
         color: 'var(--chart-diastolic)',
       },

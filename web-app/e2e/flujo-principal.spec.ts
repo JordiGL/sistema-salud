@@ -78,6 +78,10 @@ test('al cambiar de idioma desde Ajustes se sigue en Ajustes', async ({ page }) 
 
 test('las gráficas se dibujan y responden a los filtros', async ({ page }) => {
   await login(page);
+  // Tensión: dos líneas (sistólica y diastólica) con los datos de la carga inicial.
+  await page.getByRole('button', { name: 'Tensión' }).first().click();
+  await expect(page.locator('.recharts-line-curve')).toHaveCount(2);
+
   await page.getByRole('button', { name: 'Pulso' }).first().click();
   await expect(page.locator('.recharts-line-curve')).toBeVisible();
   await expect(page.locator('.recharts-line-dots circle')).not.toHaveCount(0);

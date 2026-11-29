@@ -122,18 +122,7 @@ export const metricApi = {
       { cache: "no-store" }
     );
 
-    // Separa la tensión en sistólica y diastólica para las gráficas
-    return data.map((item) => {
-      let sys, dia;
-      if (item.bloodPressure) {
-        const parts = item.bloodPressure.split("/");
-        if (parts.length === 2) {
-          sys = Number(parts[0]);
-          dia = Number(parts[1]);
-        }
-      }
-      return { ...item, systolic_graph: sys, diastolic_graph: dia };
-    });
+    return data;
   },
 
   create: (data: MetricInput) =>

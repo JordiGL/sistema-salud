@@ -15,9 +15,6 @@ export interface CreateMetricDto {
 export interface Metric extends CreateMetricDto {
     id: string;
     createdAt: string;
-    // Campos virtuales para el frontend
-    systolic_graph?: number;
-    diastolic_graph?: number;
 }
 
 export interface MetricsFilters {
