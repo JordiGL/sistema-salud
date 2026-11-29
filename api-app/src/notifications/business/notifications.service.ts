@@ -42,28 +42,44 @@ export class NotificationsService {
     private readonly settings: SettingsService,
   ) {}
 
+  /** Motivo por el que las claves VAPID no son válidas (null si lo son o no se han probado). */
+  private configError: string | null = null;
+
   private ensureConfigured(): boolean {
     if (this.configured !== null) return this.configured;
-    const { VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT } = process.env;
-    this.configured = !!(
-      VAPID_PUBLIC_KEY &&
-      VAPID_PRIVATE_KEY &&
-      VAPID_SUBJECT
-    );
-    if (this.configured) {
-      setVapidDetails(VAPID_SUBJECT!, VAPID_PUBLIC_KEY!, VAPID_PRIVATE_KEY!);
-    } else {
-      this.logger.warn('Notificaciones desactivadas: faltan las claves VAPID.');
+    // Sin espacios ni saltos de línea al principio o al final (fácil de colar al pegarlas en Vercel).
+    const publicKey = process.env.VAPID_PUBLIC_KEY?.trim();
+    const privateKey = process.env.VAPID_PRIVATE_KEY?.trim();
+    const subject = process.env.VAPID_SUBJECT?.trim();
+
+    if (!publicKey || !privateKey || !subject) {
+      this.configError = 'faltan las claves VAPID';
+      this.logger.warn(`Notificaciones desactivadas: ${this.configError}.`);
+      this.configured = false;
+      return false;
+    }
+    try {
+      setVapidDetails(subject, publicKey, privateKey);
+      this.configured = true;
+    } catch (error) {
+      // Claves con formato incorrecto: desactivadas siempre (no solo la primera vez), con el motivo.
+      this.configError = error instanceof Error ? error.message : String(error);
+      this.logger.error(`Claves VAPID no válidas: ${this.configError}`);
+      this.configured = false;
     }
     return this.configured;
   }
 
+  private notConfigured() {
+    return new ServiceUnavailableException(
+      `Notificaciones no configuradas: ${this.configError ?? 'faltan las claves VAPID'}`,
+    );
+  }
+
   /** Clave pública que el navegador necesita para suscribirse. */
   getPublicKey(): { publicKey: string } {
-    if (!this.ensureConfigured()) {
-      throw new ServiceUnavailableException('Notificaciones no configuradas');
-    }
-    return { publicKey: process.env.VAPID_PUBLIC_KEY! };
+    if (!this.ensureConfigured()) throw this.notConfigured();
+    return { publicKey: process.env.VAPID_PUBLIC_KEY!.trim() };
   }
 
   async subscribe(input: SubscribeInput): Promise<void> {
@@ -75,9 +91,7 @@ export class NotificationsService {
   }
 
   async sendTest(endpoint: string): Promise<void> {
-    if (!this.ensureConfigured()) {
-      throw new ServiceUnavailableException('Notificaciones no configuradas');
-    }
+    if (!this.ensureConfigured()) throw this.notConfigured();
     const subscription = await this.repository.findByEndpoint(endpoint);
     if (!subscription) throw new NotFoundException('Dispositivo no suscrito');
     await this.send(

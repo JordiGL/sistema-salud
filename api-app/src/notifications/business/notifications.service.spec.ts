@@ -1,10 +1,11 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { sendNotification } from 'web-push';
+import { sendNotification, setVapidDetails } from 'web-push';
 import { NotificationsService } from './notifications.service.js';
 import { PushSubscriptionRepository } from '../persistence/push-subscription.repository.js';
 import { SettingsService } from '../../settings/business/settings.service.js';
 import { DEFAULT_THRESHOLDS } from '../../settings/business/default-thresholds.js';
 import { buildAlertMessage } from './notification-message.js';
+import { ServiceUnavailableException } from '@nestjs/common';
 
 vi.mock('web-push', () => ({
   setVapidDetails: vi.fn(),
@@ -90,6 +91,23 @@ describe('NotificationsService.notifyNewMetric', () => {
     vi.stubEnv('VAPID_PRIVATE_KEY', '');
     await notify({ id: 'm1', pulse: 130 });
     expect(repository.findAll).not.toHaveBeenCalled();
+  });
+
+  it('con claves VAPID inválidas falla siempre, no solo la primera vez, y dice el motivo', () => {
+    vi.mocked(setVapidDetails).mockImplementationOnce(() => {
+      throw new Error('Vapid subject is not a valid URL');
+    });
+    for (let i = 0; i < 2; i++) {
+      expect(() => service.getPublicKey()).toThrow(ServiceUnavailableException);
+    }
+    expect(() => service.getPublicKey()).toThrow(
+      /Vapid subject is not a valid URL/,
+    );
+  });
+
+  it('ignora espacios y saltos de línea alrededor de las claves', () => {
+    vi.stubEnv('VAPID_PUBLIC_KEY', '  pub\n');
+    expect(service.getPublicKey()).toEqual({ publicKey: 'pub' });
   });
 
   it('nunca lanza aunque falle el envío', async () => {
