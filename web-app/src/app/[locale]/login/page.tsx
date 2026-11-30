@@ -2,15 +2,19 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Lock, ArrowRight, Loader2, User } from 'lucide-react';
+import { Lock, ArrowRight, Loader2, Mail } from 'lucide-react';
 import { ApiError, authApi } from '@/lib/api';
 import { toast } from 'sonner';
 import { useTranslations, useLocale } from 'next-intl';
 import { Button } from "@/components/ui/button";
+import { ModeToggle } from '@/components/mode-toggle';
+import { useSwitchLocale } from '@/components/locale-provider';
+import type { Locale } from '@/config/locales';
 
 export default function LoginPage() {
   const t = useTranslations();
   const locale = useLocale();
+  const switchLocale = useSwitchLocale();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -43,8 +47,22 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-muted/10 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-muted/10 flex flex-col">
+      {/* Barra superior: idioma y tema, también antes de iniciar sesión. */}
+      <header className="flex items-center justify-end gap-4 px-4 py-3 border-b border-border bg-card/50">
+        <div className="flex gap-1">
+            {(['es', 'ca'] as Locale[]).map((code) => (
+              <button key={code} type="button" onClick={() => switchLocale(code)} aria-pressed={locale === code} className={`inline-flex items-center justify-center h-7 min-w-10 px-2.5 pt-1 rounded-full text-xs leading-none font-bold transition-all ${locale === code ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground bg-muted/30 hover:bg-hover hover:text-foreground'}`}>
+                {code.toUpperCase()}
+              </button>
+            ))}
+        </div>
+        <ModeToggle />
+      </header>
+
+      <main className="flex-1 flex items-center justify-center p-4">
       <div className="bg-card max-w-md w-full rounded-2xl shadow-sm border border-border p-8 animate-in fade-in zoom-in-95 duration-500">
+
 
         <div className="text-center mb-8">
           <div className="bg-primary/10 w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-6 text-primary transition-transform hover:scale-105 duration-300">
@@ -56,14 +74,15 @@ export default function LoginPage() {
 
         <form onSubmit={handleLogin} className="space-y-5">
 
-          {/* CAMPO USERNAME */}
+          {/* CAMPO CORREO */}
           <div className="space-y-2">
             <div className="relative group">
               <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-muted-foreground group-focus-within:text-primary transition-colors">
-                <User size={18} />
+                <Mail size={18} />
               </div>
               <input
-                type="text"
+                type="email"
+                inputMode="email"
                 name="username"
                 autoComplete="username"
                 aria-label={t('Login.usernamePlaceholder')}
@@ -111,6 +130,7 @@ export default function LoginPage() {
           </Button>
         </form>
       </div>
+      </main>
     </div>
   );
 }

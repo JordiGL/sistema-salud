@@ -51,7 +51,7 @@ export function MetricRow({
       {isColumnVisible('bloodPressure') && (
         <TableCell>
           {metric.bloodPressure ? (
-            <span className="font-bold">
+            <span className="font-medium">
               <BloodPressureValue
                 sys={bp?.sys ?? 0}
                 dia={bp?.dia ?? 0}
@@ -64,10 +64,10 @@ export function MetricRow({
         </TableCell>
       )}
       {isColumnVisible('pulse') && (
-        <TableCell className="font-bold">{metric.pulse ? <StatusValue value={metric.pulse} status={status('pulse')} /> : <Empty />}</TableCell>
+        <TableCell className="font-medium">{metric.pulse ? <StatusValue value={metric.pulse} status={status('pulse')} /> : <Empty />}</TableCell>
       )}
       {isColumnVisible('spo2') && (
-        <TableCell className="font-bold">{metric.spo2 ? <StatusValue value={metric.spo2} status={status('spo2')} /> : <Empty />}</TableCell>
+        <TableCell className="font-medium">{metric.spo2 ? <StatusValue value={metric.spo2} status={status('spo2')} /> : <Empty />}</TableCell>
       )}
       {isColumnVisible('measurementContext') && (
         <TableCell>
@@ -78,12 +78,12 @@ export function MetricRow({
       )}
       {isColumnVisible('ca125') && (
         <TableCell className="border-l border-border">
-          {metric.ca125 ? <span className="font-bold"><StatusValue value={metric.ca125} status={status('ca125')} /></span> : <Empty />}
+          {metric.ca125 ? <span className="font-medium"><StatusValue value={metric.ca125} status={status('ca125')} /></span> : <Empty />}
         </TableCell>
       )}
       {isColumnVisible('weight') && (
         <TableCell className="border-l border-border">
-          {metric.weight ? <span className="font-bold"><StatusValue value={metric.weight} status={status('weight')} /></span> : <Empty />}
+          {metric.weight ? <span className="font-medium"><StatusValue value={metric.weight} status={status('weight')} /></span> : <Empty />}
         </TableCell>
       )}
       {isColumnVisible('weightLocation') && (

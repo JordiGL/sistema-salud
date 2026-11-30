@@ -16,7 +16,7 @@
   "Login": {
     "title": "Accés Admin",
     "subtitle": "Introdueix les teves credencials per gestionar registres.",
-    "usernamePlaceholder": "Nom d'usuari...",
+    "usernamePlaceholder": "Correu electrònic...",
     "passwordPlaceholder": "Contrasenya...",
     "button": "Entrar"
   },
@@ -63,6 +63,7 @@
     "ca125": "CA125"
   },
   "History": {
+    "filters": "Filtres",
     "edit": "Editar",
     "delete": "Eliminar",
     "tableView": "Vista Llista",

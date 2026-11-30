@@ -12,7 +12,7 @@ import {
 import { metricApi, authApi } from '@/lib/api';
 import { clearSessionData } from '@/lib/clear-session-data';
 import { useOfflineSync } from '@/hooks/useOfflineSync';
-import { WifiOff, CloudUpload } from 'lucide-react';
+import { WifiOff, CloudUpload, Search } from 'lucide-react';
 import { Metric, HealthEvent } from '@/types/metrics';
 import { ExportButtons } from '@/components/health-history/ExportButtons';
 import { useViewMode } from '@/hooks/useViewMode';
@@ -66,6 +66,7 @@ export function Dashboard({ initialMetrics, initialEvents, initialThresholds, is
   };
   // Tarjetas o tabla: se recuerda en el dispositivo (en móvil empieza con tarjetas).
   const [viewMode, setViewMode] = useViewMode();
+  const [showFilters, setShowFilters] = useState(false);
 
   // --- EFECTOS ---
 
@@ -221,8 +222,20 @@ export function Dashboard({ initialMetrics, initialEvents, initialThresholds, is
                       className="order-3 w-full sm:order-2 sm:w-auto sm:ml-auto"
                     />
 
-                    {/* Vista: tarjetas o tabla */}
-                    <div className="order-2 sm:order-3 flex items-center bg-muted border border-border shadow-inner p-1 rounded-lg">
+                    {/* Filtros (ocultos de entrada) y vista: tarjetas o tabla */}
+                    <div className="order-2 sm:order-3 flex items-center gap-2">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => setShowFilters((v) => !v)}
+                      aria-pressed={showFilters}
+                      aria-label={t('History.filters')}
+                      title={t('History.filters')}
+                      className={`h-10 w-10 rounded-lg border border-border transition-all ${showFilters ? 'bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground' : 'bg-muted text-muted-foreground hover:text-foreground'}`}
+                    >
+                      <Search size={16} />
+                    </Button>
+                    <div className="flex items-center bg-muted border border-border shadow-inner p-1 rounded-lg">
                         <Button
                           variant="ghost"
                           size="icon"
@@ -242,6 +255,7 @@ export function Dashboard({ initialMetrics, initialEvents, initialThresholds, is
                           <List size={16} />
                         </Button>
                     </div>
+                    </div>
                   </div>
 
                   {/* BODY: filtros y registros */}
@@ -250,6 +264,7 @@ export function Dashboard({ initialMetrics, initialEvents, initialThresholds, is
                       metrics={metrics}
                       events={events}
                       viewMode={viewMode}
+                      showFilters={showFilters}
                       isAdmin={isAdmin}
                       onRefresh={refreshData}
                     />

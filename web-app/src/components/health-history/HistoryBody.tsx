@@ -15,12 +15,15 @@ export function HistoryBody({
   metrics,
   events,
   viewMode,
+  showFilters,
   isAdmin,
   onRefresh,
 }: {
   metrics: Metric[];
   events: HealthEvent[];
   viewMode: 'grid' | 'table';
+  /** Filtros ocultos: se ve todo, pero se conservan para cuando se vuelvan a abrir. */
+  showFilters: boolean;
   isAdmin: boolean;
   onRefresh: () => void;
 }) {
@@ -28,12 +31,13 @@ export function HistoryBody({
   const { statuses } = useThresholds();
   const [filters, setFilters] = useState(DEFAULT_HISTORY_FILTERS);
 
+  const applied = showFilters ? filters : DEFAULT_HISTORY_FILTERS;
   const filtered = useMemo(
-    () => filterHistory([...metrics, ...events], filters, statuses),
-    [metrics, events, filters, statuses],
+    () => filterHistory([...metrics, ...events], applied, statuses),
+    [metrics, events, applied, statuses],
   );
   // Clave para volver a la primera página al cambiar los filtros.
-  const filterKey = JSON.stringify(filters);
+  const filterKey = JSON.stringify(applied);
 
   if (metrics.length === 0 && events.length === 0) {
     return (
@@ -48,7 +52,7 @@ export function HistoryBody({
 
   return (
     <>
-      <HistoryFiltersBar filters={filters} onChange={setFilters} />
+      {showFilters && <HistoryFiltersBar filters={filters} onChange={setFilters} />}
       {filtered.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
           <SearchX size={28} className="mb-3 opacity-60" />

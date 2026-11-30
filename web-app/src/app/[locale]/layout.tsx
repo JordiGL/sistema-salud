@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
+import Script from "next/script";
 import "../globals.css";
 import { getTranslations } from 'next-intl/server';
 import { LocaleProvider } from '@/components/locale-provider';
@@ -61,7 +62,9 @@ export default async function RootLayout({
       <body className={inter.className}>
         {/* El splash solo se ve la primera vez en cada sesión: este script lo oculta
             antes de pintar si ya se vio (p. ej. al recargar o cambiar de idioma). */}
-        <script
+        <Script
+          id="splash-seen"
+          strategy="beforeInteractive"
           dangerouslySetInnerHTML={{
             __html: "try{if(sessionStorage.getItem('vitalai-splash'))document.documentElement.dataset.splashSeen='1'}catch(e){}",
           }}

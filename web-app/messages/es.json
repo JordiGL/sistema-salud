@@ -16,7 +16,7 @@
   "Login": {
     "title": "Acceso Admin",
     "subtitle": "Introduce tus credenciales para gestionar registros.",
-    "usernamePlaceholder": "Nombre de usuario...",
+    "usernamePlaceholder": "Correo electrónico...",
     "passwordPlaceholder": "Contraseña...",
     "button": "Entrar"
   },
@@ -63,6 +63,7 @@
     "ca125": "CA125"
   },
   "History": {
+    "filters": "Filtros",
     "edit": "Editar",
     "delete": "Eliminar",
     "tableView": "Vista Lista",

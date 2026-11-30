@@ -4,7 +4,7 @@ const USER = { email: 'test@example.com', password: 'secreto' };
 
 async function login(page: Page) {
   await page.goto('/es/login');
-  await page.getByLabel('Nombre de usuario...').fill(USER.email);
+  await page.getByLabel('Correo electrónico...').fill(USER.email);
   await page.getByLabel(/contraseña/i).fill(USER.password);
   await page.getByRole('button', { name: /Entrar/ }).click();
   await expect(page).toHaveURL(/\/es$/);
@@ -20,7 +20,7 @@ test('sin sesión no se ven datos: cualquier página lleva al login', async ({ p
 
 test('credenciales incorrectas muestran un error', async ({ page }) => {
   await page.goto('/es/login');
-  await page.getByLabel('Nombre de usuario...').fill(USER.email);
+  await page.getByLabel('Correo electrónico...').fill(USER.email);
   await page.getByLabel(/contraseña/i).fill('incorrecta');
   await page.getByRole('button', { name: /Entrar/ }).click();
   await expect(page.getByRole('alert')).toBeVisible();

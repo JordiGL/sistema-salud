@@ -12,7 +12,7 @@ import {
 const PERIODS: HistoryPeriod[] = ['all', '7d', '30d', '90d'];
 const KINDS: HistoryKind[] = ['all', 'bloodPressure', 'pulse', 'spo2', 'weight', 'ca125', 'events'];
 
-const triggerClass = 'h-9 w-auto min-w-[170px] shrink-0 gap-2 whitespace-nowrap [&>span]:line-clamp-none text-xs font-bold border-border bg-muted/40 hover:bg-muted';
+const triggerClass = 'h-9 w-auto min-w-[170px] shrink-0 gap-2 whitespace-nowrap [&>span]:line-clamp-none text-xs font-medium border-border bg-muted/40 hover:bg-muted';
 
 export function HistoryFiltersBar({
   filters,
@@ -64,7 +64,7 @@ export function HistoryFiltersBar({
         type="button"
         aria-pressed={filters.onlyOutOfRange}
         onClick={() => set({ onlyOutOfRange: !filters.onlyOutOfRange })}
-        className={`inline-flex shrink-0 whitespace-nowrap items-center h-9 px-3 rounded-md border text-xs font-bold transition-colors ${
+        className={`inline-flex shrink-0 whitespace-nowrap items-center h-9 px-3 rounded-md border text-xs font-medium transition-colors ${
           filters.onlyOutOfRange
             ? 'border-primary bg-primary text-primary-foreground hover:bg-primary/90'
             : 'border-border bg-muted/40 hover:bg-muted'

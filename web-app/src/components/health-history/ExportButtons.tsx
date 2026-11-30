@@ -34,7 +34,7 @@ export function ExportButtons({
         className={buttonClass}
         title={t('Dashboard.downloadCSV')}
       >
-        <Table size={16} className="mr-1" /> <span className="text-xs font-bold">CSV</span>
+        <Table size={16} className="mr-1" /> <span className="text-xs font-medium">CSV</span>
       </Button>
       {divider}
       <Button
@@ -44,7 +44,7 @@ export function ExportButtons({
         className={buttonClass}
         title={t('Dashboard.downloadXML')}
       >
-        <Code size={16} className="mr-1" /> <span className="text-xs font-bold">XML</span>
+        <Code size={16} className="mr-1" /> <span className="text-xs font-medium">XML</span>
       </Button>
       {divider}
       <Button
@@ -54,7 +54,7 @@ export function ExportButtons({
         className={buttonClass}
         title={t('Dashboard.downloadBackup')}
       >
-        <Braces size={16} className="mr-1" /> <span className="text-xs font-bold">JSON</span>
+        <Braces size={16} className="mr-1" /> <span className="text-xs font-medium">JSON</span>
       </Button>
     </div>
   );
