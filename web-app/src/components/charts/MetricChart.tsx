@@ -85,7 +85,7 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
               <div className="flex-1 min-w-0">
                 <ChartContainer config={chartConfig} className="w-full h-[400px]">
                   <LineChart data={combinedData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" opacity={0.15} vertical={false} stroke="#94a3b8" />
+                    <CartesianGrid strokeDasharray="3 3" opacity={0.25} vertical={false} stroke="var(--muted-foreground)" />
                     <XAxis
                       dataKey="timestamp"
                       type="number"
@@ -98,7 +98,7 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
                       axisLine={false}
                       tickLine={false}
                     />
-                    <YAxis domain={yDomain} tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} tickCount={6} />
+                    <YAxis domain={yDomain} tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} axisLine={false} tickLine={false} tickCount={6} />
                     <ChartTooltip
                       cursor={{ stroke: 'var(--border)', strokeWidth: 2 }}
                       content={({ active, payload }) => {

@@ -59,7 +59,7 @@ Plegado, el formulario solo muestra dos iconos (medición / evento) sin texto: n
 ### 3.4 Recordatorios
 Quedó fuera de las notificaciones: un aviso a una hora configurable si ese día no hay registro de tensión (u otra medida). Usaría el cron de Vercel y las mismas suscripciones push.
 
-### 3.5 Gráficas en modo oscuro
+### 3.5 Gráficas en modo oscuro ✅
 Los ejes y la cuadrícula usan colores fijos (`#94a3b8`, `#6b7280`) en lugar de las variables del tema; en modo oscuro tienen poco contraste.
 
 ---

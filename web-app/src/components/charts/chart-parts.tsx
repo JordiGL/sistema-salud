@@ -16,7 +16,7 @@ export function XAxisTick({ x, y, payload, hideTime, locale }: XAxisTickProps) {
   const date = new Date(payload.value);
   return (
     <g transform={`translate(${x},${y})`}>
-      <text x={0} y={18} textAnchor="middle" fill="#6b7280" fontSize={10} fontFamily="sans-serif">
+      <text x={0} y={18} textAnchor="middle" fill="var(--muted-foreground)" fontSize={10} fontFamily="sans-serif">
         <tspan x="0" dy="0">{date.toLocaleDateString(locale, { timeZone: APP_TIME_ZONE, day: '2-digit', month: '2-digit' })}</tspan>
         {!hideTime && (
           <tspan x="0" dy="14">{date.toLocaleTimeString(locale, { timeZone: APP_TIME_ZONE, hour: '2-digit', minute: '2-digit' })}</tspan>
@@ -46,9 +46,9 @@ export function renderDot({ cx = 0, cy = 0, payload }: DotProps, color: string, 
         width={size}
         height={size}
         fill="var(--chart-event)"
-        {...(active ? { stroke: '#fff', strokeWidth: 2 } : {})}
+        {...(active ? { stroke: 'var(--card)', strokeWidth: 2 } : {})}
       />
     );
   }
-  return <circle key={key} cx={cx} cy={cy} r={active ? 6 : 4} fill={color} stroke="#fff" strokeWidth={2} />;
+  return <circle key={key} cx={cx} cy={cy} r={active ? 6 : 4} fill={color} stroke="var(--card)" strokeWidth={2} />;
 }
