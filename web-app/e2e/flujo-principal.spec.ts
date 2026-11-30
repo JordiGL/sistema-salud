@@ -86,6 +86,7 @@ test('las gráficas se dibujan y responden a los filtros', async ({ page }) => {
   await expect(page.locator('.recharts-line-curve')).toBeVisible();
   await expect(page.locator('.recharts-line-dots circle')).not.toHaveCount(0);
   // El filtro por fechas pide los datos a la API y la gráfica se vuelve a dibujar.
+  await page.getByRole('button', { name: 'Filtros' }).click();
   await page.getByRole('tab', { name: '7 días' }).click();
   await expect(page.locator('.recharts-line-curve')).toBeVisible();
 });

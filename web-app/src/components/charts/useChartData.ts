@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { metricApi } from '@/lib/api';
-import { interpolate } from '@/lib/chart-utils';
+import { inTimeOfDay, interpolate } from '@/lib/chart-utils';
 import { useThresholds } from '@/components/thresholds/ThresholdsContext';
 import type { HealthEvent, Metric } from '@/types/metrics';
 import type { ChartPoint, DateRange, MetricChartConfig, TimeOfDay } from './chart-types';
@@ -72,11 +72,7 @@ export function useChartData(config: MetricChartConfig, initialData: Metric[], e
   const finalData = useMemo(() => {
     return chartData
       .filter(d => primary.getValue(d) !== null)
-      .filter(d => {
-        if (timeOfDay === '24h') return true;
-        const hour = new Date(d.createdAt).getHours();
-        return timeOfDay === 'am' ? hour < 12 : hour >= 12;
-      })
+      .filter(d => inTimeOfDay(d.createdAt, timeOfDay))
       .map(d => ({ ...d, timestamp: new Date(d.createdAt).getTime() }))
       .sort((a, b) => a.timestamp - b.timestamp);
   }, [chartData, timeOfDay, primary]);

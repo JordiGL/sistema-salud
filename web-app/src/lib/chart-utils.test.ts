@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { interpolate, numeric, paddedDomain } from './chart-utils';
+import { hourInAppZone, inTimeOfDay, interpolate, numeric, paddedDomain } from './chart-utils';
 
 describe('numeric', () => {
   it('convierte valores válidos y devuelve null en los vacíos', () => {
@@ -39,5 +39,26 @@ describe('interpolate', () => {
   it('usa el primer o último valor fuera del rango', () => {
     expect(interpolate(points, 50)).toBe(10);
     expect(interpolate(points, 500)).toBe(0);
+  });
+});
+
+describe('franja horaria (hora de Madrid, sea cual sea la zona del navegador)', () => {
+  it('usa la hora de la app', () => {
+    // 10:30 UTC en invierno = 11:30 en Madrid; 11:30 UTC = 12:30.
+    expect(hourInAppZone('2026-01-15T10:30:00Z')).toBe(11);
+    expect(hourInAppZone('2026-01-15T11:30:00Z')).toBe(12);
+    // Verano: UTC+2.
+    expect(hourInAppZone('2026-07-15T21:30:00Z')).toBe(23);
+    expect(hourInAppZone('2026-07-15T22:30:00Z')).toBe(0);
+  });
+
+  it('mañana antes de las 12, tarde desde las 12, 24h todo', () => {
+    const morning = '2026-01-15T10:59:00Z'; // 11:59 Madrid
+    const noon = '2026-01-15T11:00:00Z'; // 12:00 Madrid
+    expect(inTimeOfDay(morning, 'am')).toBe(true);
+    expect(inTimeOfDay(morning, 'pm')).toBe(false);
+    expect(inTimeOfDay(noon, 'am')).toBe(false);
+    expect(inTimeOfDay(noon, 'pm')).toBe(true);
+    expect(inTimeOfDay(noon, '24h')).toBe(true);
   });
 });

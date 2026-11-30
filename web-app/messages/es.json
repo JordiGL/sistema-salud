@@ -110,7 +110,8 @@
     "am": "AM",
     "pm": "PM",
     "contexts": "Contextos",
-    "allContexts": "Todos",
+    "allContexts": "Todos los contextos",
+    "allLocations": "Todos los lugares",
     "location": "Lugar"
   },
   "Toast": {

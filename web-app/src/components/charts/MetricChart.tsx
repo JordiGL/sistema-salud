@@ -40,6 +40,16 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
     combinedData, referenceLines, uniqueEventTypes, tableData,
   } = useChartData(config, initialData, events);
 
+  // Se exporta lo que se ve, sin el campo interno `timestamp` de la gráfica.
+  const exportData = useMemo(
+    () => finalData.map(point => {
+      const metric: Partial<typeof point> = { ...point };
+      delete metric.timestamp;
+      return metric as Metric;
+    }),
+    [finalData],
+  );
+
   const chartConfig = useMemo(
     () => Object.fromEntries(series.map(s => [s.key, { label: tCharts(s.labelKey), color: s.color }])) as ChartConfig,
     [series, tCharts],
@@ -56,7 +66,7 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
     <div className="space-y-6">
       <Card className="w-full relative overflow-hidden border-border shadow-sm rounded-3xl animate-in fade-in duration-500 bg-card">
         <ChartHeader
-          exportData={finalData}
+          exportData={exportData}
           exportName={config.exportName}
           byContext={byContext}
           renderFilterValue={renderFilterValue}

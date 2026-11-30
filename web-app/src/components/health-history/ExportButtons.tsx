@@ -7,14 +7,19 @@ import { useThresholds } from '@/components/thresholds/ThresholdsContext';
 import { downloadBackup, downloadCSV, downloadXML } from '@/lib/export-utils';
 import type { HealthEvent, Metric } from '@/types/metrics';
 
-/** Exportación del historial: CSV y XML (mediciones y eventos) y copia completa en JSON. */
+/** Exportación (historial y gráficas): CSV y XML (mediciones y eventos) y copia completa en JSON. */
 export function ExportButtons({
   metrics,
   events,
+  fileName = 'historial_salud',
+  backupName = 'copia_vitalai',
   className = '',
 }: {
   metrics: Metric[];
   events: HealthEvent[];
+  fileName?: string;
+  /** Nombre del JSON (datos y umbrales, el mismo formato que la copia completa). */
+  backupName?: string;
   className?: string;
 }) {
   const t = useTranslations();
@@ -30,7 +35,7 @@ export function ExportButtons({
       <Button
         variant="ghost"
         size="sm"
-        onClick={() => downloadCSV(all, 'historial_salud', t, locale)}
+        onClick={() => downloadCSV(all, fileName, t, locale)}
         className={buttonClass}
         title={t('Dashboard.downloadCSV')}
       >
@@ -40,7 +45,7 @@ export function ExportButtons({
       <Button
         variant="ghost"
         size="sm"
-        onClick={() => downloadXML(all, 'historial_salud', t, locale)}
+        onClick={() => downloadXML(all, fileName, t, locale)}
         className={buttonClass}
         title={t('Dashboard.downloadXML')}
       >
@@ -50,7 +55,7 @@ export function ExportButtons({
       <Button
         variant="ghost"
         size="sm"
-        onClick={() => downloadBackup({ metrics, events, thresholds }, 'copia_vitalai')}
+        onClick={() => downloadBackup({ metrics, events, thresholds }, backupName)}
         className={buttonClass}
         title={t('Dashboard.downloadBackup')}
       >

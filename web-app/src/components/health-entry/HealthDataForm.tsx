@@ -32,6 +32,7 @@ export function HealthDataForm({ onSuccess }: HealthDataFormProps) {
       size="sm"
       onClick={() => openTab(tab)}
       aria-pressed={activeTab === tab}
+      aria-label={label}
       title={label}
       className={cn(
         'h-8 px-2.5 gap-1.5 rounded-md text-xs font-medium transition-all',
@@ -41,7 +42,7 @@ export function HealthDataForm({ onSuccess }: HealthDataFormProps) {
       )}
     >
       {icon}
-      <span>{label}</span>
+      <span className="hidden sm:inline">{label}</span>
     </Button>
   );
 
@@ -54,7 +55,7 @@ export function HealthDataForm({ onSuccess }: HealthDataFormProps) {
         title={isOpen ? t('Form.toggleCollapse') : t('Form.toggleExpand')}
       >
         {/* Título claro: aquí se añade un registro. */}
-        <div className="flex items-center gap-2 font-semibold text-foreground">
+        <div className="flex items-center gap-2 font-semibold text-foreground whitespace-nowrap">
           <span className="flex items-center justify-center w-8 h-8 rounded-lg bg-primary/10 text-primary">
             <Plus size={18} />
           </span>

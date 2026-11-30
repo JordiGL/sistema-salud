@@ -39,10 +39,10 @@ export function StatsSummary({ data, colorClass, unit = '', label, legendDotColo
       )}
 
       {/* TARJETAS DE ESTADÍSTICAS (Layout Flex) */}
-      <div className="flex flex-wrap gap-2 md:gap-4">
+      <div className="flex gap-2 md:gap-4">
         {/* Targeta MIN */}
-        <Card className="flex-1 min-w-[100px] border-border shadow-sm rounded-xl">
-          <CardContent className="p-3 flex flex-col items-center justify-center">
+        <Card className="flex-1 min-w-0 border-border shadow-sm rounded-xl">
+          <CardContent className="p-2 sm:p-3 flex flex-col items-center justify-center">
             <span className="text-[10px] font-bold text-muted-foreground uppercase flex items-center gap-1">
               <ArrowDown size={12} className={colorClass} /> {t('min')}
             </span>
@@ -53,8 +53,8 @@ export function StatsSummary({ data, colorClass, unit = '', label, legendDotColo
         </Card>
 
         {/* Targeta MAX */}
-        <Card className="flex-1 min-w-[100px] border-border shadow-sm rounded-xl">
-          <CardContent className="p-3 flex flex-col items-center justify-center">
+        <Card className="flex-1 min-w-0 border-border shadow-sm rounded-xl">
+          <CardContent className="p-2 sm:p-3 flex flex-col items-center justify-center">
             <span className="text-[10px] font-bold text-muted-foreground uppercase flex items-center gap-1">
               <ArrowUp size={12} className={colorClass} /> {t('max')}
             </span>
@@ -66,8 +66,8 @@ export function StatsSummary({ data, colorClass, unit = '', label, legendDotColo
 
         {/* Targeta AVG - Conditionally rendered */}
         {showAvg && (
-          <Card className="flex-1 min-w-[100px] border-border shadow-sm rounded-xl">
-            <CardContent className="p-3 flex flex-col items-center justify-center">
+          <Card className="flex-1 min-w-0 border-border shadow-sm rounded-xl">
+            <CardContent className="p-2 sm:p-3 flex flex-col items-center justify-center">
               <span className="text-[10px] font-bold text-muted-foreground uppercase flex items-center gap-1">
                 <Activity size={12} className={colorClass} /> {t('avg')}
               </span>

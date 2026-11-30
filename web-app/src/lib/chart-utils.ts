@@ -1,3 +1,5 @@
+import { APP_TIME_ZONE } from '@/config/time';
+
 /** Convierte un campo opcional del registro en número, o null si no hay valor. */
 export const numeric = (value: unknown): number | null =>
   value === null || value === undefined || value === '' || isNaN(Number(value)) ? null : Number(value);
@@ -23,3 +25,13 @@ export function interpolate(points: { timestamp: number; value: number }[], ts: 
   const ratio = (ts - p1.timestamp) / (p2.timestamp - p1.timestamp);
   return p1.value + ratio * (p2.value - p1.value);
 }
+
+/** Hora del día (0-23) en la zona de la app, no en la del navegador. */
+export const hourInAppZone = (date: string | Date): number =>
+  Number(
+    new Intl.DateTimeFormat('en-GB', { timeZone: APP_TIME_ZONE, hour: '2-digit', hourCycle: 'h23' }).format(new Date(date)),
+  );
+
+/** Si un registro entra en la franja: todo el día, mañana (antes de las 12) o tarde. */
+export const inTimeOfDay = (createdAt: string, timeOfDay: '24h' | 'am' | 'pm'): boolean =>
+  timeOfDay === '24h' || (timeOfDay === 'am') === hourInAppZone(createdAt) < 12;

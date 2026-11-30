@@ -110,7 +110,8 @@
     "am": "AM",
     "pm": "PM",
     "contexts": "Contextos",
-    "allContexts": "Tots",
+    "allContexts": "Tots els contextos",
+    "allLocations": "Tots els llocs",
     "location": "Lloc"
   },
   "Toast": {
