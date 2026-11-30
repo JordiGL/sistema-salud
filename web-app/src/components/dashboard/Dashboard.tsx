@@ -67,6 +67,7 @@ export function Dashboard({ initialMetrics, initialEvents, initialThresholds, is
   // Tarjetas o tabla: se recuerda en el dispositivo (en móvil empieza con tarjetas).
   const [viewMode, setViewMode] = useViewMode();
   const [showFilters, setShowFilters] = useState(false);
+  const [shownCount, setShownCount] = useState<number | null>(null);
 
   // --- EFECTOS ---
 
@@ -212,8 +213,11 @@ export function Dashboard({ initialMetrics, initialEvents, initialThresholds, is
                   {/* HEADER DE LA SECCIÓ DE HISTORIAL */}
                   {/* En móvil: contador y vista en la primera línea, exportar debajo a todo el ancho. */}
                   <div className="p-4 border-b border-border bg-muted/30 flex flex-wrap items-center justify-between gap-3">
+                    {/* Total de registros; con filtros, cuántos se ven de ese total ("12 de 291"). */}
                     <span className="order-1 text-xs font-bold bg-primary/10 px-2.5 py-1 rounded-full border border-primary/20">
-                      {metrics.length}
+                      {shownCount !== null && shownCount !== metrics.length + events.length
+                        ? t('History.countOf', { shown: shownCount, total: metrics.length + events.length })
+                        : metrics.length + events.length}
                     </span>
 
                     <ExportButtons
@@ -265,6 +269,7 @@ export function Dashboard({ initialMetrics, initialEvents, initialThresholds, is
                       events={events}
                       viewMode={viewMode}
                       showFilters={showFilters}
+                      onCountChange={setShownCount}
                       isAdmin={isAdmin}
                       onRefresh={refreshData}
                     />

@@ -64,6 +64,7 @@
   },
   "History": {
     "filters": "Filtres",
+    "countOf": "{shown} de {total}",
     "edit": "Editar",
     "delete": "Eliminar",
     "tableView": "Vista Llista",

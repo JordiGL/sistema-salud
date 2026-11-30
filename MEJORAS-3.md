@@ -46,11 +46,11 @@ El aviso "Sesión iniciada correctamente" tapa el título y el botón del menú 
 
 ## 3. Experiencia de usuario
 
-### 3.1 Pantalla de login
+### 3.1 Pantalla de login ✅
 - No hay forma de volver a la app (modo invitado) ni de cambiar el idioma desde el login.
 - El campo dice "Nombre de usuario", pero lo que se pide es el **correo**: cambiar la etiqueta y usar `type="email"` (teclado adecuado en el móvil).
 
-### 3.2 Contador del historial
+### 3.2 Contador del historial ✅
 El número junto al título es el total de registros aunque haya filtros activos. Mostrar "12 de 291" cuando se filtra.
 
 ### 3.3 Formulario de nuevo registro plegado

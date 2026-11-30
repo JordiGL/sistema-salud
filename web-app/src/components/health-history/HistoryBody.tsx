@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { LayoutList, SearchX } from 'lucide-react';
 import type { HealthEvent, Metric } from '@/types/metrics';
@@ -16,6 +16,7 @@ export function HistoryBody({
   events,
   viewMode,
   showFilters,
+  onCountChange,
   isAdmin,
   onRefresh,
 }: {
@@ -24,6 +25,8 @@ export function HistoryBody({
   viewMode: 'grid' | 'table';
   /** Filtros ocultos: se ve todo, pero se conservan para cuando se vuelvan a abrir. */
   showFilters: boolean;
+  /** Cuántos registros pasan el filtro, para el contador de la cabecera. */
+  onCountChange: (shown: number) => void;
   isAdmin: boolean;
   onRefresh: () => void;
 }) {
@@ -38,6 +41,8 @@ export function HistoryBody({
   );
   // Clave para volver a la primera página al cambiar los filtros.
   const filterKey = JSON.stringify(applied);
+
+  useEffect(() => onCountChange(filtered.length), [filtered.length, onCountChange]);
 
   if (metrics.length === 0 && events.length === 0) {
     return (
