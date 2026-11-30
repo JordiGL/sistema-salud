@@ -21,6 +21,9 @@
     "button": "Entrar"
   },
   "Form": {
+    "newEntry": "Nou registre",
+    "tabMetric": "Mesura",
+    "tabEvent": "Esdeveniment",
     "toggleCollapse": "Contraure",
     "toggleExpand": "Desplegar per afegir dades",
     "physiologicalData": "Dades Fisiològiques",
@@ -147,7 +150,6 @@
     "event": "Esdeveniment"
   },
   "HealthEvents": {
-    "newEvent": "Nou Esdeveniment",
     "type": "Tipus",
     "typePlaceholder": "-- Esdeveniment --",
     "date": "Data",

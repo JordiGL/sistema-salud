@@ -21,6 +21,9 @@
     "button": "Entrar"
   },
   "Form": {
+    "newEntry": "Nuevo registro",
+    "tabMetric": "Medición",
+    "tabEvent": "Evento",
     "toggleCollapse": "Contraer",
     "toggleExpand": "Desplegar para añadir datos",
     "physiologicalData": "Datos Fisiológicos",
@@ -147,7 +150,6 @@
     "event": "Evento"
   },
   "HealthEvents": {
-    "newEvent": "Nuevo Evento",
     "type": "Tipo",
     "typePlaceholder": "-- Evento --",
     "date": "Fecha",

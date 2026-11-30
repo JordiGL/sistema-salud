@@ -53,7 +53,7 @@ El aviso "Sesión iniciada correctamente" tapa el título y el botón del menú 
 ### 3.2 Contador del historial ✅
 El número junto al título es el total de registros aunque haya filtros activos. Mostrar "12 de 291" cuando se filtra.
 
-### 3.3 Formulario de nuevo registro plegado
+### 3.3 Formulario de nuevo registro plegado ✅
 Plegado, el formulario solo muestra dos iconos (medición / evento) sin texto: no se entiende que ahí se añade un registro. Añadir un texto ("Nuevo registro") o un botón "+" claro.
 
 ### 3.4 Recordatorios
