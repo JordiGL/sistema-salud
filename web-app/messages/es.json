@@ -296,5 +296,18 @@
     "description": "No se ha podido mostrar esta página. Prueba otra vez; si sigue fallando, inténtalo más tarde.",
     "retry": "Reintentar",
     "code": "Código: {code}"
+  },
+  "Reminder": {
+    "title": "Recordatorio",
+    "description": "Un aviso en todos los dispositivos con notificaciones activadas si pasan unos días sin ningún registro.",
+    "enabled": "Activar recordatorio",
+    "everyDays": "Avisar si pasan",
+    "days": "días sin registros",
+    "hour": "a partir de las",
+    "save": "Guardar",
+    "saved": "Recordatorio guardado",
+    "error": "No se pudo guardar el recordatorio",
+    "loadError": "No se pudo cargar el recordatorio",
+    "needsPush": "Activa las notificaciones en este dispositivo para recibirlo aquí."
   }
 }

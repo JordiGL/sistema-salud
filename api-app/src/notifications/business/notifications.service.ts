@@ -17,6 +17,7 @@ import {
   buildAlertMessage,
   buildTestMessage,
   toLocale,
+  type NotificationLocale,
   type PushPayload,
 } from './notification-message.js';
 
@@ -138,6 +139,18 @@ export class NotificationsService {
     } catch (error) {
       this.logger.error(`No se pudo enviar la notificación: ${String(error)}`);
     }
+  }
+
+  /** Envía un mensaje a todos los dispositivos, cada uno en su idioma. Devuelve a cuántos. */
+  async sendToAll(
+    build: (locale: NotificationLocale) => PushPayload,
+  ): Promise<number> {
+    if (!this.ensureConfigured()) return 0;
+    const subscriptions = await this.repository.findAll();
+    const results = await Promise.allSettled(
+      subscriptions.map((s) => this.send(s, build(toLocale(s.locale)))),
+    );
+    return results.filter((r) => r.status === 'fulfilled').length;
   }
 
   private async send(

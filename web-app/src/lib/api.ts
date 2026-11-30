@@ -207,6 +207,21 @@ export const notificationsApi = {
     }),
 };
 
+export interface ReminderConfig {
+  enabled: boolean;
+  everyDays: number;
+  hour: number;
+}
+
+export const reminderApi = {
+  get: () => httpClient<ReminderConfig>("/notifications/reminder", { cache: "no-store" }),
+  update: (config: ReminderConfig) =>
+    httpClient<ReminderConfig>("/notifications/reminder", {
+      method: "PUT",
+      body: JSON.stringify(config),
+    }),
+};
+
 export const thresholdsApi = {
   get: () => httpClient<ThresholdConfig>("/settings/thresholds", { cache: "no-store" }),
   getUpdatedAt: () =>

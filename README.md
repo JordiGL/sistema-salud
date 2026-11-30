@@ -46,6 +46,7 @@ Variables en `api-app/.env`:
 | `JWT_EXPIRES_IN` | Duración de la sesión (por defecto `1d`). |
 | `ALLOWED_ORIGINS` | Orígenes permitidos por CORS en producción, separados por comas. |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Notificaciones push. Sin ellas, las notificaciones quedan desactivadas. Se generan con `npx web-push generate-vapid-keys`; `VAPID_SUBJECT` es la URL de la web o un `mailto:`. |
+| `CRON_SECRET` | Clave que exige `POST /notifications/reminders/run` (la lanza el workflow *Recordatorios*). Sin ella, los recordatorios quedan desactivados. Una cadena larga aleatoria, p. ej. `openssl rand -hex 32`. |
 
 ### Web (`web-app`, puerto 3001)
 
@@ -106,6 +107,15 @@ npm run restore -- backups/backup-....json --confirm
 - La copia incluye mediciones, eventos, umbrales, suscripciones de notificaciones y el usuario (con la contraseña cifrada). Guárdala en un sitio seguro, fuera del repositorio.
 - La restauración **solo añade** lo que falta; los registros que ya existen (mismo id) no se tocan. Para volver exactamente al estado de la copia, primero hay que vaciar las tablas.
 - El botón **JSON** del historial descarga también una copia de los datos (sin usuarios), útil como copia rápida desde el móvil.
+
+### Recordatorios
+
+El workflow `.github/workflows/recordatorios.yml` llama cada hora a la API, que envía el recordatorio si toca (días y hora en Ajustes → Notificaciones; hora de Madrid). Necesita dos secretos en GitHub (*Settings → Secrets and variables → Actions*):
+
+- `REMINDER_API_URL`: dirección de la API de producción, sin barra final.
+- `CRON_SECRET`: la misma clave que la variable `CRON_SECRET` de la API en Vercel.
+
+Sin ellos, el workflow no hace nada. Se puede lanzar a mano desde la pestaña *Actions* (*Run workflow*). GitHub puede retrasar los workflows programados unos minutos; por eso la API avisa *a partir de* la hora elegida, como mucho una vez al día.
 
 ### Migraciones de la base de datos
 

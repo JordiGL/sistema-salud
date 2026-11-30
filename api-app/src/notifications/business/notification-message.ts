@@ -96,3 +96,33 @@ export function buildTestMessage(locale: NotificationLocale): PushPayload {
     url: `/${locale}`,
   };
 }
+
+const REMINDER: Record<
+  NotificationLocale,
+  { title: string; today: string; days: (n: number) => string }
+> = {
+  es: {
+    title: 'Recordatorio · Vital.ai',
+    today: 'Hoy aún no hay ningún registro.',
+    days: (n) => `Hace ${n} días que no hay ningún registro.`,
+  },
+  ca: {
+    title: 'Recordatori · Vital.ai',
+    today: 'Avui encara no hi ha cap registre.',
+    days: (n) => `Fa ${n} dies que no hi ha cap registre.`,
+  },
+};
+
+/** Recordatorio de registrar las medidas. */
+export function buildReminderMessage(
+  everyDays: number,
+  locale: NotificationLocale,
+): PushPayload {
+  const text = REMINDER[locale];
+  return {
+    title: text.title,
+    body: everyDays === 1 ? text.today : text.days(everyDays),
+    url: `/${locale}`,
+    tag: 'reminder',
+  };
+}

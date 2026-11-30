@@ -6,6 +6,7 @@ import {
   HttpCode,
   HttpStatus,
   Post,
+  Put,
   UseGuards,
 } from '@nestjs/common';
 import { Type } from 'class-transformer';
@@ -19,6 +20,8 @@ import {
 } from 'class-validator';
 import { NotificationsService } from '../business/notifications.service.js';
 import { AuthGuard } from '../../health/common/guards/auth.guard.js';
+import { RemindersService } from '../business/reminders.service.js';
+import { CronSecretGuard } from './cron-secret.guard.js';
 
 class SubscriptionKeysDto {
   @IsString()
@@ -60,7 +63,10 @@ class EndpointDto {
 
 @Controller('notifications')
 export class NotificationsController {
-  constructor(private readonly notifications: NotificationsService) {}
+  constructor(
+    private readonly notifications: NotificationsService,
+    private readonly reminders: RemindersService,
+  ) {}
 
   /** Público: el navegador la necesita para suscribirse. */
   @Get('public-key')
@@ -93,5 +99,25 @@ export class NotificationsController {
   @HttpCode(HttpStatus.NO_CONTENT)
   sendTest(@Body() body: EndpointDto) {
     return this.notifications.sendTest(body.endpoint);
+  }
+
+  @Get('reminder')
+  @UseGuards(AuthGuard)
+  getReminder() {
+    return this.reminders.getConfig();
+  }
+
+  @Put('reminder')
+  @UseGuards(AuthGuard)
+  updateReminder(@Body() body: unknown) {
+    return this.reminders.updateConfig(body);
+  }
+
+  /** La llama el programador cada hora; la API decide si toca avisar. */
+  @Post('reminders/run')
+  @UseGuards(CronSecretGuard)
+  @HttpCode(HttpStatus.OK)
+  runReminders() {
+    return this.reminders.run();
   }
 }

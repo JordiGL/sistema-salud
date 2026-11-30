@@ -7,6 +7,7 @@ import { Bell, BellOff, Loader2, Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { notificationsApi } from '@/lib/api';
+import { ReminderSettings } from './ReminderSettings';
 import { disablePush, enablePush, getPushState, updatePush, type PushLevel, type PushState } from '@/lib/push';
 
 // El nivel elegido se recuerda en el dispositivo (la API lo guarda, pero no lo devuelve).
@@ -72,6 +73,7 @@ export function NotificationSettings() {
     }, 'testError');
 
   return (
+    <div className="space-y-6">
     <section className="bg-card border border-border rounded-2xl shadow-sm p-5 space-y-4">
       <div className="flex items-start gap-3">
         <div className="p-2 rounded-lg bg-primary/10 text-primary">
@@ -120,5 +122,7 @@ export function NotificationSettings() {
         </div>
       )}
     </section>
+    <ReminderSettings pushEnabled={state === 'on'} />
+    </div>
   );
 }

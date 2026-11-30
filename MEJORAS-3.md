@@ -56,7 +56,7 @@ El número junto al título es el total de registros aunque haya filtros activos
 ### 3.3 Formulario de nuevo registro plegado ✅
 Plegado, el formulario solo muestra dos iconos (medición / evento) sin texto: no se entiende que ahí se añade un registro. Añadir un texto ("Nuevo registro") o un botón "+" claro.
 
-### 3.4 Recordatorios
+### 3.4 Recordatorios ✅
 Quedó fuera de las notificaciones: un aviso a una hora configurable si ese día no hay registro de tensión (u otra medida). Usaría el cron de Vercel y las mismas suscripciones push.
 
 ### 3.5 Gráficas en modo oscuro ✅
