@@ -4,77 +4,13 @@ import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { Test } from '@nestjs/testing';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
-import { hashSync } from 'bcrypt';
 import { AppModule } from './app.module.js';
 import { configureApp } from './app.setup.js';
 import { PrismaService } from './database/persistence/prisma.service.js';
 import { HealthRepository } from './health/persistence/health.repository.js';
-import { Prisma } from './generated/prisma/client.js';
+import { memoryHealthRepository } from './health/persistence/memory-health.repository.js';
 
 const USER = { id: 'u1', email: 'test@example.com', password: 'secreto' };
-
-type Row = { id: string; createdAt: Date; [key: string]: unknown };
-
-/** Repositorio en memoria con el mismo comportamiento que el de Prisma. */
-function memoryRepository() {
-  const metrics: Row[] = [];
-  const events: Row[] = [];
-  let nextId = 1;
-  const notFound = () =>
-    new Prisma.PrismaClientKnownRequestError('No existe', {
-      code: 'P2025',
-      clientVersion: 'test',
-    });
-  const find = (rows: Row[], id: string) => {
-    const row = rows.find((r) => r.id === id);
-    if (!row) throw notFound();
-    return row;
-  };
-  const remove = (rows: Row[], id: string) => {
-    const row = find(rows, id);
-    rows.splice(rows.indexOf(row), 1);
-    return row;
-  };
-
-  return {
-    findUserByEmail: (email: string) =>
-      Promise.resolve(
-        email === USER.email
-          ? {
-              id: USER.id,
-              email: USER.email,
-              password: hashSync(USER.password, 4),
-              createdAt: new Date(),
-            }
-          : null,
-      ),
-    createMetric: (data: Record<string, unknown>) => {
-      const row: Row = {
-        id: `m${nextId++}`,
-        ...data,
-        createdAt: data.createdAt
-          ? new Date(data.createdAt as string)
-          : new Date(),
-      };
-      metrics.push(row);
-      return Promise.resolve(row);
-    },
-    findAllMetrics: () =>
-      Promise.resolve([...metrics].sort((a, b) => +b.createdAt - +a.createdAt)),
-    updateMetric: (id: string, data: Record<string, unknown>) =>
-      Promise.resolve(Object.assign(find(metrics, id), data)),
-    deleteMetric: (id: string) => Promise.resolve(remove(metrics, id)),
-    createEvent: (data: Record<string, unknown>) => {
-      const row: Row = { id: `e${nextId++}`, createdAt: new Date(), ...data };
-      events.push(row);
-      return Promise.resolve(row);
-    },
-    findAllEvents: () => Promise.resolve([...events]),
-    updateEvent: (id: string, data: Record<string, unknown>) =>
-      Promise.resolve(Object.assign(find(events, id), data)),
-    deleteEvent: (id: string) => Promise.resolve(remove(events, id)),
-  };
-}
 
 describe('API por HTTP', () => {
   let app: INestApplication;
@@ -98,7 +34,7 @@ describe('API por HTTP', () => {
         $disconnect: () => Promise.resolve(),
       })
       .overrideProvider(HealthRepository)
-      .useValue(memoryRepository())
+      .useValue(memoryHealthRepository(USER))
       .compile();
 
     app = moduleRef.createNestApplication({ logger: false });
