@@ -69,6 +69,8 @@ self.addEventListener('push', (event) => {
       icon: '/icons/icon-192.png',
       badge: '/icons/icon-192.png',
       tag: data.tag,
+      // Con la misma etiqueta, la nueva sustituye a la anterior: que vuelva a avisar igualmente.
+      renotify: Boolean(data.tag),
       data: { url: data.url || '/' },
     }),
   );

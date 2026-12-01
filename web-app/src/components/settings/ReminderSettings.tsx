@@ -18,6 +18,8 @@ export function ReminderSettings({ pushEnabled }: { pushEnabled: boolean }) {
   const [draft, setDraft] = useState<ReminderConfig | null>(null);
   const [busy, setBusy] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
+  // Texto mientras se escribe: se puede borrar el número y escribir otro.
+  const [daysText, setDaysText] = useState<string | null>(null);
 
   useEffect(() => {
     reminderApi
@@ -103,13 +105,16 @@ export function ReminderSettings({ pushEnabled }: { pushEnabled: boolean }) {
           inputMode="numeric"
           min={1}
           max={MAX_DAYS}
-          value={draft.everyDays}
+          value={daysText ?? draft.everyDays}
           disabled={!draft.enabled}
           aria-label={`${t('everyDays')} … ${t('days')}`}
           onChange={(e) => {
-            const value = Math.round(Number(e.target.value));
-            if (value >= 1 && value <= MAX_DAYS) set({ everyDays: value });
+            setDaysText(e.target.value);
+            const value = Number(e.target.value);
+            if (Number.isInteger(value) && value >= 1 && value <= MAX_DAYS) set({ everyDays: value });
           }}
+          // Al salir, si lo escrito no es válido, vuelve el último valor válido.
+          onBlur={() => setDaysText(null)}
           className="h-9 w-16 rounded-md border border-input bg-background px-2 text-center"
         />
         <span>{t('days')}</span>
