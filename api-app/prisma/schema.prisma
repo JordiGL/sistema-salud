@@ -62,3 +62,13 @@ model PushSubscription {
 
   @@map("push_subscriptions")
 }
+
+/// Intentos de inicio de sesión (por IP), para el límite de intentos compartido entre instancias.
+model LoginAttempt {
+  id        String   @id @default(uuid())
+  key       String
+  createdAt DateTime @default(now())
+
+  @@index([key, createdAt])
+  @@map("login_attempts")
+}

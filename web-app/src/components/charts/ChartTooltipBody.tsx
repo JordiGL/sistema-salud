@@ -31,12 +31,25 @@ export function ChartTooltipBody({
   return (
     <div className="w-[200px] rounded-2xl border border-border/10 shadow-xl bg-card/95 backdrop-blur-md p-3 text-foreground">
       <div className="flex flex-col border-b border-border pb-2 mb-2">
-        <span className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">{t('History.cols.date')}</span>
-        <span className="text-xs font-bold text-foreground">
-          {date.toLocaleDateString(locale, { timeZone: APP_TIME_ZONE, day: 'numeric', month: 'numeric', year: 'numeric' })}
-          <span className="mx-1 text-muted">|</span>
-          {date.toLocaleTimeString(locale, { timeZone: APP_TIME_ZONE, hour: '2-digit', minute: '2-digit', hour12: false })}
-        </span>
+        {point.week ? (
+          <>
+            {/* Media semanal: semana y cuántos registros la forman. */}
+            <span className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">{tCharts('weekOf')}</span>
+            <span className="text-xs font-bold text-foreground">
+              {new Date(`${point.week}T12:00:00Z`).toLocaleDateString(locale, { timeZone: APP_TIME_ZONE, day: 'numeric', month: 'numeric', year: 'numeric' })}
+            </span>
+            <span className="text-[10px] text-muted-foreground">{tCharts('weekAverage', { count: point.count ?? 0 })}</span>
+          </>
+        ) : (
+          <>
+            <span className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">{t('History.cols.date')}</span>
+            <span className="text-xs font-bold text-foreground">
+              {date.toLocaleDateString(locale, { timeZone: APP_TIME_ZONE, day: 'numeric', month: 'numeric', year: 'numeric' })}
+              <span className="mx-1 text-muted">|</span>
+              {date.toLocaleTimeString(locale, { timeZone: APP_TIME_ZONE, hour: '2-digit', minute: '2-digit', hour12: false })}
+            </span>
+          </>
+        )}
       </div>
 
       {point.isEvent ? (

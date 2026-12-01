@@ -14,6 +14,7 @@ import { ChartHeader } from './ChartHeader';
 import { ChartTooltipBody } from './ChartTooltipBody';
 import { XAxisTick, renderDot, type DotProps } from './chart-parts';
 import { useChartData } from './useChartData';
+import { MAX_CHART_POINTS } from '@/lib/chart-utils';
 import type { ChartPoint, MetricChartConfig } from './chart-types';
 
 export type { ChartSeries, MetricChartConfig } from './chart-types';
@@ -37,7 +38,7 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
 
   const {
     filters, loading, isEmpty, yDomain, finalData, chartEvents,
-    combinedData, referenceLines, uniqueEventTypes, tableData,
+    combinedData, aggregated, referenceLines, uniqueEventTypes, tableData,
   } = useChartData(config, initialData, events);
 
   // Se exporta lo que se ve, sin el campo interno `timestamp` de la gráfica.
@@ -163,6 +164,9 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
                     ))}
                   </LineChart>
                 </ChartContainer>
+                {aggregated && (
+                  <p className="mt-2 text-center text-xs text-muted-foreground">{tCharts('weeklyNote', { max: MAX_CHART_POINTS })}</p>
+                )}
               </div>
             </div>
           )}

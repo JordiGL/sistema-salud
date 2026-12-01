@@ -86,11 +86,16 @@ El cálculo de estados (`thresholds.ts` / `metric-status.ts`), los umbrales por 
 
 ## 5. Rendimiento
 
-### 5.1 Todos los registros en cada carga
+### 5.1 Todos los registros en cada carga ✅
 La página pide **todas** las mediciones en cada visita (ahora ~290; con los años, miles) y las gráficas las dibujan todas. Para entonces: que la API devuelva por defecto el último año y la gráfica "Todo" pida datos resumidos (media diaria o semanal).
 
-### 5.2 Límite de intentos de login por instancia
+**Hecho:** con más de 365 registros, la gráfica dibuja una media por semana (lunes a domingo, hora de Madrid); el cuadro de cada punto indica la semana y cuántos registros la forman, y un aviso explica cómo verlos uno a uno (filtrar por fechas). Estadísticas, tabla y exportaciones siguen usando todos los registros.
+**No hecho (a propósito):** limitar la API al último año. El estado del peso y del CA125 se calcula con los registros anteriores, y la copia JSON y las exportaciones tienen que llevarlo todo; hoy los datos completos pesan unas decenas de KB. Revisarlo si algún día son decenas de miles.
+
+### 5.2 Límite de intentos de login por instancia ✅
 El límite de intentos vive en memoria: en Vercel cada instancia lleva su cuenta y se reinicia al escalar. Para un límite exacto haría falta guardarlo en la base de datos (tabla de intentos) o en un almacén como Upstash Redis.
+
+**Hecho:** tabla `login_attempts` (migración `20261202100000_add_login_attempts`): 10 intentos por minuto y por IP, contados entre todas las instancias. Si la base de datos falla o la migración aún no está aplicada, cuenta en memoria como antes (el login nunca se bloquea por esto). El límite propio de la web (5 por IP) sigue en memoria.
 
 ---
 

@@ -36,5 +36,8 @@ export interface MetricChartConfig {
 export type ChartPoint = Partial<Metric> & Partial<HealthEvent> & {
   timestamp: number;
   isEvent: boolean;
+  /** Media semanal: lunes de la semana (AAAA-MM-DD) y número de registros. */
+  week?: string;
+  count?: number;
   [seriesKey: string]: unknown;
 };

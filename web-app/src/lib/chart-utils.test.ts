@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { hourInAppZone, inTimeOfDay, interpolate, numeric, paddedDomain } from './chart-utils';
+import { hourInAppZone, inTimeOfDay, interpolate, numeric, paddedDomain, weekStart, weeklyAverages } from './chart-utils';
 
 describe('numeric', () => {
   it('convierte valores válidos y devuelve null en los vacíos', () => {
@@ -60,5 +60,27 @@ describe('franja horaria (hora de Madrid, sea cual sea la zona del navegador)', 
     expect(inTimeOfDay(noon, 'am')).toBe(false);
     expect(inTimeOfDay(noon, 'pm')).toBe(true);
     expect(inTimeOfDay(noon, '24h')).toBe(true);
+  });
+});
+
+describe('medias semanales', () => {
+  const at = (iso: string) => new Date(iso).getTime();
+
+  it('la semana empieza el lunes, en hora de Madrid', () => {
+    expect(weekStart(at('2026-11-30T10:00:00Z'))).toBe('2026-11-30'); // lunes
+    expect(weekStart(at('2026-12-06T22:00:00Z'))).toBe('2026-11-30'); // domingo 23:00 en Madrid
+    expect(weekStart(at('2026-12-06T23:30:00Z'))).toBe('2026-12-07'); // ya es lunes en Madrid
+  });
+
+  it('agrupa por semana, hace la media de cada serie e ignora los nulos', () => {
+    const result = weeklyAverages([
+      { timestamp: at('2026-11-30T08:00:00Z'), values: [120, 80] },
+      { timestamp: at('2026-12-02T08:00:00Z'), values: [131, null] },
+      { timestamp: at('2026-12-08T08:00:00Z'), values: [null, null] },
+    ]);
+    expect(result).toEqual([
+      { week: '2026-11-30', count: 2, timestamp: at('2026-12-01T08:00:00Z'), values: [125.5, 80] },
+      { week: '2026-12-07', count: 1, timestamp: at('2026-12-08T08:00:00Z'), values: [null, null] },
+    ]);
   });
 });

@@ -55,7 +55,10 @@
       "min": "Mínim",
       "avg": "Mitjana",
       "max": "Màxim"
-    }
+    },
+    "weekOf": "Setmana del",
+    "weekAverage": "Mitjana de {count, plural, one {# registre} other {# registres}}",
+    "weeklyNote": "Més de {max} registres: cada punt és la mitjana d'una setmana. Filtra per dates per veure'ls un a un."
   },
   "Tabs": {
     "history": "Registres",

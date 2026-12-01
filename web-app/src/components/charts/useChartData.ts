@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { metricApi } from '@/lib/api';
-import { inTimeOfDay, interpolate } from '@/lib/chart-utils';
+import { MAX_CHART_POINTS, inTimeOfDay, interpolate, weeklyAverages } from '@/lib/chart-utils';
 import { useThresholds } from '@/components/thresholds/ThresholdsContext';
 import type { HealthEvent, Metric } from '@/types/metrics';
 import type { ChartPoint, DateRange, MetricChartConfig, TimeOfDay } from './chart-types';
@@ -96,18 +96,30 @@ export function useChartData(config: MetricChartConfig, initialData: Metric[], e
   }, [filteredEvents, finalData]);
 
   // Métricas y eventos en un solo array; los eventos se colocan sobre la línea.
+  // Con muchos registros, una media por semana: la línea se lee mejor y se dibuja más rápido.
+  const aggregated = finalData.length > MAX_CHART_POINTS;
+
   const combinedData = useMemo(() => {
     if (finalData.length === 0) return [];
 
-    const seriesPoints = series.map(s =>
-      finalData.map(d => ({ timestamp: d.timestamp, value: s.getValue(d) ?? 0 })),
-    );
+    const metricPoints: ChartPoint[] = aggregated
+      ? weeklyAverages(
+          finalData.map(m => ({ timestamp: m.timestamp, values: series.map(s => s.getValue(m)) })),
+        ).map(({ week, timestamp, values, count }) => {
+          const point: ChartPoint = { id: `week-${week}`, timestamp, isEvent: false, week, count };
+          series.forEach((s, i) => { point[s.key] = values[i]; });
+          return point;
+        })
+      : finalData.map(m => {
+          const point: ChartPoint = { ...m, isEvent: false };
+          series.forEach(s => { point[s.key] = s.getValue(m); });
+          return point;
+        });
 
-    const points: ChartPoint[] = finalData.map(m => {
-      const point: ChartPoint = { ...m, isEvent: false };
-      series.forEach(s => { point[s.key] = s.getValue(m); });
-      return point;
-    });
+    const seriesPoints = series.map(s =>
+      metricPoints.map(p => ({ timestamp: p.timestamp, value: (p[s.key] as number | null) ?? 0 })),
+    );
+    const points = [...metricPoints];
 
     chartEvents.forEach(event => {
       const timestamp = new Date(event.date).getTime();
@@ -117,7 +129,7 @@ export function useChartData(config: MetricChartConfig, initialData: Metric[], e
     });
 
     return points.sort((a, b) => a.timestamp - b.timestamp);
-  }, [finalData, chartEvents, series]);
+  }, [finalData, chartEvents, series, aggregated]);
 
   // Líneas de referencia: límites de aviso y alerta de cada serie (sin repetir valores).
   const referenceLines = useMemo(() => {
@@ -142,6 +154,7 @@ export function useChartData(config: MetricChartConfig, initialData: Metric[], e
     finalData,
     chartEvents,
     combinedData,
+    aggregated,
     referenceLines,
     uniqueEventTypes,
     tableData,

@@ -1,4 +1,5 @@
 import { APP_TIME_ZONE } from '@/config/time';
+import { toAppDateTime } from '@/lib/app-time';
 
 /** Convierte un campo opcional del registro en número, o null si no hay valor. */
 export const numeric = (value: unknown): number | null =>
@@ -35,3 +36,41 @@ export const hourInAppZone = (date: string | Date): number =>
 /** Si un registro entra en la franja: todo el día, mañana (antes de las 12) o tarde. */
 export const inTimeOfDay = (createdAt: string, timeOfDay: '24h' | 'am' | 'pm'): boolean =>
   timeOfDay === '24h' || (timeOfDay === 'am') === hourInAppZone(createdAt) < 12;
+
+/** A partir de cuántos puntos la gráfica muestra medias semanales en vez de cada registro. */
+export const MAX_CHART_POINTS = 365;
+
+/** Lunes (AAAA-MM-DD, hora de Madrid) de la semana de un instante. */
+export function weekStart(timestamp: number): string {
+  const { date } = toAppDateTime(new Date(timestamp));
+  const day = new Date(`${date}T00:00:00Z`);
+  day.setUTCDate(day.getUTCDate() - ((day.getUTCDay() + 6) % 7));
+  return day.toISOString().slice(0, 10);
+}
+
+/**
+ * Medias semanales (de lunes a domingo, hora de Madrid) de varias series a la vez.
+ * Cada punto queda en el instante medio de sus registros; los valores nulos no cuentan.
+ */
+export function weeklyAverages(
+  points: { timestamp: number; values: (number | null)[] }[],
+): { week: string; timestamp: number; values: (number | null)[]; count: number }[] {
+  const groups = new Map<string, { timestamp: number; values: (number | null)[] }[]>();
+  for (const point of points) {
+    const week = weekStart(point.timestamp);
+    groups.set(week, [...(groups.get(week) ?? []), point]);
+  }
+  return [...groups.entries()]
+    .map(([week, group]) => ({
+      week,
+      count: group.length,
+      timestamp: Math.round(group.reduce((sum, p) => sum + p.timestamp, 0) / group.length),
+      values: group[0].values.map((_, i) => {
+        const present = group.map((p) => p.values[i]).filter((v): v is number => v !== null);
+        return present.length === 0
+          ? null
+          : Math.round((present.reduce((a, b) => a + b, 0) / present.length) * 10) / 10;
+      }),
+    }))
+    .sort((a, b) => a.timestamp - b.timestamp);
+}

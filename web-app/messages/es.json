@@ -55,7 +55,10 @@
       "min": "Mínimo",
       "avg": "Media",
       "max": "Máximo"
-    }
+    },
+    "weekOf": "Semana del",
+    "weekAverage": "Media de {count, plural, one {# registro} other {# registros}}",
+    "weeklyNote": "Más de {max} registros: cada punto es la media de una semana. Filtra por fechas para verlos uno a uno."
   },
   "Tabs": {
     "history": "Registros",
