@@ -28,6 +28,7 @@ import {
 import { EVENT_TYPES } from '@/lib/options';
 import { metricApi, ApiError } from '@/lib/api';
 import { HealthEvent } from '@/types/metrics';
+import { fromAppDateTime, toAppDateTime } from '@/lib/app-time';
 import { toast } from 'sonner';
 
 interface EditEventModalProps {
@@ -44,23 +45,17 @@ export function EditEventModal({ isOpen, onClose, event, onSuccess }: EditEventM
         resolver: zodResolver(eventSchema),
         defaultValues: {
             type: '',
-            date: new Date().toISOString().split('T')[0],
+            date: toAppDateTime(new Date()).date,
             notes: ''
         }
     });
 
     useEffect(() => {
         if (event && isOpen) {
-            const d = new Date(event.date);
-            // Fecha y hora locales para editar
-            // en-CA da el formato AAAA-MM-DD
-            const localDate = d.toLocaleDateString('en-CA');
-            const localTime = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-
+            // Fecha y hora de Madrid, como se muestran en el resto de la app.
             form.reset({
                 type: event.type,
-                date: localDate,
-                time: localTime,
+                ...toAppDateTime(event.date),
                 notes: event.notes || ''
             });
         }
@@ -68,9 +63,9 @@ export function EditEventModal({ isOpen, onClose, event, onSuccess }: EditEventM
 
     const handleSubmit = async (data: EventFormValues) => {
         try {
-            // Une fecha y hora en un único instante
-            const dateObj = new Date(`${data.date}T${data.time || '00:00'}`);
-            await metricApi.updateEvent(event.id, { type: data.type, notes: data.notes, date: dateObj.toISOString() });
+            // Une fecha y hora (de Madrid) en un único instante
+            const date = fromAppDateTime(data.date, data.time);
+            await metricApi.updateEvent(event.id, { type: data.type, notes: data.notes, date });
 
             toast.success(t('Toast.updateSuccess'));
             onSuccess();

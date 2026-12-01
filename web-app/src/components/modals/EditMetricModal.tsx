@@ -20,6 +20,7 @@ import { Input } from "@/components/ui/input";
 import { LABEL_CLASS, MetricFields } from '@/components/health-entry/MetricFields';
 import { metricApi, ApiError } from '@/lib/api';
 import { Metric } from '@/types/metrics';
+import { fromAppDateTime, toAppDateTime } from '@/lib/app-time';
 import { toast } from 'sonner';
 
 interface EditMetricModalProps {
@@ -61,14 +62,9 @@ export function EditMetricModal({ isOpen, onClose, metric, onSuccess }: EditMetr
         measurementContext: metric.measurementContext || '',
         weightLocation: metric.weightLocation || '',
         createdAt: metric.createdAt || '',
-        editDate: metric.createdAt ? (() => {
-          const d = new Date(metric.createdAt);
-          return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-        })() : '',
-        editTime: metric.createdAt ? (() => {
-          const d = new Date(metric.createdAt);
-          return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-        })() : ''
+        // Fecha y hora de Madrid, como se muestran en el resto de la app.
+        editDate: metric.createdAt ? toAppDateTime(metric.createdAt).date : '',
+        editTime: metric.createdAt ? toAppDateTime(metric.createdAt).time : '',
       });
     }
   }, [metric, isOpen, form]);
@@ -78,7 +74,7 @@ export function EditMetricModal({ isOpen, onClose, metric, onSuccess }: EditMetr
       // editDate/editTime son campos del formulario; a la API solo va createdAt.
       const { editDate, editTime, createdAt, ...rest } = data;
       const submitData = editDate
-        ? { ...rest, createdAt: new Date(`${editDate}T${editTime || '00:00'}`).toISOString() }
+        ? { ...rest, createdAt: fromAppDateTime(editDate, editTime) }
         : rest;
       void createdAt;
       await metricApi.update(metric.id, submitData);

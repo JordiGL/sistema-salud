@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { eventSchema, EventFormValues } from '@/lib/schemas';
 import { metricApi, ApiError } from '@/lib/api';
 import { EVENT_TYPES } from '@/lib/options';
+import { fromAppDateTime, toAppDateTime } from '@/lib/app-time';
 import { enqueue } from '@/lib/offline-queue';
 import { HoldToClearButton } from './HoldToClearButton';
 import { SaveButton } from './SaveButton';
@@ -21,8 +22,7 @@ const LABEL_CLASS = 'text-xs font-bold text-muted-foreground uppercase tracking-
 /** Formulario vacío con la fecha y hora actuales. */
 const emptyEvent = (): EventFormValues => ({
   type: '',
-  date: new Date().toLocaleDateString('en-CA'),
-  time: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
+  ...toAppDateTime(new Date()),
   notes: '',
 });
 
@@ -35,11 +35,11 @@ export function EventEntryForm({ onSuccess }: { onSuccess: () => void }) {
   });
 
   const onSubmit = async (data: EventFormValues) => {
-    // Une fecha y hora en un único instante
+    // Une fecha y hora (de Madrid) en un único instante
     const payload = {
       type: data.type,
       notes: data.notes,
-      date: new Date(`${data.date}T${data.time || '00:00'}`).toISOString(),
+      date: fromAppDateTime(data.date, data.time),
     };
     try {
       await metricApi.createEvent(payload);
