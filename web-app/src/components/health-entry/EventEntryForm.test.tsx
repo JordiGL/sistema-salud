@@ -44,7 +44,8 @@ describe('EventEntryForm', () => {
     expect(createEvent).toHaveBeenCalledWith({
       type: 'IMAGING',
       notes: 'TAC de control',
-      date: new Date('2026-11-20T09:15').toISOString(),
+      // 09:15 en Madrid (noviembre, UTC+1), sea cual sea la zona del navegador.
+      date: '2026-11-20T08:15:00.000Z',
     });
     expect(toast.success).toHaveBeenCalledWith('Evento registrado correctamente');
     expect(onSuccess).toHaveBeenCalled();
