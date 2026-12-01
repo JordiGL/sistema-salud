@@ -79,8 +79,10 @@ Solo tienen tests los servicios de login, umbrales y notificaciones. Faltan los 
 - `SupabaseRepository` es en realidad el repositorio de mediciones y eventos con Prisma: renombrarlo a `HealthRepository`.
 - `AuthGuard` vive en `health/common/guards` pero lo usan todos los módulos: moverlo a `auth/`.
 
-### 4.4 Lógica duplicada entre web y API
+### 4.4 Lógica duplicada entre web y API (descartado a propósito)
 El cálculo de estados (`thresholds.ts` / `metric-status.ts`), los umbrales por defecto y las listas de opciones están copiados en los dos proyectos; un test comprueba que coinciden. Un paquete compartido (`packages/shared` con workspaces de npm) quitaría la copia, a cambio de complicar un poco el despliegue en Vercel.
+
+**Decisión: no se hace.** Son unas 300 líneas (umbrales por defecto, cálculo de estados y listas de opciones) que casi no cambian: solo se tocan si cambian los criterios médicos. El test `shared-with-api.test.ts` importa los archivos de la API y comprueba que las claves, los umbrales y el resultado de `computeStatuses` coinciden, así que la CI falla si una copia se desincroniza. Un monorepo obligaría a tocar la CI y los dos `vercel.json` (cada proyecto se despliega por separado y la web no ve código fuera de su carpeta), con riesgo de romper producción. Pedir los umbrales a la API quitaría solo unas 50 líneas y añadiría una dependencia de red en el arranque.
 
 ---
 
