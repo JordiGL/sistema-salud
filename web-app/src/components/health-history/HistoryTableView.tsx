@@ -5,7 +5,6 @@ import { useTranslations } from 'next-intl';
 import { MoveHorizontal } from 'lucide-react';
 import { Metric, HealthEvent } from '@/types/metrics';
 import { usePagedList } from '@/hooks/usePagedList';
-import { useMetricManager } from '@/hooks/useMetricManager';
 import { EditMetricModal } from '@/components/modals/EditMetricModal';
 import { EditEventModal } from '@/components/modals/EditEventModal';
 import { DeleteMetricModal } from '@/components/modals/DeleteMetricModal';
@@ -58,7 +57,6 @@ interface HistoryTableViewProps {
 
 export function HistoryTableView({ data, isAdmin, onRefresh, embedded = false, visibleColumns }: HistoryTableViewProps) {
   const t = useTranslations();
-  const { contextOptions, locationOptions, translateOption } = useMetricManager();
 
   const [itemToDelete, setItemToDelete] = useState<HistoryItem | null>(null);
   const [metricToEdit, setMetricToEdit] = useState<Metric | null>(null);
@@ -142,9 +140,6 @@ export function HistoryTableView({ data, isAdmin, onRefresh, embedded = false, v
           onClose={() => setMetricToEdit(null)}
           metric={metricToEdit}
           onSuccess={onRefresh}
-          contextOptions={contextOptions}
-          locationOptions={locationOptions}
-          translateOption={translateOption}
         />
       )}
 

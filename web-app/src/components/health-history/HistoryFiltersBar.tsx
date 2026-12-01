@@ -8,11 +8,13 @@ import {
   type HistoryKind,
   type HistoryPeriod,
 } from '@/lib/history-filter';
+import { CONTEXT_OPTIONS, EVENT_TYPES } from '@/lib/options';
+import { useMetricManager } from '@/hooks/useMetricManager';
 
 const PERIODS: HistoryPeriod[] = ['all', '7d', '30d', '90d'];
 const KINDS: HistoryKind[] = ['all', 'bloodPressure', 'pulse', 'spo2', 'weight', 'ca125', 'events'];
 
-const triggerClass = 'h-9 w-auto min-w-[170px] shrink-0 gap-2 whitespace-nowrap [&>span]:line-clamp-none text-xs font-medium border-border bg-muted/40 hover:bg-muted';
+const triggerClass = 'h-9 w-auto min-w-[170px] grow xl:grow-0 shrink-0 gap-2 whitespace-nowrap [&>span]:line-clamp-none text-xs font-medium border-border bg-muted/40 hover:bg-muted';
 
 export function HistoryFiltersBar({
   filters,
@@ -22,11 +24,13 @@ export function HistoryFiltersBar({
   onChange: (filters: HistoryFilters) => void;
 }) {
   const t = useTranslations('HistoryFilters');
+  const tEvents = useTranslations('HealthEvents.types');
+  const { renderContext } = useMetricManager();
   const set = (patch: Partial<HistoryFilters>) => onChange({ ...filters, ...patch });
 
   return (
-    <div className="p-3 border-b border-border flex flex-wrap md:flex-nowrap items-center gap-2">
-      <div className="relative flex-1 min-w-0 basis-full md:basis-auto">
+    <div className="p-3 border-b border-border flex flex-wrap xl:flex-nowrap items-center gap-2">
+      <div className="relative flex-1 min-w-0 basis-full xl:basis-auto">
         <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
         <input
           type="search"
@@ -60,11 +64,38 @@ export function HistoryFiltersBar({
         </SelectContent>
       </Select>
 
+      {/* Con "Eventos", el tipo de evento; con el resto, el contexto de la medición. */}
+      {filters.kind === 'events' ? (
+        <Select value={filters.eventType} onValueChange={(v) => set({ eventType: v })}>
+          <SelectTrigger className={triggerClass} aria-label={t('eventType')}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">{t('allEventTypes')}</SelectItem>
+            {EVENT_TYPES.map((type) => (
+              <SelectItem key={type} value={type}>{tEvents(type)}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      ) : (
+        <Select value={filters.context} onValueChange={(v) => set({ context: v })}>
+          <SelectTrigger className={triggerClass} aria-label={t('context')}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">{t('allContexts')}</SelectItem>
+            {CONTEXT_OPTIONS.map((o) => (
+              <SelectItem key={o.key} value={o.key}>{renderContext(o.key)}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      )}
+
       <button
         type="button"
         aria-pressed={filters.onlyOutOfRange}
         onClick={() => set({ onlyOutOfRange: !filters.onlyOutOfRange })}
-        className={`inline-flex shrink-0 whitespace-nowrap items-center h-9 px-3 rounded-md border text-xs font-medium transition-colors ${
+        className={`inline-flex grow xl:grow-0 justify-center shrink-0 whitespace-nowrap items-center h-9 px-3 rounded-md border text-xs font-medium transition-colors ${
           filters.onlyOutOfRange
             ? 'border-primary bg-primary text-primary-foreground hover:bg-primary/90'
             : 'border-border bg-muted/40 hover:bg-muted'

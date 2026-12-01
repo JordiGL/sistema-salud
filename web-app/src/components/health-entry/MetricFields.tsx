@@ -1,0 +1,183 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
+import type { Control } from 'react-hook-form';
+import { Heart, Scale } from 'lucide-react';
+import { useMetricManager } from '@/hooks/useMetricManager';
+import type { MetricFormInput, MetricFormValues } from '@/lib/schemas';
+import type { SelectOption } from '@/lib/options';
+import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+
+export const LABEL_CLASS = 'text-xs font-bold text-muted-foreground uppercase tracking-wider';
+const NUMBER_INPUT_CLASS =
+  'text-center font-mono bg-background border-border text-foreground placeholder:text-muted-foreground';
+
+export type MetricControl = Control<MetricFormInput, unknown, MetricFormValues>;
+
+/** Campo de texto corto centrado (tensión, pulso, SpO2, CA125, peso). */
+function ValueField({ control, name, label, placeholder, type = 'number' }: {
+  control: MetricControl;
+  name: 'bloodPressure' | 'pulse' | 'spo2' | 'ca125' | 'weight';
+  label: string;
+  placeholder: string;
+  type?: 'number' | 'text';
+}) {
+  return (
+    <FormField
+      control={control}
+      name={name}
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel className={LABEL_CLASS}>{label}</FormLabel>
+          <FormControl>
+            <Input
+              type={type}
+              inputMode={type === 'number' ? 'decimal' : 'text'}
+              placeholder={placeholder}
+              className={NUMBER_INPUT_CLASS}
+              {...field}
+              value={field.value || ''}
+            />
+          </FormControl>
+          <FormMessage />
+        </FormItem>
+      )}
+    />
+  );
+}
+
+/** Desplegable de contexto o lugar; "-" lo deja vacío. */
+function OptionField({ control, name, label, placeholder, options, renderOption }: {
+  control: MetricControl;
+  name: 'measurementContext' | 'weightLocation';
+  label: string;
+  placeholder: string;
+  options: SelectOption[];
+  renderOption: (option: SelectOption) => string;
+}) {
+  return (
+    <FormField
+      control={control}
+      name={name}
+      render={({ field }) => (
+        <FormItem>
+          <FormLabel className={LABEL_CLASS}>{label}</FormLabel>
+          <Select onValueChange={field.onChange} value={field.value || ''}>
+            <FormControl>
+              <SelectTrigger className="bg-background border-border">
+                <SelectValue placeholder={placeholder} />
+              </SelectTrigger>
+            </FormControl>
+            <SelectContent>
+              <SelectItem value="-">-</SelectItem>
+              {options.map((opt) => (
+                <SelectItem key={opt.key} value={opt.key}>{renderOption(opt)}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <FormMessage />
+        </FormItem>
+      )}
+    />
+  );
+}
+
+/**
+ * Campos de un registro, compartidos por "nuevo" y "editar" para que no se desincronicen.
+ * Se adapta al ancho de su contenedor (no al de la pantalla): en el formulario de la
+ * página van en una fila; en el diálogo de editar, en dos.
+ */
+export function MetricFields({ control, examples = true }: {
+  control: MetricControl;
+  /** Valores de ejemplo en los campos vacíos; al editar no, para no confundirlos con datos. */
+  examples?: boolean;
+}) {
+  const t = useTranslations();
+  const { contextOptions, locationOptions, translateOption } = useMetricManager();
+  const example = (value: string) => (examples ? value : '');
+
+  return (
+    <div className="@container">
+      <div className="grid grid-cols-1 @3xl:grid-cols-12 gap-6">
+        {/* DATOS FISIOLÓGICOS */}
+        <div className="@3xl:col-span-8 p-5 rounded-xl border border-border bg-muted/30">
+          <div className="flex items-center gap-2 mb-4 text-foreground font-bold border-b border-border pb-2">
+            <Heart size={18} /> {t('Form.physiologicalData')}
+          </div>
+
+          <div className="grid grid-cols-2 @lg:grid-cols-4 @3xl:flex @3xl:flex-row gap-4 pt-2">
+            <div className="col-span-2 @lg:col-span-3 @3xl:flex-1 @3xl:min-w-[150px]">
+              <OptionField
+                control={control}
+                name="measurementContext"
+                label={t('Form.contextLabel')}
+                placeholder={t('Form.contextPlaceholder')}
+                options={contextOptions}
+                renderOption={(opt) => translateOption('ContextOptions', opt)}
+              />
+            </div>
+            <div className="@3xl:w-24">
+              <ValueField control={control} name="ca125" label={t('Form.ca125Label')} placeholder={example('35.5')} />
+            </div>
+            <div className="@3xl:w-24">
+              <ValueField control={control} name="bloodPressure" label={t('Form.bpLabel')} placeholder={example('120/80')} type="text" />
+            </div>
+            <div className="@3xl:w-24">
+              <ValueField control={control} name="pulse" label={t('Form.pulseLabel')} placeholder={example('80')} />
+            </div>
+            <div className="@3xl:w-24">
+              <ValueField control={control} name="spo2" label={t('Form.spo2Label')} placeholder={example('98')} />
+            </div>
+          </div>
+        </div>
+
+        {/* CONTROL DE PESO */}
+        <div className="@3xl:col-span-4 p-5 rounded-xl border border-border bg-muted/30 flex flex-col">
+          <div className="flex items-center gap-2 mb-4 text-foreground font-bold border-b border-border pb-2">
+            <Scale size={18} /> {t('Form.weightControl')}
+          </div>
+          <div className="flex flex-row gap-4 grow">
+            <div className="flex-1 min-w-[120px]">
+              <OptionField
+                control={control}
+                name="weightLocation"
+                label={t('Form.locationLabel')}
+                placeholder={t('Form.locationPlaceholder')}
+                options={locationOptions}
+                renderOption={(opt) => translateOption('LocationOptions', opt)}
+              />
+            </div>
+            <div className="w-24 shrink-0">
+              <ValueField control={control} name="weight" label={t('Form.kgLabel')} placeholder={example('75.5')} />
+            </div>
+          </div>
+        </div>
+
+        {/* NOTAS */}
+        <div className="@3xl:col-span-12">
+          <FormField
+            control={control}
+            name="notes"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className="text-sm font-medium text-foreground">{t('Form.notes')}</FormLabel>
+                <FormControl>
+                  <Textarea
+                    placeholder={t('Form.notesPlaceholder')}
+                    className="resize-none h-20 bg-background border-border text-foreground placeholder:text-muted-foreground"
+                    {...field}
+                    value={field.value || ''}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}

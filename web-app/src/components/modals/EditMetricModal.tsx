@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
-import { Save, Pencil, ArrowLeft, Heart, Scale } from 'lucide-react';
+import { Save, Pencil, ArrowLeft } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from "@/components/ui/button";
@@ -17,16 +17,8 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { LABEL_CLASS, MetricFields } from '@/components/health-entry/MetricFields';
 import { metricApi, ApiError } from '@/lib/api';
-import type { SelectOption } from '@/lib/options';
 import { Metric } from '@/types/metrics';
 import { toast } from 'sonner';
 
@@ -35,12 +27,9 @@ interface EditMetricModalProps {
   onClose: () => void;
   metric: Metric;
   onSuccess: () => void;
-  contextOptions: SelectOption[];
-  locationOptions: SelectOption[];
-  translateOption: (cat: string, opt: SelectOption) => string;
 }
 
-export function EditMetricModal({ isOpen, onClose, metric, onSuccess, contextOptions, locationOptions, translateOption }: EditMetricModalProps) {
+export function EditMetricModal({ isOpen, onClose, metric, onSuccess }: EditMetricModalProps) {
   const t = useTranslations();
 
   const form = useForm<MetricFormInput, unknown, MetricFormValues>({
@@ -126,7 +115,7 @@ export function EditMetricModal({ isOpen, onClose, metric, onSuccess, contextOpt
                 name="editDate"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs font-bold text-muted-foreground uppercase tracking-wider">{t('HealthEvents.date')}</FormLabel>
+                    <FormLabel className={LABEL_CLASS}>{t('HealthEvents.date')}</FormLabel>
                     <FormControl>
                       <Input type="date" className="bg-background border-border text-foreground" {...field} value={field.value || ''} />
                     </FormControl>
@@ -139,7 +128,7 @@ export function EditMetricModal({ isOpen, onClose, metric, onSuccess, contextOpt
                 name="editTime"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Hora</FormLabel>
+                    <FormLabel className={LABEL_CLASS}>{t('HealthEvents.time')}</FormLabel>
                     <FormControl>
                       <Input type="time" className="bg-background border-border text-foreground" {...field} value={field.value || ''} />
                     </FormControl>
@@ -149,172 +138,11 @@ export function EditMetricModal({ isOpen, onClose, metric, onSuccess, contextOpt
               />
             </div>
 
-            {/* SECCIÓN 1: DATOS FISIOLÓGICOS */}
-            <div className="lg:col-span-8 p-5 rounded-xl border border-border bg-muted/30">
-              <div className="flex items-center gap-2 mb-4 text-foreground font-bold border-b border-border pb-2">
-                <Heart size={18} /> {t('Form.physiologicalData')}
-              </div>
-
-              {/* Grid de 3 columnas exactas */}
-              <div className="grid grid-cols-3 gap-4 pt-2">
-
-                {/* Contexto: Ocupa 2 de las 3 columnas */}
-                <div className="col-span-2">
-                  <FormField
-                    control={form.control}
-                    name="measurementContext"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-xs font-bold text-muted-foreground uppercase tracking-wider">{t('Form.contextLabel')}</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value ?? undefined} value={field.value || ""}>
-                          <FormControl>
-                            <SelectTrigger className="bg-background border-border">
-                              <SelectValue placeholder={t('Form.contextPlaceholder')} />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            <SelectItem value="-">-</SelectItem>
-                            {contextOptions.map(opt => (
-                              <SelectItem key={opt.key} value={opt.key}>{translateOption('ContextOptions', opt)}</SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-
-                {/* CA125: Ocupa la 3ª columna */}
-                <div className="col-span-1">
-                  <FormField
-                    control={form.control}
-                    name="ca125"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-xs font-bold text-muted-foreground uppercase tracking-wider">{t('Form.ca125Label')}</FormLabel>
-                        <FormControl>
-                          <Input type="number" className="text-center font-mono bg-background border-border text-foreground" {...field} value={field.value || ''} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-
-                {/* Segunda fila: Cada uno ocupa 1 columna (Máximo 3 por fila) */}
-                <div className="col-span-1">
-                  <FormField
-                    control={form.control}
-                    name="bloodPressure"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-xs font-bold text-muted-foreground uppercase tracking-wider">{t('Form.bpLabel')}</FormLabel>
-                        <FormControl>
-                          <Input className="text-center font-mono bg-background border-border text-foreground" {...field} value={field.value || ''} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-
-                <div className="col-span-1">
-                  <FormField
-                    control={form.control}
-                    name="pulse"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-xs font-bold text-muted-foreground uppercase tracking-wider">{t('Form.pulseLabel')}</FormLabel>
-                        <FormControl>
-                          <Input type="number" className="text-center font-mono bg-background border-border text-foreground" {...field} value={field.value || ''} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-
-                <div className="col-span-1">
-                  <FormField
-                    control={form.control}
-                    name="spo2"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-xs font-bold text-muted-foreground uppercase tracking-wider">{t('Form.spo2Label')}</FormLabel>
-                        <FormControl>
-                          <Input type="number" className="text-center font-mono bg-background border-border text-foreground" {...field} value={field.value || ''} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-              </div>
+            <div className="lg:col-span-12">
+              <MetricFields control={form.control} examples={false} />
             </div>
 
-            {/* SECCIÓN 2: CONTROL DE PESO */}
-            <div className="lg:col-span-4 p-5 rounded-xl border border-border bg-muted/30 flex flex-col h-full">
-              <div className="flex items-center gap-2 mb-4 text-foreground font-bold border-b border-border pb-2">
-                <Scale size={18} /> {t('Form.weightLabel')}
-              </div>
-
-              <div className="space-y-4 grow">
-                <FormField
-                  control={form.control}
-                  name="weightLocation"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-xs font-bold text-muted-foreground uppercase tracking-wider">{t('Form.locationLabel')}</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value ?? undefined} value={field.value || ""}>
-                        <FormControl>
-                          <SelectTrigger className="bg-background border-border">
-                            <SelectValue placeholder={t('Form.locationPlaceholder')} />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value="-">-</SelectItem>
-                          {locationOptions.map(opt => (
-                            <SelectItem key={opt.key} value={opt.key}>{translateOption('LocationOptions', opt)}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="weight"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="text-xs font-bold text-muted-foreground uppercase tracking-wider">{t('Form.kgLabel')}</FormLabel>
-                      <FormControl>
-                        <Input type="number" className="text-center font-mono text-lg bg-background border-border text-foreground placeholder:text-muted-foreground" {...field} value={field.value || ''} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-            </div>
-
-            {/* FILA INFERIOR (Notas + Botones) */}
-            <div className="lg:col-span-12 space-y-4">
-              <FormField
-                control={form.control}
-                name="notes"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-sm font-medium text-foreground">{t('Form.notes')}</FormLabel>
-                    <FormControl>
-                      <Textarea className="bg-background border-border text-foreground placeholder:text-muted-foreground h-20 resize-none" {...field} value={field.value || ''} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
+            <div className="lg:col-span-12">
               <div className="flex justify-end gap-3 pt-2">
                 <Button type="button" variant="outline" onClick={onClose} className="h-auto py-4 px-6 rounded-xl font-bold text-muted-foreground border-border hover:bg-hover hover:text-accent-foreground">
                   <ArrowLeft size={18} />

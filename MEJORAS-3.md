@@ -72,7 +72,7 @@ Solo tienen tests los servicios de login, umbrales y notificaciones. Faltan los 
 - `AuthGuard` y `LoginRateLimitGuard` (seguridad).
 - Un test de extremo a extremo de la API (supertest ya está instalado) que arranque la app y pruebe login, crear, editar y borrar con una base de datos de prueba.
 
-### 4.2 Formulario de edición duplicado
+### 4.2 Formulario de edición duplicado ✅
 `EditMetricModal.tsx` (332 líneas) repite los campos de `MetricEntryForm.tsx`. Extraer los campos a un componente compartido para que nuevo y editar no se desincronicen.
 
 ### 4.3 Nombres que confunden

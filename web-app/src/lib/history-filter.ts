@@ -8,6 +8,10 @@ export type HistoryKind = 'all' | 'bloodPressure' | 'pulse' | 'spo2' | 'weight' 
 export interface HistoryFilters {
   period: HistoryPeriod;
   kind: HistoryKind;
+  /** Contexto de la medición ('all' = cualquiera). Los eventos no tienen contexto. */
+  context: string;
+  /** Tipo de evento ('all' = cualquiera); solo se aplica con kind = 'events'. */
+  eventType: string;
   onlyOutOfRange: boolean;
   search: string;
 }
@@ -15,6 +19,8 @@ export interface HistoryFilters {
 export const DEFAULT_HISTORY_FILTERS: HistoryFilters = {
   period: 'all',
   kind: 'all',
+  context: 'all',
+  eventType: 'all',
   onlyOutOfRange: false,
   search: '',
 };
@@ -46,6 +52,13 @@ export function filterHistory(
       if (event) return false;
       const value = item[filters.kind];
       if (value === null || value === undefined || value === '') return false;
+    }
+
+    // Con "Eventos" se filtra por tipo de evento; con el resto, por contexto (los eventos no tienen).
+    if (filters.kind === 'events') {
+      if (filters.eventType !== 'all' && event && item.type !== filters.eventType) return false;
+    } else if (filters.context !== 'all' && (event || item.measurementContext !== filters.context)) {
+      return false;
     }
 
     // Los eventos no tienen valores: con "solo fuera de rango" no se muestran.

@@ -240,7 +240,11 @@
       "weight": "Peso",
       "ca125": "CA125",
       "events": "Eventos"
-    }
+    },
+    "context": "Contexto",
+    "allContexts": "Todos los contextos",
+    "eventType": "Tipo de evento",
+    "allEventTypes": "Todos los eventos"
   },
   "App": {
     "description": "Seguimiento de tensión, pulso, oxígeno, peso y CA125, con avisos según tus umbrales."

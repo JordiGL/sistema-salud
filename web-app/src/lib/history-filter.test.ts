@@ -16,10 +16,11 @@ const normal: MetricStatuses = {
 };
 
 const items = [
-  metric('m1', 1, { pulse: 70, notes: 'Después de la sesión' }),
+  metric('m1', 1, { pulse: 70, notes: 'Después de la sesión', measurementContext: 'exercise' }),
   metric('m2', 20, { bloodPressure: '140/90' }),
   metric('m3', 60, { weight: 60 }),
   event('e1', 3, 'Quimio ciclo 4'),
+  { ...event('e2', 5), type: 'BLOOD_TEST' },
 ];
 const statuses = new Map<string, MetricStatuses>([
   ['m1', normal],
@@ -32,22 +33,32 @@ const run = (filters: Partial<typeof DEFAULT_HISTORY_FILTERS>) =>
 
 describe('filterHistory', () => {
   it('sin filtros devuelve todo', () => {
-    expect(run({})).toEqual(['m1', 'm2', 'm3', 'e1']);
+    expect(run({})).toEqual(['m1', 'm2', 'm3', 'e1', 'e2']);
   });
 
   it('filtra por periodo', () => {
-    expect(run({ period: '7d' })).toEqual(['m1', 'e1']);
-    expect(run({ period: '30d' })).toEqual(['m1', 'm2', 'e1']);
+    expect(run({ period: '7d' })).toEqual(['m1', 'e1', 'e2']);
+    expect(run({ period: '30d' })).toEqual(['m1', 'm2', 'e1', 'e2']);
   });
 
   it('filtra por tipo de medida o eventos', () => {
     expect(run({ kind: 'bloodPressure' })).toEqual(['m2']);
     expect(run({ kind: 'weight' })).toEqual(['m3']);
-    expect(run({ kind: 'events' })).toEqual(['e1']);
+    expect(run({ kind: 'events' })).toEqual(['e1', 'e2']);
   });
 
   it('solo fuera de rango deja las mediciones en aviso o alerta', () => {
     expect(run({ onlyOutOfRange: true })).toEqual(['m2']);
+  });
+
+  it('filtra por contexto (los eventos no tienen contexto)', () => {
+    expect(run({ context: 'exercise' })).toEqual(['m1']);
+    expect(run({ context: 'chemo' })).toEqual([]);
+  });
+
+  it('con "Eventos" filtra por tipo de evento e ignora el contexto', () => {
+    expect(run({ kind: 'events', eventType: 'BLOOD_TEST' })).toEqual(['e2']);
+    expect(run({ kind: 'events', eventType: 'all', context: 'exercise' })).toEqual(['e1', 'e2']);
   });
 
   it('busca en las notas sin distinguir acentos ni mayúsculas', () => {

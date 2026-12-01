@@ -240,7 +240,11 @@
       "weight": "Pes",
       "ca125": "CA125",
       "events": "Esdeveniments"
-    }
+    },
+    "context": "Context",
+    "allContexts": "Tots els contextos",
+    "eventType": "Tipus d'esdeveniment",
+    "allEventTypes": "Tots els esdeveniments"
   },
   "App": {
     "description": "Seguiment de tensió, pols, oxigen, pes i CA125, amb avisos segons els teus llindars."

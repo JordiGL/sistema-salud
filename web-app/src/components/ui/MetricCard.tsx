@@ -24,7 +24,7 @@ interface MetricCardProps {
 export function MetricCard({ data, isAdmin, onRefresh }: MetricCardProps) {
   const t = useTranslations();
   const locale = useLocale();
-  const { renderContext, renderLocation, contextOptions, locationOptions, translateOption } = useMetricManager();
+  const { renderContext, renderLocation } = useMetricManager();
   const dateObj = new Date(data.createdAt);
 
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
@@ -122,9 +122,6 @@ export function MetricCard({ data, isAdmin, onRefresh }: MetricCardProps) {
         onClose={() => setIsEditModalOpen(false)}
         metric={data}
         onSuccess={onRefresh}
-        contextOptions={contextOptions}
-        locationOptions={locationOptions}
-        translateOption={translateOption}
       />
     </>
   );
