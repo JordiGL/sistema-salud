@@ -5,10 +5,8 @@ import {
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
-import { createHash, timingSafeEqual } from 'node:crypto';
 import type { Request } from 'express';
-
-const digest = (value: string) => createHash('sha256').update(value).digest();
+import { secretsMatch } from '../../common/secret.js';
 
 /**
  * Solo el programador (GitHub Actions) puede lanzar los recordatorios: envía
@@ -26,8 +24,7 @@ export class CronSecretGuard implements CanActivate {
     const header =
       context.switchToHttp().getRequest<Request>().headers.authorization ?? '';
     const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
-    // Comparación en tiempo constante (sobre el hash, para que la longitud no importe).
-    if (!token || !timingSafeEqual(digest(token), digest(secret))) {
+    if (!secretsMatch(token, secret)) {
       throw new UnauthorizedException();
     }
     return true;

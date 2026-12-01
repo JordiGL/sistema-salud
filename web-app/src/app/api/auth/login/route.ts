@@ -5,6 +5,18 @@ import { createRateLimiter } from '@/lib/rate-limit';
 // 5 intentos por minuto y por IP (LOGIN_RATE_LIMIT permite cambiarlo, p. ej. en los tests E2E).
 const checkRateLimit = createRateLimiter(Number(process.env.LOGIN_RATE_LIMIT) || 5, 60_000);
 
+// La API ve la IP del servidor de la web, no la del usuario: se la pasamos (con una clave
+// compartida, para que solo se fíe de nuestra cabecera) y así cuenta los intentos por usuario.
+function apiHeaders(ip: string): Record<string, string> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  const secret = process.env.CLIENT_IP_SECRET?.trim();
+  if (secret && ip !== 'desconocida') {
+    headers['X-Client-IP'] = ip;
+    headers['X-Client-IP-Secret'] = secret;
+  }
+  return headers;
+}
+
 // Hace login contra la API y guarda el JWT en una cookie httpOnly.
 export async function POST(req: Request) {
   const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'desconocida';
@@ -23,7 +35,7 @@ export async function POST(req: Request) {
 
   const apiResponse = await fetch(`${API_URL}/auth/login`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: apiHeaders(ip),
     body: JSON.stringify({ email: username, password }),
     cache: 'no-store',
   }).catch(() => null);

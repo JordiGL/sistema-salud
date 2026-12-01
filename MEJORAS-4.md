@@ -13,10 +13,12 @@ Arreglo: una migración con `ALTER TABLE ... ENABLE ROW LEVEL SECURITY` en todas
 
 **Hecho:** migración `20261203100000_enable_row_level_security`, con RLS en las siete tablas (también `_prisma_migrations`, que Prisma crea en `public`) y sin políticas. Se aplica a mano con `npx prisma migrate deploy` desde `api-app`. Para comprobarlo después: en Supabase, Advisors → Security Advisor no debe marcar "RLS disabled in public", y la app debe funcionar igual.
 
-### 1.2 El límite de login de la API es global, no por IP
+### 1.2 El límite de login de la API es global, no por IP ✅
 El navegador no llama a la API: el login pasa por `/api/auth/login` de la web. La API ve la IP del servidor de Vercel de la web, no la del usuario, así que el límite de 10 por minuto (5.2 de MEJORAS-3) lo comparten todos. Quien haga 10 intentos fallidos en un minuto deja al resto sin poder entrar durante ese minuto.
 
 Arreglo: que la web envíe la IP del usuario en una cabecera y que la API la use solo si la petición trae además un secreto compartido (el mismo patrón que `CRON_SECRET`); las llamadas directas a la API siguen contando por su propia IP. Más sencillo, aunque menos fino: contar por email además de por IP.
+
+**Hecho:** la web envía `X-Client-IP` y `X-Client-IP-Secret` al hacer login; la API solo usa esa IP si la clave coincide con su variable `CLIENT_IP_SECRET` (comparación en tiempo constante, ayudante común con `CRON_SECRET` en `common/secret.ts`). Sin la variable en alguno de los dos lados, todo sigue como antes: cuenta por la IP del servidor de la web. Para activarlo hay que crear `CLIENT_IP_SECRET` con el mismo valor en los proyectos de Vercel de la web y de la API, y volver a desplegar.
 
 ### 1.3 La API acepta campos que no existen ✅
 `ValidationPipe` no tiene `whitelist`. Un campo desconocido en un POST o PATCH llega a Prisma, que falla con un 500 (y queda registrado como error); un campo que sí existe en la tabla pero no en el DTO, como `id`, se guarda tal cual.
