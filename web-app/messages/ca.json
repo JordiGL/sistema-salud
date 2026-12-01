@@ -292,6 +292,7 @@
   },
   "Validation": {
     "bpFormat": "Format no vàlid (p. ex.: 120/80)",
+    "noValues": "Indica almenys una mesura",
     "bpOrder": "La sistòlica ha de ser més gran o igual que la diastòlica",
     "tooLow": "El valor és massa baix",
     "tooHigh": "El valor és massa alt",

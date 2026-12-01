@@ -6,6 +6,8 @@ import {
   IsString,
   Matches,
   IsIn,
+  IsDateString,
+  MaxLength,
 } from 'class-validator';
 
 import { CONTEXT_KEYS, LOCATION_KEYS } from '../../business/metric-options.js';
@@ -32,6 +34,7 @@ export class CreateMetricDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   notes?: string;
 
   @IsOptional()
@@ -58,6 +61,6 @@ export class CreateMetricDto {
   ca125?: number;
 
   @IsOptional()
-  @IsString()
+  @IsDateString()
   createdAt?: string;
 }

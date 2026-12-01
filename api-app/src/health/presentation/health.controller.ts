@@ -7,8 +7,6 @@ import {
   Param,
   Body,
   UseGuards,
-  UsePipes,
-  ValidationPipe,
   Query,
 } from '@nestjs/common';
 import { HealthService } from '../business/health.service.js';
@@ -31,7 +29,6 @@ export class HealthController {
   // Relación C4: webApp -> authGuard -> healthController (Solo para POST)
   @Post()
   @UseGuards(AuthGuard)
-  @UsePipes(new ValidationPipe({ transform: true }))
   async addMetric(@Body() createMetricDto: CreateMetricDto) {
     return this.healthService.recordHealthData(createMetricDto);
   }
@@ -63,7 +60,6 @@ export class HealthController {
 
   @Post('events')
   @UseGuards(AuthGuard)
-  @UsePipes(new ValidationPipe({ transform: true }))
   async addEvent(@Body() createEventDto: CreateEventDto) {
     return this.healthService.recordEvent(createEventDto);
   }

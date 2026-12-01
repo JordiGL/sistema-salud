@@ -13,8 +13,11 @@ const emptyMetric = {
 };
 
 describe('metricSchema', () => {
-  it('acepta un formulario vacío', () => {
-    expect(metricSchema.safeParse(emptyMetric).success).toBe(true);
+  it('rechaza un formulario sin ninguna medición, aunque lleve notas', () => {
+    const result = metricSchema.safeParse({ ...emptyMetric, notes: 'solo notas' });
+    expect(result.success).toBe(false);
+    expect(metricSchema.safeParse({ ...emptyMetric, pulse: '70' }).success).toBe(true);
+    expect(metricSchema.safeParse({ ...emptyMetric, bloodPressure: '120/80' }).success).toBe(true);
   });
 
   it('convierte los campos numéricos de texto a número', () => {
@@ -40,7 +43,7 @@ describe('metricSchema', () => {
   });
 
   it('trata "-" como contexto vacío', () => {
-    const result = metricSchema.parse({ ...emptyMetric, measurementContext: '-' });
+    const result = metricSchema.parse({ ...emptyMetric, pulse: '70', measurementContext: '-' });
     expect(result.measurementContext).toBe('');
   });
 

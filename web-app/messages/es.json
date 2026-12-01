@@ -292,6 +292,7 @@
   },
   "Validation": {
     "bpFormat": "Formato inválido (ej.: 120/80)",
+    "noValues": "Indica al menos una medición",
     "bpOrder": "La sistólica debe ser mayor o igual que la diastólica",
     "tooLow": "El valor es demasiado bajo",
     "tooHigh": "El valor es demasiado alto",

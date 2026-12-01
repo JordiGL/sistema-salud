@@ -35,6 +35,10 @@ class PushSubscriptionDto {
   @IsUrl({ protocols: ['https'], require_tld: false })
   endpoint: string;
 
+  // El navegador lo incluye en subscription.toJSON(); no se usa.
+  @IsOptional()
+  expirationTime?: number | null;
+
   @IsDefined()
   @ValidateNested()
   @Type(() => SubscriptionKeysDto)

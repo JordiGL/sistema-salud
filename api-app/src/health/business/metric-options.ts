@@ -2,3 +2,14 @@
 // Sin dependencias: la web lo importa en un test para comprobar que coinciden.
 export const CONTEXT_KEYS = ['exercise', 'drainage', 'chemo', 'stress'];
 export const LOCATION_KEYS = ['home', 'pharmacy', 'cap', 'ico'];
+// Tipos de evento (los mismos que ofrece la web).
+export const EVENT_TYPES = [
+  'CHEMOTHERAPY',
+  'DOCTOR_VISIT',
+  'BLOOD_TEST',
+  'IMAGING',
+  'MEDICATION_CHANGE',
+  'SYMPTOM_FLARE',
+  'HOSPITALIZATION',
+  'OTHER',
+];

@@ -18,18 +18,22 @@ El navegador no llama a la API: el login pasa por `/api/auth/login` de la web. L
 
 Arreglo: que la web envíe la IP del usuario en una cabecera y que la API la use solo si la petición trae además un secreto compartido (el mismo patrón que `CRON_SECRET`); las llamadas directas a la API siguen contando por su propia IP. Más sencillo, aunque menos fino: contar por email además de por IP.
 
-### 1.3 La API acepta campos que no existen
+### 1.3 La API acepta campos que no existen ✅
 `ValidationPipe` no tiene `whitelist`. Un campo desconocido en un POST o PATCH llega a Prisma, que falla con un 500 (y queda registrado como error); un campo que sí existe en la tabla pero no en el DTO, como `id`, se guarda tal cual.
 
 Arreglo: `new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: true })` en `app.setup.ts` y quitar los `@UsePipes(new ValidationPipe(...))` repetidos del controlador.
 
-### 1.4 Validaciones que faltan en la API
+**Hecho:** `whitelist` y `forbidNonWhitelisted` en `app.setup.ts` y quitados los `@UsePipes` del controlador. Un campo desconocido da ahora 400. La suscripción push del navegador lleva un `expirationTime` que antes se ignoraba: se ha añadido a su DTO para que no se rechace.
+
+### 1.4 Validaciones que faltan en la API ✅
 - `SignInDto` no tiene decoradores: un login sin `password` hace fallar a `bcrypt.compare` con un 500 en lugar de un 400.
 - `createdAt` del registro es `@IsString()` en vez de `@IsDateString()`: una fecha mal escrita acaba en 500.
 - `type` del evento admite cualquier texto; la web tiene la lista (`EVENT_TYPES`) y la API no.
 - Las notas no tienen longitud máxima.
 - Se puede crear un registro sin ningún valor (todos los campos son opcionales).
 - La comprobación "sistólica mayor que diastólica" solo se hace al crear, no al editar.
+
+**Hecho:** todo lo anterior. `SignInDto` con validación (un login sin contraseña da 400), `createdAt` como fecha ISO, `type` del evento limitado a la lista de la web (comprobada en `shared-with-api.test.ts`), notas de hasta 2000 caracteres, al menos una medición al crear (el formulario de la web lo avisa antes de enviar: `Validation.noValues`) y la tensión comprobada también al editar.
 
 ### 1.5 La sesión sigue valiendo después de cerrarla
 Cerrar sesión borra la cookie, pero el token sigue siendo válido hasta que caduca (1 día por defecto). Para una app personal es aceptable; si se quiere cerrar del todo, se puede guardar en `User` una "versión de sesión" que se incrementa al salir y comprobarla en `AuthGuard`. Prioridad baja.

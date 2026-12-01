@@ -105,6 +105,55 @@ describe('API por HTTP', () => {
       .expect(400);
   });
 
+  it('rechaza campos desconocidos y datos mal formados con 400, no con 500', async () => {
+    const post = (body: object) =>
+      api().post('/metrics').set(auth()).send(body);
+    await post({ pulse: 70, id: 'mio' }).expect(400);
+    await post({ pulse: 70, inventado: 1 }).expect(400);
+    await post({ pulse: 70, createdAt: 'ayer' }).expect(400);
+    await post({ pulse: 70, notes: 'x'.repeat(2001) }).expect(400);
+    await post({ notes: 'solo notas' }).expect(400);
+    await api()
+      .post('/metrics/events')
+      .set(auth())
+      .send({ type: 'INVENTADO' })
+      .expect(400);
+    await api().post('/auth/login').send({ email: USER.email }).expect(400);
+  });
+
+  it('al editar también se comprueba la tensión', async () => {
+    const created = await api()
+      .post('/metrics')
+      .set(auth())
+      .send({ pulse: 70 })
+      .expect(201);
+    const id = (created.body as { id: string }).id;
+    await api()
+      .patch(`/metrics/${id}`)
+      .set(auth())
+      .send({ bloodPressure: '70/120' })
+      .expect(400);
+    await api().delete(`/metrics/${id}`).set(auth()).expect(200);
+  });
+
+  it('acepta la suscripción push tal y como la da el navegador (con expirationTime)', async () => {
+    await api()
+      .post('/notifications/subscriptions')
+      .set(auth())
+      .send({
+        subscription: {
+          endpoint: 'https://push.example.com/abc',
+          expirationTime: null,
+          keys: { p256dh: 'a', auth: 'b' },
+        },
+        minLevel: 'danger',
+        locale: 'es',
+      })
+      .expect((res) => {
+        expect(res.status).not.toBe(400);
+      });
+  });
+
   it('borrar un registro que no existe da 404', async () => {
     await api().delete('/metrics/no-existe').set(auth()).expect(404);
   });

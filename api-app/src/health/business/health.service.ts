@@ -27,6 +27,20 @@ export interface GetHistoryDto {
   location?: string;
 }
 
+/** La sistólica (primera cifra) no puede ser menor que la diastólica. */
+function assertBloodPressureOrder(bloodPressure?: string | null) {
+  if (!bloodPressure) return;
+  const parts = bloodPressure.split('/');
+  if (parts.length !== 2) return;
+  const sys = Number(parts[0]);
+  const dia = Number(parts[1]);
+  if (!isNaN(sys) && !isNaN(dia) && sys < dia) {
+    throw new BadRequestException(
+      'Systolic blood pressure must be greater than diastolic.',
+    );
+  }
+}
+
 @Injectable()
 export class HealthService {
   constructor(
@@ -36,18 +50,17 @@ export class HealthService {
 
   async recordHealthData(data: CreateHealthData) {
     // Validaciones de negocio
-    if (data.bloodPressure) {
-      const parts = data.bloodPressure.split('/');
-      if (parts.length === 2) {
-        const sys = Number(parts[0]);
-        const dia = Number(parts[1]);
-        if (!isNaN(sys) && !isNaN(dia) && sys < dia) {
-          throw new BadRequestException(
-            'Systolic blood pressure must be greater than diastolic.',
-          );
-        }
-      }
+    const hasValue = [
+      data.bloodPressure,
+      data.pulse,
+      data.spo2,
+      data.weight,
+      data.ca125,
+    ].some((v) => v !== undefined && v !== null && v !== '');
+    if (!hasValue) {
+      throw new BadRequestException('Indica al menos una medición.');
     }
+    assertBloodPressureOrder(data.bloodPressure);
 
     const created = await this.repository.createMetric(data);
     // Aviso a los dispositivos suscritos si el registro está fuera de rango.
@@ -91,6 +104,7 @@ export class HealthService {
   // Editar
   async updateHealthData(id: string, data: Partial<CreateHealthData>) {
     const { createdAt, ...rest } = data;
+    assertBloodPressureOrder(rest.bloodPressure);
     return this.repository.updateMetric(id, {
       ...rest,
       ...(createdAt ? { createdAt: new Date(createdAt) } : {}),
