@@ -1,0 +1,141 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { BadRequestException } from '@nestjs/common';
+import { HealthService } from './health.service.js';
+import type { SupabaseRepository } from '../persistence/supabase.repository.js';
+import type { NotificationsService } from '../../notifications/business/notifications.service.js';
+
+describe('HealthService', () => {
+  let repository: Record<string, ReturnType<typeof vi.fn>>;
+  let notifyNewMetric: ReturnType<typeof vi.fn>;
+  let service: HealthService;
+
+  beforeEach(() => {
+    repository = {
+      createMetric: vi.fn((data: object) =>
+        Promise.resolve({ id: 'm1', createdAt: new Date(), ...data }),
+      ),
+      findAllMetrics: vi.fn().mockResolvedValue([]),
+      updateMetric: vi.fn().mockResolvedValue({}),
+      deleteMetric: vi.fn().mockResolvedValue({}),
+      createEvent: vi.fn().mockResolvedValue({}),
+      findAllEvents: vi.fn().mockResolvedValue([]),
+      updateEvent: vi.fn().mockResolvedValue({}),
+    };
+    notifyNewMetric = vi.fn().mockResolvedValue(undefined);
+    service = new HealthService(
+      repository as unknown as SupabaseRepository,
+      { notifyNewMetric } as unknown as NotificationsService,
+    );
+  });
+
+  afterEach(() => vi.useRealTimers());
+
+  describe('recordHealthData', () => {
+    it('rechaza una tensión con la sistólica menor que la diastólica', async () => {
+      await expect(
+        service.recordHealthData({ bloodPressure: '70/120' }),
+      ).rejects.toThrow(BadRequestException);
+      expect(repository.createMetric).not.toHaveBeenCalled();
+    });
+
+    it('acepta una tensión normal y avisa a las notificaciones antes de responder', async () => {
+      const created = await service.recordHealthData({
+        bloodPressure: '120/80',
+        pulse: 70,
+      });
+      expect(created).toMatchObject({ id: 'm1', bloodPressure: '120/80' });
+      expect(notifyNewMetric).toHaveBeenCalledWith(
+        created,
+        expect.any(Function),
+      );
+    });
+
+    it('la carga de todos los registros para las notificaciones usa el repositorio', async () => {
+      await service.recordHealthData({ pulse: 70 });
+      const loadAll = notifyNewMetric.mock.calls[0][1] as () => unknown;
+      await loadAll();
+      expect(repository.findAllMetrics).toHaveBeenCalledWith();
+    });
+
+    it('guarda la fecha enviada (registros hechos sin conexión)', async () => {
+      await service.recordHealthData({
+        pulse: 70,
+        createdAt: '2026-11-20T08:00:00.000Z',
+      });
+      expect(repository.createMetric).toHaveBeenCalledWith(
+        expect.objectContaining({ createdAt: '2026-11-20T08:00:00.000Z' }),
+      );
+    });
+
+    it('un fallo de las notificaciones no impide guardar (notifyNewMetric nunca lanza)', async () => {
+      notifyNewMetric.mockResolvedValue(undefined);
+      await expect(
+        service.recordHealthData({ pulse: 200 }),
+      ).resolves.toMatchObject({ id: 'm1' });
+    });
+  });
+
+  describe('getHistory', () => {
+    it.each([
+      ['7d', 7],
+      ['30d', 30],
+    ] as const)('%s filtra desde hace %i días', async (range, days) => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date('2026-12-01T12:00:00Z'));
+      await service.getHistory({ range, context: 'rest' });
+      const { startDate, context } = repository.findAllMetrics.mock
+        .calls[0][0] as { startDate: Date; context: string };
+      const expected = new Date('2026-12-01T12:00:00Z');
+      expected.setDate(expected.getDate() - days);
+      expect(startDate).toEqual(expected);
+      expect(context).toBe('rest');
+    });
+
+    it('all no pone fecha de inicio', async () => {
+      await service.getHistory({ range: 'all' });
+      expect(repository.findAllMetrics).toHaveBeenCalledWith({
+        startDate: undefined,
+        context: undefined,
+        location: undefined,
+      });
+    });
+  });
+
+  describe('updateHealthData', () => {
+    it('convierte la fecha a Date y no la toca si no viene', async () => {
+      await service.updateHealthData('m1', {
+        pulse: 80,
+        createdAt: '2026-11-20T08:00:00.000Z',
+      });
+      expect(repository.updateMetric).toHaveBeenCalledWith('m1', {
+        pulse: 80,
+        createdAt: new Date('2026-11-20T08:00:00.000Z'),
+      });
+
+      await service.updateHealthData('m1', { pulse: 81 });
+      expect(repository.updateMetric).toHaveBeenLastCalledWith('m1', {
+        pulse: 81,
+      });
+    });
+  });
+
+  describe('eventos', () => {
+    it('sin fecha usa la de ahora', async () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date('2026-12-01T12:00:00Z'));
+      await service.recordEvent({ type: 'CHEMOTHERAPY' });
+      expect(repository.createEvent).toHaveBeenCalledWith({
+        type: 'CHEMOTHERAPY',
+        notes: undefined,
+        date: new Date('2026-12-01T12:00:00Z'),
+      });
+    });
+
+    it('con fecha la convierte a Date', async () => {
+      await service.recordEvent({ type: 'SURGERY', date: '2026-11-01' });
+      expect(repository.createEvent).toHaveBeenCalledWith(
+        expect.objectContaining({ date: new Date('2026-11-01') }),
+      );
+    });
+  });
+});

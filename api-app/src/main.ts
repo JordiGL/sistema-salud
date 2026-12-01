@@ -1,20 +1,12 @@
 import './load-env.js';
-import { HttpAdapterHost, NestFactory } from '@nestjs/core';
+import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
-import { ValidationPipe } from '@nestjs/common';
-import { DatabaseExceptionFilter } from './health/persistence/database-exception.filter.js';
-import { ErrorLoggingFilter } from './common/error-logging.filter.js';
+import { configureApp } from './app.setup.js';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
-  app.useGlobalPipes(new ValidationPipe({ transform: true }));
-  const { httpAdapter } = app.get(HttpAdapterHost);
-  // El filtro general va primero: Nest usa el más específico que encaje.
-  app.useGlobalFilters(
-    new ErrorLoggingFilter(httpAdapter),
-    new DatabaseExceptionFilter(httpAdapter),
-  );
+  configureApp(app);
 
   // 1. CORS: solo los orígenes permitidos.
   // En producción se leen de ALLOWED_ORIGINS (separados por comas).

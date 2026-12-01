@@ -66,7 +66,7 @@ Los ejes y la cuadrícula usan colores fijos (`#94a3b8`, `#6b7280`) en lugar de 
 
 ## 4. Calidad de código
 
-### 4.1 Tests de la API
+### 4.1 Tests de la API ✅
 Solo tienen tests los servicios de login, umbrales y notificaciones. Faltan los de:
 - `HealthService` (validación de la tensión, fechas de los registros sin conexión, aviso de notificaciones).
 - `AuthGuard` y `LoginRateLimitGuard` (seguridad).
