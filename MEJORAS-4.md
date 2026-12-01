@@ -6,10 +6,12 @@ Revisión del código de la web y de la API, de la configuración (CI, Vercel, S
 
 ## 1. Seguridad
 
-### 1.1 Tablas de Supabase sin Row Level Security
+### 1.1 Tablas de Supabase sin Row Level Security ✅
 Ninguna migración activa RLS. Supabase publica el esquema `public` en su Data API (`https://<proyecto>.supabase.co/rest/v1/`); sin RLS, quien tenga la clave `anon` del proyecto puede leer y escribir las tablas, incluidas `health_metrics` y `User` (con los hashes de contraseña). La app no usa esa clave ni la publica, así que hoy no hay una vía conocida, pero es la protección que Supabase da por supuesta (su "Security Advisor" lo marca como error).
 
 Arreglo: una migración con `ALTER TABLE ... ENABLE ROW LEVEL SECURITY` en todas las tablas y sin políticas. Prisma entra con el usuario `postgres`, que se salta RLS, así que la app no cambia. Alternativa o complemento: desactivar la Data API en los ajustes del proyecto.
+
+**Hecho:** migración `20261203100000_enable_row_level_security`, con RLS en las siete tablas (también `_prisma_migrations`, que Prisma crea en `public`) y sin políticas. Se aplica a mano con `npx prisma migrate deploy` desde `api-app`. Para comprobarlo después: en Supabase, Advisors → Security Advisor no debe marcar "RLS disabled in public", y la app debe funcionar igual.
 
 ### 1.2 El límite de login de la API es global, no por IP
 El navegador no llama a la API: el login pasa por `/api/auth/login` de la web. La API ve la IP del servidor de Vercel de la web, no la del usuario, así que el límite de 10 por minuto (5.2 de MEJORAS-3) lo comparten todos. Quien haga 10 intentos fallidos en un minuto deja al resto sin poder entrar durante ese minuto.
