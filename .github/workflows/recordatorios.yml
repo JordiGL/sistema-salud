@@ -1,13 +1,13 @@
 name: Recordatorios
 
-# Cada hora llama a la API; la API decide si toca enviar el recordatorio
-# (según los días y la hora elegidos en Ajustes → Notificaciones).
+# Cada 5 minutos llama a la API; la API decide si toca enviar el recordatorio
+# (según los días y la hora y minuto elegidos en Ajustes → Notificaciones).
 # Necesita dos secretos del repositorio:
 #   REMINDER_API_URL  dirección de la API de producción (sin barra final)
 #   CRON_SECRET       la misma clave que la variable CRON_SECRET de la API en Vercel
 on:
   schedule:
-    - cron: '7 * * * *'
+    - cron: '*/5 * * * *'
   workflow_dispatch:
 
 permissions: {}

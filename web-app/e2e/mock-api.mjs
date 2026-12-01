@@ -10,7 +10,7 @@ const b64 = obj => Buffer.from(JSON.stringify(obj)).toString('base64url');
 const TOKEN = `${b64({ alg: 'HS256' })}.${b64({ sub: 'test', exp: Math.floor(Date.now() / 1000) + 3600 })}.firma`;
 
 let nextId = 1;
-let reminder = { enabled: false, everyDays: 1, hour: 20 };
+let reminder = { enabled: false, everyDays: 1, hour: 20, minute: 0 };
 const metrics = [
   { id: `m${nextId++}`, createdAt: new Date(Date.now() - 2 * 86400000).toISOString(), bloodPressure: '118/76', pulse: 72, spo2: 98 },
 ];

@@ -211,6 +211,7 @@ export interface ReminderConfig {
   enabled: boolean;
   everyDays: number;
   hour: number;
+  minute: number;
 }
 
 export const reminderApi = {

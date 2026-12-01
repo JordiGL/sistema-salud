@@ -5,14 +5,16 @@ export interface ReminderConfig {
   enabled: boolean;
   /** Días sin registros que tienen que pasar para avisar (1 = cada día que no haya registro). */
   everyDays: number;
-  /** Hora de Madrid (0-23) a partir de la cual se avisa. */
+  /** Hora y minuto de Madrid a partir de los cuales se avisa. */
   hour: number;
+  minute: number;
 }
 
 export const DEFAULT_REMINDER: ReminderConfig = {
   enabled: false,
   everyDays: 1,
   hour: 20,
+  minute: 0,
 };
 
 export const MAX_REMINDER_DAYS = 30;
@@ -22,27 +24,30 @@ const isInt = (v: unknown, min: number, max: number): v is number =>
 
 /** Valida la configuración recibida; lanza 400 si no es correcta. */
 export function parseReminderConfig(input: unknown): ReminderConfig {
-  const value = (input ?? {}) as Record<string, unknown>;
+  // Las configuraciones guardadas antes de poder elegir minutos no lo llevan: en punto.
+  const {
+    enabled,
+    everyDays,
+    hour,
+    minute = 0,
+  } = (input ?? {}) as Record<string, unknown>;
   if (
-    typeof value.enabled !== 'boolean' ||
-    !isInt(value.everyDays, 1, MAX_REMINDER_DAYS) ||
-    !isInt(value.hour, 0, 23)
+    typeof enabled !== 'boolean' ||
+    !isInt(everyDays, 1, MAX_REMINDER_DAYS) ||
+    !isInt(hour, 0, 23) ||
+    !isInt(minute, 0, 59)
   ) {
     throw new BadRequestException(
-      `Recordatorio no válido: enabled (sí/no), everyDays (1-${MAX_REMINDER_DAYS}) y hour (0-23).`,
+      `Recordatorio no válido: enabled (sí/no), everyDays (1-${MAX_REMINDER_DAYS}), hour (0-23) y minute (0-59).`,
     );
   }
-  return {
-    enabled: value.enabled,
-    everyDays: value.everyDays,
-    hour: value.hour,
-  };
+  return { enabled, everyDays, hour, minute };
 }
 
 const TIME_ZONE = 'Europe/Madrid';
 
-/** Fecha (AAAA-MM-DD) y hora en Madrid. */
-function madrid(date: Date): { day: string; hour: number } {
+/** Fecha (AAAA-MM-DD), hora y minuto en Madrid. */
+function madrid(date: Date): { day: string; hour: number; minute: number } {
   const parts = Object.fromEntries(
     new Intl.DateTimeFormat('en-CA', {
       timeZone: TIME_ZONE,
@@ -50,6 +55,7 @@ function madrid(date: Date): { day: string; hour: number } {
       month: '2-digit',
       day: '2-digit',
       hour: '2-digit',
+      minute: '2-digit',
       hourCycle: 'h23',
     })
       .formatToParts(date)
@@ -58,6 +64,7 @@ function madrid(date: Date): { day: string; hour: number } {
   return {
     day: `${parts.year}-${parts.month}-${parts.day}`,
     hour: Number(parts.hour),
+    minute: Number(parts.minute),
   };
 }
 
@@ -70,7 +77,7 @@ const daysBetween = (from: Date, to: Date): number =>
 /**
  * Si toca enviar el recordatorio ahora. Se cuenta desde el último registro o, si es más
  * reciente, desde el último recordatorio: así se repite cada X días mientras no se registre nada.
- * Se envía como mucho uno al día, a partir de la hora elegida (el programador puede retrasarse).
+ * Se envía como mucho uno al día, a partir de la hora y minuto elegidos (el programador puede retrasarse).
  */
 export function isReminderDue({
   config,
@@ -84,7 +91,9 @@ export function isReminderDue({
   lastSentAt: Date | null;
 }): boolean {
   if (!config.enabled) return false;
-  if (madrid(now).hour < config.hour) return false;
+  const time = madrid(now);
+  if (time.hour * 60 + time.minute < config.hour * 60 + config.minute)
+    return false;
   if (lastSentAt && daysBetween(lastSentAt, now) === 0) return false;
 
   const candidates = [lastRecordAt, lastSentAt].filter(

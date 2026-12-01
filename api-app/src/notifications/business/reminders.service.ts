@@ -13,7 +13,7 @@ import {
 const CONFIG_KEY = 'reminder';
 const STATE_KEY = 'reminder_state';
 
-/** Configuración del recordatorio y su envío (lo lanza el programador cada hora). */
+/** Configuración del recordatorio y su envío (lo lanza el programador cada 5 minutos). */
 @Injectable()
 export class RemindersService {
   private readonly logger = new Logger(RemindersService.name);

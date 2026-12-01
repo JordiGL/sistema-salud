@@ -110,12 +110,12 @@ npm run restore -- backups/backup-....json --confirm
 
 ### Recordatorios
 
-El workflow `.github/workflows/recordatorios.yml` llama cada hora a la API, que envía el recordatorio si toca (días y hora en Ajustes → Notificaciones; hora de Madrid). Necesita dos secretos en GitHub (*Settings → Secrets and variables → Actions*):
+El workflow `.github/workflows/recordatorios.yml` llama cada 5 minutos a la API, que envía el recordatorio si toca (días, hora y minuto en Ajustes → Notificaciones; hora de Madrid). Necesita dos secretos en GitHub (*Settings → Secrets and variables → Actions*):
 
 - `REMINDER_API_URL`: dirección de la API de producción, sin barra final.
 - `CRON_SECRET`: la misma clave que la variable `CRON_SECRET` de la API en Vercel.
 
-Sin ellos, el workflow no hace nada. Se puede lanzar a mano desde la pestaña *Actions* (*Run workflow*). GitHub puede retrasar los workflows programados unos minutos; por eso la API avisa *a partir de* la hora elegida, como mucho una vez al día.
+Sin ellos, el workflow no hace nada. Se puede lanzar a mano desde la pestaña *Actions* (*Run workflow*). GitHub puede retrasar los workflows programados (a veces 10-20 minutos); por eso la API avisa *a partir de* la hora elegida, como mucho una vez al día.
 
 ### Migraciones de la base de datos
 

@@ -113,7 +113,7 @@ export class NotificationsController {
     return this.reminders.updateConfig(body);
   }
 
-  /** La llama el programador cada hora; la API decide si toca avisar. */
+  /** La llama el programador cada 5 minutos; la API decide si toca avisar. */
   @Post('reminders/run')
   @UseGuards(CronSecretGuard)
   @HttpCode(HttpStatus.OK)

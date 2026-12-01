@@ -5,10 +5,10 @@ import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { AlarmClock, Loader2, Save } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { reminderApi, type ReminderConfig } from '@/lib/api';
 
-const HOURS = Array.from({ length: 24 }, (_, h) => h);
+const pad = (n: number) => String(n).padStart(2, '0');
+const toTime = ({ hour, minute }: ReminderConfig) => `${pad(hour)}:${pad(minute)}`;
 const MAX_DAYS = 30;
 
 /** Recordatorio: aviso a una hora si pasan X días sin ningún registro (lo envía la API). */
@@ -99,16 +99,17 @@ export function ReminderSettings({ pushEnabled }: { pushEnabled: boolean }) {
         />
         <span>{t('days')}</span>
         <span>{t('hour')}</span>
-        <Select value={String(draft.hour)} onValueChange={(v) => set({ hour: Number(v) })} disabled={!draft.enabled}>
-          <SelectTrigger className="h-9 w-24 text-sm" aria-label={t('hour')}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {HOURS.map((h) => (
-              <SelectItem key={h} value={String(h)}>{`${String(h).padStart(2, '0')}:00`}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <input
+          type="time"
+          value={toTime(draft)}
+          disabled={!draft.enabled}
+          aria-label={t('hour')}
+          onChange={(e) => {
+            const [hour, minute] = e.target.value.split(':').map(Number);
+            if (Number.isInteger(hour) && Number.isInteger(minute)) set({ hour, minute });
+          }}
+          className="h-9 rounded-md border border-input bg-background px-2 [color-scheme:light] dark:[color-scheme:dark]"
+        />
       </div>
 
       {draft.enabled && !pushEnabled && (

@@ -4,7 +4,7 @@ import { isReminderDue, parseReminderConfig } from './reminder.js';
 
 // Invierno: Madrid = UTC+1. "2026-01-15T19:30:00Z" son las 20:30 en Madrid.
 const at = (iso: string) => new Date(iso);
-const config = { enabled: true, everyDays: 1, hour: 20 };
+const config = { enabled: true, everyDays: 1, hour: 20, minute: 0 };
 
 describe('isReminderDue', () => {
   it('cada día: avisa a las 20:00 si hoy no hay registro', () => {
@@ -39,6 +39,17 @@ describe('isReminderDue', () => {
         lastSentAt: null,
       }),
     ).toBe(false);
+  });
+
+  it('respeta los minutos: 20:30 no avisa a las 20:29, sí a las 20:30', () => {
+    const half = { ...config, minute: 30 };
+    const base = { config: half, lastRecordAt: null, lastSentAt: null };
+    expect(isReminderDue({ ...base, now: at('2026-01-15T19:29:00Z') })).toBe(
+      false,
+    );
+    expect(isReminderDue({ ...base, now: at('2026-01-15T19:30:00Z') })).toBe(
+      true,
+    );
   });
 
   it('como mucho un aviso al día', () => {
@@ -119,8 +130,14 @@ describe('isReminderDue', () => {
 describe('parseReminderConfig', () => {
   it('acepta una configuración válida', () => {
     expect(
+      parseReminderConfig({ enabled: true, everyDays: 7, hour: 9, minute: 15 }),
+    ).toEqual({ enabled: true, everyDays: 7, hour: 9, minute: 15 });
+  });
+
+  it('una configuración guardada sin minutos vale como en punto', () => {
+    expect(
       parseReminderConfig({ enabled: true, everyDays: 7, hour: 9 }),
-    ).toEqual({ enabled: true, everyDays: 7, hour: 9 });
+    ).toEqual({ enabled: true, everyDays: 7, hour: 9, minute: 0 });
   });
 
   it.each([
@@ -129,6 +146,7 @@ describe('parseReminderConfig', () => {
     { enabled: true, everyDays: 2, hour: 24 },
     { enabled: 'sí', everyDays: 2, hour: 9 },
     { enabled: true, everyDays: 1.5, hour: 9 },
+    { enabled: true, everyDays: 1, hour: 9, minute: 60 },
   ])('rechaza %j', (input) => {
     expect(() => parseReminderConfig(input)).toThrow(BadRequestException);
   });
