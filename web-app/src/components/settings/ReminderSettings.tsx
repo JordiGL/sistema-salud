@@ -17,6 +17,7 @@ export function ReminderSettings({ pushEnabled }: { pushEnabled: boolean }) {
   const [saved, setSaved] = useState<ReminderConfig | null>(null);
   const [draft, setDraft] = useState<ReminderConfig | null>(null);
   const [busy, setBusy] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   useEffect(() => {
     reminderApi
@@ -25,13 +26,17 @@ export function ReminderSettings({ pushEnabled }: { pushEnabled: boolean }) {
         setSaved(config);
         setDraft(config);
       })
-      .catch(() => toast.error(t('loadError')));
+      .catch(() => setLoadFailed(true));
   }, [t]);
 
   if (!draft || !saved) {
     return (
       <section className="bg-card border border-border rounded-2xl shadow-sm p-5">
-        <Loader2 size={16} className="animate-spin text-muted-foreground" />
+        {loadFailed ? (
+          <p className="text-sm text-muted-foreground">{t('loadError')}</p>
+        ) : (
+          <Loader2 size={16} className="animate-spin text-muted-foreground" />
+        )}
       </section>
     );
   }
