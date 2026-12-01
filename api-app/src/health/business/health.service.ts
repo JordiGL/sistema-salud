@@ -1,5 +1,5 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
-import { SupabaseRepository } from '../persistence/supabase.repository.js';
+import { HealthRepository } from '../persistence/health.repository.js';
 import { NotificationsService } from '../../notifications/business/notifications.service.js';
 
 export interface CreateHealthData {
@@ -30,7 +30,7 @@ export interface GetHistoryDto {
 @Injectable()
 export class HealthService {
   constructor(
-    private readonly repository: SupabaseRepository,
+    private readonly repository: HealthRepository,
     private readonly notifications: NotificationsService,
   ) {}
 

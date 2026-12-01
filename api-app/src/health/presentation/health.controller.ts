@@ -14,7 +14,7 @@ import {
 import { HealthService } from '../business/health.service.js';
 import { CreateMetricDto } from './dtos/create-metric.dto.js';
 import { CreateEventDto } from './dtos/create-event.dto.js';
-import { AuthGuard } from '../common/guards/auth.guard.js';
+import { AuthGuard } from '../../auth/auth.guard.js';
 
 import {
   GetHistoryDto,

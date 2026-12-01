@@ -3,7 +3,7 @@ import { UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { AuthService } from './auth.service.js';
-import { SupabaseRepository } from '../../health/persistence/supabase.repository.js';
+import { HealthRepository } from '../../health/persistence/health.repository.js';
 
 describe('AuthService', () => {
   const email = 'admin@example.com';
@@ -20,7 +20,7 @@ describe('AuthService', () => {
 
     service = new AuthService(
       { signAsync } as unknown as JwtService,
-      { findUserByEmail: findUnique } as unknown as SupabaseRepository,
+      { findUserByEmail: findUnique } as unknown as HealthRepository,
     );
   });
 

@@ -9,7 +9,7 @@ import {
 } from '@nestjs/common';
 import { AuthService } from '../business/auth.service.js';
 import { LoginRateLimitGuard } from './login-rate-limit.guard.js';
-import { AuthGuard } from '../../health/common/guards/auth.guard.js';
+import { AuthGuard } from '../auth.guard.js';
 
 // Creamos una clase simple para tipar la entrada
 export class SignInDto {

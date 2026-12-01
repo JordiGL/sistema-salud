@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { BadRequestException } from '@nestjs/common';
 import { HealthService } from './health.service.js';
-import type { SupabaseRepository } from '../persistence/supabase.repository.js';
+import type { HealthRepository } from '../persistence/health.repository.js';
 import type { NotificationsService } from '../../notifications/business/notifications.service.js';
 
 describe('HealthService', () => {
@@ -23,7 +23,7 @@ describe('HealthService', () => {
     };
     notifyNewMetric = vi.fn().mockResolvedValue(undefined);
     service = new HealthService(
-      repository as unknown as SupabaseRepository,
+      repository as unknown as HealthRepository,
       { notifyNewMetric } as unknown as NotificationsService,
     );
   });

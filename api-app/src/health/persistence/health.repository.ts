@@ -16,7 +16,7 @@ export interface MetricsFilter {
 }
 
 @Injectable()
-export class SupabaseRepository {
+export class HealthRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   findUserByEmail(email: string): Promise<User | null> {

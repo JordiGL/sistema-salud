@@ -1,13 +1,13 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { SupabaseRepository } from '../../health/persistence/supabase.repository.js';
+import { HealthRepository } from '../../health/persistence/health.repository.js';
 import * as bcrypt from 'bcrypt';
 
 @Injectable()
 export class AuthService {
   constructor(
     private jwtService: JwtService,
-    private repository: SupabaseRepository,
+    private repository: HealthRepository,
   ) {}
 
   // MODIFICADO: Ahora acepta email y password

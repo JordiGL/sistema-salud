@@ -8,7 +8,7 @@ import { hashSync } from 'bcrypt';
 import { AppModule } from './app.module.js';
 import { configureApp } from './app.setup.js';
 import { PrismaService } from './database/persistence/prisma.service.js';
-import { SupabaseRepository } from './health/persistence/supabase.repository.js';
+import { HealthRepository } from './health/persistence/health.repository.js';
 import { Prisma } from './generated/prisma/client.js';
 
 const USER = { id: 'u1', email: 'test@example.com', password: 'secreto' };
@@ -97,7 +97,7 @@ describe('API por HTTP', () => {
         },
         $disconnect: () => Promise.resolve(),
       })
-      .overrideProvider(SupabaseRepository)
+      .overrideProvider(HealthRepository)
       .useValue(memoryRepository())
       .compile();
 

@@ -19,7 +19,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { NotificationsService } from '../business/notifications.service.js';
-import { AuthGuard } from '../../health/common/guards/auth.guard.js';
+import { AuthGuard } from '../../auth/auth.guard.js';
 import { RemindersService } from '../business/reminders.service.js';
 import { CronSecretGuard } from './cron-secret.guard.js';
 

@@ -75,7 +75,7 @@ Solo tienen tests los servicios de login, umbrales y notificaciones. Faltan los 
 ### 4.2 Formulario de edición duplicado ✅
 `EditMetricModal.tsx` (332 líneas) repite los campos de `MetricEntryForm.tsx`. Extraer los campos a un componente compartido para que nuevo y editar no se desincronicen.
 
-### 4.3 Nombres que confunden
+### 4.3 Nombres que confunden ✅
 - `SupabaseRepository` es en realidad el repositorio de mediciones y eventos con Prisma: renombrarlo a `HealthRepository`.
 - `AuthGuard` vive en `health/common/guards` pero lo usan todos los módulos: moverlo a `auth/`.
 
