@@ -308,6 +308,10 @@
     "saved": "Recordatorio guardado",
     "error": "No se pudo guardar el recordatorio",
     "loadError": "No se pudo cargar el recordatorio",
-    "needsPush": "Activa las notificaciones en este dispositivo para recibirlo aquí."
+    "needsPush": "Activa las notificaciones en este dispositivo para recibirlo aquí.",
+    "test": "Probar recordatorio",
+    "testSent": "Recordatorio enviado a {count, plural, one {# dispositivo} other {# dispositivos}}",
+    "testNoDevices": "Ningún dispositivo tiene las notificaciones activadas",
+    "testError": "No se pudo enviar el recordatorio de prueba"
   }
 }

@@ -221,6 +221,7 @@ export const reminderApi = {
       method: "PUT",
       body: JSON.stringify(config),
     }),
+  sendTest: () => httpClient<{ devices: number }>("/notifications/reminder/test", { method: "POST" }),
 };
 
 export const thresholdsApi = {

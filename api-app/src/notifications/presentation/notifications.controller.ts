@@ -113,6 +113,14 @@ export class NotificationsController {
     return this.reminders.updateConfig(body);
   }
 
+  /** Prueba: envía el recordatorio ya, sin afectar al aviso del día. */
+  @Post('reminder/test')
+  @UseGuards(AuthGuard)
+  @HttpCode(HttpStatus.OK)
+  testReminder() {
+    return this.reminders.sendTest();
+  }
+
   /** La llama el programador cada 5 minutos; la API decide si toca avisar. */
   @Post('reminders/run')
   @UseGuards(CronSecretGuard)

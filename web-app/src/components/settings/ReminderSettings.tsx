@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { AlarmClock, Loader2, Save } from 'lucide-react';
+import { AlarmClock, Loader2, Save, Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { reminderApi, type ReminderConfig } from '@/lib/api';
 
@@ -54,6 +54,21 @@ export function ReminderSettings({ pushEnabled }: { pushEnabled: boolean }) {
     } catch (error) {
       console.error(error);
       toast.error(t('error'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // Envía el recordatorio ya, sin contar como el aviso del día.
+  const sendTest = async () => {
+    setBusy(true);
+    try {
+      const { devices } = await reminderApi.sendTest();
+      if (devices === 0) toast.error(t('testNoDevices'));
+      else toast.success(t('testSent', { count: devices }));
+    } catch (error) {
+      console.error(error);
+      toast.error(t('testError'));
     } finally {
       setBusy(false);
     }
@@ -116,9 +131,14 @@ export function ReminderSettings({ pushEnabled }: { pushEnabled: boolean }) {
         <p className="text-sm rounded-lg border border-border bg-muted/30 px-4 py-3 text-muted-foreground">{t('needsPush')}</p>
       )}
 
-      <Button onClick={save} disabled={!dirty || busy} className="gap-2">
-        {busy ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />} {t('save')}
-      </Button>
+      <div className="flex flex-wrap gap-3">
+        <Button onClick={save} disabled={!dirty || busy} className="gap-2">
+          {busy ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />} {t('save')}
+        </Button>
+        <Button variant="outline" onClick={sendTest} disabled={busy} className="gap-2">
+          <Send size={16} /> {t('test')}
+        </Button>
+      </div>
     </section>
   );
 }

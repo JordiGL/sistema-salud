@@ -40,6 +40,15 @@ export class RemindersService {
     return config;
   }
 
+  /** Envía el recordatorio ahora a todos los dispositivos, sin contar como el aviso del día. */
+  async sendTest(): Promise<{ devices: number }> {
+    const config = await this.getConfig();
+    const devices = await this.notifications.sendToAll((locale) =>
+      buildReminderMessage(config.everyDays, locale),
+    );
+    return { devices };
+  }
+
   /** Envía el recordatorio si toca. Devuelve si se ha enviado. */
   async run(now = new Date()): Promise<{ sent: boolean }> {
     const [config, state, lastRecord] = await Promise.all([

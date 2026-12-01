@@ -308,6 +308,10 @@
     "saved": "Recordatori desat",
     "error": "No s'ha pogut desar el recordatori",
     "loadError": "No s'ha pogut carregar el recordatori",
-    "needsPush": "Activa les notificacions en aquest dispositiu per rebre'l aquí."
+    "needsPush": "Activa les notificacions en aquest dispositiu per rebre'l aquí.",
+    "test": "Provar recordatori",
+    "testSent": "Recordatori enviat a {count, plural, one {# dispositiu} other {# dispositius}}",
+    "testNoDevices": "Cap dispositiu té les notificacions activades",
+    "testError": "No s'ha pogut enviar el recordatori de prova"
   }
 }
