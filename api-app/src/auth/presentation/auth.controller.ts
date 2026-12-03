@@ -12,7 +12,6 @@ import { AuthService } from '../business/auth.service.js';
 import { LoginRateLimitGuard } from './login-rate-limit.guard.js';
 import { AuthGuard } from '../auth.guard.js';
 
-// Creamos una clase simple para tipar la entrada
 export class SignInDto {
   @IsString()
   @IsNotEmpty()
@@ -34,7 +33,6 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @Post('login')
   signIn(@Body() signInDto: SignInDto) {
-    // Pasamos ambos datos al servicio
     return this.authService.signIn(signInDto.email, signInDto.password);
   }
 

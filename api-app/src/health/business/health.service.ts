@@ -20,11 +20,20 @@ export interface CreateEventData {
   date?: Date | string;
 }
 
-// DTO para los filtros que vendrán del Controller
-export interface GetHistoryDto {
+export interface HistoryFilters {
   range?: '7d' | '30d' | 'all';
   context?: string;
   location?: string;
+}
+
+const RANGE_DAYS = { '7d': 7, '30d': 30 } as const;
+
+/** Desde cuándo pide el rango; sin fecha para 'all' o sin rango (todo). */
+function rangeStart(range: HistoryFilters['range']): Date | undefined {
+  if (!range || range === 'all') return undefined;
+  const date = new Date();
+  date.setDate(date.getDate() - RANGE_DAYS[range]);
+  return date;
 }
 
 /** La sistólica (primera cifra) no puede ser menor que la diastólica. */
@@ -49,7 +58,6 @@ export class HealthService {
   ) {}
 
   async recordHealthData(data: CreateHealthData) {
-    // Validaciones de negocio
     const hasValue = [
       data.bloodPressure,
       data.pulse,
@@ -71,37 +79,18 @@ export class HealthService {
     return created;
   }
 
-  // MODIFICADO: Lógica de negocio para calcular fechas
-  async getHistory(filters: GetHistoryDto) {
-    const { range, context, location } = filters;
-    let startDate: Date | undefined;
-
-    // Calcular fecha de inicio según el rango seleccionado
-    if (range === '7d') {
-      const d = new Date();
-      d.setDate(d.getDate() - 7);
-      startDate = d;
-    } else if (range === '30d') {
-      const d = new Date();
-      d.setDate(d.getDate() - 30);
-      startDate = d;
-    }
-    // Si es 'all', startDate se queda undefined y Prisma traerá todo
-
-    // Llamar al repositorio con los datos ya procesados
+  async getHistory({ range, context, location }: HistoryFilters) {
     return this.repository.findAllMetrics({
-      startDate,
+      startDate: rangeStart(range),
       context,
       location,
     });
   }
 
-  // Eliminar
   async removeHealthData(id: string) {
     return this.repository.deleteMetric(id);
   }
 
-  // Editar
   async updateHealthData(id: string, data: Partial<CreateHealthData>) {
     const { createdAt, ...rest } = data;
     assertBloodPressureOrder(rest.bloodPressure);
@@ -122,23 +111,8 @@ export class HealthService {
     });
   }
 
-  async getEvents(filters: GetHistoryDto) {
-    const { range } = filters;
-    let startDate: Date | undefined;
-
-    if (range === '7d') {
-      const d = new Date();
-      d.setDate(d.getDate() - 7);
-      startDate = d;
-    } else if (range === '30d') {
-      const d = new Date();
-      d.setDate(d.getDate() - 30);
-      startDate = d;
-    }
-
-    return this.repository.findAllEvents({
-      startDate,
-    });
+  async getEvents({ range }: HistoryFilters) {
+    return this.repository.findAllEvents({ startDate: rangeStart(range) });
   }
 
   async removeEvent(id: string) {

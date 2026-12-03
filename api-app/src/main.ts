@@ -25,7 +25,7 @@ async function bootstrap() {
     credentials: true,
   });
 
-  // 2. PORT: Vercel assigna un port via variable d'entorn, no sempre és el 3000
+  // 2. PORT: Vercel asigna el puerto con una variable de entorno.
   await app.listen(process.env.PORT || 3000);
 }
 void bootstrap();

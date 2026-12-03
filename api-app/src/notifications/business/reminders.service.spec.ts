@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { RemindersService } from './reminders.service.js';
 import type { SettingsRepository } from '../../settings/persistence/settings.repository.js';
-import type { PrismaService } from '../../database/persistence/prisma.service.js';
+import type { HealthRepository } from '../../health/persistence/health.repository.js';
 import type { NotificationsService } from './notifications.service.js';
 
 describe('RemindersService', () => {
@@ -21,12 +21,10 @@ describe('RemindersService', () => {
       setValue: vi.fn(),
     };
     sendToAll = vi.fn().mockResolvedValue(2);
-    const prisma = {
-      healthMetric: { findFirst: vi.fn().mockResolvedValue(null) },
-    };
+    const health = { findLastMetricDate: vi.fn().mockResolvedValue(null) };
     service = new RemindersService(
       settings as unknown as SettingsRepository,
-      prisma as unknown as PrismaService,
+      health as unknown as HealthRepository,
       { sendToAll } as unknown as NotificationsService,
     );
   });

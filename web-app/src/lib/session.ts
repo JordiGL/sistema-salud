@@ -3,9 +3,7 @@ import { cookies } from 'next/headers';
 import { SESSION_COOKIE, getTokenExpiry, isTokenValid } from './session-token';
 
 export { SESSION_COOKIE, getTokenExpiry };
-
-/** URL de la API, solo para llamadas desde el servidor. */
-export const API_URL = process.env.API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000';
+export { API_URL } from './api-url';
 
 /** Token de la sesión actual si existe y no ha caducado. */
 export async function getSessionToken(): Promise<string | null> {

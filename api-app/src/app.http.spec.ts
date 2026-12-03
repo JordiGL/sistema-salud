@@ -9,6 +9,8 @@ import { configureApp } from './app.setup.js';
 import { PrismaService } from './database/persistence/prisma.service.js';
 import { HealthRepository } from './health/persistence/health.repository.js';
 import { memoryHealthRepository } from './health/persistence/memory-health.repository.js';
+import { UserRepository } from './auth/persistence/user.repository.js';
+import { memoryUserRepository } from './auth/persistence/memory-user.repository.js';
 
 const USER = { id: 'u1', email: 'test@example.com', password: 'secreto' };
 
@@ -34,7 +36,9 @@ describe('API por HTTP', () => {
         $disconnect: () => Promise.resolve(),
       })
       .overrideProvider(HealthRepository)
-      .useValue(memoryHealthRepository(USER))
+      .useValue(memoryHealthRepository())
+      .overrideProvider(UserRepository)
+      .useValue(memoryUserRepository(USER))
       .compile();
 
     app = moduleRef.createNestApplication({ logger: false });

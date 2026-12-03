@@ -33,18 +33,15 @@ interface DashboardProps {
   initialMetrics: Metric[];
   initialEvents: HealthEvent[];
   initialThresholds: ThresholdConfig;
-  /** Lo decide el servidor leyendo la cookie de sesión. */
-  isAuthenticated: boolean;
 }
 
-export function Dashboard({ initialMetrics, initialEvents, initialThresholds, isAuthenticated }: DashboardProps) {
+export function Dashboard({ initialMetrics, initialEvents, initialThresholds }: DashboardProps) {
   const t = useTranslations();
   const router = useRouter();
 
   // --- ESTADO ---
   const [metrics, setMetrics] = useState<Metric[]>(initialMetrics);
   const [events, setEvents] = useState<HealthEvent[]>(initialEvents);
-  const [isAdmin, setIsAdmin] = useState(isAuthenticated);
 
   const [activeTab, setActiveTab] = useState<DashboardTab>('history');
   // Pantalla en la que se estaba antes de abrir Umbrales, para volver al pulsar otra vez.
@@ -71,18 +68,16 @@ export function Dashboard({ initialMetrics, initialEvents, initialThresholds, is
 
   // --- EFECTOS ---
 
-  // Si el servidor envía datos o sesión nuevos (login, logout, router.refresh), se recogen.
+  // Si el servidor envía datos nuevos (router.refresh), se recogen.
   // Se ajusta el estado durante el render, como recomienda React, en lugar de en un efecto.
-  const [serverProps, setServerProps] = useState({ isAuthenticated, initialMetrics, initialEvents });
+  const [serverProps, setServerProps] = useState({ initialMetrics, initialEvents });
   if (
-    serverProps.isAuthenticated !== isAuthenticated ||
     serverProps.initialMetrics !== initialMetrics ||
     serverProps.initialEvents !== initialEvents
   ) {
-    if (serverProps.isAuthenticated !== isAuthenticated) setIsAdmin(isAuthenticated);
     if (serverProps.initialMetrics !== initialMetrics) setMetrics(initialMetrics);
     if (serverProps.initialEvents !== initialEvents) setEvents(initialEvents);
-    setServerProps({ isAuthenticated, initialMetrics, initialEvents });
+    setServerProps({ initialMetrics, initialEvents });
   }
 
   const refreshData = useCallback(async () => {
@@ -105,9 +100,8 @@ export function Dashboard({ initialMetrics, initialEvents, initialThresholds, is
     // El token antiguo se guardaba en localStorage; ahora va en una cookie httpOnly.
     localStorage.removeItem('health_token');
 
-    // La API ha rechazado el token (caducado): se vuelve al modo invitado.
+    // La API ha rechazado el token (caducado): al recargar, el servidor lleva al login.
     function handleAuthLogout() {
-      setIsAdmin(false);
       setActiveTab('history');
       router.refresh();
     }
@@ -124,7 +118,6 @@ export function Dashboard({ initialMetrics, initialEvents, initialThresholds, is
       console.error("Error al cerrar sesión:", error);
     }
     await clearSessionData();
-    setIsAdmin(false);
     setActiveTab('history');
     router.refresh();
   }
@@ -150,7 +143,6 @@ export function Dashboard({ initialMetrics, initialEvents, initialThresholds, is
       {/* --- DESKTOP SIDEBAR --- */}
       <aside className="hidden lg:flex w-[280px] flex-col border-r border-border bg-card fixed inset-y-0 left-0 z-40 shadow-sm">
         <SidebarContent
-          isAdmin={isAdmin}
           activeTab={activeTab}
           setActiveTab={changeTab}
           onLogout={handleLogout}
@@ -165,7 +157,6 @@ export function Dashboard({ initialMetrics, initialEvents, initialThresholds, is
           <div className="flex h-14 items-center px-4 gap-4">
             {/* Mobile Trigger (Hidden on Desktop) */}
             <Sidebar
-              isAdmin={isAdmin}
               activeTab={activeTab}
               setActiveTab={changeTab}
               onLogout={handleLogout}
@@ -174,7 +165,6 @@ export function Dashboard({ initialMetrics, initialEvents, initialThresholds, is
             <div className="flex-1 flex items-center justify-between">
               <h1 className="font-bold text-lg tracking-tight lg:hidden">{getPageTitle()}</h1>
               <h1 className="font-bold text-xl tracking-tight hidden lg:block px-2">{getPageTitle()}</h1>
-              {/* Optional: Add quick actions here if needed */}
             </div>
           </div>
         </header>
@@ -194,23 +184,23 @@ export function Dashboard({ initialMetrics, initialEvents, initialThresholds, is
           )}
 
 
-          {/* --- FORMULARI --- */}
-          {isAdmin && activeTab === 'history' && (
+          {/* --- FORMULARIO --- */}
+          {activeTab === 'history' && (
             <div className="mb-8">
               <HealthDataForm onSuccess={refreshData} />
             </div>
           )}
 
-          {/* --- ÀREA DE CONTINGUT --- */}
+          {/* --- CONTENIDO --- */}
           <div className="min-h-[500px]">
 
             {activeTab === 'history' && (
               <div className="animate-in fade-in slide-in-from-bottom-2 duration-500">
 
-                {/* Contenidor Integrat */}
+                {/* Contenedor del historial */}
                 <div className="bg-card border border-border rounded-xl shadow-sm overflow-hidden flex flex-col">
 
-                  {/* HEADER DE LA SECCIÓ DE HISTORIAL */}
+                  {/* CABECERA DEL HISTORIAL */}
                   {/* En móvil: contador y vista en la primera línea, exportar debajo a todo el ancho. */}
                   <div className="p-4 border-b border-border bg-muted/30 flex flex-wrap items-center justify-between gap-3">
                     {/* Total de registros; con filtros, cuántos se ven de ese total ("12 de 291"). */}
@@ -270,7 +260,6 @@ export function Dashboard({ initialMetrics, initialEvents, initialThresholds, is
                       viewMode={viewMode}
                       showFilters={showFilters}
                       onCountChange={setShownCount}
-                      isAdmin={isAdmin}
                       onRefresh={refreshData}
                     />
                   </div>
@@ -279,7 +268,7 @@ export function Dashboard({ initialMetrics, initialEvents, initialThresholds, is
               </div>
             )}
 
-            {activeTab === 'settings' && isAdmin && <SettingsScreen onDirtyChange={setThresholdsDirty} />}
+            {activeTab === 'settings' && <SettingsScreen onDirtyChange={setThresholdsDirty} />}
 
             {activeTab !== 'history' && activeTab !== 'settings' && (
               <MetricChart key={activeTab} config={CHART_CONFIGS[activeTab]} data={metrics} events={events} />

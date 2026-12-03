@@ -3,7 +3,6 @@ import {
   HealthMetric,
   HealthEvent,
   Prisma,
-  User,
 } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../database/persistence/prisma.service.js';
 
@@ -19,17 +18,21 @@ export interface MetricsFilter {
 export class HealthRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  findUserByEmail(email: string): Promise<User | null> {
-    return this.prisma.user.findUnique({ where: { email } });
-  }
-
   async createMetric(
     data: Prisma.HealthMetricCreateInput,
   ): Promise<HealthMetric> {
     return this.prisma.healthMetric.create({ data });
   }
 
-  // MODIFICADO: Ahora acepta un objeto de filtros opcional
+  /** Fecha del registro más reciente, o null si no hay ninguno. */
+  async findLastMetricDate(): Promise<Date | null> {
+    const last = await this.prisma.healthMetric.findFirst({
+      orderBy: { createdAt: 'desc' },
+      select: { createdAt: true },
+    });
+    return last?.createdAt ?? null;
+  }
+
   async findAllMetrics(filters?: MetricsFilter): Promise<HealthMetric[]> {
     const whereClause: Prisma.HealthMetricWhereInput = {};
 

@@ -17,11 +17,10 @@ import { APP_TIME_ZONE } from '@/config/time';
 
 interface MetricCardProps {
   data: Metric;
-  isAdmin: boolean;
   onRefresh: () => void;
 }
 
-export function MetricCard({ data, isAdmin, onRefresh }: MetricCardProps) {
+export function MetricCard({ data, onRefresh }: MetricCardProps) {
   const t = useTranslations();
   const locale = useLocale();
   const { renderContext, renderLocation } = useMetricManager();
@@ -51,16 +50,14 @@ export function MetricCard({ data, isAdmin, onRefresh }: MetricCardProps) {
               {dateObj.toLocaleDateString(locale, { timeZone: APP_TIME_ZONE })} <span className="text-muted-foreground mx-1">|</span> {dateObj.toLocaleTimeString(locale, { timeZone: APP_TIME_ZONE, hour: '2-digit', minute: '2-digit' })}
             </span>
           </div>
-          {isAdmin && (
-            <div className="flex gap-2">
-              <Button variant="outline" size="icon" aria-label={t('History.edit')} title={t('History.edit')} onClick={() => setIsEditModalOpen(true)} className="h-8 w-8 text-foreground border border-input shadow-sm hover:bg-accent hover:text-accent-foreground hover:border-accent">
-                <Pencil size={16} />
-              </Button>
-              <Button variant="destructive" size="icon" aria-label={t('History.delete')} title={t('History.delete')} onClick={() => setIsDeleteModalOpen(true)} className="h-8 w-8">
-                <Trash2 size={16} />
-              </Button>
-            </div>
-          )}
+          <div className="flex gap-2">
+            <Button variant="outline" size="icon" aria-label={t('History.edit')} title={t('History.edit')} onClick={() => setIsEditModalOpen(true)} className="h-8 w-8 text-foreground border border-input shadow-sm hover:bg-accent hover:text-accent-foreground hover:border-accent">
+              <Pencil size={16} />
+            </Button>
+            <Button variant="destructive" size="icon" aria-label={t('History.delete')} title={t('History.delete')} onClick={() => setIsDeleteModalOpen(true)} className="h-8 w-8">
+              <Trash2 size={16} />
+            </Button>
+          </div>
         </CardHeader>
 
         {/* CUERPO */}

@@ -132,9 +132,7 @@
     "loadError": "No s'han pogut carregar les dades. Torna-ho a provar."
   },
   "Sidebar": {
-    "guestUser": "Usuari Convidat",
     "menu": "MENÚ",
-    "login": "Iniciar Sessió",
     "lang": "Idioma",
     "theme": "Tema",
     "toggleMenu": "Alternar Menú",

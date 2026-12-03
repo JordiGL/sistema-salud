@@ -35,13 +35,9 @@ async function httpClient<T>(
     headers: { "Content-Type": "application/json", ...headers },
   };
 
-  // En el navegador se pasa por el intermediario de la web (/api/backend), que añade
-  // el token de la cookie httpOnly. En el servidor se llama a la API directamente.
-  const base =
-    typeof window === "undefined"
-      ? process.env.API_URL || API_ROUTES.BASE
-      : API_ROUTES.PROXY;
-  const url = `${base}${endpoint}`;
+  // Este cliente es el del navegador: pasa por el intermediario de la web (/api/backend),
+  // que añade el token de la cookie httpOnly. El servidor usa fetchWithSession.
+  const url = `${API_ROUTES.PROXY}${endpoint}`;
 
   try {
     const response = await fetch(url, config);
@@ -86,7 +82,6 @@ function preparePayload(data: MetricInput): Record<string, string | number | nul
     return val.trim() === '' ? null : val.trim();
   };
 
-  // Mapeig explícit
   // Siempre enviamos todos los campos para que, en caso de estar vacíos/undefined, 
   // se envíen como null y el cursor de la BDD se actualice borrando el valor anterior.
   clean.bloodPressure = cleanString(data.bloodPressure);

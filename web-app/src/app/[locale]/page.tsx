@@ -23,7 +23,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
 
   return (
     <main>
-      <Dashboard initialMetrics={metrics} initialEvents={events} initialThresholds={thresholds} isAuthenticated />
+      <Dashboard initialMetrics={metrics} initialEvents={events} initialThresholds={thresholds} />
     </main>
   );
 }

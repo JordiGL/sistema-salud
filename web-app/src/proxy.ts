@@ -2,13 +2,12 @@ import { NextResponse, type NextRequest } from "next/server";
 import createMiddleware from "next-intl/middleware";
 import { LOCALES, DEFAULT_LOCALE, isLocale } from "./config/locales";
 import { SESSION_COOKIE, getTokenExpiry, isTokenValid, shouldRenewToken } from "./lib/session-token";
+import { API_URL } from "./lib/api-url";
 
 const intlMiddleware = createMiddleware({
   locales: LOCALES,
   defaultLocale: DEFAULT_LOCALE,
 });
-
-const API_URL = process.env.API_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000";
 
 /** Pide a la API un token nuevo a partir del actual. null si no se puede. */
 async function renewToken(token: string): Promise<string | null> {
@@ -30,7 +29,7 @@ export default async function proxy(request: NextRequest) {
   const token = request.cookies.get(SESSION_COOKIE)?.value;
   const loggedIn = isTokenValid(token);
 
-  // Con la sesiÃ³n iniciada no tiene sentido ver el login: se va a la pÃ¡gina principal.
+  // Con la sesión iniciada no tiene sentido ver el login: se va a la página principal.
   const loginMatch = request.nextUrl.pathname.match(/^\/(\w+)\/login\/?$/);
   if (loginMatch && loggedIn) {
     return NextResponse.redirect(new URL(`/${loginMatch[1]}`, request.url));
@@ -44,7 +43,7 @@ export default async function proxy(request: NextRequest) {
 
   const response = intlMiddleware(request);
 
-  // RenovaciÃ³n de la sesiÃ³n: si ya ha pasado la mitad de su duraciÃ³n, se cambia
+  // Renovación de la sesión: si ya ha pasado la mitad de su duración, se cambia
   // por un token nuevo para que no caduque mientras se usa la app.
   if (loggedIn && shouldRenewToken(token)) {
     const renewed = await renewToken(token);
@@ -64,6 +63,6 @@ export default async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Ignorar archivos internos de next, imÃ¡genes, etc.
+  // Ignorar archivos internos de next, imágenes, etc.
   matcher: ['/((?!api|_next|_vercel|.*\\..*).*)'],
 };

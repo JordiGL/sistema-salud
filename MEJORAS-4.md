@@ -61,19 +61,23 @@ El service worker guarda las páginas (que llevan los datos) para abrirlas sin c
 
 ## 3. Calidad de código
 
-### 3.1 Restos del modo invitado
+### 3.1 Restos del modo invitado ✅
 Desde 1.1 de MEJORAS-3 los datos solo se ven con sesión: `page.tsx` siempre pasa `isAuthenticated`. Aun así quedan `isAdmin`, `isAuthenticated` y ramas "si no es admin" en 8 componentes (unas 36 referencias: Dashboard, Sidebar, MetricChart, HistoryBody, las vistas del historial y las tarjetas) y el comentario "se vuelve al modo invitado". Se pueden quitar.
 
-### 3.2 Comentarios rotos y antiguos
+**Hecho:** sin `isAdmin` ni `isAuthenticated`; la tabla bajo las gráficas usa `readOnly`. Se han borrado las traducciones del usuario invitado.
+
+### 3.2 Comentarios rotos y antiguos ✅
 - `web-app/src/proxy.ts` tiene comentarios con la codificación rota ("sesiÃ³n", "pÃ¡gina").
 - Quedan comentarios de otras épocas: "MODIFICADO: …", "Relación C4 …", "(Solo para POST)", uno en catalán en `main.ts`.
 - `@UseGuards(AuthGuard)` repetido en métodos de controladores que ya lo tienen a nivel de clase.
 
-### 3.3 Piezas en el sitio equivocado
+### 3.3 Piezas en el sitio equivocado ✅
 - `AuthService` busca usuarios con `HealthRepository.findUserByEmail`: debería tener su propio `UserRepository` en `auth/persistence`.
 - `RemindersService` consulta `PrismaService` directamente en lugar de pasar por un repositorio.
 - La URL de la API se calcula en tres sitios de la web (`constants.ts`, `session.ts`, `proxy.ts`).
 - `HealthService` repite el cálculo de `7d`/`30d` en métricas y eventos; y la interfaz `GetHistoryDto` está duplicada en el servicio y en los DTOs.
+
+**Hecho:** `UserRepository` en `auth/persistence`; el recordatorio usa `HealthRepository.findLastMetricDate`; la URL de la API sale de `lib/api-url.ts` (y `api.ts` ya no tiene la rama de servidor, que no se usaba); un solo `rangeStart` y el DTO implementa la interfaz `HistoryFilters` del servicio.
 
 ### 3.4 CORS sin uso
 La API solo la llama el servidor de la web (y el programador de recordatorios); ningún navegador la llama directamente, así que `enableCors` y `ALLOWED_ORIGINS` sobran. Quitarlo deja más claro que la API no está pensada para el navegador.

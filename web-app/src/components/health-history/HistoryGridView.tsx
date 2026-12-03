@@ -10,7 +10,6 @@ import { ShowMoreButton } from './ShowMoreButton';
 
 interface HistoryGridViewProps {
   data: (Metric | HealthEvent)[];
-  isAdmin: boolean;
   onRefresh: () => void;
 }
 
@@ -18,7 +17,7 @@ const itemTime = (item: Metric | HealthEvent) =>
   new Date(isEventItem(item) ? item.date || item.createdAt : item.createdAt).getTime();
 
 /** Vista de tarjetas: mediciones y eventos, lo más reciente primero. */
-export function HistoryGridView({ data, isAdmin, onRefresh }: HistoryGridViewProps) {
+export function HistoryGridView({ data, onRefresh }: HistoryGridViewProps) {
   const sorted = useMemo(() => [...data].sort((a, b) => itemTime(b) - itemTime(a)), [data]);
   const { visible, remaining, showMore } = usePagedList(sorted);
 
@@ -27,9 +26,9 @@ export function HistoryGridView({ data, isAdmin, onRefresh }: HistoryGridViewPro
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-4">
         {visible.map((item) =>
           isEventItem(item) ? (
-            <EventCard key={item.id} event={item} isAdmin={isAdmin} onRefresh={onRefresh} />
+            <EventCard key={item.id} event={item} onRefresh={onRefresh} />
           ) : (
-            <MetricCard key={item.id} data={item} isAdmin={isAdmin} onRefresh={onRefresh} />
+            <MetricCard key={item.id} data={item} onRefresh={onRefresh} />
           ),
         )}
       </div>

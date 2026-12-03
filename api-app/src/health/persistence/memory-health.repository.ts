@@ -1,4 +1,3 @@
-import { hashSync } from 'bcrypt';
 import { Prisma } from '../../generated/prisma/client.js';
 
 type Row = { id: string; createdAt: Date; [key: string]: unknown };
@@ -7,11 +6,7 @@ type Row = { id: string; createdAt: Date; [key: string]: unknown };
  * Solo para tests: repositorio en memoria con el mismo comportamiento que HealthRepository
  * (incluido el error P2025 de Prisma cuando un registro no existe).
  */
-export function memoryHealthRepository(user: {
-  id: string;
-  email: string;
-  password: string;
-}) {
+export function memoryHealthRepository() {
   const metrics: Row[] = [];
   const events: Row[] = [];
   let nextId = 1;
@@ -32,17 +27,6 @@ export function memoryHealthRepository(user: {
   };
 
   return {
-    findUserByEmail: (email: string) =>
-      Promise.resolve(
-        email === user.email
-          ? {
-              id: user.id,
-              email: user.email,
-              password: hashSync(user.password, 4),
-              createdAt: new Date(),
-            }
-          : null,
-      ),
     createMetric: (data: Record<string, unknown>) => {
       const row: Row = {
         id: `m${nextId++}`,
@@ -56,6 +40,12 @@ export function memoryHealthRepository(user: {
     },
     findAllMetrics: () =>
       Promise.resolve([...metrics].sort((a, b) => +b.createdAt - +a.createdAt)),
+    findLastMetricDate: () =>
+      Promise.resolve(
+        metrics.length
+          ? new Date(Math.max(...metrics.map((m) => +m.createdAt)))
+          : null,
+      ),
     updateMetric: (id: string, data: Record<string, unknown>) =>
       Promise.resolve(Object.assign(find(metrics, id), data)),
     deleteMetric: (id: string) => Promise.resolve(remove(metrics, id)),

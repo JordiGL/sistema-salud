@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { PrismaService } from '../../database/persistence/prisma.service.js';
+import { HealthRepository } from '../../health/persistence/health.repository.js';
 import { SettingsRepository } from '../../settings/persistence/settings.repository.js';
 import { NotificationsService } from './notifications.service.js';
 import { buildReminderMessage } from './notification-message.js';
@@ -20,7 +20,7 @@ export class RemindersService {
 
   constructor(
     private readonly settings: SettingsRepository,
-    private readonly prisma: PrismaService,
+    private readonly health: HealthRepository,
     private readonly notifications: NotificationsService,
   ) {}
 
@@ -56,17 +56,14 @@ export class RemindersService {
       this.settings.getValue(STATE_KEY) as Promise<{
         lastSentAt?: string;
       } | null>,
-      this.prisma.healthMetric.findFirst({
-        orderBy: { createdAt: 'desc' },
-        select: { createdAt: true },
-      }),
+      this.health.findLastMetricDate(),
     ]);
     const lastSentAt = state?.lastSentAt ? new Date(state.lastSentAt) : null;
 
     const due = isReminderDue({
       config,
       now,
-      lastRecordAt: lastRecord?.createdAt ?? null,
+      lastRecordAt: lastRecord,
       lastSentAt,
     });
     if (!due) return { sent: false };

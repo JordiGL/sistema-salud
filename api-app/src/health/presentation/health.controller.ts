@@ -26,29 +26,22 @@ import {
 export class HealthController {
   constructor(private readonly healthService: HealthService) {}
 
-  // Relación C4: webApp -> authGuard -> healthController (Solo para POST)
   @Post()
-  @UseGuards(AuthGuard)
   async addMetric(@Body() createMetricDto: CreateMetricDto) {
     return this.healthService.recordHealthData(createMetricDto);
   }
 
   @Get()
   async getAllMetrics(@Query() filters: GetHistoryDto) {
-    // Pasamos el nuevo parámetro al servicio (que a su vez lo pasará al repo)
     return this.healthService.getHistory(filters);
   }
 
-  // Endpoint para ELIMINAR (Protegido)
   @Delete(':id')
-  @UseGuards(AuthGuard)
   async deleteMetric(@Param('id') id: string) {
     return this.healthService.removeHealthData(id);
   }
 
-  // Endpoint para EDITAR (Protegido)
   @Patch(':id')
-  @UseGuards(AuthGuard)
   async updateMetric(
     @Param('id') id: string,
     @Body() updateData: UpdateMetricDto,
@@ -59,7 +52,6 @@ export class HealthController {
   // --- HEALTH EVENTS ---
 
   @Post('events')
-  @UseGuards(AuthGuard)
   async addEvent(@Body() createEventDto: CreateEventDto) {
     return this.healthService.recordEvent(createEventDto);
   }
@@ -70,13 +62,11 @@ export class HealthController {
   }
 
   @Delete('events/:id')
-  @UseGuards(AuthGuard)
   async deleteEvent(@Param('id') id: string) {
     return this.healthService.removeEvent(id);
   }
 
   @Patch('events/:id')
-  @UseGuards(AuthGuard)
   async updateEvent(
     @Param('id') id: string,
     @Body() updateData: UpdateEventDto,

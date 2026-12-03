@@ -11,7 +11,7 @@ import { DeleteMetricModal } from '@/components/modals/DeleteMetricModal';
 import { APP_TIME_ZONE } from '@/config/time';
 
 /** Tarjeta de un evento (quimioterapia, visita…) para la vista de tarjetas del historial. */
-export function EventCard({ event, isAdmin, onRefresh }: { event: HealthEvent; isAdmin: boolean; onRefresh: () => void }) {
+export function EventCard({ event, onRefresh }: { event: HealthEvent; onRefresh: () => void }) {
   const t = useTranslations();
   const locale = useLocale();
   const date = new Date(event.date || event.createdAt);
@@ -36,16 +36,14 @@ export function EventCard({ event, isAdmin, onRefresh }: { event: HealthEvent; i
               </p>
             </div>
           </div>
-          {isAdmin && (
-            <div className="flex gap-2">
-              <Button variant="outline" size="icon" aria-label={t('History.edit')} title={t('History.edit')} onClick={() => setEditing(true)} className="h-8 w-8">
-                <Pencil size={14} />
-              </Button>
-              <Button variant="destructive" size="icon" aria-label={t('History.delete')} title={t('History.delete')} onClick={() => setDeleting(true)} className="h-8 w-8">
-                <Trash2 size={14} />
-              </Button>
-            </div>
-          )}
+          <div className="flex gap-2">
+            <Button variant="outline" size="icon" aria-label={t('History.edit')} title={t('History.edit')} onClick={() => setEditing(true)} className="h-8 w-8">
+              <Pencil size={14} />
+            </Button>
+            <Button variant="destructive" size="icon" aria-label={t('History.delete')} title={t('History.delete')} onClick={() => setDeleting(true)} className="h-8 w-8">
+              <Trash2 size={14} />
+            </Button>
+          </div>
         </CardHeader>
         {event.notes && (
           <CardContent>

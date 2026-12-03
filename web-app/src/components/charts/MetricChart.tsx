@@ -196,7 +196,7 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
       <div className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-100">
         <HistoryTableView
           data={tableData}
-          isAdmin={false} // Solo lectura en la vista de gráfica
+          readOnly
           onRefresh={() => { }}
           visibleColumns={config.tableColumns}
         />

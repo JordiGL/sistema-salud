@@ -17,7 +17,6 @@ export function HistoryBody({
   viewMode,
   showFilters,
   onCountChange,
-  isAdmin,
   onRefresh,
 }: {
   metrics: Metric[];
@@ -27,7 +26,6 @@ export function HistoryBody({
   showFilters: boolean;
   /** Cuántos registros pasan el filtro, para el contador de la cabecera. */
   onCountChange: (shown: number) => void;
-  isAdmin: boolean;
   onRefresh: () => void;
 }) {
   const t = useTranslations();
@@ -65,10 +63,10 @@ export function HistoryBody({
         </div>
       ) : viewMode === 'grid' ? (
         <div className="p-3 sm:p-6 bg-muted/10">
-          <HistoryGridView key={filterKey} data={filtered} isAdmin={isAdmin} onRefresh={onRefresh} />
+          <HistoryGridView key={filterKey} data={filtered} onRefresh={onRefresh} />
         </div>
       ) : (
-        <HistoryTableView key={filterKey} data={filtered} isAdmin={isAdmin} onRefresh={onRefresh} embedded />
+        <HistoryTableView key={filterKey} data={filtered} onRefresh={onRefresh} embedded />
       )}
     </>
   );

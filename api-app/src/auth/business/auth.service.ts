@@ -1,22 +1,21 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { HealthRepository } from '../../health/persistence/health.repository.js';
+import { UserRepository } from '../persistence/user.repository.js';
 import * as bcrypt from 'bcrypt';
 
 @Injectable()
 export class AuthService {
   constructor(
     private jwtService: JwtService,
-    private repository: HealthRepository,
+    private users: UserRepository,
   ) {}
 
-  // MODIFICADO: Ahora acepta email y password
   async signIn(
     email: string,
     password: string,
   ): Promise<{ access_token: string }> {
     // 1. Buscamos el usuario por el email que nos llega del frontend
-    const user = await this.repository.findUserByEmail(email);
+    const user = await this.users.findByEmail(email);
 
     if (!user) {
       throw new UnauthorizedException('Credenciales incorrectas');
@@ -37,7 +36,7 @@ export class AuthService {
    * completa. Se comprueba que el usuario siga existiendo.
    */
   async refresh(email: string): Promise<{ access_token: string }> {
-    const user = await this.repository.findUserByEmail(email);
+    const user = await this.users.findByEmail(email);
     if (!user) {
       throw new UnauthorizedException('Credenciales incorrectas');
     }

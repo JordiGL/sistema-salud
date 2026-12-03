@@ -19,7 +19,6 @@ export class SettingsController {
   }
 
   @Put('thresholds')
-  @UseGuards(AuthGuard)
   updateThresholds(@Body() body: unknown) {
     return this.settingsService.updateThresholds(body);
   }

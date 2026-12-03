@@ -2,11 +2,10 @@
 
 import * as React from "react"
 import { useTranslations, useLocale } from 'next-intl';
-import Link from 'next/link';
 import { useSwitchLocale } from '@/components/locale-provider';
 import {
     Menu, Activity, Heart, Scale, Droplets, TestTube,
-    ShieldCheck, LogOut, Settings, ClipboardList,
+    LogOut, Settings, ClipboardList,
 } from 'lucide-react';
 
 import { Button } from "@/components/ui/button";
@@ -19,11 +18,9 @@ import {
 } from "@/components/ui/sheet";
 import { ModeToggle } from "@/components/mode-toggle";
 import { InstallPrompt } from "@/components/install-prompt";
-import { APP_ROUTES } from '@/lib/constants';
 import type { DashboardTab } from '@/components/charts/chart-configs';
 
 interface SidebarProps {
-    isAdmin: boolean;
     activeTab: DashboardTab;
     setActiveTab: (tab: DashboardTab) => void;
     onLogout: () => void;
@@ -33,7 +30,7 @@ interface SidebarContentProps extends SidebarProps {
     onClose?: () => void;
 }
 
-export function SidebarContent({ isAdmin, activeTab, setActiveTab, onLogout, onClose }: SidebarContentProps) {
+export function SidebarContent({ activeTab, setActiveTab, onLogout, onClose }: SidebarContentProps) {
     const t = useTranslations();
     const locale = useLocale();
     const switchLocale = useSwitchLocale();
@@ -83,48 +80,25 @@ export function SidebarContent({ isAdmin, activeTab, setActiveTab, onLogout, onC
                     <div className="text-left space-y-0.5 flex-1 min-w-0">
                         <span className="text-lg font-bold tracking-tight block">Vital.ai</span>
                         <div className="flex items-center gap-1.5">
-                            {isAdmin ? (
-                                <>
-                                    <div className="w-2 h-2 rounded-full bg-metric-stable animate-pulse" />
-                                    <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{t('HomePage.adminAccess')}</span>
-                                </>
-                            ) : (
-                                <span className="text-xs text-muted-foreground">{t('Sidebar.guestUser')}</span>
-                            )}
+                            <div className="w-2 h-2 rounded-full bg-metric-stable animate-pulse" />
+                            <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{t('HomePage.adminAccess')}</span>
                         </div>
                     </div>
 
-                    {/* Sesión: cerrar o iniciar */}
-                    {isAdmin ? (
-                        <Button
-                            variant="outline"
-                            size="icon"
-                            className="w-9 h-9 shrink-0 rounded-full border border-border bg-background shadow-sm hover:bg-destructive/10 hover:border-destructive/30 group transition-all"
-                            onClick={() => {
-                                onLogout();
-                                if (onClose) onClose();
-                            }}
-                            title={t('Dashboard.logout')}
-                        >
-                            <LogOut size={16} className="text-muted-foreground group-hover:text-destructive transition-colors" />
-                            <span className="sr-only">{t('Dashboard.logout')}</span>
-                        </Button>
-                    ) : (
-                        <Link
-                            href={`/${locale}${APP_ROUTES.LOGIN}`}
-                            title={t('Sidebar.login')}
-                            onClick={() => { if (onClose) onClose(); }}
-                        >
-                            <Button
-                                variant="outline"
-                                size="icon"
-                                className="w-9 h-9 rounded-full border border-border bg-background shadow-sm hover:bg-hover transition-all text-muted-foreground hover:text-foreground"
-                            >
-                                <ShieldCheck size={16} />
-                                <span className="sr-only">{t('Sidebar.login')}</span>
-                            </Button>
-                        </Link>
-                    )}
+                    {/* Cerrar sesión */}
+                    <Button
+                        variant="outline"
+                        size="icon"
+                        className="w-9 h-9 shrink-0 rounded-full border border-border bg-background shadow-sm hover:bg-destructive/10 hover:border-destructive/30 group transition-all"
+                        onClick={() => {
+                            onLogout();
+                            if (onClose) onClose();
+                        }}
+                        title={t('Dashboard.logout')}
+                    >
+                        <LogOut size={16} className="text-muted-foreground group-hover:text-destructive transition-colors" />
+                        <span className="sr-only">{t('Dashboard.logout')}</span>
+                    </Button>
                 </div>
             </div>
 
@@ -156,23 +130,21 @@ export function SidebarContent({ isAdmin, activeTab, setActiveTab, onLogout, onC
                     <div className="flex items-center gap-1">
                         <InstallPrompt />
                         <ModeToggle />
-                        {/* Ajustes: solo con sesión iniciada */}
-                        {isAdmin && (
-                            <Button
-                                variant="outline"
-                                size="icon"
-                                aria-current={activeTab === 'settings' ? 'page' : undefined}
-                                className={`w-9 h-9 rounded-full border shadow-sm transition-all ${activeTab === 'settings'
-                                    ? 'bg-primary text-primary-foreground border-primary hover:bg-primary/90 hover:text-primary-foreground'
-                                    : 'border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground'
-                                    }`}
-                                onClick={() => handleTabClick('settings')}
-                                title={t('Settings.title')}
-                            >
-                                <Settings size={16} />
-                                <span className="sr-only">{t('Settings.title')}</span>
-                            </Button>
-                        )}
+                        {/* Ajustes */}
+                        <Button
+                            variant="outline"
+                            size="icon"
+                            aria-current={activeTab === 'settings' ? 'page' : undefined}
+                            className={`w-9 h-9 rounded-full border shadow-sm transition-all ${activeTab === 'settings'
+                                ? 'bg-primary text-primary-foreground border-primary hover:bg-primary/90 hover:text-primary-foreground'
+                                : 'border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground'
+                                }`}
+                            onClick={() => handleTabClick('settings')}
+                            title={t('Settings.title')}
+                        >
+                            <Settings size={16} />
+                            <span className="sr-only">{t('Settings.title')}</span>
+                        </Button>
                     </div>
                 </div>
 

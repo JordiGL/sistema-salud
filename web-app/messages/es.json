@@ -132,9 +132,7 @@
     "loadError": "No se pudieron cargar los datos. Inténtalo de nuevo."
   },
   "Sidebar": {
-    "guestUser": "Usuario Invitado",
     "menu": "MENU",
-    "login": "Iniciar Sesión",
     "lang": "Idioma",
     "theme": "Tema",
     "toggleMenu": "Alternar Menú",

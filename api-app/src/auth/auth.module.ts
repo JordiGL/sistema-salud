@@ -3,7 +3,7 @@ import { JwtModule, JwtSignOptions } from '@nestjs/jwt';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { AuthService } from './business/auth.service.js';
 import { AuthController } from './presentation/auth.controller.js';
-import { HealthRepository } from '../health/persistence/health.repository.js';
+import { UserRepository } from './persistence/user.repository.js';
 import { LoginAttemptRepository } from './persistence/login-attempt.repository.js';
 import { LoginRateLimitGuard } from './presentation/login-rate-limit.guard.js';
 import { LoginRateLimiter } from './business/login-rate-limiter.js';
@@ -25,7 +25,7 @@ import { LoginRateLimiter } from './business/login-rate-limiter.js';
   controllers: [AuthController],
   providers: [
     AuthService,
-    HealthRepository,
+    UserRepository,
     LoginAttemptRepository,
     LoginRateLimiter,
     LoginRateLimitGuard,

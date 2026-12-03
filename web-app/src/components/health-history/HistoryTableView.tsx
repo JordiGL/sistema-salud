@@ -49,13 +49,14 @@ function sortItems(items: HistoryItem[], { key, direction }: SortConfig): Histor
 
 interface HistoryTableViewProps {
   data: HistoryItem[];
-  isAdmin: boolean;
+  /** Sin columna de acciones (tabla bajo las gráficas). */
+  readOnly?: boolean;
   onRefresh: () => void;
   embedded?: boolean;
   visibleColumns?: string[];
 }
 
-export function HistoryTableView({ data, isAdmin, onRefresh, embedded = false, visibleColumns }: HistoryTableViewProps) {
+export function HistoryTableView({ data, readOnly = false, onRefresh, embedded = false, visibleColumns }: HistoryTableViewProps) {
   const t = useTranslations();
 
   const [itemToDelete, setItemToDelete] = useState<HistoryItem | null>(null);
@@ -65,7 +66,7 @@ export function HistoryTableView({ data, isAdmin, onRefresh, embedded = false, v
   const [sortConfig, setSortConfig] = useState<SortConfig>({ key: 'createdAt', direction: 'desc' });
 
   const isColumnVisible = (key: string) => !visibleColumns || visibleColumns.includes(key);
-  const showActions = isAdmin && isColumnVisible('actions');
+  const showActions = !readOnly && isColumnVisible('actions');
 
   const handleSort = (key: SortKey) => {
     setSortConfig((current) => ({
