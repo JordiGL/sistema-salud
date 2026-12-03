@@ -1,11 +1,15 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { UnauthorizedException, type ExecutionContext } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { AuthGuard } from './auth.guard.js';
+import type { AuthService } from './business/auth.service.js';
 
 const SECRET = 'secreto-de-prueba';
 const jwt = new JwtService({ secret: SECRET });
-const guard = new AuthGuard(jwt);
+const isSessionCurrent = vi.fn().mockResolvedValue(true);
+const guard = new AuthGuard(jwt, {
+  isSessionCurrent,
+} as unknown as AuthService);
 
 const contextWith = (authorization?: string) => {
   const request: { headers: { authorization?: string }; user?: unknown } = {
@@ -50,5 +54,22 @@ describe('AuthGuard', () => {
     await expect(
       guard.canActivate(contextWith(`Bearer ${expired}`).context),
     ).rejects.toThrow(UnauthorizedException);
+  });
+
+  it('rechaza un token anulado al cerrar sesión', async () => {
+    isSessionCurrent.mockResolvedValueOnce(false);
+    const token = await jwt.signAsync({ sub: 'u1', ver: 0 });
+    await expect(
+      guard.canActivate(contextWith(`Bearer ${token}`).context),
+    ).rejects.toThrow(UnauthorizedException);
+    expect(isSessionCurrent).toHaveBeenLastCalledWith('u1', 0);
+  });
+
+  it('un fallo de la base de datos no se hace pasar por sesión caducada', async () => {
+    isSessionCurrent.mockRejectedValueOnce(new Error('sin conexión'));
+    const token = await jwt.signAsync({ sub: 'u1' });
+    await expect(
+      guard.canActivate(contextWith(`Bearer ${token}`).context),
+    ).rejects.toThrow('sin conexión');
   });
 });

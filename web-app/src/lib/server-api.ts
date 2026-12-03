@@ -14,7 +14,8 @@ export async function fetchWithSession<T>(path: string, locale: string): Promise
     headers: { Authorization: `Bearer ${token}` },
     cache: 'no-store',
   });
-  if (response.status === 401) redirect(`/${locale}/login`);
+  // Hay cookie pero la API no la acepta: hay que borrarla antes de ir al login.
+  if (response.status === 401) redirect(`/api/auth/expired?locale=${locale}`);
   if (!response.ok) throw new Error(`API ${path}: ${response.status}`);
   return response.json() as Promise<T>;
 }

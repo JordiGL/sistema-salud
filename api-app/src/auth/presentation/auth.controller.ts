@@ -43,4 +43,12 @@ export class AuthController {
   refresh(@Req() request: { user: { email: string } }) {
     return this.authService.refresh(request.user.email);
   }
+
+  /** Anula todos los tokens emitidos al usuario (cierra la sesión en todos los dispositivos). */
+  @UseGuards(AuthGuard)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Post('logout')
+  logout(@Req() request: { user: { sub: string } }) {
+    return this.authService.signOut(request.user.sub);
+  }
 }

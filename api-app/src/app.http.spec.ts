@@ -158,6 +158,24 @@ describe('API por HTTP', () => {
       });
   });
 
+  it('al cerrar sesión el token anterior deja de valer, y se puede volver a entrar', async () => {
+    const login = async () => {
+      const res = await api()
+        .post('/auth/login')
+        .send({ email: USER.email, password: USER.password })
+        .expect(200);
+      return (res.body as { access_token: string }).access_token;
+    };
+    const old = token;
+    await api().post('/auth/logout').set(auth()).expect(204);
+    await api()
+      .get('/metrics')
+      .set({ Authorization: `Bearer ${old}` })
+      .expect(401);
+    token = await login();
+    await api().get('/metrics').set(auth()).expect(200);
+  });
+
   it('borrar un registro que no existe da 404', async () => {
     await api().delete('/metrics/no-existe').set(auth()).expect(404);
   });

@@ -5,11 +5,15 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import { AuthService } from './business/auth.service.js';
 import { Request } from 'express';
 
 @Injectable()
 export class AuthGuard implements CanActivate {
-  constructor(private jwtService: JwtService) {}
+  constructor(
+    private jwtService: JwtService,
+    private authService: AuthService,
+  ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context
@@ -21,13 +25,18 @@ export class AuthGuard implements CanActivate {
       throw new UnauthorizedException();
     }
 
+    let payload: { sub: string; ver?: number };
     try {
       // Verifica que el token sea válido y haya sido firmado por nosotros
-      request.user =
-        await this.jwtService.verifyAsync<Record<string, unknown>>(token);
+      payload = await this.jwtService.verifyAsync(token);
     } catch {
       throw new UnauthorizedException();
     }
+    // Fuera del try: si falla la base de datos es un 500, no una sesión caducada.
+    if (!(await this.authService.isSessionCurrent(payload.sub, payload.ver))) {
+      throw new UnauthorizedException();
+    }
+    request.user = payload;
     return true;
   }
 

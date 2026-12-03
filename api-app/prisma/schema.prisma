@@ -39,6 +39,8 @@ model User {
   email         String          @unique
   password      String
   createdAt     DateTime        @default(now())
+  /// Cambia al cerrar sesión: los tokens con una versión anterior dejan de valer.
+  sessionVersion Int            @default(0)
 }
 
 // Configuracion de la app (clave -> JSON). Por ahora: umbrales clinicos.

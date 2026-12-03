@@ -25,7 +25,7 @@ Aunque el RGPD no se aplique por la exclusión doméstica, la app sigue las medi
 | Datos en la UE | Base de datos en Frankfurt (Supabase `eu-central-1`) y funciones de Vercel en Frankfurt (`fra1`). |
 | Cifrado en tránsito | Todo por HTTPS, con HSTS. |
 | Cifrado en reposo | Supabase cifra la base de datos y las copias. |
-| Sesión protegida | Token en cookie `httpOnly` (el navegador no puede leerlo), renovación automática y límite de intentos de login. |
+| Sesión protegida | Token en cookie `httpOnly` (el navegador no puede leerlo), renovación automática y límite de intentos de login. Cerrar sesión anula el token en todos los dispositivos. |
 | Contraseña | Guardada con bcrypt, nunca en claro. |
 | Mínimo en el dispositivo | Al cerrar sesión se borran las páginas guardadas y los registros pendientes. Si la sesión caduca sola, las páginas se borran al llegar al login (con conexión) y los pendientes se conservan para enviarlos. Sin conexión, la última página guardada sigue disponible. |
 | Registros sin datos de salud | Los logs de errores no incluyen el contenido de las peticiones. |

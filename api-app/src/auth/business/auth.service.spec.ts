@@ -15,7 +15,12 @@ describe('AuthService', () => {
 
   beforeEach(async () => {
     const hash = await bcrypt.hash(password, 4);
-    findUnique = vi.fn().mockResolvedValue({ id: 'u1', email, password: hash });
+    findUnique = vi.fn().mockResolvedValue({
+      id: 'u1',
+      email,
+      password: hash,
+      sessionVersion: 0,
+    });
     signAsync = vi.fn().mockResolvedValue('token-firmado');
 
     service = new AuthService(
@@ -29,7 +34,12 @@ describe('AuthService', () => {
       access_token: 'token-firmado',
     });
     expect(findUnique).toHaveBeenCalledWith(email);
-    expect(signAsync).toHaveBeenCalledWith({ sub: 'u1', email, role: 'admin' });
+    expect(signAsync).toHaveBeenCalledWith({
+      sub: 'u1',
+      email,
+      role: 'admin',
+      ver: 0,
+    });
   });
 
   it('rechaza una contraseña incorrecta', async () => {
@@ -50,7 +60,12 @@ describe('AuthService', () => {
     await expect(service.refresh(email)).resolves.toEqual({
       access_token: 'token-firmado',
     });
-    expect(signAsync).toHaveBeenCalledWith({ sub: 'u1', email, role: 'admin' });
+    expect(signAsync).toHaveBeenCalledWith({
+      sub: 'u1',
+      email,
+      role: 'admin',
+      ver: 0,
+    });
   });
 
   it('no renueva el token de un usuario que ya no existe', async () => {

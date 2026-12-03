@@ -9,4 +9,15 @@ export class UserRepository {
   findByEmail(email: string): Promise<User | null> {
     return this.prisma.user.findUnique({ where: { email } });
   }
+
+  findById(id: string): Promise<User | null> {
+    return this.prisma.user.findUnique({ where: { id } });
+  }
+
+  async bumpSessionVersion(id: string): Promise<void> {
+    await this.prisma.user.update({
+      where: { id },
+      data: { sessionVersion: { increment: 1 } },
+    });
+  }
 }

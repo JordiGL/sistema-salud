@@ -37,8 +37,10 @@ Arreglo: `new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitel
 
 **Hecho:** todo lo anterior. `SignInDto` con validación (un login sin contraseña da 400), `createdAt` como fecha ISO, `type` del evento limitado a la lista de la web (comprobada en `shared-with-api.test.ts`), notas de hasta 2000 caracteres, al menos una medición al crear (el formulario de la web lo avisa antes de enviar: `Validation.noValues`) y la tensión comprobada también al editar.
 
-### 1.5 La sesión sigue valiendo después de cerrarla
+### 1.5 La sesión sigue valiendo después de cerrarla ✅
 Cerrar sesión borra la cookie, pero el token sigue siendo válido hasta que caduca (1 día por defecto). Para una app personal es aceptable; si se quiere cerrar del todo, se puede guardar en `User` una "versión de sesión" que se incrementa al salir y comprobarla en `AuthGuard`. Prioridad baja.
+
+**Hecho:** `User.sessionVersion` (migración `20261204100000_add_session_version`, que hay que aplicar **antes** de desplegar el código), `POST /auth/logout` y la comprobación en `AuthGuard`. La web llama a ese endpoint al cerrar sesión, y `/api/auth/expired` borra la cookie anulada en los demás dispositivos para que no haya bucle de redirecciones. Cerrar sesión la cierra en todos los dispositivos.
 
 ---
 

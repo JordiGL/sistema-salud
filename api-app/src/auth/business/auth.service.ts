@@ -28,7 +28,7 @@ export class AuthService {
       throw new UnauthorizedException('Credenciales incorrectas');
     }
 
-    return this.issueToken(user.id, user.email);
+    return this.issueToken(user);
   }
 
   /**
@@ -40,14 +40,34 @@ export class AuthService {
     if (!user) {
       throw new UnauthorizedException('Credenciales incorrectas');
     }
-    return this.issueToken(user.id, user.email);
+    return this.issueToken(user);
   }
 
-  private async issueToken(
-    id: string,
-    email: string,
-  ): Promise<{ access_token: string }> {
-    const payload = { sub: id, email, role: 'admin' };
+  /**
+   * true si el token no se ha anulado: el usuario existe y su versión de sesión es la del
+   * token. Los tokens emitidos antes de existir la versión cuentan como versión 0.
+   */
+  async isSessionCurrent(userId: string, version = 0): Promise<boolean> {
+    const user = await this.users.findById(userId);
+    return user !== null && user.sessionVersion === version;
+  }
+
+  /** Cierra la sesión en todos los dispositivos. */
+  async signOut(userId: string): Promise<void> {
+    await this.users.bumpSessionVersion(userId);
+  }
+
+  private async issueToken(user: {
+    id: string;
+    email: string;
+    sessionVersion: number;
+  }): Promise<{ access_token: string }> {
+    const payload = {
+      sub: user.id,
+      email: user.email,
+      role: 'admin',
+      ver: user.sessionVersion,
+    };
     return { access_token: await this.jwtService.signAsync(payload) };
   }
 }

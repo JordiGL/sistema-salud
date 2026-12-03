@@ -11,9 +11,15 @@ export function memoryUserRepository(user: {
     email: user.email,
     password: hashSync(user.password, 4),
     createdAt: new Date(),
+    sessionVersion: 0,
   };
   return {
     findByEmail: (email: string) =>
       Promise.resolve(email === stored.email ? stored : null),
+    findById: (id: string) => Promise.resolve(id === stored.id ? stored : null),
+    bumpSessionVersion: () => {
+      stored.sessionVersion++;
+      return Promise.resolve();
+    },
   };
 }
