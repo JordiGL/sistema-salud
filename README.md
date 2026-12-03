@@ -46,7 +46,7 @@ Variables en `api-app/.env`:
 | `JWT_EXPIRES_IN` | Duración de la sesión (por defecto `1d`). |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Notificaciones push. Sin ellas, las notificaciones quedan desactivadas. Se generan con `npx web-push generate-vapid-keys`; `VAPID_SUBJECT` es la URL de la web o un `mailto:`. |
 | `CLIENT_IP_SECRET` | Clave compartida con la web (la misma variable en los dos proyectos). Con ella, la API cuenta los intentos de login por la IP real del usuario, que la web le envía; sin ella cuenta por la IP del servidor de la web (todos los usuarios juntos). Cualquier cadena larga aleatoria. |
-| `CRON_SECRET` | Clave que exige `POST /notifications/reminders/run` (la lanza el workflow *Recordatorios*). Sin ella, los recordatorios quedan desactivados. Una cadena larga aleatoria, p. ej. `openssl rand -hex 32`. |
+| `CRON_SECRET` | Clave que exige `POST /notifications/reminders/run` (la lanza la base de datos; ver [Recordatorios](#recordatorios)). Sin ella, los recordatorios quedan desactivados. Una cadena larga aleatoria, p. ej. `openssl rand -hex 32`. |
 
 ### Web (`web-app`, puerto 3001)
 
@@ -124,12 +124,23 @@ Se hace a las 20:00 (o en cuanto se encienda el equipo) y al iniciar sesión. Se
 
 ### Recordatorios
 
-El workflow `.github/workflows/recordatorios.yml` llama cada 5 minutos a la API, que envía el recordatorio si toca (días, hora y minuto en Ajustes → Notificaciones; hora de Madrid). Necesita dos secretos en GitHub (*Settings → Secrets and variables → Actions*):
+La propia base de datos llama cada 5 minutos a la API (`pg_cron` y `pg_net` de Supabase), que envía el recordatorio si toca (días, hora y minuto en Ajustes → Notificaciones; hora de Madrid). La API avisa *a partir de* la hora elegida, como mucho una vez al día.
 
-- `REMINDER_API_URL`: dirección de la API de producción, sin barra final.
-- `CRON_SECRET`: la misma clave que la variable `CRON_SECRET` de la API en Vercel.
+Para activarlo (una sola vez):
 
-Sin ellos, el workflow no hace nada. Se puede lanzar a mano desde la pestaña *Actions* (*Run workflow*). GitHub puede retrasar los workflows programados (a veces 10-20 minutos); por eso la API avisa *a partir de* la hora elegida, como mucho una vez al día.
+1. En Supabase → **Integrations → Vault → Secrets**, crear dos secretos:
+   - `reminder_api_url`: dirección de la API de producción, sin barra final.
+   - `cron_secret`: la misma clave que la variable `CRON_SECRET` de la API en Vercel.
+2. Pegar [api-app/scripts/reminders-cron.sql](api-app/scripts/reminders-cron.sql) en **SQL Editor** y ejecutarlo.
+
+Para comprobarlo, pasados unos minutos, en el SQL Editor:
+
+```sql
+select created, status_code, content, error_msg
+from net._http_response order by created desc limit 5;
+```
+
+Lo normal es `200` con `{"sent":false}` (o `true` cuando envía). Un `401` indica que `cron_secret` no coincide con el de Vercel.
 
 ### Migraciones de la base de datos
 

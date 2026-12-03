@@ -9,7 +9,7 @@ import type { Request } from 'express';
 import { secretsMatch } from '../../common/secret.js';
 
 /**
- * Solo el programador (GitHub Actions) puede lanzar los recordatorios: envía
+ * Solo el programador (la base de datos, ver scripts/reminders-cron.sql) puede lanzar los recordatorios: envía
  * `Authorization: Bearer <CRON_SECRET>`. Sin la variable CRON_SECRET, la ruta queda desactivada.
  */
 @Injectable()
