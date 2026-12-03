@@ -44,7 +44,6 @@ Variables en `api-app/.env`:
 | `DIRECT_URL` | Conexión directa, para las migraciones. |
 | `JWT_SECRET` | Clave para firmar las sesiones. |
 | `JWT_EXPIRES_IN` | Duración de la sesión (por defecto `1d`). |
-| `ALLOWED_ORIGINS` | Orígenes permitidos por CORS en producción, separados por comas. |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Notificaciones push. Sin ellas, las notificaciones quedan desactivadas. Se generan con `npx web-push generate-vapid-keys`; `VAPID_SUBJECT` es la URL de la web o un `mailto:`. |
 | `CLIENT_IP_SECRET` | Clave compartida con la web (la misma variable en los dos proyectos). Con ella, la API cuenta los intentos de login por la IP real del usuario, que la web le envía; sin ella cuenta por la IP del servidor de la web (todos los usuarios juntos). Cualquier cadena larga aleatoria. |
 | `CRON_SECRET` | Clave que exige `POST /notifications/reminders/run` (la lanza el workflow *Recordatorios*). Sin ella, los recordatorios quedan desactivados. Una cadena larga aleatoria, p. ej. `openssl rand -hex 32`. |

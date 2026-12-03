@@ -8,24 +8,10 @@ async function bootstrap() {
 
   configureApp(app);
 
-  // 1. CORS: solo los orígenes permitidos.
-  // En producción se leen de ALLOWED_ORIGINS (separados por comas).
-  const productionOrigins = (
-    process.env.ALLOWED_ORIGINS ?? 'https://vitalai-golojodev.vercel.app'
-  )
-    .split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean);
+  // Sin CORS a propósito: a la API solo la llaman servidores (la web y el programador
+  // de recordatorios), nunca un navegador.
 
-  app.enableCors({
-    origin:
-      process.env.NODE_ENV === 'production'
-        ? productionOrigins
-        : ['http://localhost:3000', 'http://localhost:3001'],
-    credentials: true,
-  });
-
-  // 2. PORT: Vercel asigna el puerto con una variable de entorno.
+  // PORT: Vercel asigna el puerto con una variable de entorno.
   await app.listen(process.env.PORT || 3000);
 }
 void bootstrap();
