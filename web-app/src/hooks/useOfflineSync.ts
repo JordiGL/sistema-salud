@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { metricApi } from '@/lib/api';
-import { flushPending, getPending, QUEUE_CHANGED, PendingItem } from '@/lib/offline-queue';
+import { describeItem, flushPending, getPending, QUEUE_CHANGED, PendingItem } from '@/lib/offline-queue';
 
 const send = (item: PendingItem) =>
   item.kind === 'metric' ? metricApi.create(item.data) : metricApi.createEvent(item.data);
@@ -38,7 +38,11 @@ export function useOfflineSync(onSynced: () => void) {
     if (syncing.current || !navigator.onLine || getPending().length === 0) return;
     syncing.current = true;
     try {
-      const sent = await flushPending(send);
+      const { sent, rejected } = await flushPending(send);
+      // No se cierra solo: lleva los valores para volver a introducirlos.
+      for (const item of rejected) {
+        toast.error(t('rejected'), { description: describeItem(item), duration: Infinity, closeButton: true });
+      }
       if (sent > 0) {
         toast.success(t('synced', { count: sent }));
         onSynced();

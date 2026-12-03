@@ -44,8 +44,10 @@ Cerrar sesión borra la cookie, pero el token sigue siendo válido hasta que cad
 
 ## 2. Datos
 
-### 2.1 Un registro rechazado bloquea la cola sin conexión
+### 2.1 Un registro rechazado bloquea la cola sin conexión ✅
 `flushPending` se detiene en el primer fallo para no perder nada, pero no distingue "sin red" de "la API lo rechaza" (400). Si un registro guardado sin conexión no pasa la validación, la cola se queda parada para siempre y los que van detrás nunca se envían. Arreglo: con un 4xx que no sea 401, sacar ese registro de la cola, avisar con un toast y seguir.
+
+**Hecho:** solo cuentan como rechazo el 400 y el 422 (un 401, 404, 429 o 500 detiene la cola como antes). El registro rechazado no se borra: queda en `rejected_entries` del dispositivo hasta cerrar sesión, y el aviso, que no se cierra solo, muestra su fecha y sus valores.
 
 ### 2.2 Copias de seguridad manuales
 `npm run backup` funciona, pero depende de acordarse. El plan gratuito de Supabase no tiene copias recuperables a un momento dado. Opciones: una tarea programada de Windows que ejecute el backup cada semana en este equipo (no en GitHub Actions: el repositorio es público y la copia lleva datos de salud), o un aviso en Ajustes con la fecha de la última copia.

@@ -182,6 +182,7 @@
     "offline": "Sense connexió. Pots continuar afegint registres.",
     "pending": "{count, plural, one {# registre pendent d'enviar} other {# registres pendents d'enviar}}",
     "savedLocally": "Sense connexió: desat al dispositiu. S'enviarà en recuperar la connexió.",
+    "rejected": "No s'ha pogut enviar aquest registre perquè no és vàlid. Torna a introduir-lo:",
     "synced": "{count, plural, one {# registre enviat} other {# registres enviats}} en recuperar la connexió"
   },
   "Thresholds": {
