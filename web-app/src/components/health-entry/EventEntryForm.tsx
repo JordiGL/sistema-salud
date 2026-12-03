@@ -124,7 +124,7 @@ export function EventEntryForm({ onSuccess }: { onSuccess: () => void }) {
               <FormLabel className="text-sm font-medium text-foreground">{t('HealthEvents.notes')}</FormLabel>
               <FormControl>
                 <Textarea
-                  placeholder={t('HealthEvents.notes')}
+                  placeholder={t('HealthEvents.notesPlaceholder')}
                   className={`bg-background border-border text-foreground h-32 resize-none ${INPUT_PLACEHOLDER}`}
                   {...field}
                 />

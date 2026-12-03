@@ -66,14 +66,14 @@ function ValueField({ control, name, label, placeholder, type = 'number' }: {
   );
 }
 
-/** Desplegable de contexto o lugar; "-" lo deja vacío. */
+/** Desplegable de contexto o lugar. */
 function OptionField({ control, name, label, placeholder, noneLabel, options, renderOption }: {
   control: MetricControl;
   name: 'measurementContext' | 'weightLocation';
   label: string;
   placeholder: string;
-  /** Texto de la opción que deja el campo vacío. */
-  noneLabel: string;
+  /** Si se indica, añade una opción que deja el campo vacío (valor "-"). */
+  noneLabel?: string;
   options: SelectOption[];
   renderOption: (option: SelectOption) => string;
 }) {
@@ -91,7 +91,7 @@ function OptionField({ control, name, label, placeholder, noneLabel, options, re
               </SelectTrigger>
             </FormControl>
             <SelectContent>
-              <SelectItem value="-">{noneLabel}</SelectItem>
+              {noneLabel && <SelectItem value="-">{noneLabel}</SelectItem>}
               {options.map((opt) => (
                 <SelectItem key={opt.key} value={opt.key}>{renderOption(opt)}</SelectItem>
               ))}
@@ -166,7 +166,6 @@ export function MetricFields({ control, examples = true }: {
                 name="weightLocation"
                 label={t('Form.locationLabel')}
                 placeholder={t('Form.locationPlaceholder')}
-                noneLabel={t('Form.locationNone')}
                 options={locationOptions}
                 renderOption={(opt) => translateOption('LocationOptions', opt)}
               />
