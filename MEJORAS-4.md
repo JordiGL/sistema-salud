@@ -49,8 +49,10 @@ Cerrar sesión borra la cookie, pero el token sigue siendo válido hasta que cad
 
 **Hecho:** solo cuentan como rechazo el 400 y el 422 (un 401, 404, 429 o 500 detiene la cola como antes). El registro rechazado no se borra: queda en `rejected_entries` del dispositivo hasta cerrar sesión, y el aviso, que no se cierra solo, muestra su fecha y sus valores.
 
-### 2.2 Copias de seguridad manuales
+### 2.2 Copias de seguridad manuales ✅
 `npm run backup` funciona, pero depende de acordarse. El plan gratuito de Supabase no tiene copias recuperables a un momento dado. Opciones: una tarea programada de Windows que ejecute el backup cada semana en este equipo (no en GitHub Actions: el repositorio es público y la copia lleva datos de salud), o un aviso en Ajustes con la fecha de la última copia.
+
+**Hecho:** con `BACKUP_DIR` y `BACKUP_PASSWORD` en `api-app/.env`, `npm run backup` guarda la copia cifrada (AES-256-GCM) en esa carpeta (Google Drive) y borra las sobrantes; `scripts/schedule-backup.ps1` crea la tarea diaria de Windows y `npm run restore` acepta las copias cifradas. Pasos en el README.
 
 ### 2.3 Páginas con datos guardadas en el dispositivo tras caducar la sesión
 El service worker guarda las páginas (que llevan los datos) para abrirlas sin conexión, y solo se borran al cerrar sesión con el botón. Si la sesión caduca sola, siguen en el dispositivo. Es el precio del modo sin conexión; se puede dejar documentado en PRIVACIDAD.md o vaciar la caché también cuando la API responde 401.

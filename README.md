@@ -106,6 +106,19 @@ npm run restore -- backups/backup-....json        # muestra qué restauraría, s
 npm run restore -- backups/backup-....json --confirm
 ```
 
+#### Copia automática, cifrada y fuera del equipo
+
+1. En `api-app/.env`:
+   ```
+   BACKUP_DIR="G:/Mi unidad/Copias Vital.ai"
+   BACKUP_PASSWORD="una frase larga de al menos 12 caracteres"
+   ```
+   **Guarda la contraseña también fuera de este equipo** (gestor de contraseñas o en papel): sin ella las copias no se pueden recuperar.
+2. Prueba a mano con `npm run backup` y comprueba que aparece el archivo `.json.enc`.
+3. Crea la tarea diaria: `powershell -ExecutionPolicy Bypass -File scripts\schedule-backup.ps1`.
+
+Se hace a las 20:00 (o en cuanto se encienda el equipo) y al iniciar sesión. Se conserva la última de cada día durante 30 días y, de antes, la última de cada mes. No avisa si falla: mira de vez en cuando la carpeta de Drive o `api-app/backups/backup.log`. Para recuperar una: `npm run restore -- "G:/Mi unidad/Copias Vital.ai/vitalai-....json.enc"` (y después con `--confirm`).
+
 - La copia incluye mediciones, eventos, umbrales, suscripciones de notificaciones y el usuario (con la contraseña cifrada). Guárdala en un sitio seguro, fuera del repositorio.
 - La restauración **solo añade** lo que falta; los registros que ya existen (mismo id) no se tocan. Para volver exactamente al estado de la copia, primero hay que vaciar las tablas.
 - El botón **JSON** del historial descarga también una copia de los datos (sin usuarios), útil como copia rápida desde el móvil.

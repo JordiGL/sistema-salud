@@ -8,6 +8,7 @@
 import { readFileSync } from 'node:fs';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient, Prisma } from '../src/generated/prisma/client.js';
+import { decryptBackup } from './backup-files.js';
 
 const [file, flag] = process.argv.slice(2);
 if (!file) {
@@ -16,7 +17,17 @@ if (!file) {
 }
 const confirm = flag === '--confirm';
 
-const backup = JSON.parse(readFileSync(file, 'utf8'));
+try {
+  process.loadEnvFile();
+} catch {
+  // Sin .env: las variables tienen que venir del entorno.
+}
+
+// Las copias .enc se descifran con BACKUP_PASSWORD.
+const text = file.endsWith('.enc')
+  ? decryptBackup(readFileSync(file), process.env.BACKUP_PASSWORD ?? '')
+  : readFileSync(file, 'utf8');
+const backup = JSON.parse(text);
 if (backup.app !== 'vital.ai' || backup.version !== 1) {
   console.error('El archivo no es una copia de Vital.ai compatible.');
   process.exit(1);
@@ -31,7 +42,6 @@ if (!confirm) {
   process.exit(0);
 }
 
-process.loadEnvFile();
 const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DIRECT_URL ?? process.env.DATABASE_URL }),
 });
