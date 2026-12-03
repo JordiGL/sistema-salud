@@ -6,6 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { metricSchema, MetricFormValues, MetricFormInput } from '@/lib/schemas';
 import { metricApi, ApiError } from '@/lib/api';
+import { newClientId } from '@/lib/client-id';
 import { enqueue } from '@/lib/offline-queue';
 import { HoldToClearButton } from './HoldToClearButton';
 import { SaveButton } from './SaveButton';
@@ -32,15 +33,17 @@ export function MetricEntryForm({ onSuccess }: { onSuccess: () => void }) {
   });
 
   const onSubmit = async (data: MetricFormValues) => {
+    // El mismo identificador en el primer envío y en los reintentos.
+    const entry = { ...data, clientId: newClientId() };
     try {
-      await metricApi.create(data);
+      await metricApi.create(entry);
       form.reset(EMPTY_METRIC);
       toast.success(t('Toast.saveSuccess'));
       onSuccess();
     } catch (err) {
       // Sin conexión: se guarda en el dispositivo con la hora actual y se enviará al volver la red.
       if (err instanceof ApiError && err.status === 0) {
-        enqueue({ kind: 'metric', data: { ...data, createdAt: new Date().toISOString() } });
+        enqueue({ kind: 'metric', data: { ...entry, createdAt: new Date().toISOString() } });
         form.reset(EMPTY_METRIC);
         toast.info(t('Offline.savedLocally'));
         return;

@@ -15,9 +15,11 @@ describe('HealthService', () => {
         Promise.resolve({ id: 'm1', createdAt: new Date(), ...data }),
       ),
       findAllMetrics: vi.fn().mockResolvedValue([]),
+      findMetric: vi.fn().mockResolvedValue(null),
       updateMetric: vi.fn().mockResolvedValue({}),
       deleteMetric: vi.fn().mockResolvedValue({}),
       createEvent: vi.fn().mockResolvedValue({}),
+      findEvent: vi.fn().mockResolvedValue(null),
       findAllEvents: vi.fn().mockResolvedValue([]),
       updateEvent: vi.fn().mockResolvedValue({}),
     };
@@ -72,6 +74,69 @@ describe('HealthService', () => {
       await expect(
         service.recordHealthData({ pulse: 200 }),
       ).resolves.toMatchObject({ id: 'm1' });
+    });
+  });
+
+  describe('reenvío con el mismo clientId', () => {
+    const clientId = '3f2b8c1e-9d4a-4c6b-8f1a-2e7d5b9c0a11';
+
+    it('guarda el registro con ese identificador', async () => {
+      await service.recordHealthData({ pulse: 70, clientId });
+      expect(repository.createMetric).toHaveBeenCalledWith({
+        pulse: 70,
+        id: clientId,
+      });
+    });
+
+    it('si ya existe lo devuelve, sin duplicar ni volver a avisar', async () => {
+      const saved = { id: clientId, pulse: 70 };
+      repository.findMetric.mockResolvedValue(saved);
+      await expect(
+        service.recordHealthData({ pulse: 70, clientId }),
+      ).resolves.toBe(saved);
+      expect(repository.createMetric).not.toHaveBeenCalled();
+      expect(notifyNewMetric).not.toHaveBeenCalled();
+    });
+
+    it('lo mismo con los eventos', async () => {
+      const saved = { id: clientId, type: 'OTHER' };
+      repository.findEvent.mockResolvedValue(saved);
+      await expect(
+        service.recordEvent({ type: 'OTHER', clientId }),
+      ).resolves.toBe(saved);
+      expect(repository.createEvent).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('updateHealthData sin valores', () => {
+    const nulls = (...fields: string[]) =>
+      Object.fromEntries(fields.map((f) => [f, null])) as object;
+
+    it('rechaza borrar la única medición del registro', async () => {
+      repository.findMetric.mockResolvedValue({ id: 'm1', pulse: 70 });
+      await expect(
+        service.updateHealthData('m1', nulls('pulse')),
+      ).rejects.toThrow(BadRequestException);
+      expect(repository.updateMetric).not.toHaveBeenCalled();
+    });
+
+    it('permite borrar un valor si queda otro guardado', async () => {
+      repository.findMetric.mockResolvedValue({
+        id: 'm1',
+        pulse: 70,
+        weight: 60,
+      });
+      await service.updateHealthData('m1', nulls('pulse'));
+      expect(repository.updateMetric).toHaveBeenCalled();
+    });
+
+    it('permite cambiar un valor por otro', async () => {
+      repository.findMetric.mockResolvedValue({ id: 'm1', pulse: 70 });
+      await service.updateHealthData('m1', {
+        ...nulls('pulse'),
+        weight: 60,
+      });
+      expect(repository.updateMetric).toHaveBeenCalled();
     });
   });
 

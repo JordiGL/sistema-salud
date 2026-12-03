@@ -83,6 +83,9 @@ describe('MetricEntryForm', () => {
     if (item.kind !== 'metric') throw new Error('Se esperaba un registro');
     expect(item.data).toMatchObject({ pulse: 70 });
     expect(item.data.createdAt).toEqual(expect.any(String));
+    // El reintento lleva el mismo identificador que el primer envío.
+    expect(item.data.clientId).toEqual(expect.any(String));
+    expect(item.data.clientId).toBe(create.mock.calls[0][0].clientId);
     expect(toast.info).toHaveBeenCalled();
     expect(onSuccess).not.toHaveBeenCalled();
   });

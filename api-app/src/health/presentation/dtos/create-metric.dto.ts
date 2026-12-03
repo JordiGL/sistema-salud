@@ -8,6 +8,7 @@ import {
   IsIn,
   IsDateString,
   MaxLength,
+  IsUUID,
 } from 'class-validator';
 
 import { CONTEXT_KEYS, LOCATION_KEYS } from '../../business/metric-options.js';
@@ -63,4 +64,9 @@ export class CreateMetricDto {
   @IsOptional()
   @IsDateString()
   createdAt?: string;
+
+  /** Identificador generado en el dispositivo: reenviar el mismo registro no lo duplica. */
+  @IsOptional()
+  @IsUUID()
+  clientId?: string;
 }

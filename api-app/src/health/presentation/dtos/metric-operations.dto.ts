@@ -1,12 +1,17 @@
 import { IsString, IsOptional, IsEnum } from 'class-validator';
 import { CreateMetricDto } from './create-metric.dto.js';
-import { PartialType } from '@nestjs/mapped-types';
+import { OmitType, PartialType } from '@nestjs/mapped-types';
 
 import { CreateEventDto } from './create-event.dto.js';
 import type { HistoryFilters } from '../../business/health.service.js';
 
-export class UpdateMetricDto extends PartialType(CreateMetricDto) {}
-export class UpdateEventDto extends PartialType(CreateEventDto) {}
+// El identificador del dispositivo solo vale al crear.
+export class UpdateMetricDto extends PartialType(
+  OmitType(CreateMetricDto, ['clientId'] as const),
+) {}
+export class UpdateEventDto extends PartialType(
+  OmitType(CreateEventDto, ['clientId'] as const),
+) {}
 
 export class GetHistoryDto implements HistoryFilters {
   @IsOptional()

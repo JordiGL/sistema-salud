@@ -125,6 +125,29 @@ describe('API por HTTP', () => {
     await api().post('/auth/login').send({ email: USER.email }).expect(400);
   });
 
+  it('reenviar el mismo registro no lo duplica; el clientId solo vale al crear', async () => {
+    const clientId = '3f2b8c1e-9d4a-4c6b-8f1a-2e7d5b9c0a11';
+    const send = () =>
+      api().post('/metrics').set(auth()).send({ pulse: 70, clientId });
+    await send().expect(201);
+    const again = await send().expect(201);
+    expect(again.body).toMatchObject({ id: clientId, pulse: 70 });
+    const list = await api().get('/metrics').set(auth()).expect(200);
+    expect(list.body).toHaveLength(1);
+
+    await api()
+      .patch(`/metrics/${clientId}`)
+      .set(auth())
+      .send({ clientId })
+      .expect(400);
+    await api()
+      .post('/metrics')
+      .set(auth())
+      .send({ pulse: 70, clientId: 'mio' })
+      .expect(400);
+    await api().delete(`/metrics/${clientId}`).set(auth()).expect(200);
+  });
+
   it('al editar también se comprueba la tensión', async () => {
     const created = await api()
       .post('/metrics')

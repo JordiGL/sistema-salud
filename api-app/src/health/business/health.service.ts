@@ -12,12 +12,14 @@ export interface CreateHealthData {
   weightLocation?: string;
   notes?: string;
   createdAt?: string;
+  clientId?: string;
 }
 
 export interface CreateEventData {
   type: string;
   notes?: string;
   date?: Date | string;
+  clientId?: string;
 }
 
 export interface HistoryFilters {
@@ -50,6 +52,23 @@ function assertBloodPressureOrder(bloodPressure?: string | null) {
   }
 }
 
+const VALUE_FIELDS = [
+  'bloodPressure',
+  'pulse',
+  'spo2',
+  'weight',
+  'ca125',
+] as const;
+
+/** true si el registro tiene al menos una medición. */
+function hasAnyValue(
+  data: Partial<Record<(typeof VALUE_FIELDS)[number], unknown>>,
+) {
+  return VALUE_FIELDS.some((field) => (data[field] ?? '') !== '');
+}
+
+const NO_VALUES = 'Indica al menos una medición.';
+
 @Injectable()
 export class HealthService {
   constructor(
@@ -58,19 +77,20 @@ export class HealthService {
   ) {}
 
   async recordHealthData(data: CreateHealthData) {
-    const hasValue = [
-      data.bloodPressure,
-      data.pulse,
-      data.spo2,
-      data.weight,
-      data.ca125,
-    ].some((v) => v !== undefined && v !== null && v !== '');
-    if (!hasValue) {
-      throw new BadRequestException('Indica al menos una medición.');
+    if (!hasAnyValue(data)) {
+      throw new BadRequestException(NO_VALUES);
     }
     assertBloodPressureOrder(data.bloodPressure);
 
-    const created = await this.repository.createMetric(data);
+    // Reenvío de un registro que ya se guardó: se devuelve, sin duplicar ni volver a avisar.
+    const { clientId, ...fields } = data;
+    const existing = clientId && (await this.repository.findMetric(clientId));
+    if (existing) return existing;
+
+    const created = await this.repository.createMetric({
+      ...fields,
+      ...(clientId ? { id: clientId } : {}),
+    });
     // Aviso a los dispositivos suscritos si el registro está fuera de rango.
     // Se espera antes de responder: en Vercel la función se detiene al responder.
     await this.notifications.notifyNewMetric(created, () =>
@@ -94,17 +114,43 @@ export class HealthService {
   async updateHealthData(id: string, data: Partial<CreateHealthData>) {
     const { createdAt, ...rest } = data;
     assertBloodPressureOrder(rest.bloodPressure);
+    await this.assertKeepsAValue(id, rest);
     return this.repository.updateMetric(id, {
       ...rest,
       ...(createdAt ? { createdAt: new Date(createdAt) } : {}),
     });
   }
 
+  /** Al editar no se puede dejar el registro sin ninguna medición. */
+  private async assertKeepsAValue(
+    id: string,
+    changes: Partial<CreateHealthData>,
+  ) {
+    // Solo puede quedarse vacío si se está borrando algún valor (null).
+    if (!VALUE_FIELDS.some((field) => changes[field] === null)) return;
+    const current = await this.repository.findMetric(id);
+    // Si no existe, la actualización responderá 404.
+    if (!current) return;
+    // Un campo que no llega (undefined) conserva el valor guardado.
+    const result = Object.fromEntries(
+      VALUE_FIELDS.map((field) => [
+        field,
+        changes[field] === undefined ? current[field] : changes[field],
+      ]),
+    );
+    if (!hasAnyValue(result)) throw new BadRequestException(NO_VALUES);
+  }
+
   // --- HEALTH EVENTS ---
 
   async recordEvent(data: CreateEventData) {
+    const { clientId } = data;
+    const existing = clientId && (await this.repository.findEvent(clientId));
+    if (existing) return existing;
+
     const eventDate = data.date ? new Date(data.date) : new Date();
     return this.repository.createEvent({
+      ...(clientId ? { id: clientId } : {}),
       type: data.type,
       notes: data.notes,
       date: eventDate,

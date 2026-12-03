@@ -6,10 +6,10 @@ import type { ThresholdConfig } from "@/types/thresholds";
 export type MetricInput = {
   [K in "bloodPressure" | "measurementContext" | "weightLocation" | "notes" | "pulse" | "spo2" | "weight" | "ca125"]?:
     string | number | null;
-} & { createdAt?: string };
+} & { createdAt?: string; clientId?: string };
 
 /** Datos de un evento para crearlo o editarlo. */
-export type EventInput = Partial<Pick<HealthEvent, "type" | "date" | "notes">>;
+export type EventInput = Partial<Pick<HealthEvent, "type" | "date" | "notes">> & { clientId?: string };
 
 // --- ERRORES ---
 export class ApiError extends Error {
@@ -92,6 +92,9 @@ function preparePayload(data: MetricInput): Record<string, string | number | nul
   if (data.createdAt !== undefined) {
     clean.createdAt = cleanString(data.createdAt);
   }
+
+  // Solo al crear (ver lib/client-id.ts).
+  if (data.clientId) clean.clientId = data.clientId;
 
   clean.pulse = cleanNumber(data.pulse);
   clean.spo2 = cleanNumber(data.spo2);

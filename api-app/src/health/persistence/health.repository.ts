@@ -61,6 +61,10 @@ export class HealthRepository {
     });
   }
 
+  findMetric(id: string): Promise<HealthMetric | null> {
+    return this.prisma.healthMetric.findUnique({ where: { id } });
+  }
+
   async updateMetric(
     id: string,
     data: Prisma.HealthMetricUpdateInput,
@@ -96,6 +100,10 @@ export class HealthRepository {
       orderBy: { date: 'desc' },
       take: filters?.limit,
     });
+  }
+
+  findEvent(id: string): Promise<HealthEvent | null> {
+    return this.prisma.healthEvent.findUnique({ where: { id } });
   }
 
   async deleteEvent(id: string): Promise<HealthEvent> {

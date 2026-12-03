@@ -37,7 +37,6 @@ describe('AuthService', () => {
     expect(signAsync).toHaveBeenCalledWith({
       sub: 'u1',
       email,
-      role: 'admin',
       ver: 0,
     });
   });
@@ -54,6 +53,7 @@ describe('AuthService', () => {
     await expect(
       service.signIn('nadie@example.com', password),
     ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(signAsync).not.toHaveBeenCalled();
   });
 
   it('renueva el token si el usuario sigue existiendo', async () => {
@@ -63,7 +63,6 @@ describe('AuthService', () => {
     expect(signAsync).toHaveBeenCalledWith({
       sub: 'u1',
       email,
-      role: 'admin',
       ver: 0,
     });
   });

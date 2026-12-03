@@ -12,12 +12,12 @@ export class LoginAttemptRepository {
     });
   }
 
-  /** Apunta un intento y borra los de esa misma clave que ya no cuentan. */
+  /** Apunta un intento y borra los que ya no cuentan, sean de la clave que sean. */
   async record(key: string, now: Date, keepSince: Date): Promise<void> {
     await this.prisma.$transaction([
       this.prisma.loginAttempt.create({ data: { key, createdAt: now } }),
       this.prisma.loginAttempt.deleteMany({
-        where: { key, createdAt: { lt: keepSince } },
+        where: { createdAt: { lt: keepSince } },
       }),
     ]);
   }

@@ -33,29 +33,39 @@ Arreglo: que el intermediario rechace las rutas `auth/*` (login, renovación y c
 
 **Hecho:** el intermediario solo reenvía `metrics`, `settings` y `notifications` (lista exacta, porque la API no distingue mayúsculas) y rechaza los segmentos `.` y `..`; el resto da 404.
 
-### 2.2 El login tarda distinto si el correo no existe
+### 2.2 El login tarda distinto si el correo no existe ✅
 Con un correo que no existe, la API responde al momento; con el correo correcto y una contraseña mala, tarda lo que tarda bcrypt en comprobarla. Midiendo el tiempo de respuesta se puede saber si un correo es el de la cuenta. Con un solo usuario importa poco, pero se arregla comparando también contra un hash ficticio cuando el usuario no existe.
+
+**Hecho:** sin usuario también se compara la contraseña, contra un hash ficticio del mismo coste.
 
 ---
 
 ## 3. Datos
 
-### 3.1 Al editar se puede dejar un registro vacío
+### 3.1 Al editar se puede dejar un registro vacío ✅
 Al crear, la API exige al menos una medición; al editar (`PATCH`), no: se pueden poner a `null` todos los valores y queda un registro sin datos. La web ya lo impide en el formulario, así que solo pasa llamando a la API a mano. Arreglo: comprobar el registro resultante al editar.
 
-### 3.2 Registros sin conexión duplicados
+**Hecho:** si al editar se borran valores, la API comprueba que quede al menos una medición (400 si no).
+
+### 3.2 Registros sin conexión duplicados ✅
 Si un registro guardado sin conexión se envía, la API lo guarda pero la respuesta no llega (la red se corta justo entonces), el registro se queda en la cola y se vuelve a enviar: queda duplicado. Es raro, pero en el móvil con poca cobertura puede pasar. Arreglo: un identificador por registro, generado en el dispositivo, que la API use para no guardar dos veces el mismo registro (hace falta una migración). Prioridad baja.
 
-### 3.3 La tabla de intentos de login no se vacía del todo
+**Hecho:** la web genera un identificador por registro y evento (`clientId`), el mismo en el primer envío y en los reintentos; la API lo usa como `id` y, si ya existe, devuelve el guardado sin duplicar ni volver a avisar. No ha hecho falta migración.
+
+### 3.3 La tabla de intentos de login no se vacía del todo ✅
 Cada intento borra los antiguos **de la misma IP**; los de otras IPs se quedan para siempre. Crece muy despacio (una fila por intento), pero no tiene sentido guardarlos. Arreglo: borrar todos los de hace más de un minuto, sea cual sea la IP.
+
+**Hecho:** cada intento borra todos los de hace más de un minuto.
 
 ---
 
-## 4. Limpieza
+## 4. Limpieza ✅
 
 - `web-app/public`: `file.svg`, `globe.svg`, `next.svg`, `vercel.svg` y `window.svg` son de la plantilla de Next y no se usan.
 - `api-app`: las dependencias de desarrollo `ts-loader`, `ts-node`, `tsconfig-paths`, `source-map-support` y `@eslint/eslintrc` son de la plantilla de Nest y no se usan.
 - El token lleva `role: 'admin'`, que no comprueba nadie desde que no hay modo invitado.
+
+**Hecho:** quitados los cinco SVG, las cinco dependencias y el `role` del token.
 
 ---
 

@@ -5,6 +5,7 @@ import {
   IsOptional,
   IsString,
   MaxLength,
+  IsUUID,
 } from 'class-validator';
 import { EVENT_TYPES } from '../../business/metric-options.js';
 
@@ -22,4 +23,9 @@ export class CreateEventDto {
   @IsString()
   @MaxLength(2000)
   notes?: string;
+
+  /** Identificador generado en el dispositivo: reenviar el mismo registro no lo duplica. */
+  @IsOptional()
+  @IsUUID()
+  clientId?: string;
 }

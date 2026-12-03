@@ -8,6 +8,7 @@ import { eventSchema, EventFormValues } from '@/lib/schemas';
 import { metricApi, ApiError } from '@/lib/api';
 import { EVENT_TYPES } from '@/lib/options';
 import { fromAppDateTime, toAppDateTime } from '@/lib/app-time';
+import { newClientId } from '@/lib/client-id';
 import { enqueue } from '@/lib/offline-queue';
 import { HoldToClearButton } from './HoldToClearButton';
 import { SaveButton } from './SaveButton';
@@ -38,6 +39,8 @@ export function EventEntryForm({ onSuccess }: { onSuccess: () => void }) {
   const onSubmit = async (data: EventFormValues) => {
     // Une fecha y hora (de Madrid) en un único instante
     const payload = {
+      // El mismo identificador en el primer envío y en los reintentos.
+      clientId: newClientId(),
       type: data.type,
       notes: data.notes,
       date: fromAppDateTime(data.date, data.time),

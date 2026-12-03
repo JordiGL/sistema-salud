@@ -29,8 +29,8 @@ export function memoryHealthRepository() {
   return {
     createMetric: (data: Record<string, unknown>) => {
       const row: Row = {
-        id: `m${nextId++}`,
         ...data,
+        id: (data.id as string | undefined) ?? `m${nextId++}`,
         createdAt: data.createdAt
           ? new Date(data.createdAt as string)
           : new Date(),
@@ -46,15 +46,23 @@ export function memoryHealthRepository() {
           ? new Date(Math.max(...metrics.map((m) => +m.createdAt)))
           : null,
       ),
+    findMetric: (id: string) =>
+      Promise.resolve(metrics.find((m) => m.id === id) ?? null),
     updateMetric: (id: string, data: Record<string, unknown>) =>
       Promise.resolve(Object.assign(find(metrics, id), data)),
     deleteMetric: (id: string) => Promise.resolve(remove(metrics, id)),
     createEvent: (data: Record<string, unknown>) => {
-      const row: Row = { id: `e${nextId++}`, createdAt: new Date(), ...data };
+      const row: Row = {
+        createdAt: new Date(),
+        ...data,
+        id: (data.id as string | undefined) ?? `e${nextId++}`,
+      };
       events.push(row);
       return Promise.resolve(row);
     },
     findAllEvents: () => Promise.resolve([...events]),
+    findEvent: (id: string) =>
+      Promise.resolve(events.find((e) => e.id === id) ?? null),
     updateEvent: (id: string, data: Record<string, unknown>) =>
       Promise.resolve(Object.assign(find(events, id), data)),
     deleteEvent: (id: string) => Promise.resolve(remove(events, id)),

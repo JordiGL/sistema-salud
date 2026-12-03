@@ -3,6 +3,13 @@ import { JwtService } from '@nestjs/jwt';
 import { UserRepository } from '../persistence/user.repository.js';
 import * as bcrypt from 'bcrypt';
 
+/**
+ * Hash de una contraseña aleatoria que no usa nadie (mismo coste que las reales). Si el correo
+ * no existe se compara contra él, para tardar lo mismo y no delatar qué correo es el de la cuenta.
+ */
+const DUMMY_HASH =
+  '$2b$10$Q00CGZH9Ph7i0QBVw14FueQ3.01roeLQdqrliutDH2jqZKVR9w9iy';
+
 @Injectable()
 export class AuthService {
   constructor(
@@ -17,14 +24,13 @@ export class AuthService {
     // 1. Buscamos el usuario por el email que nos llega del frontend
     const user = await this.users.findByEmail(email);
 
-    if (!user) {
-      throw new UnauthorizedException('Credenciales incorrectas');
-    }
+    // 2. Comparamos contraseña (también sin usuario: ver DUMMY_HASH)
+    const isMatch = await bcrypt.compare(
+      password,
+      user?.password ?? DUMMY_HASH,
+    );
 
-    // 2. Comparamos contraseña
-    const isMatch = await bcrypt.compare(password, user.password);
-
-    if (!isMatch) {
+    if (!user || !isMatch) {
       throw new UnauthorizedException('Credenciales incorrectas');
     }
 
@@ -65,7 +71,6 @@ export class AuthService {
     const payload = {
       sub: user.id,
       email: user.email,
-      role: 'admin',
       ver: user.sessionVersion,
     };
     return { access_token: await this.jwtService.signAsync(payload) };

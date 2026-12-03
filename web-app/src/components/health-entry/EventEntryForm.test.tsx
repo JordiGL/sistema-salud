@@ -42,6 +42,7 @@ describe('EventEntryForm', () => {
 
     await waitFor(() => expect(createEvent).toHaveBeenCalledTimes(1));
     expect(createEvent).toHaveBeenCalledWith({
+      clientId: expect.any(String),
       type: 'IMAGING',
       notes: 'TAC de control',
       // 09:15 en Madrid (noviembre, UTC+1), sea cual sea la zona del navegador.
