@@ -60,25 +60,25 @@ const formatDataForExport = (data: ExportItem[], t: Translate, locale?: string):
     if (isEvent(row)) {
       return {
         ...base,
-        [t("Export.context")]: "-",
         [t("Export.bp")]: "-",
         [t("Export.pulse")]: "-",
         [t("Export.spo2")]: "-",
+        [t("Export.ca125")]: "-",
+        [t("Export.context")]: "-",
         [t("Export.weight")]: "-",
         [t("Export.location")]: "-",
-        [t("Export.ca125")]: "-",
         [t("Export.notes")]: clean(row.notes),
       };
     }
     return {
       ...base,
-      [t("Export.context")]: row.measurementContext ? t(`ContextOptions.${row.measurementContext}`) : "-",
       [t("Export.bp")]: row.bloodPressure || "-",
       [t("Export.pulse")]: row.pulse ? row.pulse.toString() : "-",
       [t("Export.spo2")]: row.spo2 ? row.spo2.toString() : "-",
+      [t("Export.ca125")]: row.ca125 ? row.ca125.toString() : "-",
+      [t("Export.context")]: row.measurementContext ? t(`ContextOptions.${row.measurementContext}`) : "-",
       [t("Export.weight")]: row.weight ? row.weight.toString() : "-",
       [t("Export.location")]: row.weightLocation ? t(`LocationOptions.${row.weightLocation}`) : "-",
-      [t("Export.ca125")]: row.ca125 ? row.ca125.toString() : "-",
       [t("Export.notes")]: clean(row.notes),
     };
   });

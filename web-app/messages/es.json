@@ -1,7 +1,6 @@
 {
   "HomePage": {
     "title": "Vital.ai",
-    "adminAccess": "Administrador",
     "sessionExpired": "Tu sesión ha caducado."
   },
   "Dashboard": {
@@ -14,8 +13,8 @@
     "downloadBackup": "Descargar copia de seguridad completa (JSON)"
   },
   "Login": {
-    "title": "Acceso Admin",
-    "subtitle": "Introduce tus credenciales para gestionar registros.",
+    "title": "Vital.ai",
+    "subtitle": "Inicia sesión para ver tus registros",
     "usernamePlaceholder": "Correo electrónico...",
     "passwordPlaceholder": "Contraseña...",
     "button": "Entrar"
@@ -36,7 +35,7 @@
     "bpLabel": "Tensión",
     "pulseLabel": "Pulso",
     "weightLabel": "Peso",
-    "kgLabel": "Kg",
+    "kgLabel": "kg",
     "spo2Label": "SpO2",
     "ca125Label": "CA125",
     "notesPlaceholder": "Ej: Hoy me he sentido un poco mareado...",
@@ -45,13 +44,14 @@
   "Charts": {
     "bpTitle": "Tensión Arterial",
     "pulseTitle": "Pulso (BPM)",
-    "weightTitle": "Control de Peso (Kg)",
+    "weightTitle": "Control de Peso (kg)",
     "spo2Title": "Oxígeno (SpO2)",
     "ca125Title": "Marcador CA125",
     "noData": "Sin datos registrados",
     "systolic": "Sistólica",
     "diastolic": "Diastólica",
     "stats": {
+      "last": "Último",
       "min": "Mínimo",
       "avg": "Media",
       "max": "Máximo"
@@ -133,7 +133,7 @@
     "loadError": "No se pudieron cargar los datos. Inténtalo de nuevo."
   },
   "Sidebar": {
-    "menu": "MENU",
+    "menu": "MENÚ",
     "lang": "Idioma",
     "theme": "Tema",
     "toggleMenu": "Alternar Menú",

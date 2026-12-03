@@ -81,3 +81,7 @@ export const MAX_DOTS = { mobile: 40, desktop: 200 };
 /** Con demasiados puntos para el ancho, se dibuja solo la línea. */
 export const isDenseChart = (points: number, mobile: boolean) =>
   points > (mobile ? MAX_DOTS.mobile : MAX_DOTS.desktop);
+
+/** Color de un tipo de evento (variables --event-* de globals.css, claro y oscuro). */
+export const eventColor = (type?: string) =>
+  type ? `var(--event-${type}, var(--chart-event))` : 'var(--chart-event)';

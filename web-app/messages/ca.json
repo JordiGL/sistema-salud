@@ -1,7 +1,6 @@
 {
   "HomePage": {
     "title": "Vital.ai",
-    "adminAccess": "Administrador",
     "sessionExpired": "La teva sessió ha caducat."
   },
   "Dashboard": {
@@ -14,8 +13,8 @@
     "downloadBackup": "Descarrega una còpia de seguretat completa (JSON)"
   },
   "Login": {
-    "title": "Accés Admin",
-    "subtitle": "Introdueix les teves credencials per gestionar registres.",
+    "title": "Vital.ai",
+    "subtitle": "Inicia la sessió per veure els teus registres",
     "usernamePlaceholder": "Correu electrònic...",
     "passwordPlaceholder": "Contrasenya...",
     "button": "Entrar"
@@ -36,7 +35,7 @@
     "bpLabel": "Tensió",
     "pulseLabel": "Pulsacions",
     "weightLabel": "Pes",
-    "kgLabel": "Kg",
+    "kgLabel": "kg",
     "spo2Label": "SpO2",
     "ca125Label": "CA125",
     "notesPlaceholder": "Ex: Avui m'he sentit una mica marejat...",
@@ -45,13 +44,14 @@
   "Charts": {
     "bpTitle": "Tensió Arterial",
     "pulseTitle": "Pulsacions (BPM)",
-    "weightTitle": "Control de Pes (Kg)",
+    "weightTitle": "Control de Pes (kg)",
     "spo2Title": "Oxigen (SpO2)",
     "ca125Title": "Marcador CA125",
     "noData": "Sense dades registrades",
     "systolic": "Sistòlica",
     "diastolic": "Diastòlica",
     "stats": {
+      "last": "Últim",
       "min": "Mínim",
       "avg": "Mitjana",
       "max": "Màxim"

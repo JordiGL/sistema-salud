@@ -10,7 +10,7 @@ import { useMetricManager } from '@/hooks/useMetricManager';
 import { TableCell, TableRow } from '@/components/ui/table';
 import { ActionsCell, DateCell, Empty, NoteCell } from './RowParts';
 
-const pill = 'text-xs text-muted-foreground bg-muted px-2 py-1 rounded-full border border-border';
+const pill = 'text-xs text-muted-foreground bg-background px-2 py-1 rounded-full border border-border';
 
 /** Fila de una medición, con cada valor coloreado según los umbrales. */
 export function MetricRow({
@@ -69,16 +69,16 @@ export function MetricRow({
       {isColumnVisible('spo2') && (
         <TableCell className="font-medium">{metric.spo2 ? <StatusValue value={metric.spo2} status={status('spo2')} /> : <Empty />}</TableCell>
       )}
+      {isColumnVisible('ca125') && (
+        <TableCell>
+          {metric.ca125 ? <span className="font-medium"><StatusValue value={metric.ca125} status={status('ca125')} /></span> : <Empty />}
+        </TableCell>
+      )}
       {isColumnVisible('measurementContext') && (
         <TableCell>
           {metric.measurementContext ? (
             <span className={`${pill} font-medium inline-block`}>{renderContext(metric.measurementContext)}</span>
           ) : <Empty />}
-        </TableCell>
-      )}
-      {isColumnVisible('ca125') && (
-        <TableCell className="border-l border-border">
-          {metric.ca125 ? <span className="font-medium"><StatusValue value={metric.ca125} status={status('ca125')} /></span> : <Empty />}
         </TableCell>
       )}
       {isColumnVisible('weight') && (

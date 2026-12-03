@@ -1,5 +1,6 @@
 'use client';
 
+import { eventColor } from '@/lib/chart-utils';
 import { useLocale, useTranslations } from 'next-intl';
 import type { ChartPoint, ChartSeries } from './chart-types';
 import { APP_TIME_ZONE } from '@/config/time';
@@ -54,7 +55,10 @@ export function ChartTooltipBody({
 
       {point.isEvent ? (
         <div className="space-y-1">
-          <span className="text-xs uppercase font-bold text-foreground">{getEventLabel(point.type)}</span>
+          <span className="flex items-center gap-1.5 text-xs uppercase font-bold text-foreground">
+            <span className="w-2 h-2 rounded-[2px]" style={{ backgroundColor: eventColor(point.type) }} />
+            {getEventLabel(point.type)}
+          </span>
           {point.notes && <p className="text-[11px] text-muted-foreground italic leading-tight">“{point.notes}”</p>}
         </div>
       ) : (
@@ -64,7 +68,7 @@ export function ChartTooltipBody({
               <span className="text-muted-foreground text-xs font-medium">{tCharts(s.labelKey)}</span>
               <span className="font-bold text-foreground text-sm">
                 {String(point[s.key])}
-                <span className="ml-1 font-normal text-[10px] text-muted-foreground uppercase">{unit}</span>
+                <span className="ml-1 font-normal text-[10px] text-muted-foreground">{unit}</span>
               </span>
             </div>
           ))}

@@ -18,7 +18,7 @@ describe('buildCSV', () => {
     const csv = buildCSV([metric({ bloodPressure: '120/80', pulse: 72 }), metric({ weight: 60 })], t)!;
     const lines = csv.split('\r\n');
     expect(lines).toHaveLength(3);
-    expect(lines[0]).toBe('date,context,bp,pulse,spo2,weight,location,ca125,notes');
+    expect(lines[0]).toBe('date,bp,pulse,spo2,ca125,context,weight,location,notes');
     expect(lines[1]).toContain(',120/80,72,');
     expect(lines[2]).toContain(',60,');
   });

@@ -39,9 +39,9 @@ export function SidebarContent({ activeTab, setActiveTab, onLogout, onClose }: S
         { id: 'history', label: t('Tabs.history'), icon: ClipboardList },
         { id: 'bp', label: t('Tabs.bp'), icon: Activity },
         { id: 'pulse', label: t('Tabs.pulse'), icon: Heart },
-        { id: 'weight', label: t('Tabs.weight'), icon: Scale },
         { id: 'spo2', label: t('Tabs.spo2'), icon: Droplets },
         { id: 'ca125', label: t('Tabs.ca125'), icon: TestTube },
+        { id: 'weight', label: t('Tabs.weight'), icon: Scale },
     ];
 
     const handleTabClick = (id: DashboardTab) => {
@@ -77,12 +77,8 @@ export function SidebarContent({ activeTab, setActiveTab, onLogout, onClose }: S
                     <div className="h-10 w-10 shrink-0 rounded-lg bg-primary flex items-center justify-center text-primary-foreground shadow-md">
                         <Activity size={20} className="stroke-[2.5]" />
                     </div>
-                    <div className="text-left space-y-0.5 flex-1 min-w-0">
+                    <div className="text-left flex-1 min-w-0">
                         <span className="text-lg font-bold tracking-tight block">Vital.ai</span>
-                        <div className="flex items-center gap-1.5">
-                            <div className="w-2 h-2 rounded-full bg-metric-stable animate-pulse" />
-                            <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{t('HomePage.adminAccess')}</span>
-                        </div>
                     </div>
 
                     {/* Cerrar sesión */}

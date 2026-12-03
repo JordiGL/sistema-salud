@@ -12,7 +12,7 @@ import { CONTEXT_OPTIONS, EVENT_TYPES } from '@/lib/options';
 import { useMetricManager } from '@/hooks/useMetricManager';
 
 const PERIODS: HistoryPeriod[] = ['all', '7d', '30d', '90d'];
-const KINDS: HistoryKind[] = ['all', 'bloodPressure', 'pulse', 'spo2', 'weight', 'ca125', 'events'];
+const KINDS: HistoryKind[] = ['all', 'bloodPressure', 'pulse', 'spo2', 'ca125', 'weight', 'events'];
 
 const triggerClass = 'h-9 w-auto min-w-[170px] grow xl:grow-0 shrink-0 gap-2 whitespace-nowrap [&>span]:line-clamp-none text-xs font-medium border-border bg-muted/40 hover:bg-muted';
 

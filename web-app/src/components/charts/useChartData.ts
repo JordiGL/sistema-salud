@@ -143,8 +143,6 @@ export function useChartData(config: MetricChartConfig, initialData: Metric[], e
     return [...lines.entries()].map(([y, level]) => ({ y, level }));
   }, [series, thresholds]);
 
-  const uniqueEventTypes = useMemo(() => Array.from(new Set(chartEvents.map(e => e.type))), [chartEvents]);
-  const tableData = useMemo(() => [...finalData, ...filteredEvents], [finalData, filteredEvents]);
 
   return {
     filters: { dateRange, setDateRange, filterValue, setFilterValue, timeOfDay, setTimeOfDay, filterOptions },
@@ -156,7 +154,5 @@ export function useChartData(config: MetricChartConfig, initialData: Metric[], e
     combinedData,
     aggregated,
     referenceLines,
-    uniqueEventTypes,
-    tableData,
   };
 }

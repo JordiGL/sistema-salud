@@ -90,8 +90,8 @@ export function describeItem(item: PendingItem): string {
           labelled('TA', item.data.bloodPressure),
           labelled('FC', item.data.pulse),
           labelled('SpO2', item.data.spo2, '%'),
-          labelled('', item.data.weight, ' kg'),
           labelled('CA125', item.data.ca125),
+          labelled('', item.data.weight, ' kg'),
           item.data.notes,
         ]
       : [item.data.notes];

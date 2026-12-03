@@ -17,8 +17,8 @@ const SORTABLE_COLUMNS: { key: SortKey; label: string; className: string }[] = [
   { key: 'bloodPressure', label: 'bp', className: 'min-w-[100px]' },
   { key: 'pulse', label: 'pulse', className: 'min-w-[60px]' },
   { key: 'spo2', label: 'spo2', className: 'min-w-[50px]' },
+  { key: 'ca125', label: 'ca125', className: 'min-w-[70px]' },
   { key: 'measurementContext', label: 'context', className: 'min-w-[100px]' },
-  { key: 'ca125', label: 'ca125', className: 'min-w-[70px] border-l' },
   { key: 'weight', label: 'weight', className: 'min-w-[90px] border-l' },
   { key: 'weightLocation', label: 'site', className: 'min-w-[120px]' },
 ];

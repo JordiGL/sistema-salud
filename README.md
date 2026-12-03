@@ -116,7 +116,7 @@ npm run restore -- backups/backup-....json --confirm
 2. Prueba a mano con `npm run backup` y comprueba que aparece el archivo `.json.enc`.
 3. Crea la tarea diaria: `powershell -ExecutionPolicy Bypass -File scripts\schedule-backup.ps1`.
 
-Se hace a las 20:00 (o en cuanto se encienda el equipo) y al iniciar sesión. Se conserva la última de cada día durante 30 días y, de antes, la última de cada mes. No avisa si falla: mira de vez en cuando la carpeta de Drive o `api-app/backups/backup.log`. Para recuperar una: `npm run restore -- "G:/Mi unidad/Copias Vital.ai/vitalai-....json.enc"` (y después con `--confirm`).
+Se hace a las 20:00 (o en cuanto se encienda el equipo) y al iniciar sesión. Se conserva la última de cada día durante 30 días y, de antes, la última de cada mes. Si falla, muestra un aviso de Windows; el motivo queda en `api-app/backups/backup.log`. Para ver el aviso sin hacer ninguna copia: `powershell -ExecutionPolicy Bypass -File scripts\run-backup.ps1 -Command "exit 1"`. El aviso no cubre que la tarea no llegue a ejecutarse (equipo apagado): mira de vez en cuando la carpeta de Drive. Para recuperar una: `npm run restore -- "G:/Mi unidad/Copias Vital.ai/vitalai-....json.enc"` (y después con `--confirm`).
 
 - La copia incluye mediciones, eventos, umbrales, suscripciones de notificaciones y el usuario (con la contraseña cifrada). Guárdala en un sitio seguro, fuera del repositorio.
 - La restauración **solo añade** lo que falta; los registros que ya existen (mismo id) no se tocan. Para volver exactamente al estado de la copia, primero hay que vaciar las tablas.

@@ -1,4 +1,5 @@
 // Piezas pequeñas de la gráfica: etiquetas del eje X y puntos.
+import { eventColor } from '@/lib/chart-utils';
 import type { ChartPoint } from './chart-types';
 import { APP_TIME_ZONE } from '@/config/time';
 
@@ -45,7 +46,7 @@ export function renderDot({ cx = 0, cy = 0, payload }: DotProps, color: string, 
         y={cy - size / 2}
         width={size}
         height={size}
-        fill="var(--chart-event)"
+        fill={eventColor(payload.type)}
         {...(active ? { stroke: 'var(--card)', strokeWidth: 2 } : {})}
       />
     );

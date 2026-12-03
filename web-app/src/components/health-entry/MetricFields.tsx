@@ -1,5 +1,6 @@
 'use client';
 
+import { keepCase } from '@/lib/keep-case';
 import { useTranslations } from 'next-intl';
 import { useFormState, useWatch, type Control } from 'react-hook-form';
 import { Heart, Scale } from 'lucide-react';
@@ -48,7 +49,7 @@ function ValueField({ control, name, label, placeholder, type = 'number' }: {
       name={name}
       render={({ field }) => (
         <FormItem>
-          <FormLabel className={LABEL_CLASS}>{label}</FormLabel>
+          <FormLabel className={LABEL_CLASS}>{keepCase(label)}</FormLabel>
           <FormControl>
             <Input
               type={type}
@@ -83,7 +84,7 @@ function OptionField({ control, name, label, placeholder, noneLabel, options, re
       name={name}
       render={({ field }) => (
         <FormItem>
-          <FormLabel className={LABEL_CLASS}>{label}</FormLabel>
+          <FormLabel className={LABEL_CLASS}>{keepCase(label)}</FormLabel>
           <Select onValueChange={field.onChange} value={field.value || ''}>
             <FormControl>
               <SelectTrigger className={`bg-background border-border ${SELECT_PLACEHOLDER}`}>
@@ -140,9 +141,6 @@ export function MetricFields({ control, examples = true }: {
               />
             </div>
             <div className="@3xl:w-24">
-              <ValueField control={control} name="ca125" label={t('Form.ca125Label')} placeholder={example('35.5')} />
-            </div>
-            <div className="@3xl:w-24">
               <ValueField control={control} name="bloodPressure" label={t('Form.bpLabel')} placeholder={example('120/80')} type="text" />
             </div>
             <div className="@3xl:w-24">
@@ -150,6 +148,9 @@ export function MetricFields({ control, examples = true }: {
             </div>
             <div className="@3xl:w-24">
               <ValueField control={control} name="spo2" label={t('Form.spo2Label')} placeholder={example('98')} />
+            </div>
+            <div className="@3xl:w-24">
+              <ValueField control={control} name="ca125" label={t('Form.ca125Label')} placeholder={example('35.5')} />
             </div>
           </div>
         </div>

@@ -96,6 +96,15 @@
        Colores para tipos de eventos (Quimio, Visitas, etc.)
        ======================================================================== */
       --chart-event: #41b9ff;
+      /* Un color por tipo de evento en las gráficas */
+      --event-CHEMOTHERAPY: #6a4ce2;
+      --event-DOCTOR_VISIT: #257de0;
+      --event-BLOOD_TEST: #ee7fac;
+      --event-IMAGING: #00b894;
+      --event-MEDICATION_CHANGE: #008a17;
+      --event-SYMPTOM_FLARE: #f47230;
+      --event-HOSPITALIZATION: #ec4647;
+      --event-OTHER: #f2a600;
       /* Blue-700 */
 
       /* Legacy alias - linked to chart-event */
@@ -193,6 +202,15 @@
 
       /* 7. Events (Dark) */
       --chart-event: #41b9ff;
+      /* Un color por tipo de evento en las gráficas */
+      --event-CHEMOTHERAPY: #9887ef;
+      --event-DOCTOR_VISIT: #338ced;
+      --event-BLOOD_TEST: #e24d8b;
+      --event-IMAGING: #00a888;
+      --event-MEDICATION_CHANGE: #0aac23;
+      --event-SYMPTOM_FLARE: #e76624;
+      --event-HOSPITALIZATION: #eb6263;
+      --event-OTHER: #d28e05;
       /* Blue-700 */
 
       /* Legacy alias - linked to chart-event */

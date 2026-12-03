@@ -14,7 +14,7 @@ import { ChartHeader } from './ChartHeader';
 import { ChartTooltipBody } from './ChartTooltipBody';
 import { XAxisTick, renderDot, type DotProps } from './chart-parts';
 import { useChartData } from './useChartData';
-import { MAX_CHART_POINTS, isDenseChart } from '@/lib/chart-utils';
+import { MAX_CHART_POINTS, eventColor, isDenseChart } from '@/lib/chart-utils';
 import { useIsMobile } from '@/hooks/useMediaQuery';
 import type { ChartPoint, MetricChartConfig } from './chart-types';
 
@@ -39,9 +39,10 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
 
   const {
     filters, loading, isEmpty, yDomain, finalData, chartEvents,
-    combinedData, aggregated, referenceLines, uniqueEventTypes, tableData,
+    combinedData, aggregated, referenceLines,
   } = useChartData(config, initialData, events);
 
+  const eventTypes = Array.from(new Set(chartEvents.map(e => e.type)));
   const isMobile = useIsMobile();
   // Cuenta solo los registros: los eventos se marcan siempre.
   const dense = isDenseChart(combinedData.filter(p => !p.isEvent).length, isMobile);
@@ -87,11 +88,11 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
             </div>
           ) : (
             <div className={`flex flex-col gap-4 ${loading ? 'opacity-50' : 'opacity-100'} transition-opacity duration-300`}>
-              {uniqueEventTypes.length > 0 && (
-                <div className="flex flex-wrap gap-3 px-2">
-                  {uniqueEventTypes.map(type => (
+              {chartEvents.length > 0 && (
+                <div className="flex flex-wrap gap-x-3 gap-y-1 px-2">
+                  {eventTypes.map(type => (
                     <div key={type} className="flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full bg-[var(--chart-event)]" />
+                      <span className="w-2 h-2 rounded-[2px]" style={{ backgroundColor: eventColor(type) }} />
                       <span className="text-[10px] uppercase font-bold text-muted-foreground">{getEventLabel(type)}</span>
                     </div>
                   ))}
@@ -161,10 +162,10 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
                       <ReferenceLine
                         key={event.id}
                         x={new Date(event.date).getTime()}
-                        stroke="var(--chart-event)"
+                        stroke={eventColor(event.type)}
                         strokeDasharray="3 3"
-                        opacity={0.5}
-                        strokeWidth={1.5}
+                        opacity={dense ? 0.45 : 0.6}
+                        strokeWidth={dense ? 1 : 1.5}
                       />
                     ))}
                   </LineChart>
@@ -190,6 +191,8 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
                   bgClass={s.stats?.bgClass ?? 'bg-muted/50'}
                   unit={series.length > 1 ? undefined : config.unit}
                   showAvg={config.showAvg}
+                  showLast={config.showLast}
+                  avgDecimals={config.avgDecimals}
                   legendDotColor={s.color}
                 />
               ))}
@@ -200,7 +203,7 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
 
       <div className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-100">
         <HistoryTableView
-          data={tableData}
+          data={finalData}
           readOnly
           onRefresh={() => { }}
           visibleColumns={config.tableColumns}

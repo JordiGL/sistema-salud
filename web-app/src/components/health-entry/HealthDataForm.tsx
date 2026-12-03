@@ -32,17 +32,15 @@ export function HealthDataForm({ onSuccess }: HealthDataFormProps) {
       size="sm"
       onClick={() => openTab(tab)}
       aria-pressed={activeTab === tab}
-      aria-label={label}
-      title={label}
       className={cn(
-        'h-8 px-2.5 gap-1.5 rounded-md text-xs font-medium transition-all',
+        'h-8 px-2.5 gap-1.5 flex-1 sm:flex-none rounded-md text-xs font-medium transition-all',
         activeTab === tab
           ? 'bg-background text-foreground shadow-sm ring-1 ring-black/5 dark:ring-white/10'
           : 'text-muted-foreground hover:text-foreground hover:bg-background/50'
       )}
     >
       {icon}
-      <span className="hidden sm:inline">{label}</span>
+      <span>{label}</span>
     </Button>
   );
 
@@ -51,26 +49,24 @@ export function HealthDataForm({ onSuccess }: HealthDataFormProps) {
       {/* CABECERA */}
       <div
         onClick={() => setIsOpen(!isOpen)}
-        className={`flex justify-between items-center p-4 cursor-pointer transition-colors select-none ${isOpen ? 'bg-muted/50 border-b border-border' : 'bg-card'}`}
+        className={`flex flex-wrap justify-between items-center gap-3 p-4 cursor-pointer transition-colors select-none ${isOpen ? 'bg-muted/50 border-b border-border' : 'bg-card'}`}
         title={isOpen ? t('Form.toggleCollapse') : t('Form.toggleExpand')}
       >
         {/* Título claro: aquí se añade un registro. */}
-        <div className="flex items-center gap-2 font-semibold text-foreground whitespace-nowrap">
+        <div className="order-1 mr-auto flex items-center gap-2 font-semibold text-foreground whitespace-nowrap">
           <span className="flex items-center justify-center w-8 h-8 rounded-lg bg-primary/10 text-primary">
             <Plus size={18} />
           </span>
           {t('Form.newEntry')}
         </div>
 
-        <div className="flex items-center gap-3">
-          {/* Tipo de registro: medición o evento. */}
-          <div className="flex items-center bg-muted border border-border shadow-inner p-1 rounded-lg" onClick={e => e.stopPropagation()}>
+        {/* Tipo de registro: medición o evento. En móvil va debajo, a todo el ancho. */}
+        <div className="order-3 w-full sm:order-2 sm:w-auto flex items-center bg-muted border border-border shadow-inner p-1 rounded-lg" onClick={e => e.stopPropagation()}>
             {tabButton('metrics', <Activity size={16} />, t('Form.tabMetric'))}
             {tabButton('events', <Calendar size={16} />, t('Form.tabEvent'))}
-          </div>
-          <div className="text-muted-foreground">
+        </div>
+        <div className="order-2 sm:order-3 text-muted-foreground">
             {isOpen ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
-          </div>
         </div>
       </div>
 

@@ -5,12 +5,13 @@ $ErrorActionPreference = 'Stop'
 $api = Split-Path -Parent $PSScriptRoot
 New-Item -ItemType Directory -Force "$api\backups" | Out-Null
 
-$action = New-ScheduledTaskAction -Execute 'cmd.exe' -WorkingDirectory $api `
-  -Argument '/c npm run backup >> backups\backup.log 2>&1'
+$action = New-ScheduledTaskAction -Execute 'powershell.exe' -WorkingDirectory $api `
+  -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$api\scripts\run-backup.ps1`""
 $daily = New-ScheduledTaskTrigger -Daily -At '20:00'
 $logon = New-ScheduledTaskTrigger -AtLogOn -User "$env:USERDOMAIN\$env:USERNAME"
 $logon.Delay = 'PT5M'  # da tiempo a que Google Drive monte su unidad
-$settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+$settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
+  -MultipleInstances Parallel  # un aviso sin cerrar no impide la siguiente copia
 
 Register-ScheduledTask -TaskName 'Vital.ai backup' -Action $action -Trigger $daily, $logon -Settings $settings -Force | Out-Null
 Write-Host "Tarea creada. Pruebala con:  Start-ScheduledTask -TaskName 'Vital.ai backup'"

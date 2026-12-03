@@ -5,7 +5,8 @@ export interface ChartStats {
 }
 
 export function calculateStats(
-  data: (number | null | undefined)[]
+  data: (number | null | undefined)[],
+  avgDecimals = 0
 ): ChartStats | null {
   if (!data || data.length === 0) return null;
 
@@ -19,7 +20,8 @@ export function calculateStats(
   const min = Math.min(...validData);
   const max = Math.max(...validData);
   const sum = validData.reduce((a, b) => a + b, 0);
-  const avg = Math.round(sum / validData.length);
+  const factor = 10 ** avgDecimals;
+  const avg = Math.round((sum / validData.length) * factor) / factor;
 
   return { min, max, avg };
 }

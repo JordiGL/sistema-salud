@@ -29,6 +29,9 @@ export interface MetricChartConfig {
   /** Rango fijo del eje Y, o una función que lo calcula a partir de todos los valores. */
   yDomain: [number, number] | ((values: number[]) => [number | string, number | string]);
   showAvg?: boolean;
+  /** Muestra también el valor del registro más reciente. */
+  showLast?: boolean;
+  avgDecimals?: number;
   tableColumns: string[];
 }
 

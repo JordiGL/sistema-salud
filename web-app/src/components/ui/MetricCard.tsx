@@ -1,5 +1,6 @@
 'use client';
 
+import { keepCase } from '@/lib/keep-case';
 import { useState } from 'react';
 import { Metric } from '@/types/metrics';
 import { Activity, Heart, Droplets, Scale, MapPin, FileText, Pencil, Trash2, TestTube } from 'lucide-react';
@@ -78,8 +79,14 @@ export function MetricCard({ data, onRefresh }: MetricCardProps) {
           )}
           {data.spo2 && (
             <div className="flex flex-col">
-              <span className="text-[10px] font-bold text-muted-foreground uppercase flex items-center gap-1 mb-1 tracking-wider"><Droplets size={12} /> {t('Form.spo2Label')}</span>
+              <span className="text-[10px] font-bold text-muted-foreground uppercase flex items-center gap-1 mb-1 tracking-wider"><Droplets size={12} /> {keepCase(t('Form.spo2Label'))}</span>
               <div className="text-2xl font-bold flex items-baseline"><StatusValue value={data.spo2} status={spo2Status} /><span className="text-sm text-muted-foreground font-bold">%</span></div>
+            </div>
+          )}
+          {data.ca125 && (
+            <div className="flex flex-col">
+              <span className="text-[10px] font-bold text-muted-foreground uppercase flex items-center gap-1 mb-1 tracking-wider"><TestTube size={12} /> {t('Form.ca125Label')}</span>
+              <div className="text-2xl font-bold flex items-baseline gap-1"><StatusValue value={data.ca125} status={statuses?.ca125 ?? 'normal'} /></div>
             </div>
           )}
           {data.weight && (
@@ -87,12 +94,6 @@ export function MetricCard({ data, onRefresh }: MetricCardProps) {
               <span className="text-[10px] font-bold text-muted-foreground uppercase flex items-center gap-1 mb-1 tracking-wider"><Scale size={12} /> {t('Form.weightLabel')}</span>
               <div className="text-2xl font-bold flex items-baseline gap-1"><StatusValue value={data.weight} status={statuses?.weight ?? 'normal'} /> <span className="text-xs text-muted-foreground font-bold">kg</span></div>
               {data.weightLocation && <div className="flex items-center gap-1 text-xs text-muted-foreground mt-1 font-medium"><MapPin size={10} /> {renderLocation(data.weightLocation)}</div>}
-            </div>
-          )}
-          {data.ca125 && (
-            <div className="flex flex-col">
-              <span className="text-[10px] font-bold text-muted-foreground uppercase flex items-center gap-1 mb-1 tracking-wider"><TestTube size={12} /> {t('Form.ca125Label')}</span>
-              <div className="text-2xl font-bold flex items-baseline gap-1"><StatusValue value={data.ca125} status={statuses?.ca125 ?? 'normal'} /></div>
             </div>
           )}
 

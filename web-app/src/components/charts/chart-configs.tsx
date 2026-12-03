@@ -48,10 +48,11 @@ export const CHART_CONFIGS: Record<ChartTab, MetricChartConfig> = {
   weight: {
     exportName: 'peso_data',
     icon: <Scale size={32} className={ICON_CLASS} />,
-    unit: 'Kg',
+    unit: 'kg',
     filterBy: 'location',
     yDomain: paddedDomain(5),
-    showAvg: false,
+    showLast: true,
+    avgDecimals: 1,
     series: [{ key: 'weight', getValue: m => numeric(m.weight), labelKey: 'weightTitle', color: 'var(--chart-metric)' }],
     tableColumns: ['createdAt', 'weightLocation', 'weight', 'notes'],
   },

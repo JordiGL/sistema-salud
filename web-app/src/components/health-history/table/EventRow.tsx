@@ -38,8 +38,8 @@ export function EventRow({
       )}
       {isColumnVisible('pulse') && <TableCell><Empty faint /></TableCell>}
       {isColumnVisible('spo2') && <TableCell><Empty faint /></TableCell>}
+      {isColumnVisible('ca125') && <TableCell><Empty faint /></TableCell>}
       {isColumnVisible('measurementContext') && <TableCell><Empty faint /></TableCell>}
-      {isColumnVisible('ca125') && <TableCell className="border-l border-border"><Empty faint /></TableCell>}
       {isColumnVisible('weight') && <TableCell className="border-l border-border"><Empty faint /></TableCell>}
       {isColumnVisible('weightLocation') && <TableCell><Empty faint /></TableCell>}
       {isColumnVisible('notes') && (
@@ -49,7 +49,7 @@ export function EventRow({
         <ActionsCell
           onEdit={onEdit}
           onDelete={onDelete}
-          editClassName="text-muted-foreground hover:bg-primary hover:text-primary-foreground hover:border-primary"
+          editClassName="text-foreground border border-input shadow-sm hover:bg-accent hover:text-accent-foreground hover:border-accent"
         />
       )}
     </TableRow>
