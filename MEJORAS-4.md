@@ -79,17 +79,21 @@ Desde 1.1 de MEJORAS-3 los datos solo se ven con sesión: `page.tsx` siempre pas
 
 **Hecho:** `UserRepository` en `auth/persistence`; el recordatorio usa `HealthRepository.findLastMetricDate`; la URL de la API sale de `lib/api-url.ts` (y `api.ts` ya no tiene la rama de servidor, que no se usaba); un solo `rangeStart` y el DTO implementa la interfaz `HistoryFilters` del servicio.
 
-### 3.4 CORS sin uso
+### 3.4 CORS sin uso ✅
 La API solo la llama el servidor de la web (y el programador de recordatorios); ningún navegador la llama directamente, así que `enableCors` y `ALLOWED_ORIGINS` sobran. Quitarlo deja más claro que la API no está pensada para el navegador.
+
+**Hecho:** quitados `enableCors` y `ALLOWED_ORIGINS` (la variable de Vercel, si existe, se puede borrar).
 
 ---
 
-## 4. Dependencias
+## 4. Dependencias ✅
 
 Sin vulnerabilidades (`npm audit` limpio en las dos). Pendiente:
 - `@nestjs/cli` y `@nestjs/schematics` siguen en la 11 con NestJS 12: subir a la 12.
 - Actualizaciones menores en la web (recharts, lucide-react, Playwright, tailwind-merge, @hookform/resolvers). Dependabot ya las propondrá.
 - TypeScript 7, ESLint 10 y Prisma 8 (todavía RC): esperar; son cambios grandes.
+
+**Hecho:** `@nestjs/cli` y `@nestjs/schematics` 12, que exigen TypeScript 6 en la API (con `"strict": false` para mantener las comprobaciones de antes), y actualizaciones menores en las dos. Quedan fuera TypeScript 7, ESLint 10, Prisma 8 y Next 16.5.
 
 ---
 
