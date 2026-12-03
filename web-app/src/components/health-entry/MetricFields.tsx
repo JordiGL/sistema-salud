@@ -1,8 +1,9 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import type { Control } from 'react-hook-form';
+import { useFormState, useWatch, type Control } from 'react-hook-form';
 import { Heart, Scale } from 'lucide-react';
+import { INPUT_PLACEHOLDER, SELECT_PLACEHOLDER } from './placeholder-style';
 import { useMetricManager } from '@/hooks/useMetricManager';
 import type { MetricFormInput, MetricFormValues } from '@/lib/schemas';
 import type { SelectOption } from '@/lib/options';
@@ -13,9 +14,25 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 
 export const LABEL_CLASS = 'text-xs font-bold text-muted-foreground uppercase tracking-wider';
 const NUMBER_INPUT_CLASS =
-  'text-center font-mono bg-background border-border text-foreground placeholder:text-muted-foreground';
+  `text-center font-mono bg-background border-border text-foreground ${INPUT_PLACEHOLDER}`;
 
 export type MetricControl = Control<MetricFormInput, unknown, MetricFormValues>;
+
+/**
+ * "Indica al menos una medición": junto a los botones, porque no es culpa de un campo.
+ * Desaparece en cuanto se escribe algún valor.
+ */
+export function NoValuesError({ control }: { control: MetricControl }) {
+  const t = useTranslations();
+  const { errors } = useFormState({ control });
+  const values = useWatch({ control, name: ['bloodPressure', 'pulse', 'spo2', 'ca125', 'weight'] });
+  if (!('noValues' in errors) || values.some(Boolean)) return null;
+  return (
+    <p role="alert" className="text-sm font-medium text-destructive text-right">
+      {t('Validation.noValues')}
+    </p>
+  );
+}
 
 /** Campo de texto corto centrado (tensión, pulso, SpO2, CA125, peso). */
 function ValueField({ control, name, label, placeholder, type = 'number' }: {
@@ -50,11 +67,13 @@ function ValueField({ control, name, label, placeholder, type = 'number' }: {
 }
 
 /** Desplegable de contexto o lugar; "-" lo deja vacío. */
-function OptionField({ control, name, label, placeholder, options, renderOption }: {
+function OptionField({ control, name, label, placeholder, noneLabel, options, renderOption }: {
   control: MetricControl;
   name: 'measurementContext' | 'weightLocation';
   label: string;
   placeholder: string;
+  /** Texto de la opción que deja el campo vacío. */
+  noneLabel: string;
   options: SelectOption[];
   renderOption: (option: SelectOption) => string;
 }) {
@@ -67,12 +86,12 @@ function OptionField({ control, name, label, placeholder, options, renderOption 
           <FormLabel className={LABEL_CLASS}>{label}</FormLabel>
           <Select onValueChange={field.onChange} value={field.value || ''}>
             <FormControl>
-              <SelectTrigger className="bg-background border-border">
+              <SelectTrigger className={`bg-background border-border ${SELECT_PLACEHOLDER}`}>
                 <SelectValue placeholder={placeholder} />
               </SelectTrigger>
             </FormControl>
             <SelectContent>
-              <SelectItem value="-">-</SelectItem>
+              <SelectItem value="-">{noneLabel}</SelectItem>
               {options.map((opt) => (
                 <SelectItem key={opt.key} value={opt.key}>{renderOption(opt)}</SelectItem>
               ))}
@@ -115,6 +134,7 @@ export function MetricFields({ control, examples = true }: {
                 name="measurementContext"
                 label={t('Form.contextLabel')}
                 placeholder={t('Form.contextPlaceholder')}
+                noneLabel={t('Form.contextPlaceholder')}
                 options={contextOptions}
                 renderOption={(opt) => translateOption('ContextOptions', opt)}
               />
@@ -146,6 +166,7 @@ export function MetricFields({ control, examples = true }: {
                 name="weightLocation"
                 label={t('Form.locationLabel')}
                 placeholder={t('Form.locationPlaceholder')}
+                noneLabel={t('Form.locationNone')}
                 options={locationOptions}
                 renderOption={(opt) => translateOption('LocationOptions', opt)}
               />
@@ -167,7 +188,7 @@ export function MetricFields({ control, examples = true }: {
                 <FormControl>
                   <Textarea
                     placeholder={t('Form.notesPlaceholder')}
-                    className="resize-none h-20 bg-background border-border text-foreground placeholder:text-muted-foreground"
+                    className={`resize-none h-20 bg-background border-border text-foreground ${INPUT_PLACEHOLDER}`}
                     {...field}
                     value={field.value || ''}
                   />

@@ -28,10 +28,11 @@
     "toggleExpand": "Desplegar per afegir dades",
     "physiologicalData": "Dades Fisiològiques",
     "weightControl": "Control de Pes",
-    "notes": "Notes",
+    "notes": "Notes addicionals",
     "contextLabel": "Context",
     "contextPlaceholder": "Context General",
     "locationLabel": "Lloc de pesatge",
+    "locationNone": "Sense especificar",
     "locationPlaceholder": "On?",
     "bpLabel": "Tensió",
     "pulseLabel": "Pulsacions",
@@ -103,7 +104,8 @@
     "home": "Casa",
     "pharmacy": "Farmàcia",
     "cap": "CAP",
-    "ico": "ICO"
+    "ico": "ICO",
+    "other": "Altre"
   },
   "Filters": {
     "7days": "7 DIES",
@@ -153,9 +155,9 @@
   },
   "HealthEvents": {
     "type": "Tipus",
-    "typePlaceholder": "-- Esdeveniment --",
+    "typePlaceholder": "Tria un tipus",
     "date": "Data",
-    "notes": "Notes",
+    "notes": "Notes addicionals",
     "save": "Desar Esdeveniment",
     "label": "Tipus",
     "deleteTitle": "Eliminar esdeveniment?",

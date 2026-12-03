@@ -74,3 +74,10 @@ export function weeklyAverages(
     }))
     .sort((a, b) => a.timestamp - b.timestamp);
 }
+
+/** Puntos que caben dibujados sin pisarse: en móvil muchos menos que en escritorio. */
+export const MAX_DOTS = { mobile: 40, desktop: 200 };
+
+/** Con demasiados puntos para el ancho, se dibuja solo la línea. */
+export const isDenseChart = (points: number, mobile: boolean) =>
+  points > (mobile ? MAX_DOTS.mobile : MAX_DOTS.desktop);

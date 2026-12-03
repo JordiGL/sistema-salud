@@ -58,6 +58,18 @@ describe('MetricEntryForm', () => {
     expect(create).not.toHaveBeenCalled();
   });
 
+  it('sin ninguna medición avisa en general y el aviso se va al escribir un valor', async () => {
+    const { user } = renderWithIntl(<MetricEntryForm onSuccess={vi.fn()} />);
+
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Indica al menos una medición');
+    expect(screen.getByPlaceholderText('120/80')).not.toHaveAttribute('aria-invalid', 'true');
+    expect(create).not.toHaveBeenCalled();
+
+    await user.type(screen.getByPlaceholderText('80'), '70');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('sin conexión, guarda el registro en el dispositivo con la hora actual', async () => {
     create.mockRejectedValue(new ApiError('Failed to fetch', 0));
     const onSuccess = vi.fn();

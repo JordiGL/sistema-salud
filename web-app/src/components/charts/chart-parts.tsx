@@ -33,7 +33,7 @@ export interface DotProps {
 }
 
 /** Punto de un registro (círculo) o de un evento (cuadrado). */
-export function renderDot({ cx = 0, cy = 0, payload }: DotProps, color: string, active: boolean) {
+export function renderDot({ cx = 0, cy = 0, payload }: DotProps, color: string, active: boolean, dense = false) {
   if (!payload) return <g />;
   const key = `${active ? 'active' : 'dot'}-${payload.isEvent ? 'ev' : 'reg'}-${payload.id}-${color}`;
   if (payload.isEvent) {
@@ -50,5 +50,7 @@ export function renderDot({ cx = 0, cy = 0, payload }: DotProps, color: string, 
       />
     );
   }
+  // Con muchos puntos solo se dibuja la línea (el punto sigue saliendo al tocar).
+  if (dense && !active) return <g key={key} />;
   return <circle key={key} cx={cx} cy={cy} r={active ? 6 : 4} fill={color} stroke="var(--card)" strokeWidth={2} />;
 }

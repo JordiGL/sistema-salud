@@ -14,7 +14,8 @@ import { ChartHeader } from './ChartHeader';
 import { ChartTooltipBody } from './ChartTooltipBody';
 import { XAxisTick, renderDot, type DotProps } from './chart-parts';
 import { useChartData } from './useChartData';
-import { MAX_CHART_POINTS } from '@/lib/chart-utils';
+import { MAX_CHART_POINTS, isDenseChart } from '@/lib/chart-utils';
+import { useIsMobile } from '@/hooks/useMediaQuery';
 import type { ChartPoint, MetricChartConfig } from './chart-types';
 
 export type { ChartSeries, MetricChartConfig } from './chart-types';
@@ -40,6 +41,10 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
     filters, loading, isEmpty, yDomain, finalData, chartEvents,
     combinedData, aggregated, referenceLines, uniqueEventTypes, tableData,
   } = useChartData(config, initialData, events);
+
+  const isMobile = useIsMobile();
+  // Cuenta solo los registros: los eventos se marcan siempre.
+  const dense = isDenseChart(combinedData.filter(p => !p.isEvent).length, isMobile);
 
   // Se exporta lo que se ve, sin el campo interno `timestamp` de la gráfica.
   const exportData = useMemo(
@@ -135,8 +140,8 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
                         type="monotone"
                         dataKey={s.key}
                         stroke={s.color}
-                        strokeWidth={3}
-                        dot={(props: DotProps) => renderDot(props, s.color, false)}
+                        strokeWidth={dense ? 1.5 : 3}
+                        dot={(props: DotProps) => renderDot(props, s.color, false, dense)}
                         activeDot={(props: DotProps) => renderDot(props, s.color, true)}
                       />
                     ))}

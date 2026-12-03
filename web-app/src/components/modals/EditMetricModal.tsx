@@ -17,7 +17,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { LABEL_CLASS, MetricFields } from '@/components/health-entry/MetricFields';
+import { LABEL_CLASS, MetricFields, NoValuesError } from '@/components/health-entry/MetricFields';
 import { metricApi, ApiError } from '@/lib/api';
 import { Metric } from '@/types/metrics';
 import { fromAppDateTime, toAppDateTime } from '@/lib/app-time';
@@ -139,6 +139,7 @@ export function EditMetricModal({ isOpen, onClose, metric, onSuccess }: EditMetr
             </div>
 
             <div className="lg:col-span-12">
+              <NoValuesError control={form.control} />
               <div className="flex justify-end gap-3 pt-2">
                 <Button type="button" variant="outline" onClick={onClose} className="h-auto py-4 px-6 rounded-xl font-bold text-muted-foreground border-border hover:bg-hover hover:text-accent-foreground">
                   <ArrowLeft size={18} />

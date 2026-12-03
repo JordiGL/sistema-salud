@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { hourInAppZone, inTimeOfDay, interpolate, numeric, paddedDomain, weekStart, weeklyAverages } from './chart-utils';
+import { hourInAppZone, inTimeOfDay, interpolate, numeric, paddedDomain, weekStart, weeklyAverages, isDenseChart } from './chart-utils';
 
 describe('numeric', () => {
   it('convierte valores válidos y devuelve null en los vacíos', () => {
@@ -82,5 +82,14 @@ describe('medias semanales', () => {
       { week: '2026-11-30', count: 2, timestamp: at('2026-12-01T08:00:00Z'), values: [125.5, 80] },
       { week: '2026-12-07', count: 1, timestamp: at('2026-12-08T08:00:00Z'), values: [null, null] },
     ]);
+  });
+});
+
+describe('isDenseChart', () => {
+  it('en móvil quita los puntos mucho antes que en escritorio', () => {
+    expect(isDenseChart(134, true)).toBe(true);
+    expect(isDenseChart(134, false)).toBe(false);
+    expect(isDenseChart(40, true)).toBe(false);
+    expect(isDenseChart(201, false)).toBe(true);
   });
 });

@@ -8,10 +8,12 @@ En el código no hay nada importante pendiente tras MEJORAS-4: esta revisión es
 
 ## 1. Gráficas
 
-### 1.1 En móvil, la gráfica de tensión con muchos registros no se lee
+### 1.1 En móvil, la gráfica de tensión con muchos registros no se lee ✅
 Con todos los registros (el filtro por defecto) en 390 px de ancho, los puntos (radio 4 con borde de 2 px) se pisan unos a otros y, con la línea de 3 px, la diastólica se convierte en manchas inclinadas. En escritorio se ve bien.
 
 Opciones: puntos más pequeños (o sin puntos, solo la línea) cuando hay muchos por píxel, y que en móvil la gráfica empiece en los últimos 30 o 90 días.
+
+**Hecho:** con más de 40 registros en móvil (200 en escritorio) todas las gráficas dibujan solo la línea, más fina; el punto sigue saliendo al tocar y los eventos se siguen marcando. No se ha cambiado el periodo por defecto, para no ocultar datos en la tabla ni en las estadísticas.
 
 ### 1.2 La leyenda de eventos repite el mismo color
 Encima de la gráfica aparecen seis tipos de evento (Quimioterapia, Analítica, Visita médica…) con el mismo punto azul, y en la gráfica todos son la misma línea azul: la leyenda ocupa tres líneas en móvil y no ayuda a distinguir nada. O un color por tipo, o una sola entrada "Eventos" (el tipo ya sale en el aviso al tocar el punto).
@@ -30,11 +32,15 @@ En la captura de Peso en móvil, al llegar desde el menú quedaba abierto el avi
 
 ## 2. Formulario de registro
 
-### 2.1 El aviso "Indica al menos una medición" sale debajo de Tensión
+### 2.1 El aviso "Indica al menos una medición" sale debajo de Tensión ✅
 Parece que la tensión está mal, cuando el problema es que no hay ningún valor; en escritorio, además, ocupa tres líneas en una columna estrecha. Debería ir junto al botón Guardar, como aviso de todo el formulario.
 
-### 2.2 Los ejemplos parecen valores
+**Hecho:** sale encima de los botones, en el formulario nuevo y en el de editar, y desaparece al escribir un valor.
+
+### 2.2 Los ejemplos parecen valores ✅
 Los campos vacíos muestran ejemplos (`35.5`, `120/80`, `80`, `98`, `75.5`) con el mismo tipo de letra y casi el mismo color que un valor escrito: a primera vista parece que el formulario ya está relleno. Mejor un tono más claro o "Ej: 120/80".
+
+**Hecho:** ejemplos en cursiva y más tenues ("Ej:" delante no cabía en los campos estrechos de escritorio).
 
 ### 2.3 Orden de los campos
 CA125 va primero y Tensión después, aunque la tensión se mide casi a diario y el CA125 de vez en cuando. Propuesta: Tensión, Pulso, SpO2 y CA125 al final.

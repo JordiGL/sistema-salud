@@ -5,7 +5,7 @@ export interface SelectOption {
 }
 
 export const CONTEXT_KEYS = ['exercise', 'drainage', 'chemo', 'stress'] as const;
-export const LOCATION_KEYS = ['home', 'pharmacy', 'cap', 'ico'] as const;
+export const LOCATION_KEYS = ['home', 'pharmacy', 'cap', 'ico', 'other'] as const;
 
 // El texto se traduce con ContextOptions.* / LocationOptions.*; "value" es solo la alternativa.
 export const CONTEXT_OPTIONS: SelectOption[] = [
@@ -20,6 +20,7 @@ export const LOCATION_OPTIONS: SelectOption[] = [
   { key: 'pharmacy', value: 'Farmacia' },
   { key: 'cap', value: 'CAP' },
   { key: 'ico', value: 'ICO' },
+  { key: 'other', value: 'Otro' },
 ];
 
 /** Tipos de evento (se traducen con HealthEvents.types.*). */

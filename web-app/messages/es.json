@@ -32,6 +32,7 @@
     "contextLabel": "Contexto",
     "contextPlaceholder": "Contexto General",
     "locationLabel": "Lugar de pesaje",
+    "locationNone": "Sin especificar",
     "locationPlaceholder": "¿Dónde?",
     "bpLabel": "Tensión",
     "pulseLabel": "Pulso",
@@ -103,7 +104,8 @@
     "home": "Casa",
     "pharmacy": "Farmacia",
     "cap": "CAP",
-    "ico": "ICO"
+    "ico": "ICO",
+    "other": "Otro"
   },
   "Filters": {
     "7days": "7 DÍAS",
@@ -153,9 +155,9 @@
   },
   "HealthEvents": {
     "type": "Tipo",
-    "typePlaceholder": "-- Evento --",
+    "typePlaceholder": "Elige un tipo",
     "date": "Fecha",
-    "notes": "Notas",
+    "notes": "Notas Adicionales",
     "save": "Guardar Evento",
     "label": "Tipo",
     "deleteTitle": "¿Eliminar evento?",

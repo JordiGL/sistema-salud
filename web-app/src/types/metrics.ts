@@ -1,5 +1,5 @@
 export type MeasurementContext = 'exercise' | 'drainage' | 'chemo' | 'stress';
-export type WeightLocation = 'home' | 'pharmacy' | 'cap' | 'ico';
+export type WeightLocation = 'home' | 'pharmacy' | 'cap' | 'ico' | 'other';
 
 export interface CreateMetricDto {
     bloodPressure?: string;

@@ -49,7 +49,8 @@ export const metricSchema = z.object({
 }).refine(
     // La API exige al menos una medición; se avisa aquí antes de enviar.
     (v) => Boolean(v.bloodPressure) || [v.pulse, v.spo2, v.weight, v.ca125].some((n) => n !== undefined),
-    { message: "Validation.noValues", path: ["bloodPressure"] },
+    // Ruta propia: es un aviso de todo el formulario, no de un campo.
+    { message: "Validation.noValues", path: ["noValues"] },
 );
 
 export type MetricFormValues = z.infer<typeof metricSchema>;

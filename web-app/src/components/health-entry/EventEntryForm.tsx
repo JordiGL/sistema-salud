@@ -11,6 +11,7 @@ import { fromAppDateTime, toAppDateTime } from '@/lib/app-time';
 import { enqueue } from '@/lib/offline-queue';
 import { HoldToClearButton } from './HoldToClearButton';
 import { SaveButton } from './SaveButton';
+import { INPUT_PLACEHOLDER, SELECT_PLACEHOLDER } from './placeholder-style';
 
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
@@ -70,7 +71,7 @@ export function EventEntryForm({ onSuccess }: { onSuccess: () => void }) {
                 <FormLabel className={LABEL_CLASS}>{t('HealthEvents.type')}</FormLabel>
                 <Select onValueChange={field.onChange} value={field.value || ''}>
                   <FormControl>
-                    <SelectTrigger className="bg-background border-border">
+                    <SelectTrigger className={`bg-background border-border ${SELECT_PLACEHOLDER}`}>
                       <SelectValue placeholder={t('HealthEvents.typePlaceholder')} />
                     </SelectTrigger>
                   </FormControl>
@@ -124,7 +125,7 @@ export function EventEntryForm({ onSuccess }: { onSuccess: () => void }) {
               <FormControl>
                 <Textarea
                   placeholder={t('HealthEvents.notes')}
-                  className="bg-background border-border text-foreground placeholder:text-muted-foreground h-32 resize-none"
+                  className={`bg-background border-border text-foreground h-32 resize-none ${INPUT_PLACEHOLDER}`}
                   {...field}
                 />
               </FormControl>

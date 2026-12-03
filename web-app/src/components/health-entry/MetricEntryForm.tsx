@@ -9,7 +9,7 @@ import { metricApi, ApiError } from '@/lib/api';
 import { enqueue } from '@/lib/offline-queue';
 import { HoldToClearButton } from './HoldToClearButton';
 import { SaveButton } from './SaveButton';
-import { MetricFields } from './MetricFields';
+import { MetricFields, NoValuesError } from './MetricFields';
 import { Form } from '@/components/ui/form';
 
 const EMPTY_METRIC: MetricFormInput = {
@@ -53,6 +53,7 @@ export function MetricEntryForm({ onSuccess }: { onSuccess: () => void }) {
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
         <MetricFields control={form.control} />
+        <NoValuesError control={form.control} />
         <div className="flex gap-3 justify-end">
           <HoldToClearButton title={t('Form.holdToClear')} onComplete={() => form.reset(EMPTY_METRIC)} />
           <SaveButton isSubmitting={form.formState.isSubmitting} label={t('History.save')} />

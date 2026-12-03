@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { SELECT_PLACEHOLDER } from "@/components/health-entry/placeholder-style";
 import {
     Select,
     SelectContent,
@@ -101,7 +102,7 @@ export function EditEventModal({ isOpen, onClose, event, onSuccess }: EditEventM
                                     <FormLabel className="text-xs font-bold text-muted-foreground uppercase">{t('HealthEvents.label')}</FormLabel>
                                     <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
                                         <FormControl>
-                                            <SelectTrigger className="bg-background border-input">
+                                            <SelectTrigger className={`bg-background border-input ${SELECT_PLACEHOLDER}`}>
                                                 <SelectValue placeholder={t('HealthEvents.typePlaceholder')} />
                                             </SelectTrigger>
                                         </FormControl>
