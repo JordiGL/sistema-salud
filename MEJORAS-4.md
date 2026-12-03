@@ -54,8 +54,10 @@ Cerrar sesión borra la cookie, pero el token sigue siendo válido hasta que cad
 
 **Hecho:** con `BACKUP_DIR` y `BACKUP_PASSWORD` en `api-app/.env`, `npm run backup` guarda la copia cifrada (AES-256-GCM) en esa carpeta (Google Drive) y borra las sobrantes; `scripts/schedule-backup.ps1` crea la tarea diaria de Windows y `npm run restore` acepta las copias cifradas. Pasos en el README.
 
-### 2.3 Páginas con datos guardadas en el dispositivo tras caducar la sesión
+### 2.3 Páginas con datos guardadas en el dispositivo tras caducar la sesión ✅
 El service worker guarda las páginas (que llevan los datos) para abrirlas sin conexión, y solo se borran al cerrar sesión con el botón. Si la sesión caduca sola, siguen en el dispositivo. Es el precio del modo sin conexión; se puede dejar documentado en PRIVACIDAD.md o vaciar la caché también cuando la API responde 401.
+
+**Hecho:** la pantalla de login vacía la caché de páginas (con conexión), así que cubre la sesión caducada con la app abierta o cerrada. Los registros pendientes de enviar se conservan. Explicado en PRIVACIDAD.md.
 
 ---
 

@@ -1,9 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Lock, ArrowRight, Loader2, Mail } from 'lucide-react';
 import { ApiError, authApi } from '@/lib/api';
+import { clearCachedPages } from '@/lib/clear-session-data';
 import { toast } from 'sonner';
 import { useTranslations, useLocale } from 'next-intl';
 import { Button } from "@/components/ui/button";
@@ -20,6 +21,12 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
+
+  // Aquí se llega sin sesión (también si ha caducado sola): no deben quedar en el
+  // dispositivo páginas con datos. Sin conexión no se toca nada.
+  useEffect(() => {
+    if (navigator.onLine) clearCachedPages();
+  }, []);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();

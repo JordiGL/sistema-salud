@@ -27,7 +27,7 @@ Aunque el RGPD no se aplique por la exclusión doméstica, la app sigue las medi
 | Cifrado en reposo | Supabase cifra la base de datos y las copias. |
 | Sesión protegida | Token en cookie `httpOnly` (el navegador no puede leerlo), renovación automática y límite de intentos de login. |
 | Contraseña | Guardada con bcrypt, nunca en claro. |
-| Mínimo en el dispositivo | Al cerrar sesión se borran las páginas guardadas y los registros pendientes. |
+| Mínimo en el dispositivo | Al cerrar sesión se borran las páginas guardadas y los registros pendientes. Si la sesión caduca sola, las páginas se borran al llegar al login (con conexión) y los pendientes se conservan para enviarlos. Sin conexión, la última página guardada sigue disponible. |
 | Registros sin datos de salud | Los logs de errores no incluyen el contenido de las peticiones. |
 | Sin terceros | Sin servicios externos de analítica ni de errores. |
 | No indexable | `robots.txt` y etiqueta `noindex`: los buscadores no la indexan. |
