@@ -4,13 +4,20 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { metricApi } from '@/lib/api';
-import { MAX_CHART_POINTS, inTimeOfDay, weeklyAverages } from '@/lib/chart-utils';
-import { computeStatuses, rangeStatus } from '@/lib/thresholds';
+import { fitDomain, inTimeOfDay } from '@/lib/chart-utils';
+import { computeStatuses } from '@/lib/thresholds';
 import { useThresholds } from '@/components/thresholds/ThresholdsContext';
 import type { HealthEvent, Metric } from '@/types/metrics';
 import type { ChartPoint, DateRange, MetricChartConfig, TimeOfDay } from './chart-types';
 
 const RANGE_DAYS: Record<Exclude<DateRange, 'all'>, number> = { '7d': 7, '15d': 15, '30d': 30 };
+
+// Cada gráfica recuerda en el dispositivo el último periodo elegido en ella.
+const rangeKey = (chart: string) => `vitalai-chart-range:${chart}`;
+function readRange(chart: string): DateRange {
+  const stored = typeof window !== 'undefined' ? localStorage.getItem(rangeKey(chart)) : null;
+  return stored && Object.hasOwn(RANGE_DAYS, stored) ? (stored as DateRange) : 'all';
+}
 
 /** Filtros de la gráfica y los datos ya preparados para dibujarla. */
 export function useChartData(config: MetricChartConfig, initialData: Metric[], events: HealthEvent[]) {
@@ -19,7 +26,11 @@ export function useChartData(config: MetricChartConfig, initialData: Metric[], e
   const { series, filterBy } = config;
   const primary = series[0];
 
-  const [dateRange, setDateRange] = useState<DateRange>('all');
+  const [dateRange, setRange] = useState<DateRange>(() => readRange(config.exportName));
+  const setDateRange = (range: DateRange) => {
+    localStorage.setItem(rangeKey(config.exportName), range);
+    setRange(range);
+  };
   const [filterValue, setFilterValue] = useState<string>('all');
   const [timeOfDay, setTimeOfDay] = useState<TimeOfDay>('24h');
 
@@ -64,13 +75,6 @@ export function useChartData(config: MetricChartConfig, initialData: Metric[], e
     [initialData, filterBy],
   );
 
-  // Rango del eje Y calculado con todos los datos para que no salte al filtrar.
-  const yDomain = useMemo(() => {
-    if (Array.isArray(config.yDomain)) return config.yDomain;
-    const values = initialData.map(primary.getValue).filter((v): v is number => v !== null);
-    return config.yDomain(values);
-  }, [config, initialData, primary]);
-
   // Registros que tienen la métrica, filtrados por franja horaria y ordenados por fecha.
   const finalData = useMemo(() => {
     return chartData
@@ -98,40 +102,22 @@ export function useChartData(config: MetricChartConfig, initialData: Metric[], e
     });
   }, [filteredEvents, finalData]);
 
-  // Con muchos registros, una media por semana: la línea se lee mejor y se dibuja más rápido.
-  const aggregated = finalData.length > MAX_CHART_POINTS;
-
   // Estado de cada registro, como en la tabla: calculado con todos, porque el peso y la
   // subida de CA125 dependen de los anteriores.
   const statuses = useMemo(() => computeStatuses(initialData, thresholds), [initialData, thresholds]);
 
-  const combinedData = useMemo(() => {
-    if (finalData.length === 0) return [];
-
-    const points: ChartPoint[] = aggregated
-      ? weeklyAverages(
-          finalData.map(m => ({ timestamp: m.timestamp, values: series.map(s => s.getValue(m)) })),
-        ).map(({ week, timestamp, values, count }) => {
-          const point: ChartPoint = { id: `week-${week}`, timestamp, week, count };
-          series.forEach((s, i) => {
-            point[s.key] = values[i];
-            // Una media solo se compara con los límites.
-            if (s.thresholdKey) point[`${s.key}_status`] = rangeStatus(values[i], thresholds[s.thresholdKey]);
-          });
-          return point;
-        })
-      : finalData.map(m => {
-          const point: ChartPoint = { ...m };
-          series.forEach(s => {
-            const statusKey = s.statusKey ?? s.thresholdKey;
-            point[s.key] = s.getValue(m);
-            if (statusKey) point[`${s.key}_status`] = statuses.get(m.id)?.[statusKey];
-          });
-          return point;
-        });
-
-    return points.sort((a, b) => a.timestamp - b.timestamp);
-  }, [finalData, series, aggregated, statuses, thresholds]);
+  const combinedData = useMemo<ChartPoint[]>(
+    () => finalData.map(m => {
+      const point: ChartPoint = { ...m };
+      series.forEach(s => {
+        const statusKey = s.statusKey ?? s.thresholdKey;
+        point[s.key] = s.getValue(m);
+        if (statusKey) point[`${s.key}_status`] = statuses.get(m.id)?.[statusKey];
+      });
+      return point;
+    }),
+    [finalData, series, statuses],
+  );
 
   // Líneas de referencia: límites de aviso y alerta de cada serie (sin repetir valores).
   const referenceLines = useMemo(() => {
@@ -145,6 +131,11 @@ export function useChartData(config: MetricChartConfig, initialData: Metric[], e
     return [...lines.entries()].map(([y, level]) => ({ y, level }));
   }, [series, thresholds]);
 
+  // Eje Y calculado con todos los datos para que no salte al filtrar.
+  const yDomain = useMemo(() => {
+    const values = initialData.flatMap(m => series.map(s => s.getValue(m))).filter((v): v is number => v !== null && v > 0);
+    return fitDomain(values, referenceLines.map(l => l.y), config.yScale);
+  }, [config.yScale, initialData, series, referenceLines]);
 
   return {
     filters: { dateRange, setDateRange, filterValue, setFilterValue, timeOfDay, setTimeOfDay, filterOptions },
@@ -154,7 +145,6 @@ export function useChartData(config: MetricChartConfig, initialData: Metric[], e
     finalData,
     chartEvents,
     combinedData,
-    aggregated,
     referenceLines,
   };
 }

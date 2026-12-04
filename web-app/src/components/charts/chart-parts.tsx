@@ -6,21 +6,27 @@ interface XAxisTickProps {
   x?: number;
   y?: number;
   payload?: { value: number };
-  hideTime: boolean;
+  unit: 'month' | 'day' | 'time';
+  /** La primera marca de meses y cada enero llevan el año. */
+  first?: boolean;
   locale: string;
 }
 
-/** Fecha (y hora si caben) bajo cada marca del eje X. */
-export function XAxisTick({ x, y, payload, hideTime, locale }: XAxisTickProps) {
+/** Fecha bajo cada marca del eje X: mes, día o, en un solo día, la hora. */
+export function XAxisTick({ x, y, payload, unit, first, locale }: XAxisTickProps) {
   if (!payload) return null;
   const date = new Date(payload.value);
+  const format = (options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(locale, { timeZone: APP_TIME_ZONE, ...options }).format(date).replace(/\./g, '');
+  const label = unit === 'time'
+    ? format({ hour: '2-digit', minute: '2-digit' })
+    : unit === 'day' ? format({ day: 'numeric', month: 'short' }) : format({ month: 'short' });
+  const year = unit === 'month' && (first || date.getUTCMonth() === 0) ? format({ year: 'numeric' }) : null;
   return (
     <g transform={`translate(${x},${y})`}>
-      <text x={0} y={18} textAnchor="middle" fill="var(--muted-foreground)" fontSize={10} fontFamily="sans-serif">
-        <tspan x="0" dy="0">{date.toLocaleDateString(locale, { timeZone: APP_TIME_ZONE, day: '2-digit', month: '2-digit' })}</tspan>
-        {!hideTime && (
-          <tspan x="0" dy="14">{date.toLocaleTimeString(locale, { timeZone: APP_TIME_ZONE, hour: '2-digit', minute: '2-digit' })}</tspan>
-        )}
+      <text x={0} y={18} textAnchor="middle" fill="var(--muted-foreground)" fontSize={11} fontFamily="sans-serif">
+        <tspan x="0" dy="0">{label}</tspan>
+        {year && <tspan x="0" dy="14" fontSize={10}>{year}</tspan>}
       </text>
     </g>
   );
@@ -37,7 +43,8 @@ export const levelColor = (level: 'warning' | 'danger') => (level === 'danger' ?
 
 /**
  * Punto de un registro. Fuera de límites cambia de color y de forma (triángulo = aviso,
- * rombo = alerta), para no depender solo del color.
+ * rombo = alerta), para no depender solo del color. Con muchos registros (`dense`) los que
+ * están dentro de límites quedan como puntos tenues junto a la línea de tendencia.
  */
 export function renderDot({ cx = 0, cy = 0, payload }: DotProps, seriesKey: string, color: string, active: boolean, dense = false) {
   if (!payload) return <g />;
@@ -51,7 +58,6 @@ export function renderDot({ cx = 0, cy = 0, payload }: DotProps, seriesKey: stri
       : `M${cx} ${cy - r}L${cx + r} ${cy + r * 0.8}L${cx - r} ${cy + r * 0.8}Z`;
     return <path key={key} data-status={status} d={path} fill={levelColor(status)} stroke="var(--card)" strokeWidth={dense ? 1 : 1.5} />;
   }
-  // Con muchos puntos solo se dibuja la línea (el punto sigue saliendo al tocar).
-  if (dense && !active) return <g key={key} />;
+  if (dense && !active) return <circle key={key} cx={cx} cy={cy} r={2} fill={color} opacity={0.45} />;
   return <circle key={key} cx={cx} cy={cy} r={active ? 6 : 4} fill={color} stroke="var(--card)" strokeWidth={2} />;
 }

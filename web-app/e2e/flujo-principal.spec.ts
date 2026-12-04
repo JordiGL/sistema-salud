@@ -88,6 +88,12 @@ test('las gráficas se dibujan y responden a los filtros', async ({ page }) => {
   // El filtro por fechas pide los datos a la API y la gráfica se vuelve a dibujar.
   await page.getByRole('tab', { name: '7 días' }).click();
   await expect(page.locator('.recharts-line-curve')).toBeVisible();
+  // Cada gráfica recuerda su periodo: elegirlo en Pulso no cambia el de Tensión.
+  await page.reload();
+  await page.getByRole('button', { name: 'Tensión', exact: true }).first().click();
+  await expect(page.getByRole('tab', { name: 'Todo' })).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('button', { name: 'Pulso', exact: true }).first().click();
+  await expect(page.getByRole('tab', { name: '7 días' })).toHaveAttribute('aria-selected', 'true');
 });
 
 test('las páginas se cargan sin errores de hidratación (fechas en la zona de la app)', async ({ page }) => {

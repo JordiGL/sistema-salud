@@ -37,17 +37,23 @@ Con un evento cada dos semanas hay más rayas verticales de color que datos, sob
 
 **Hecho:** la línea vertical de un evento solo se dibuja mientras se señala en la franja, o todas si se marca «Líneas de eventos» en el engranaje (se recuerda en el dispositivo). Los eventos de un mismo día comparten cuadrado, partido entre sus colores. Pendiente: ocultar tipos desde la leyenda, si se quiere.
 
-### 2.2 Con muchos registros la línea es un serrucho
+### 2.2 Con muchos registros la línea es un serrucho ✅
 Con unas decenas de mediciones en móvil la línea se vuelve una mancha. Las medias semanales solo aparecen a partir de 365 registros. Propuesta: que dependa del ancho de pantalla (media por semana antes en móvil), o abrir por defecto en los últimos 30 o 90 días.
 
-### 2.3 Escalas del eje vertical
+**Hecho:** cuando los puntos no caben (unos 40 en móvil, 200 en escritorio), cada medición es un punto suelto y la línea es la media de cada 14 días. Los valores fuera de límites siguen marcados. Sustituye a las medias semanales, que los escondían.
+
+### 2.3 Escalas del eje vertical ✅
 - Tensión y Pulso usan un rango fijo amplio (40–200 y 40–180): los datos ocupan menos de la mitad del alto.
 - Las marcas son irregulares (40, 75, 110, 145, 180, 200).
 
 Propuesta: ajustar el rango a los datos y a los límites, con marcas redondas.
 
-### 2.4 Eje de fechas
+**Hecho:** el eje se ajusta a los datos y a los límites cercanos, con marcas redondas; CA125 sigue partiendo de 0. La saturación ya no oculta valores por debajo de 90.
+
+### 2.4 Eje de fechas ✅
 En móvil solo salen la primera y la última fecha, y nunca el año. Propuesta: tres o cuatro marcas, con el mes escrito («sep», «oct») en rangos largos.
+
+**Hecho:** hasta 4 fechas en móvil y 7 en escritorio; a partir de unos 100 días, meses con su año.
 
 ### 2.5 El cuadro al tocar un punto
 En móvil tapa buena parte de la gráfica, no dice el día de la semana y la barra que separa fecha y hora casi no se ve.

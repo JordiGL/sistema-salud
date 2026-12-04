@@ -1,3 +1,4 @@
+import type { YScale } from '@/lib/chart-utils';
 import type { ReactNode } from 'react';
 import type { Metric, MetricsFilters } from '@/types/metrics';
 import type { RangeMetric } from '@/types/thresholds';
@@ -29,8 +30,8 @@ export interface MetricChartConfig {
   series: ChartSeries[];
   /** Filtro de la cabecera: por contexto de medición o por lugar (peso). */
   filterBy: 'context' | 'location';
-  /** Rango fijo del eje Y, o una función que lo calcula a partir de todos los valores. */
-  yDomain: [number, number] | ((values: number[]) => [number | string, number | string]);
+  /** Cómo se ajusta el eje Y a los datos. */
+  yScale: YScale;
   showAvg?: boolean;
   /** Muestra también el valor del registro más reciente. */
   showLast?: boolean;
@@ -38,11 +39,8 @@ export interface MetricChartConfig {
   tableColumns: string[];
 }
 
-/** Punto de la gráfica: un registro o una media semanal. */
+/** Punto de la gráfica: un registro, con el valor y el estado de cada serie. */
 export type ChartPoint = Partial<Metric> & {
   timestamp: number;
-  /** Media semanal: lunes de la semana (AAAA-MM-DD) y número de registros. */
-  week?: string;
-  count?: number;
   [seriesKey: string]: unknown;
 };

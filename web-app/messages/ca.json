@@ -56,15 +56,13 @@
       "avg": "Mitjana",
       "max": "Màxim"
     },
-    "weekOf": "Setmana del",
-    "weekAverage": "Mitjana de {count, plural, one {# registre} other {# registres}}",
     "options": "Filtres i opcions",
     "timeOfDay": "Moment del dia",
     "inChart": "Al gràfic",
     "reset": "Restableix",
     "download": "Descarregar",
     "eventLines": "Línies d'esdeveniments",
-    "weeklyNote": "Més de {max} registres: cada punt és la mitjana d'una setmana. Filtra per dates per veure'ls un a un."
+    "trendNote": "Hi ha molts registres: la línia és la mitjana de cada {days} dies i cada punt, una mesura."
   },
   "Tabs": {
     "history": "Registres",

@@ -16,7 +16,7 @@ import { ChartTooltipBody } from './ChartTooltipBody';
 import { XAxisTick, levelColor, renderDot, type DotProps } from './chart-parts';
 import { EventStrip, PLOT_LEFT, PLOT_RIGHT } from './EventStrip';
 import { useChartData } from './useChartData';
-import { MAX_CHART_POINTS, axisTicks, eventColor, groupByDay, isDenseChart, labelledLimits } from '@/lib/chart-utils';
+import { axisTicks, dateTicks, eventColor, groupByDay, isDenseChart, labelledLimits, movingAverage, TREND_DAYS } from '@/lib/chart-utils';
 import { useIsMobile } from '@/hooks/useMediaQuery';
 import type { ChartPoint, MetricChartConfig } from './chart-types';
 
@@ -45,12 +45,23 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
 
   const {
     filters, loading, isEmpty, yDomain, finalData, chartEvents,
-    combinedData, aggregated, referenceLines,
+    combinedData, referenceLines,
   } = useChartData(config, initialData, events);
 
   const eventTypes = Array.from(new Set(chartEvents.map(e => e.type)));
   const isMobile = useIsMobile();
   const dense = isDenseChart(combinedData.length, isMobile);
+  // Con muchos registros, la línea es la media de esos días y cada medición, un punto suelto.
+  const plotData = useMemo(() => {
+    if (!dense) return combinedData;
+    const averages = series.map(s =>
+      movingAverage(combinedData.map(p => ({ timestamp: p.timestamp, value: p[s.key] as number | null })), TREND_DAYS),
+    );
+    return combinedData.map((point, i) => ({
+      ...point,
+      ...Object.fromEntries(series.map((s, j) => [`${s.key}_trend`, averages[j][i]])),
+    }));
+  }, [combinedData, series, dense]);
   // Días señalados en la franja. Sus líneas se dibujan siempre; las demás, solo con la opción activada.
   const [activeDays, setActiveDays] = useState<string[]>([]);
   const [showLines, setShowLines] = useState(readEventLines);
@@ -84,6 +95,10 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
   const numericDomain = typeof yMin === 'number' && typeof yMax === 'number';
   const yTicks = numericDomain ? axisTicks(yMin, yMax) : undefined;
   const labelled = numericDomain ? labelledLimits(yMin, yMax, referenceLines).map(l => l.y) : [];
+
+  const dates = combinedData.length
+    ? dateTicks(combinedData[0].timestamp, combinedData[combinedData.length - 1].timestamp, isMobile ? 4 : 7)
+    : null;
 
   if (loading && isEmpty) return <ChartSkeleton />;
 
@@ -132,17 +147,19 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
                   />
                 )}
                 <ChartContainer config={chartConfig} className="w-full h-[400px]">
-                  <LineChart data={combinedData} margin={{ top: 10, right: PLOT_RIGHT, left: 0, bottom: 0 }}>
+                  <LineChart data={plotData} margin={{ top: 10, right: PLOT_RIGHT, left: 0, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" opacity={0.25} vertical={false} stroke="var(--muted-foreground)" />
                     <XAxis
                       dataKey="timestamp"
                       type="number"
                       domain={['dataMin', 'dataMax']}
+                      ticks={dates?.ticks}
+                      // Los meses llevan el año en una segunda línea.
+                      height={dates?.unit === 'month' ? 42 : 30}
                       tick={({ x, y, payload }) => (
-                        <XAxisTick x={Number(x)} y={Number(y)} payload={payload} locale={locale} hideTime={combinedData.length > 30} />
+                        <XAxisTick x={Number(x)} y={Number(y)} payload={payload} locale={locale} unit={dates?.unit ?? 'day'} first={payload.value === dates?.ticks[0]} />
                       )}
-                      interval="preserveStartEnd"
-                      minTickGap={50}
+                      interval={0}
                       axisLine={false}
                       tickLine={false}
                     />
@@ -166,14 +183,29 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
                       }}
                     />
 
+                    {dense && series.map(s => (
+                      <Line
+                        key={`trend-${s.key}`}
+                        type="linear"
+                        dataKey={`${s.key}_trend`}
+                        className="trend-line"
+                        stroke={s.color}
+                        strokeWidth={2.5}
+                        dot={false}
+                        activeDot={false}
+                        isAnimationActive={false}
+                      />
+                    ))}
+
                     {series.map(s => (
                       <Line
                         key={s.key}
                         // Recta de una medición a la siguiente: una curva inventaría valores.
                         type="linear"
                         dataKey={s.key}
-                        stroke={s.color}
-                        strokeWidth={dense ? 1.5 : 3}
+                        // Sin trazo entre mediciones cuando ya está la línea de tendencia.
+                        stroke={dense ? 'transparent' : s.color}
+                        strokeWidth={3}
                         dot={(props: DotProps) => renderDot(props, s.key, s.color, false, dense)}
                         activeDot={(props: DotProps) => renderDot(props, s.key, s.color, true, dense)}
                       />
@@ -211,8 +243,8 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
                       )}
                   </LineChart>
                 </ChartContainer>
-                {aggregated && (
-                  <p className="mt-2 text-center text-xs text-muted-foreground">{tCharts('weeklyNote', { max: MAX_CHART_POINTS })}</p>
+                {dense && (
+                  <p className="mt-2 text-center text-xs text-muted-foreground">{tCharts('trendNote', { days: TREND_DAYS })}</p>
                 )}
               </div>
             </div>

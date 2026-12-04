@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { hourInAppZone, inTimeOfDay, axisTicks, labelledLimits, eventsNear, timePosition, groupByDay, splitFill, numeric, paddedDomain, weekStart, weeklyAverages, isDenseChart } from './chart-utils';
+import { hourInAppZone, inTimeOfDay, axisTicks, labelledLimits, eventsNear, timePosition, groupByDay, splitFill, numeric, fitDomain, dateTicks, movingAverage, isDenseChart } from './chart-utils';
 
 describe('numeric', () => {
   it('convierte valores válidos y devuelve null en los vacíos', () => {
@@ -13,14 +13,49 @@ describe('numeric', () => {
   });
 });
 
-describe('paddedDomain', () => {
-  it('añade el margen y no baja de 0', () => {
-    expect(paddedDomain(5)([60, 62.3])).toEqual([55, 68]);
-    expect(paddedDomain(5)([2, 10])).toEqual([0, 15]);
+describe('fitDomain', () => {
+  it('se ajusta a los datos y a los límites cercanos, con extremos redondos', () => {
+    expect(fitDomain([75, 82, 128, 143], [90, 139, 160], { minSpan: 40 })).toEqual([60, 180]);
+    // Un límite muy lejano no aplasta la línea.
+    expect(fitDomain([70, 80], [200], { minSpan: 40 })).toEqual([55, 95]);
   });
 
-  it('usa auto si no hay datos', () => {
-    expect(paddedDomain(5)([])).toEqual(['auto', 'auto']);
+  it('no pasa del máximo posible ni esconde valores muy bajos', () => {
+    expect(fitDomain([96, 99], [92, 88], { minSpan: 10, max: 100 })).toEqual([90, 100]);
+    expect(fitDomain([84, 98], [92], { minSpan: 10, max: 100 })[0]).toBeLessThanOrEqual(84);
+  });
+
+  it('puede empezar siempre en 0', () => {
+    expect(fitDomain([18, 33], [35], { minSpan: 20, fromZero: true })).toEqual([0, 40]);
+  });
+
+  it('no baja de 0 y usa auto si no hay datos', () => {
+    expect(fitDomain([2, 4], [], { minSpan: 20 })[0]).toBe(0);
+    expect(fitDomain([], [35], { minSpan: 20 })).toEqual(['auto', 'auto']);
+  });
+});
+
+describe('dateTicks', () => {
+  const at = (iso: string) => Date.parse(iso);
+
+  it('en periodos largos marca el principio de los meses, sin pasarse', () => {
+    const { ticks, unit } = dateTicks(at('2026-06-10T08:00:00Z'), at('2026-12-04T08:00:00Z'), 4);
+    expect(unit).toBe('month');
+    expect(ticks.map(t => new Date(t).toISOString().slice(0, 10))).toEqual(['2026-07-01', '2026-09-01', '2026-11-01']);
+  });
+
+  it('en periodos cortos reparte las marcas, con la primera y la última fecha', () => {
+    const start = at('2026-11-01T08:00:00Z');
+    const end = at('2026-11-30T08:00:00Z');
+    const { ticks, unit } = dateTicks(start, end, 4);
+    expect(unit).toBe('day');
+    expect(ticks).toHaveLength(4);
+    expect([ticks[0], ticks[3]]).toEqual([start, end]);
+  });
+
+  it('dentro de un día usa horas, y con un solo registro una marca', () => {
+    expect(dateTicks(at('2026-11-01T08:00:00Z'), at('2026-11-01T20:00:00Z'), 4).unit).toBe('time');
+    expect(dateTicks(5, 5, 4).ticks).toEqual([5]);
   });
 });
 
@@ -45,30 +80,24 @@ describe('franja horaria (hora de Madrid, sea cual sea la zona del navegador)', 
   });
 });
 
-describe('medias semanales', () => {
-  const at = (iso: string) => new Date(iso).getTime();
+describe('línea de tendencia', () => {
+  const day = (n: number) => n * 86_400_000;
 
-  it('la semana empieza el lunes, en hora de Madrid', () => {
-    expect(weekStart(at('2026-11-30T10:00:00Z'))).toBe('2026-11-30'); // lunes
-    expect(weekStart(at('2026-12-06T22:00:00Z'))).toBe('2026-11-30'); // domingo 23:00 en Madrid
-    expect(weekStart(at('2026-12-06T23:30:00Z'))).toBe('2026-12-07'); // ya es lunes en Madrid
+  it('promedia por días e ignora los nulos', () => {
+    const points = [
+      { timestamp: day(0), value: 120 },
+      { timestamp: day(4), value: 131 },
+      { timestamp: day(8), value: null },
+      { timestamp: day(30), value: 100 },
+      { timestamp: day(60), value: null },
+    ];
+    expect(movingAverage(points, 10)).toEqual([125.5, 125.5, 131, 100, null]);
   });
 
-  it('agrupa por semana, hace la media de cada serie e ignora los nulos', () => {
-    const result = weeklyAverages([
-      { timestamp: at('2026-11-30T08:00:00Z'), values: [120, 80] },
-      { timestamp: at('2026-12-02T08:00:00Z'), values: [131, null] },
-      { timestamp: at('2026-12-08T08:00:00Z'), values: [null, null] },
-    ]);
-    expect(result).toEqual([
-      { week: '2026-11-30', count: 2, timestamp: at('2026-12-01T08:00:00Z'), values: [125.5, 80] },
-      { week: '2026-12-07', count: 1, timestamp: at('2026-12-08T08:00:00Z'), values: [null, null] },
-    ]);
-  });
 });
 
 describe('isDenseChart', () => {
-  it('en móvil quita los puntos mucho antes que en escritorio', () => {
+  it('en móvil pasa a tendencia mucho antes que en escritorio', () => {
     expect(isDenseChart(134, true)).toBe(true);
     expect(isDenseChart(134, false)).toBe(false);
     expect(isDenseChart(40, true)).toBe(false);

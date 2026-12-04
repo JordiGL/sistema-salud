@@ -5,13 +5,80 @@ import { toAppDateTime } from '@/lib/app-time';
 export const numeric = (value: unknown): number | null =>
   value === null || value === undefined || value === '' || isNaN(Number(value)) ? null : Number(value);
 
-/** Eje Y ajustado a los datos con un margen fijo por arriba y por abajo. */
-export const paddedDomain =
-  (padding: number) =>
-  (values: number[]): [number | string, number | string] =>
-    values.length === 0
-      ? ['auto', 'auto']
-      : [Math.floor(Math.max(0, Math.min(...values) - padding)), Math.ceil(Math.max(...values) + padding)];
+export interface YScale {
+  /** Recorrido mínimo del eje: variaciones pequeñas no deben parecer enormes. */
+  minSpan: number;
+  /** Valor máximo posible (100 en la saturación). */
+  max?: number;
+  /** El eje empieza en 0: la altura es proporcional al valor. */
+  fromZero?: boolean;
+}
+
+/**
+ * Eje Y ajustado a los datos y a los límites que quedan cerca (los lejanos solo
+ * aplastarían la línea), con extremos redondos y sin bajar de 0.
+ */
+export function fitDomain(values: number[], limits: number[], { minSpan, max = Infinity, fromZero }: YScale): [number, number] | ['auto', 'auto'] {
+  if (values.length === 0) return ['auto', 'auto'];
+  const dataLow = Math.min(...values);
+  const dataHigh = Math.max(...values);
+  const reach = Math.max(dataHigh - dataLow, minSpan) / 2;
+  const near = limits.filter(l => l >= dataLow - reach && l <= dataHigh + reach);
+  let low = Math.min(dataLow, ...near);
+  let high = Math.max(dataHigh, ...near);
+
+  const margin = Math.max((high - low) * 0.08, (minSpan - (high - low)) / 2);
+  low -= margin;
+  high += margin;
+  // Lo que no cabe por un extremo se gana por el otro.
+  if (high > max) { low -= high - max; high = max; }
+  if (low < 0) { high = Math.min(max, high - low); low = 0; }
+  if (fromZero) low = 0;
+
+  // Dos pasadas: al redondear puede crecer el recorrido y cambiar el paso de las marcas,
+  // y los extremos deben coincidir con una de ellas.
+  for (let pass = 0; pass < 2; pass++) {
+    const step = niceStep(high - low);
+    low = Math.max(0, Math.floor(low / step) * step);
+    high = Math.min(max, Math.ceil(high / step) * step);
+  }
+  return [low, high];
+}
+
+/** Paso redondo (1, 2, 5, 10…) para unas diez marcas como mucho. */
+function niceStep(range: number): number {
+  const magnitude = 10 ** Math.floor(Math.log10(range / 10));
+  return ([1, 2, 5, 10].find(m => m * magnitude >= range / 10) ?? 10) * magnitude;
+}
+
+const DAY_MS = 86_400_000;
+
+/** A partir de cuántos días el eje de fechas marca meses en vez de días. */
+const MONTHS_FROM_DAYS = 100;
+
+/**
+ * Marcas del eje de fechas, como mucho `count`: el principio de cada mes en periodos
+ * largos; si no, instantes repartidos entre el primer y el último registro.
+ */
+export function dateTicks(start: number, end: number, count: number): { ticks: number[]; unit: 'month' | 'day' | 'time' } {
+  const days = (end - start) / DAY_MS;
+  if (days > MONTHS_FROM_DAYS) {
+    const months: number[] = [];
+    const from = new Date(start);
+    for (let i = 0; ; i++) {
+      // Mediodía UTC del día 1: es el mismo día en la zona de la app.
+      const month = Date.UTC(from.getUTCFullYear(), from.getUTCMonth() + i, 1, 12);
+      if (month > end) break;
+      if (month >= start) months.push(month);
+    }
+    const every = Math.ceil(months.length / count);
+    return { ticks: months.filter((_, i) => i % every === 0), unit: 'month' };
+  }
+  if (end <= start) return { ticks: [start], unit: 'day' };
+  const unit = days < 2 ? 'time' : 'day';
+  const total = unit === 'day' ? Math.min(count, Math.floor(days) + 1) : count;
+  return { ticks: Array.from({ length: total }, (_, i) => Math.round(start + ((end - start) * i) / (total - 1))), unit };
+}
 
 /** Hora del día (0-23) en la zona de la app, no en la del navegador. */
 export const hourInAppZone = (date: string | Date): number =>
@@ -23,48 +90,35 @@ export const hourInAppZone = (date: string | Date): number =>
 export const inTimeOfDay = (createdAt: string, timeOfDay: '24h' | 'am' | 'pm'): boolean =>
   timeOfDay === '24h' || (timeOfDay === 'am') === hourInAppZone(createdAt) < 12;
 
-/** A partir de cuántos puntos la gráfica muestra medias semanales en vez de cada registro. */
-export const MAX_CHART_POINTS = 365;
-
-/** Lunes (AAAA-MM-DD, hora de Madrid) de la semana de un instante. */
-export function weekStart(timestamp: number): string {
-  const { date } = toAppDateTime(new Date(timestamp));
-  const day = new Date(`${date}T00:00:00Z`);
-  day.setUTCDate(day.getUTCDate() - ((day.getUTCDay() + 6) % 7));
-  return day.toISOString().slice(0, 10);
-}
+/** Días que abarca cada media de la línea de tendencia. */
+export const TREND_DAYS = 14;
 
 /**
- * Medias semanales (de lunes a domingo, hora de Madrid) de varias series a la vez.
- * Cada punto queda en el instante medio de sus registros; los valores nulos no cuentan.
+ * Media móvil por tiempo, no por número de registros: cada instante promedia los valores
+ * a menos de la mitad de `days`. Los instantes van ordenados; los nulos no cuentan.
  */
-export function weeklyAverages(
-  points: { timestamp: number; values: (number | null)[] }[],
-): { week: string; timestamp: number; values: (number | null)[]; count: number }[] {
-  const groups = new Map<string, { timestamp: number; values: (number | null)[] }[]>();
-  for (const point of points) {
-    const week = weekStart(point.timestamp);
-    groups.set(week, [...(groups.get(week) ?? []), point]);
-  }
-  return [...groups.entries()]
-    .map(([week, group]) => ({
-      week,
-      count: group.length,
-      timestamp: Math.round(group.reduce((sum, p) => sum + p.timestamp, 0) / group.length),
-      values: group[0].values.map((_, i) => {
-        const present = group.map((p) => p.values[i]).filter((v): v is number => v !== null);
-        return present.length === 0
-          ? null
-          : Math.round((present.reduce((a, b) => a + b, 0) / present.length) * 10) / 10;
-      }),
-    }))
-    .sort((a, b) => a.timestamp - b.timestamp);
+export function movingAverage(points: { timestamp: number; value: number | null }[], days: number): (number | null)[] {
+  const half = (days * DAY_MS) / 2;
+  let from = 0;
+  let to = 0;
+  let sum = 0;
+  let count = 0;
+  const add = (value: number | null, sign: 1 | -1) => {
+    if (value === null) return;
+    sum += sign * value;
+    count += sign;
+  };
+  return points.map(({ timestamp }) => {
+    while (to < points.length && points[to].timestamp <= timestamp + half) add(points[to++].value, 1);
+    while (points[from].timestamp < timestamp - half) add(points[from++].value, -1);
+    return count === 0 ? null : Math.round((sum / count) * 10) / 10;
+  });
 }
 
 /** Puntos que caben dibujados sin pisarse: en móvil muchos menos que en escritorio. */
 export const MAX_DOTS = { mobile: 40, desktop: 200 };
 
-/** Con demasiados puntos para el ancho, se dibuja solo la línea. */
+/** Con demasiados puntos para el ancho: puntos sueltos y línea de tendencia. */
 export const isDenseChart = (points: number, mobile: boolean) =>
   points > (mobile ? MAX_DOTS.mobile : MAX_DOTS.desktop);
 
@@ -105,8 +159,7 @@ export const splitFill = (colors: string[]): string => {
 export function axisTicks(min: number, max: number): number[] {
   const range = max - min;
   if (!(range > 0)) return [min];
-  const magnitude = 10 ** Math.floor(Math.log10(range / 10));
-  const step = ([1, 2, 5, 10].find(m => m * magnitude >= range / 10) ?? 10) * magnitude;
+  const step = niceStep(range);
 
   const marks: number[] = [];
   for (let i = Math.ceil(min / step); i * step <= max + step / 1000; i++) marks.push(Number((i * step).toFixed(6)));

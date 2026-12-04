@@ -56,15 +56,13 @@
       "avg": "Media",
       "max": "Máximo"
     },
-    "weekOf": "Semana del",
-    "weekAverage": "Media de {count, plural, one {# registro} other {# registros}}",
     "options": "Filtros y opciones",
     "timeOfDay": "Momento del día",
     "inChart": "En la gráfica",
     "reset": "Restablecer",
     "download": "Descargar",
     "eventLines": "Líneas de eventos",
-    "weeklyNote": "Más de {max} registros: cada punto es la media de una semana. Filtra por fechas para verlos uno a uno."
+    "trendNote": "Hay muchos registros: la línea es la media de cada {days} días y cada punto, una medición."
   },
   "Tabs": {
     "history": "Registros",

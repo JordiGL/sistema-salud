@@ -1,7 +1,7 @@
 import { Activity, Heart, Scale, Droplets, TestTube2 } from 'lucide-react';
 import { Metric } from '@/types/metrics';
 import { MetricChartConfig } from './MetricChart';
-import { numeric, paddedDomain } from '@/lib/chart-utils';
+import { numeric } from '@/lib/chart-utils';
 import { parseBloodPressure } from '@/lib/thresholds';
 
 const ICON_CLASS = 'text-muted-foreground';
@@ -15,7 +15,7 @@ export const CHART_CONFIGS: Record<ChartTab, MetricChartConfig> = {
     icon: <Activity size={32} className={ICON_CLASS} />,
     unit: 'mmHg',
     filterBy: 'context',
-    yDomain: [40, 200],
+    yScale: { minSpan: 40 },
     series: [
       {
         key: 'systolic_graph',
@@ -41,7 +41,7 @@ export const CHART_CONFIGS: Record<ChartTab, MetricChartConfig> = {
     icon: <Heart size={32} className={ICON_CLASS} />,
     unit: 'bpm',
     filterBy: 'context',
-    yDomain: [40, 180],
+    yScale: { minSpan: 40 },
     series: [{ key: 'pulse', thresholdKey: 'pulse', getValue: m => numeric(m.pulse), labelKey: 'pulseTitle', color: 'var(--chart-metric)' }],
     tableColumns: ['createdAt', 'measurementContext', 'pulse', 'notes'],
   },
@@ -50,7 +50,7 @@ export const CHART_CONFIGS: Record<ChartTab, MetricChartConfig> = {
     icon: <Scale size={32} className={ICON_CLASS} />,
     unit: 'kg',
     filterBy: 'location',
-    yDomain: paddedDomain(5),
+    yScale: { minSpan: 10 },
     showLast: true,
     avgDecimals: 1,
     series: [{ key: 'weight', getValue: m => numeric(m.weight), statusKey: 'weight', labelKey: 'weightTitle', color: 'var(--chart-metric)' }],
@@ -61,7 +61,7 @@ export const CHART_CONFIGS: Record<ChartTab, MetricChartConfig> = {
     icon: <Droplets size={32} className={ICON_CLASS} />,
     unit: '%',
     filterBy: 'context',
-    yDomain: [90, 100],
+    yScale: { minSpan: 10, max: 100 },
     series: [{ key: 'spo2', thresholdKey: 'spo2', getValue: m => numeric(m.spo2), labelKey: 'spo2Title', color: 'var(--chart-metric)' }],
     tableColumns: ['createdAt', 'measurementContext', 'spo2', 'notes'],
   },
@@ -70,7 +70,7 @@ export const CHART_CONFIGS: Record<ChartTab, MetricChartConfig> = {
     icon: <TestTube2 size={32} className={ICON_CLASS} />,
     unit: 'U/ml',
     filterBy: 'context',
-    yDomain: values => (values.length === 0 ? [0, 'auto'] : [0, Math.ceil(Math.max(...values) * 1.2)]),
+    yScale: { minSpan: 20, fromZero: true },
     showAvg: false,
     series: [{ key: 'ca125', thresholdKey: 'ca125', getValue: m => numeric(m.ca125), labelKey: 'ca125Title', color: 'var(--chart-metric)' }],
     tableColumns: ['createdAt', 'measurementContext', 'ca125', 'notes'],
