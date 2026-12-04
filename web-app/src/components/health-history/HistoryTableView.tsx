@@ -129,7 +129,7 @@ export function HistoryTableView({ data, readOnly = false, onRefresh, embedded =
         <DeleteMetricModal
           isOpen
           onClose={() => setItemToDelete(null)}
-          metricId={itemToDelete.id}
+          record={itemToDelete}
           onSuccess={onRefresh}
           type={isEvent(itemToDelete) ? 'event' : 'metric'}
         />

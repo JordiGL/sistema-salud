@@ -57,7 +57,7 @@ export function EventCard({ event, onRefresh }: { event: HealthEvent; onRefresh:
 
       {editing && <EditEventModal isOpen onClose={() => setEditing(false)} event={event} onSuccess={onRefresh} />}
       {deleting && (
-        <DeleteMetricModal isOpen onClose={() => setDeleting(false)} metricId={event.id} onSuccess={onRefresh} type="event" />
+        <DeleteMetricModal isOpen onClose={() => setDeleting(false)} record={event} onSuccess={onRefresh} type="event" />
       )}
     </>
   );

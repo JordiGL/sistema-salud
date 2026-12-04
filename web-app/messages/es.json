@@ -77,6 +77,8 @@
     "cardView": "Vista Tarjetas",
     "scrollHint": "Desliza para ver más",
     "deleteTitle": "¿Eliminar registro?",
+    "deleteWarning": "Esta acción no se puede deshacer.",
+    "cancel": "Cancelar",
     "editTitle": "Editar Registro",
     "save": "Guardar",
     "close": "Cerrar",

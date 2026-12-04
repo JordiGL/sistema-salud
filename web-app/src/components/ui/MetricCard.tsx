@@ -112,7 +112,7 @@ export function MetricCard({ data, onRefresh }: MetricCardProps) {
       <DeleteMetricModal
         isOpen={isDeleteModalOpen}
         onClose={() => setIsDeleteModalOpen(false)}
-        metricId={data.id}
+        record={data}
         onSuccess={onRefresh}
       />
 

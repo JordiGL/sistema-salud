@@ -77,6 +77,8 @@
     "cardView": "Vista Targetes",
     "scrollHint": "Desplaça per veure més",
     "deleteTitle": "Eliminar registre?",
+    "deleteWarning": "Aquesta acció no es pot desfer.",
+    "cancel": "Cancel·lar",
     "editTitle": "Editar Registre",
     "save": "Desar",
     "close": "Tancar",
