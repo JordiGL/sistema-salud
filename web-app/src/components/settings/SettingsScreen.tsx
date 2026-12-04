@@ -25,7 +25,7 @@ export function SettingsScreen({ onDirtyChange }: { onDirtyChange?: (dirty: bool
   const [tab, setTab] = useState<SettingsTab>('thresholds');
 
   return (
-    <Tabs value={tab} onValueChange={(v) => setTab(v as SettingsTab)} className="bg-card border border-border rounded-2xl shadow-sm divide-y divide-border overflow-hidden animate-in fade-in slide-in-from-bottom-2 duration-500">
+    <Tabs value={tab} onValueChange={(v) => setTab(v as SettingsTab)} className="bg-card border border-border rounded-2xl shadow-sm divide-y divide-border overflow-hidden animate-in fade-in duration-500">
       <div className="p-3">
         <TabsList className="grid h-auto w-full grid-cols-3 p-1 bg-muted border border-border rounded-xl sm:inline-flex sm:w-auto">
           {TABS.map(({ id, icon: Icon }) => (

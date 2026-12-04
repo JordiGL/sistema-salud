@@ -58,7 +58,11 @@
     },
     "weekOf": "Semana del",
     "weekAverage": "Media de {count, plural, one {# registro} other {# registros}}",
-    "options": "Opciones de la gráfica",
+    "options": "Filtros y opciones",
+    "timeOfDay": "Momento del día",
+    "inChart": "En la gráfica",
+    "reset": "Restablecer",
+    "download": "Descargar",
     "eventLines": "Líneas de eventos",
     "weeklyNote": "Más de {max} registros: cada punto es la media de una semana. Filtra por fechas para verlos uno a uno."
   },
@@ -112,12 +116,12 @@
   },
   "Filters": {
     "7days": "7 DÍAS",
+    "15days": "15 DÍAS",
     "30days": "30 DÍAS",
     "all": "TODO",
     "24h": "24H",
     "am": "AM",
     "pm": "PM",
-    "contexts": "Contextos",
     "allContexts": "Todos los contextos",
     "allLocations": "Todos los lugares",
     "location": "Lugar"

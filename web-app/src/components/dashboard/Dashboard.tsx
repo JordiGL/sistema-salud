@@ -195,7 +195,7 @@ export function Dashboard({ initialMetrics, initialEvents, initialThresholds }: 
           <div className="min-h-[500px]">
 
             {activeTab === 'history' && (
-              <div className="animate-in fade-in slide-in-from-bottom-2 duration-500">
+              <div className="animate-in fade-in duration-500">
 
                 {/* Contenedor del historial */}
                 <div className="bg-card border border-border rounded-xl shadow-sm overflow-hidden flex flex-col">

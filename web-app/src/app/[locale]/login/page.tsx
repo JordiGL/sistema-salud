@@ -68,7 +68,7 @@ export default function LoginPage() {
       </header>
 
       <main className="flex-1 flex items-center justify-center p-4">
-      <div className="bg-card max-w-md w-full rounded-2xl shadow-sm border border-border p-8 animate-in fade-in zoom-in-95 duration-500">
+      <div className="bg-card max-w-md w-full rounded-2xl shadow-sm border border-border p-8 animate-in fade-in duration-500">
 
 
         <div className="text-center mb-8">

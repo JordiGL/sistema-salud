@@ -16,8 +16,8 @@ export class UpdateEventDto extends PartialType(
 export class GetHistoryDto implements HistoryFilters {
   @IsOptional()
   @IsString()
-  @IsEnum(['7d', '30d', 'all'])
-  range?: '7d' | '30d' | 'all';
+  @IsEnum(['7d', '15d', '30d', 'all'])
+  range?: '7d' | '15d' | '30d' | 'all';
 
   @IsOptional()
   @IsString()

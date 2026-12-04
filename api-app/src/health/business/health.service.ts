@@ -23,12 +23,12 @@ export interface CreateEventData {
 }
 
 export interface HistoryFilters {
-  range?: '7d' | '30d' | 'all';
+  range?: '7d' | '15d' | '30d' | 'all';
   context?: string;
   location?: string;
 }
 
-const RANGE_DAYS = { '7d': 7, '30d': 30 } as const;
+const RANGE_DAYS = { '7d': 7, '15d': 15, '30d': 30 } as const;
 
 /** Desde cuándo pide el rango; sin fecha para 'all' o sin rango (todo). */
 function rangeStart(range: HistoryFilters['range']): Date | undefined {

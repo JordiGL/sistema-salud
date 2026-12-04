@@ -4,29 +4,10 @@ import { Skeleton } from "@/components/ui/skeleton"
 export function ChartSkeleton() {
     return (
         <Card className="w-full relative overflow-hidden border-border shadow-sm rounded-3xl bg-card">
-            <CardHeader className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 p-6">
-                {/* Export Buttons Skeleton */}
-                <div className="flex gap-2">
-                    <Skeleton className="h-8 w-20 rounded-lg" />
-                    <Skeleton className="h-8 w-20 rounded-lg" />
-                </div>
-
-                {/* Filters Skeleton */}
-                <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center overflow-x-auto pb-1 sm:pb-0">
-                    {/* Date Range Tabs */}
-                    <Skeleton className="h-9 w-36 rounded-xl" />
-
-                    {/* Time Tabs */}
-                    <Skeleton className="h-9 w-36 rounded-xl" />
-
-                    <div className="hidden sm:block w-px h-6 bg-border mx-1"></div>
-
-                    {/* Context Select */}
-                    <div className="flex items-center gap-2">
-                        <Skeleton className="h-3 w-16" />
-                        <Skeleton className="h-9 w-28 rounded-lg" />
-                    </div>
-                </div>
+            {/* El periodo y el botón de filtros */}
+            <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 p-4 sm:p-6">
+                <Skeleton className="h-10 flex-1 rounded-xl sm:w-72 sm:flex-none" />
+                <Skeleton className="h-10 w-10 rounded-lg" />
             </CardHeader>
 
             <CardContent>

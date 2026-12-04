@@ -45,7 +45,7 @@ export function HealthDataForm({ onSuccess }: HealthDataFormProps) {
   );
 
   return (
-    <div className={`bg-card rounded-2xl shadow-sm border border-border animate-in fade-in slide-in-from-bottom-4 duration-700 overflow-hidden transition-all ${isOpen ? 'ring-1 ring-border' : ''}`}>
+    <div className={`bg-card rounded-2xl shadow-sm border border-border animate-in fade-in duration-700 overflow-hidden transition-all ${isOpen ? 'ring-1 ring-border' : ''}`}>
       {/* CABECERA */}
       <div
         onClick={() => setIsOpen(!isOpen)}
@@ -71,7 +71,7 @@ export function HealthDataForm({ onSuccess }: HealthDataFormProps) {
       </div>
 
       {/* CUERPO: los dos formularios siguen montados para no perder lo escrito al cambiar de pestaña o plegar. */}
-      <div className={cn('p-6 animate-in slide-in-from-top-2 duration-300', !isOpen && 'hidden')}>
+      <div className={cn('p-6 animate-in fade-in duration-300', !isOpen && 'hidden')}>
         <div className={cn(activeTab !== 'metrics' && 'hidden')}>
           <MetricEntryForm onSuccess={onSuccess} />
         </div>

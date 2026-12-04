@@ -18,7 +18,7 @@ export interface Metric extends CreateMetricDto {
 }
 
 export interface MetricsFilters {
-    range?: "7d" | "30d" | "all";
+    range?: "7d" | "15d" | "30d" | "all";
     context?: string;
     location?: string;
 }

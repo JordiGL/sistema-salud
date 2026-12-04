@@ -58,7 +58,11 @@
     },
     "weekOf": "Setmana del",
     "weekAverage": "Mitjana de {count, plural, one {# registre} other {# registres}}",
-    "options": "Opcions de la gràfica",
+    "options": "Filtres i opcions",
+    "timeOfDay": "Moment del dia",
+    "inChart": "Al gràfic",
+    "reset": "Restableix",
+    "download": "Descarregar",
     "eventLines": "Línies d'esdeveniments",
     "weeklyNote": "Més de {max} registres: cada punt és la mitjana d'una setmana. Filtra per dates per veure'ls un a un."
   },
@@ -112,12 +116,12 @@
   },
   "Filters": {
     "7days": "7 DIES",
+    "15days": "15 DIES",
     "30days": "30 DIES",
     "all": "TOT",
     "24h": "24H",
     "am": "AM",
     "pm": "PM",
-    "contexts": "Contextos",
     "allContexts": "Tots els contextos",
     "allLocations": "Tots els llocs",
     "location": "Lloc"

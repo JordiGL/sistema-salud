@@ -143,6 +143,7 @@ describe('HealthService', () => {
   describe('getHistory', () => {
     it.each([
       ['7d', 7],
+      ['15d', 15],
       ['30d', 30],
     ] as const)('%s filtra desde hace %i días', async (range, days) => {
       vi.useFakeTimers();

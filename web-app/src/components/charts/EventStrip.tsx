@@ -73,7 +73,7 @@ export function EventStrip({ events, start, end, activeDays, onActiveChange, get
               aria-label={`${dayEvents.map(e => getEventLabel(e.type)).join(', ')}, ${new Date(timestamp).toLocaleDateString(locale, { timeZone: APP_TIME_ZONE })}`}
               onFocus={() => onActiveChange([day])}
               onBlur={() => onActiveChange([])}
-              className={`absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-[3px] ring-1 ring-card transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+              className={`absolute top-1/2 -ml-[5px] -mt-[5px] h-2.5 w-2.5 rounded-[3px] ring-1 ring-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                 activeDays.includes(day) ? 'z-10 scale-150' : ''
               }`}
               style={{ left: `${position * 100}%`, background: splitFill(dayEvents.map(e => eventColor(e.type))) }}

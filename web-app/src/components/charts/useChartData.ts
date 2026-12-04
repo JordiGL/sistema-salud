@@ -10,6 +10,8 @@ import { useThresholds } from '@/components/thresholds/ThresholdsContext';
 import type { HealthEvent, Metric } from '@/types/metrics';
 import type { ChartPoint, DateRange, MetricChartConfig, TimeOfDay } from './chart-types';
 
+const RANGE_DAYS: Record<Exclude<DateRange, 'all'>, number> = { '7d': 7, '15d': 15, '30d': 30 };
+
 /** Filtros de la gráfica y los datos ya preparados para dibujarla. */
 export function useChartData(config: MetricChartConfig, initialData: Metric[], events: HealthEvent[]) {
   const t = useTranslations();
@@ -81,7 +83,7 @@ export function useChartData(config: MetricChartConfig, initialData: Metric[], e
   const filteredEvents = useMemo(() => {
     if (dateRange === 'all') return events;
     const cutoff = new Date();
-    cutoff.setDate(cutoff.getDate() - (dateRange === '7d' ? 7 : 30));
+    cutoff.setDate(cutoff.getDate() - RANGE_DAYS[dateRange]);
     return events.filter(e => new Date(e.date) >= cutoff);
   }, [events, dateRange]);
 

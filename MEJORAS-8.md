@@ -66,11 +66,15 @@ Los umbrales de peso (pérdida respecto al máximo de los últimos días) no apa
 
 ## 4. Detalles
 
-### 4.1 La silueta de carga no coincide
+### 4.1 La silueta de carga no coincide ✅
 Mientras carga se dibujan filtros que luego no aparecen (están tras la lupa), y la página da un salto.
 
-### 4.2 Filtros
+**Hecho:** la silueta muestra el periodo y el botón de filtros, como la gráfica.
+
+### 4.2 Filtros ✅
 Al cerrar la lupa se borran. En móvil ya se ven bien; queda decidir si el periodo se deja siempre visible.
+
+**Hecho:** periodo siempre visible (7, 15, 30 días o todo); momento del día y contexto o lugar también a la vista si caben, y si no, dentro del botón de filtros, junto a líneas de eventos y «Restablecer». Cerrarlo no borra nada y un punto avisa de que hay un filtro. Descargar pasa al final de la tarjeta.
 
 ---
 

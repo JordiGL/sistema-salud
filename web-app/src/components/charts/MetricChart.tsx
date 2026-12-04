@@ -7,6 +7,7 @@ import { useMetricManager } from '@/hooks/useMetricManager';
 import type { Metric, HealthEvent } from '@/types/metrics';
 import { StatsSummary } from '@/components/dashboard/StatsSummary';
 import { HistoryTableView } from '@/components/health-history/HistoryTableView';
+import { ExportButtons } from '@/components/health-history/ExportButtons';
 import { Card, CardContent, CardFooter } from '@/components/ui/card';
 import { ChartContainer, ChartTooltip, ChartConfig } from '@/components/ui/chart';
 import { ChartSkeleton } from './ChartSkeleton';
@@ -90,8 +91,6 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
     <div className="space-y-6">
       <Card className="w-full relative overflow-hidden border-border shadow-sm rounded-3xl animate-in fade-in duration-500 bg-card">
         <ChartHeader
-          exportData={exportData}
-          exportName={config.exportName}
           byContext={byContext}
           renderFilterValue={renderFilterValue}
           filters={filters}
@@ -239,11 +238,16 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
                 />
               ))}
             </div>
+            {/* Descargar lo que se ve: se usa poco, así que va al final. */}
+            <div className="mt-6 flex flex-wrap items-center justify-end gap-2">
+              <span className="text-xs font-semibold text-muted-foreground">{tCharts('download')}</span>
+              <ExportButtons metrics={exportData} events={[]} fileName={config.exportName} backupName={config.exportName} />
+            </div>
           </CardFooter>
         )}
       </Card>
 
-      <div className="animate-in fade-in slide-in-from-bottom-4 duration-700 delay-100">
+      <div className="animate-in fade-in duration-700 delay-100">
         <HistoryTableView
           data={finalData}
           readOnly
