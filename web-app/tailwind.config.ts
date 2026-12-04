@@ -73,10 +73,6 @@ const config = {
                 },
                 event: {
                     DEFAULT: "var(--chart-event)",
-                    chemo: {
-                        DEFAULT: "var(--event-chemo)",
-                        muted: "var(--event-chemo-muted)",
-                    }
                 },
 
                 // Semantic Button colors

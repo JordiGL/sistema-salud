@@ -1,7 +1,9 @@
 'use client';
 
+import type { CSSProperties } from 'react';
 import { useTranslations } from 'next-intl';
 import type { HealthEvent } from '@/types/metrics';
+import { eventColor } from '@/lib/chart-utils';
 import { TableCell, TableRow } from '@/components/ui/table';
 import { ActionsCell, DateCell, Empty, NoteCell } from './RowParts';
 
@@ -25,8 +27,14 @@ export function EventRow({
 
   return (
     <TableRow
-      className="transition-colors hover:opacity-90 border-l-4 border-[var(--chart-event)]"
-      style={{ backgroundColor: 'color-mix(in srgb, var(--chart-event), transparent 85%)' }}
+      className="transition-colors hover:opacity-90 border-l-4"
+      style={
+        {
+          '--row-event': eventColor(event.type),
+          borderLeftColor: 'var(--row-event)',
+          backgroundColor: 'color-mix(in srgb, var(--row-event), transparent 90%)',
+        } as CSSProperties
+      }
     >
       {isColumnVisible('createdAt') && <DateCell date={new Date(event.date || event.createdAt)} timeClassName="opacity-70" />}
       {isColumnVisible('bloodPressure') && (
@@ -43,13 +51,12 @@ export function EventRow({
       {isColumnVisible('weight') && <TableCell className="border-l border-border"><Empty faint /></TableCell>}
       {isColumnVisible('weightLocation') && <TableCell><Empty faint /></TableCell>}
       {isColumnVisible('notes') && (
-        <NoteCell notes={event.notes} onView={onViewNote} buttonClassName="hover:bg-event-chemo-muted" iconClassName="text-event-chemo" />
+        <NoteCell notes={event.notes} onView={onViewNote} buttonClassName="hover:bg-[color-mix(in_srgb,var(--row-event),transparent_80%)]" iconClassName="text-[var(--row-event)]" />
       )}
       {showActions && (
         <ActionsCell
           onEdit={onEdit}
           onDelete={onDelete}
-          editClassName="text-foreground border border-input shadow-sm hover:bg-accent hover:text-accent-foreground hover:border-accent"
         />
       )}
     </TableRow>

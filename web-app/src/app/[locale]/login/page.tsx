@@ -54,7 +54,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-muted/10 flex flex-col">
+    <div className="app-background min-h-screen bg-muted/10 flex flex-col">
       {/* Barra superior: idioma y tema, también antes de iniciar sesión. */}
       <header className="flex items-center justify-end gap-4 px-4 py-3 border-b border-border bg-card/50">
         <div className="flex gap-1">
@@ -123,7 +123,7 @@ export default function LoginPage() {
           </div>
 
           {error && (
-            <div role="alert" className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 flex items-center justify-center gap-2 text-destructive text-xs font-medium animate-in slide-in-from-top-1">
+            <div role="alert" className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 flex items-center justify-center gap-2 text-metric-alert text-xs font-medium animate-in slide-in-from-top-1">
               <span>{error}</span>
             </div>
           )}

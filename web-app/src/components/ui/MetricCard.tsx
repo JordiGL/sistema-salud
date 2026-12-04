@@ -14,6 +14,7 @@ import { EditMetricModal } from '@/components/modals/EditMetricModal';
 import { DeleteMetricModal } from '@/components/modals/DeleteMetricModal';
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { DELETE_BUTTON, EDIT_BUTTON } from '@/components/ui/row-actions';
 import { APP_TIME_ZONE } from '@/config/time';
 
 interface MetricCardProps {
@@ -52,10 +53,10 @@ export function MetricCard({ data, onRefresh }: MetricCardProps) {
             </span>
           </div>
           <div className="flex gap-2">
-            <Button variant="outline" size="icon" aria-label={t('History.edit')} title={t('History.edit')} onClick={() => setIsEditModalOpen(true)} className="h-8 w-8 text-foreground border border-input shadow-sm hover:bg-accent hover:text-accent-foreground hover:border-accent">
+            <Button variant="outline" size="icon" aria-label={t('History.edit')} title={t('History.edit')} onClick={() => setIsEditModalOpen(true)} className={EDIT_BUTTON}>
               <Pencil size={16} />
             </Button>
-            <Button variant="destructive" size="icon" aria-label={t('History.delete')} title={t('History.delete')} onClick={() => setIsDeleteModalOpen(true)} className="h-8 w-8">
+            <Button variant="ghost" size="icon" aria-label={t('History.delete')} title={t('History.delete')} onClick={() => setIsDeleteModalOpen(true)} className={DELETE_BUTTON}>
               <Trash2 size={16} />
             </Button>
           </div>

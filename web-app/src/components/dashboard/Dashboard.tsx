@@ -138,7 +138,7 @@ export function Dashboard({ initialMetrics, initialEvents, initialThresholds }: 
 
   return (
     <ThresholdsProvider initialThresholds={initialThresholds} metrics={metrics}>
-    <div className="min-h-screen bg-background font-sans text-foreground flex">
+    <div className="app-background min-h-screen bg-background font-sans text-foreground flex">
 
       {/* --- DESKTOP SIDEBAR --- */}
       <aside className="hidden lg:flex w-[280px] flex-col border-r border-border bg-card fixed inset-y-0 left-0 z-40 shadow-sm">
@@ -173,7 +173,7 @@ export function Dashboard({ initialMetrics, initialEvents, initialThresholds }: 
 
           {/* --- SIN CONEXIÓN / PENDIENTES --- */}
           {(!isOnline || pendingCount > 0) && (
-            <div role="status" className="flex items-center gap-2 rounded-xl border border-border bg-muted/50 px-4 py-3 text-sm text-muted-foreground">
+            <div role="status" className="flex items-center gap-2 rounded-xl border border-border bg-muted px-4 py-3 text-sm text-muted-foreground">
               {isOnline ? <CloudUpload size={16} /> : <WifiOff size={16} />}
               <span>
                 {!isOnline && t('Offline.offline')}

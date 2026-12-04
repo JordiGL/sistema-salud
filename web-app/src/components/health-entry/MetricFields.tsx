@@ -15,7 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 
 export const LABEL_CLASS = 'text-xs font-bold text-muted-foreground uppercase tracking-wider';
 const NUMBER_INPUT_CLASS =
-  `text-center font-mono bg-background border-border text-foreground ${INPUT_PLACEHOLDER}`;
+  `text-center font-mono bg-background border-input text-foreground ${INPUT_PLACEHOLDER}`;
 
 export type MetricControl = Control<MetricFormInput, unknown, MetricFormValues>;
 
@@ -29,7 +29,7 @@ export function NoValuesError({ control }: { control: MetricControl }) {
   const values = useWatch({ control, name: ['bloodPressure', 'pulse', 'spo2', 'ca125', 'weight'] });
   if (!('noValues' in errors) || values.some(Boolean)) return null;
   return (
-    <p role="alert" className="text-sm font-medium text-destructive text-right">
+    <p role="alert" className="text-sm font-medium text-metric-alert text-right">
       {t('Validation.noValues')}
     </p>
   );
@@ -87,7 +87,7 @@ function OptionField({ control, name, label, placeholder, noneLabel, options, re
           <FormLabel className={LABEL_CLASS}>{keepCase(label)}</FormLabel>
           <Select onValueChange={field.onChange} value={field.value || ''}>
             <FormControl>
-              <SelectTrigger className={`bg-background border-border ${SELECT_PLACEHOLDER}`}>
+              <SelectTrigger className={`bg-background border-input ${SELECT_PLACEHOLDER}`}>
                 <SelectValue placeholder={placeholder} />
               </SelectTrigger>
             </FormControl>
@@ -188,7 +188,7 @@ export function MetricFields({ control, examples = true }: {
                 <FormControl>
                   <Textarea
                     placeholder={t('Form.notesPlaceholder')}
-                    className={`resize-none h-20 bg-background border-border text-foreground ${INPUT_PLACEHOLDER}`}
+                    className={`resize-none h-20 bg-background border-input text-foreground ${INPUT_PLACEHOLDER}`}
                     {...field}
                     value={field.value || ''}
                   />

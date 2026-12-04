@@ -29,9 +29,9 @@
        ======================================================================== */
 
       /* Primary / Generic */
-      --primary: #0f172a;
-      /* Slate-900: Strong, professional primary */
-      --primary-foreground: #f8fafc;
+      --primary: #2563eb;
+      /* Blue-600: el mismo color de acción en los dos temas */
+      --primary-foreground: #ffffff;
 
       /* Secondary */
       --secondary: #f1f5f9;
@@ -39,8 +39,8 @@
       --secondary-foreground: #0f172a;
 
       /* SAVE Button (Guardar) */
-      --btn-save: #0f172a;
-      /* Unified with Primary */
+      --btn-save: #2563eb;
+      /* Mismo color que el botón principal */
       --btn-save-foreground: #ffffff;
 
       /* CLEAR Button (Limpiar) */
@@ -61,12 +61,12 @@
        4. INPUTS & BORDERS
        Fondo de inputs y color de bordes
        ======================================================================== */
-      --input: #ffffff;
-      /* White inputs */
+      --input: #cbd5e1;
+      /* Slate-300: el borde de los campos se ve sobre las tarjetas blancas */
       --border: #e2e8f0;
       /* Slate-200: Subtle definition */
-      --ring: #0f172a;
-      /* Focus ring matches primary */
+      --ring: #2563eb;
+      /* Anillo de foco del color de acción */
       --radius: 0.5rem;
 
       /* ========================================================================
@@ -84,33 +84,27 @@
        6. HEALTH STATUS INDICATORS
        Colores para estados de salud (Estable, Alerta, Precaución)
        ======================================================================== */
-      --metric-stable: #10b981;
-      /* Emerald-500 */
-      --metric-warning: #f59e0b;
-      /* Amber-500 */
-      --metric-alert: #ef4444;
-      /* Red-500 */
+      --metric-stable: #059669;
+      /* Emerald-600 */
+      --metric-warning: #b45309;
+      /* Amber-700: legible como texto */
+      --metric-alert: #b91c1c;
+      /* Red-700: legible también en la fila resaltada */
 
       /* ========================================================================
        7. EVENTS (EVENTOS)
        Colores para tipos de eventos (Quimio, Visitas, etc.)
        ======================================================================== */
       --chart-event: #41b9ff;
-      /* Un color por tipo de evento en las gráficas */
-      --event-CHEMOTHERAPY: #6a4ce2;
-      --event-DOCTOR_VISIT: #257de0;
-      --event-BLOOD_TEST: #ee7fac;
-      --event-IMAGING: #00b894;
-      --event-MEDICATION_CHANGE: #008a17;
-      --event-SYMPTOM_FLARE: #f47230;
-      --event-HOSPITALIZATION: #ec4647;
-      --event-OTHER: #f2a600;
-      /* Blue-700 */
-
-      /* Legacy alias - linked to chart-event */
-      --event-chemo: var(--chart-event);
-      --event-chemo-muted: #f3e8ff;
-      /* Purple-100 */
+      /* Un color por tipo de evento en las gráficas: contraste >= 3:1 y distinguibles también con daltonismo */
+      --event-CHEMOTHERAPY: #9324f5;
+      --event-DOCTOR_VISIT: #274eb2;
+      --event-BLOOD_TEST: #8c007a;
+      --event-IMAGING: #0099bf;
+      --event-MEDICATION_CHANGE: #258039;
+      --event-SYMPTOM_FLARE: #803900;
+      --event-HOSPITALIZATION: #d1617d;
+      --event-OTHER: #b38f00;
 
       /* ========================================================================
        8. UTILITIES & ACCENTS
@@ -121,8 +115,8 @@
 
       --muted: #f1f5f9;
       /* Slate-100 */
-      --muted-foreground: #64748b;
-      /* Slate-500: Elegant muted text */
+      --muted-foreground: #5b697e;
+      /* Texto secundario legible sobre gris */
 
       --accent: #f1f5f9;
       --accent-foreground: #0f172a;
@@ -145,50 +139,50 @@
       /* Slate-50: High contrast text */
 
       /* 2. Containers */
-      --card: #0f172a;
-      /* Slate-900: Slightly lighter for depth */
+      --card: #121c30;
+      /* Superficie un paso por encima del fondo */
       --card-foreground: #f8fafc;
 
-      --popover: #0f172a;
+      --popover: #121c30;
       --popover-foreground: #f8fafc;
 
       /* 3. Buttons */
-      --primary: #3b82f6;
-      /* Blue-500: Vibrant primary action */
+      --primary: #2563eb;
+      /* Blue-600: el texto blanco se lee */
       --primary-foreground: #ffffff;
 
-      --secondary: #1e293b;
-      /* Slate-800 */
+      --secondary: #25324a;
+      /* Gris de etiquetas y pestañas */
       --secondary-foreground: #f8fafc;
 
-      --btn-save: #1e293b;
-      /* Slate-800: More subtle save button */
+      --btn-save: #2563eb;
+      /* Mismo color que el botón principal */
       --btn-save-foreground: #ffffff;
 
-      --btn-clear: #1e293b;
+      --btn-clear: #25324a;
       /* Discrete dark button */
       --btn-clear-foreground: #f8fafc;
       --btn-clear-hover: #334155;
 
-      --destructive: #7f1d1d;
-      /* Red-900 */
-      --destructive-foreground: #f8fafc;
+      --destructive: #dc2626;
+      /* Red-600: se distingue de la tarjeta */
+      --destructive-foreground: #ffffff;
       --btn-delete: var(--destructive);
       --btn-delete-foreground: var(--destructive-foreground);
 
       /* 4. Inputs & Borders */
-      --input: #1e293b;
-      /* Slate-800 */
-      --border: #1e293b;
-      /* Subtle dark border */
+      --input: #45556f;
+      /* Borde de los campos */
+      --border: #2c3a54;
+      /* Borde de tarjetas y separadores */
       --ring: #3b82f6;
       /* Focus ring matches primary */
 
       /* 5. Charts (Dark) */
-      --chart-systolic: #637391;
-      /* Blue-400 */
-      --chart-diastolic: #cbd5e1;
-      /* Slate-400 */
+      --chart-systolic: #e2e8f0;
+      /* Slate-200: la línea principal, la más visible */
+      --chart-diastolic: #64748b;
+      /* Slate-500 */
       --chart-metric: #cbd5e1;
       /* Slate-300 */
 
@@ -202,32 +196,28 @@
 
       /* 7. Events (Dark) */
       --chart-event: #41b9ff;
-      /* Un color por tipo de evento en las gráficas */
-      --event-CHEMOTHERAPY: #9887ef;
-      --event-DOCTOR_VISIT: #338ced;
-      --event-BLOOD_TEST: #e24d8b;
-      --event-IMAGING: #00a888;
-      --event-MEDICATION_CHANGE: #0aac23;
-      --event-SYMPTOM_FLARE: #e76624;
-      --event-HOSPITALIZATION: #eb6263;
-      --event-OTHER: #d28e05;
-      /* Blue-700 */
-
-      /* Legacy alias - linked to chart-event */
-      --event-chemo: var(--chart-event);
-      --event-chemo-muted: #3b2c4d;
-      /* Dark Purple Muted */
+      /* Un color por tipo de evento en las gráficas: contraste >= 3:1 y distinguibles también con daltonismo */
+      --event-CHEMOTHERAPY: #a76df8;
+      --event-DOCTOR_VISIT: #2162d2;
+      --event-BLOOD_TEST: #b42a9d;
+      --event-IMAGING: #14a5c5;
+      --event-MEDICATION_CHANGE: #258047;
+      --event-SYMPTOM_FLARE: #cc3d00;
+      --event-HOSPITALIZATION: #ff337e;
+      --event-OTHER: #b38f00;
 
       /* 8. Utilities */
-      --hover: #1e293b;
-      /* Consistent hover state */
+      --hover: #19253b;
+      /* Fila o elemento resaltado */
 
-      --muted: #1e293b;
+      --muted: #25324a;
       --muted-foreground: #94a3b8;
 
-      --accent: #1e293b;
+      --accent: #25324a;
       --accent-foreground: #f8fafc;
 
+      --vital-main: #e2e8f0;
+      /* Slate-200: final del degradado del logo */
       --vital-ai: #818cf8;
       /* Indigo-400 */
    }

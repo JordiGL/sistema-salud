@@ -248,7 +248,7 @@ export function ThresholdsSettings({ onDirtyChange }: {
         </div>
       </section>
 
-      <div className="flex flex-wrap items-center gap-3 justify-end">
+      <div className="bg-card border border-border rounded-2xl shadow-sm px-5 py-3 flex flex-wrap items-center gap-3 justify-end">
         <span className="mr-auto text-xs text-muted-foreground">
           {updatedAt
             ? t('lastUpdated', {

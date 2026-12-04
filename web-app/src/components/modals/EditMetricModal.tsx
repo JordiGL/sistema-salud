@@ -113,7 +113,7 @@ export function EditMetricModal({ isOpen, onClose, metric, onSuccess }: EditMetr
                   <FormItem>
                     <FormLabel className={LABEL_CLASS}>{t('HealthEvents.date')}</FormLabel>
                     <FormControl>
-                      <Input type="date" className="bg-background border-border text-foreground" {...field} value={field.value || ''} />
+                      <Input type="date" className="bg-background border-input text-foreground" {...field} value={field.value || ''} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -126,7 +126,7 @@ export function EditMetricModal({ isOpen, onClose, metric, onSuccess }: EditMetr
                   <FormItem>
                     <FormLabel className={LABEL_CLASS}>{t('HealthEvents.time')}</FormLabel>
                     <FormControl>
-                      <Input type="time" className="bg-background border-border text-foreground" {...field} value={field.value || ''} />
+                      <Input type="time" className="bg-background border-input text-foreground" {...field} value={field.value || ''} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

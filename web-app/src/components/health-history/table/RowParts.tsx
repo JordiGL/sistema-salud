@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { FileText, Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { TableCell } from '@/components/ui/table';
+import { DELETE_BUTTON, EDIT_BUTTON } from '@/components/ui/row-actions';
 import { APP_TIME_ZONE } from '@/config/time';
 
 /** Piezas comunes de las filas de la tabla del historial. */
@@ -53,20 +54,18 @@ export function NoteCell({
 export function ActionsCell({
   onEdit,
   onDelete,
-  editClassName,
 }: {
   onEdit: () => void;
   onDelete: () => void;
-  editClassName: string;
 }) {
   const t = useTranslations('History');
   return (
     <TableCell className="border-l border-border text-right">
       <div className="flex justify-end gap-2">
-        <Button variant="outline" size="icon" aria-label={t('edit')} title={t('edit')} onClick={onEdit} className={`h-8 w-8 ${editClassName}`}>
+        <Button variant="outline" size="icon" aria-label={t('edit')} title={t('edit')} onClick={onEdit} className={EDIT_BUTTON}>
           <Pencil size={16} />
         </Button>
-        <Button variant="destructive" size="icon" aria-label={t('delete')} title={t('delete')} onClick={onDelete} className="h-8 w-8">
+        <Button variant="ghost" size="icon" aria-label={t('delete')} title={t('delete')} onClick={onDelete} className={DELETE_BUTTON}>
           <Trash2 size={16} />
         </Button>
       </div>

@@ -26,7 +26,7 @@ export function SettingsScreen({ onDirtyChange }: { onDirtyChange?: (dirty: bool
 
   return (
     <Tabs value={tab} onValueChange={(v) => setTab(v as SettingsTab)} className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
-      <TabsList className="h-auto p-1 bg-muted/50 border border-border rounded-xl">
+      <TabsList className="h-auto p-1 bg-muted border border-border rounded-xl">
         {TABS.map(({ id, icon: Icon }) => (
           <TabsTrigger
             key={id}

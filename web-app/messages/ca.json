@@ -289,6 +289,18 @@
     "themes": {
       "light": "Clar",
       "dark": "Fosc"
+    },
+    "background": "Fons",
+    "backgroundHint": "Decoració que es veu darrere de les targetes.",
+    "backgrounds": {
+      "aurora": "Aurora",
+      "grid": "Quadrícula",
+      "auroraGrid": "Aurora i quadrícula",
+      "spotlight": "Focus",
+      "graph": "Mil·limetrat",
+      "sunset": "Capvespre",
+      "honeycomb": "Bresca",
+      "sunsetHoneycomb": "Capvespre i bresca"
     }
   },
   "Validation": {

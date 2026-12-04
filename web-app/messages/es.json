@@ -289,6 +289,18 @@
     "themes": {
       "light": "Claro",
       "dark": "Oscuro"
+    },
+    "background": "Fondo",
+    "backgroundHint": "Decoración que se ve detrás de las tarjetas.",
+    "backgrounds": {
+      "aurora": "Aurora",
+      "grid": "Cuadrícula",
+      "auroraGrid": "Aurora y cuadrícula",
+      "spotlight": "Foco",
+      "graph": "Milimetrado",
+      "sunset": "Atardecer",
+      "honeycomb": "Panal",
+      "sunsetHoneycomb": "Atardecer y panal"
     }
   },
   "Validation": {

@@ -9,9 +9,9 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
   const t = useTranslations('ErrorPage');
 
   return (
-    <main className="min-h-screen flex items-center justify-center p-6 bg-background">
+    <main className="app-background min-h-screen flex items-center justify-center p-6 bg-background">
       <div className="max-w-md w-full text-center space-y-4 bg-card border border-border rounded-2xl shadow-sm p-8">
-        <div className="mx-auto w-12 h-12 rounded-full bg-destructive/10 text-destructive flex items-center justify-center">
+        <div className="mx-auto w-12 h-12 rounded-full bg-destructive/10 text-metric-alert flex items-center justify-center">
           <TriangleAlert size={22} />
         </div>
         <h1 className="text-lg font-semibold">{t('title')}</h1>

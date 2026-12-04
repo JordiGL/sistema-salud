@@ -74,7 +74,7 @@ export function EventEntryForm({ onSuccess }: { onSuccess: () => void }) {
                 <FormLabel className={LABEL_CLASS}>{t('HealthEvents.type')}</FormLabel>
                 <Select onValueChange={field.onChange} value={field.value || ''}>
                   <FormControl>
-                    <SelectTrigger className={`bg-background border-border ${SELECT_PLACEHOLDER}`}>
+                    <SelectTrigger className={`bg-background border-input ${SELECT_PLACEHOLDER}`}>
                       <SelectValue placeholder={t('HealthEvents.typePlaceholder')} />
                     </SelectTrigger>
                   </FormControl>
@@ -97,7 +97,7 @@ export function EventEntryForm({ onSuccess }: { onSuccess: () => void }) {
                 <FormItem>
                   <FormLabel className={LABEL_CLASS}>{t('HealthEvents.date')}</FormLabel>
                   <FormControl>
-                    <Input type="date" className="bg-background border-border text-foreground" {...field} />
+                    <Input type="date" className="bg-background border-input text-foreground" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -110,7 +110,7 @@ export function EventEntryForm({ onSuccess }: { onSuccess: () => void }) {
                 <FormItem>
                   <FormLabel className={LABEL_CLASS}>{t('HealthEvents.time')}</FormLabel>
                   <FormControl>
-                    <Input type="time" className="bg-background border-border text-foreground" {...field} value={field.value || ''} />
+                    <Input type="time" className="bg-background border-input text-foreground" {...field} value={field.value || ''} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -128,7 +128,7 @@ export function EventEntryForm({ onSuccess }: { onSuccess: () => void }) {
               <FormControl>
                 <Textarea
                   placeholder={t('HealthEvents.notesPlaceholder')}
-                  className={`bg-background border-border text-foreground h-32 resize-none ${INPUT_PLACEHOLDER}`}
+                  className={`bg-background border-input text-foreground h-32 resize-none ${INPUT_PLACEHOLDER}`}
                   {...field}
                 />
               </FormControl>

@@ -107,7 +107,6 @@ export function MetricRow({
         <ActionsCell
           onEdit={onEdit}
           onDelete={onDelete}
-          editClassName="text-foreground border border-input shadow-sm hover:bg-accent hover:text-accent-foreground hover:border-accent"
         />
       )}
     </TableRow>

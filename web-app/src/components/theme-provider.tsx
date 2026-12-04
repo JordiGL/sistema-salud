@@ -2,22 +2,28 @@
 
 import { createContext, useState, useEffect, useContext } from "react";
 import Cookies from "js-cookie";
+import { THEME_COLORS } from "@/config/theme";
+import { DEFAULT_BACKGROUND, type Background } from "@/config/background";
 
 type Theme = "light" | "dark";
 
 type ThemeContextType = {
     theme: Theme;
     setTheme: (theme: Theme) => void;
+    background: Background;
+    setBackground: (background: Background) => void;
 };
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export function ThemeProvider({
     children,
-    defaultTheme
+    defaultTheme,
+    defaultBackground = DEFAULT_BACKGROUND
 }: {
     children: React.ReactNode;
     defaultTheme?: string;
+    defaultBackground?: Background;
 }) {
     // En el cliente manda la cookie; si no hay, el tema que pasa el servidor
     // En el servidor Cookies.get() es undefined y se usa defaultTheme (leído de la cookie en el servidor)
@@ -25,12 +31,22 @@ export function ThemeProvider({
         (defaultTheme as Theme) || "light"
     );
 
+    const [background, setBackground] = useState<Background>(defaultBackground);
+
+    const handleSetBackground = (newBackground: Background) => {
+        Cookies.set("background", newBackground, { expires: 365 });
+        document.documentElement.dataset.background = newBackground;
+        setBackground(newBackground);
+    };
+
     useEffect(() => {
         const root = document.documentElement;
         // Asegura la clase del tema al montar (por si la hidratación no la puso)
         root.classList.remove("light", "dark");
         root.classList.add(theme);
         root.style.colorScheme = theme;
+        // Barra del sistema (la etiqueta la pone el servidor; aquí se actualiza al cambiar).
+        document.querySelector('meta[name="theme-color"]')?.setAttribute("content", THEME_COLORS[theme]);
 
         // Crea la cookie si falta
         if (!Cookies.get("theme")) {
@@ -68,7 +84,7 @@ export function ThemeProvider({
     };
 
     return (
-        <ThemeContext.Provider value={{ theme, setTheme: handleSetTheme }}>
+        <ThemeContext.Provider value={{ theme, setTheme: handleSetTheme, background, setBackground: handleSetBackground }}>
             {children}
         </ThemeContext.Provider>
     );

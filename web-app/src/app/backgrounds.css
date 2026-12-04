@@ -1,0 +1,132 @@
+/*
+ * Fondos de las páginas (se eligen en Ajustes → Apariencia; lista en config/background.ts).
+ * Cada uno define su imagen en `data-background`; la usan la capa fija de `.app-background`
+ * y las miniaturas del selector (`.backdrop-preview`).
+ */
+:root {
+   --bd-primary: 18%;
+   --bd-ai: 18%;
+   --bd-green: 14%;
+   --bd-grid: 11%;
+   --bd-grid-soft: 9%;
+   --bd-grid-strong: 18%;
+   --bd-grid-minor: 6%;
+   --bd-spot: 16%;
+   --bd-violet: 18%;
+   --bd-pink: 15%;
+   --bd-amber: 18%;
+}
+
+.dark {
+   --bd-primary: 30%;
+   --bd-ai: 28%;
+   --bd-green: 18%;
+   --bd-grid: 9%;
+   --bd-grid-soft: 7%;
+   --bd-grid-strong: 15%;
+   --bd-grid-minor: 5%;
+   --bd-spot: 26%;
+   --bd-violet: 28%;
+   --bd-pink: 22%;
+   --bd-amber: 18%;
+}
+
+[data-background="aurora"] {
+   --backdrop-image:
+      radial-gradient(ellipse 60% 50% at 15% 0%, color-mix(in srgb, var(--primary) var(--bd-primary), transparent), transparent 70%),
+      radial-gradient(ellipse 60% 50% at 90% 25%, color-mix(in srgb, var(--vital-ai) var(--bd-ai), transparent), transparent 70%),
+      radial-gradient(ellipse 75% 50% at 45% 105%, color-mix(in srgb, var(--metric-stable) var(--bd-green), transparent), transparent 70%);
+   --backdrop-size: 100% 100%, 100% 100%, 100% 100%;
+}
+
+[data-background="grid"] {
+   --backdrop-image:
+      linear-gradient(color-mix(in srgb, var(--muted-foreground) var(--bd-grid), transparent) 1px, transparent 1px),
+      linear-gradient(90deg, color-mix(in srgb, var(--muted-foreground) var(--bd-grid), transparent) 1px, transparent 1px);
+   --backdrop-size: 32px 32px, 32px 32px;
+}
+
+[data-background="auroraGrid"] {
+   --backdrop-image:
+      linear-gradient(color-mix(in srgb, var(--muted-foreground) var(--bd-grid-soft), transparent) 1px, transparent 1px),
+      linear-gradient(90deg, color-mix(in srgb, var(--muted-foreground) var(--bd-grid-soft), transparent) 1px, transparent 1px),
+      radial-gradient(ellipse 60% 50% at 15% 0%, color-mix(in srgb, var(--primary) var(--bd-primary), transparent), transparent 70%),
+      radial-gradient(ellipse 60% 50% at 90% 25%, color-mix(in srgb, var(--vital-ai) var(--bd-ai), transparent), transparent 70%),
+      radial-gradient(ellipse 75% 50% at 45% 105%, color-mix(in srgb, var(--metric-stable) var(--bd-green), transparent), transparent 70%);
+   --backdrop-size: 32px 32px, 32px 32px, 100% 100%, 100% 100%, 100% 100%;
+}
+
+[data-background="spotlight"] {
+   --backdrop-image:
+      radial-gradient(ellipse 55% 55% at 50% 0%, color-mix(in srgb, var(--primary) var(--bd-spot), transparent), transparent 70%),
+      radial-gradient(ellipse 75% 70% at 50% 0%, transparent, var(--background) 80%),
+      linear-gradient(color-mix(in srgb, var(--muted-foreground) var(--bd-grid-strong), transparent) 1px, transparent 1px),
+      linear-gradient(90deg, color-mix(in srgb, var(--muted-foreground) var(--bd-grid-strong), transparent) 1px, transparent 1px);
+   --backdrop-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+}
+
+[data-background="graph"] {
+   --backdrop-image:
+      linear-gradient(color-mix(in srgb, var(--muted-foreground) var(--bd-grid-strong), transparent) 1px, transparent 1px),
+      linear-gradient(90deg, color-mix(in srgb, var(--muted-foreground) var(--bd-grid-strong), transparent) 1px, transparent 1px),
+      linear-gradient(color-mix(in srgb, var(--muted-foreground) var(--bd-grid-minor), transparent) 1px, transparent 1px),
+      linear-gradient(90deg, color-mix(in srgb, var(--muted-foreground) var(--bd-grid-minor), transparent) 1px, transparent 1px);
+   --backdrop-size: 100px 100px, 100px 100px, 20px 20px, 20px 20px;
+}
+
+[data-background="sunset"] {
+   --backdrop-image:
+      radial-gradient(ellipse 65% 55% at 10% 5%, color-mix(in srgb, #8b5cf6 var(--bd-violet), transparent), transparent 70%),
+      radial-gradient(ellipse 65% 55% at 95% 40%, color-mix(in srgb, #ec4899 var(--bd-pink), transparent), transparent 70%),
+      radial-gradient(ellipse 80% 55% at 35% 108%, color-mix(in srgb, #f59e0b var(--bd-amber), transparent), transparent 70%);
+   --backdrop-size: 100% 100%, 100% 100%, 100% 100%;
+}
+
+/* El panal es un dibujo SVG: no admite variables, así que lleva una versión por tema. */
+[data-background="honeycomb"] {
+   --backdrop-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100'%3E%3Cpath d='M28 66L0 50V16L28 0l28 16v34L28 66v34M28 0v34L0 50v34l28 16 28-16V50L28 34' fill='none' stroke='%232563eb' stroke-opacity='.15' stroke-width='1.5'/%3E%3C/svg%3E");
+   --backdrop-size: 56px 100px;
+}
+
+.dark[data-background="honeycomb"],
+.dark [data-background="honeycomb"] {
+   --backdrop-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100'%3E%3Cpath d='M28 66L0 50V16L28 0l28 16v34L28 66v34M28 0v34L0 50v34l28 16 28-16V50L28 34' fill='none' stroke='%232563eb' stroke-opacity='.22' stroke-width='1.5'/%3E%3C/svg%3E");
+}
+
+/* Atardecer con el panal encima, en violeta. El SVG va en una variable por tema. */
+[data-background="sunsetHoneycomb"] {
+   --bd-honey: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100'%3E%3Cpath d='M28 66L0 50V16L28 0l28 16v34L28 66v34M28 0v34L0 50v34l28 16 28-16V50L28 34' fill='none' stroke='%238b5cf6' stroke-opacity='.16' stroke-width='1.5'/%3E%3C/svg%3E");
+   --backdrop-image:
+      var(--bd-honey),
+      radial-gradient(ellipse 65% 55% at 10% 5%, color-mix(in srgb, #8b5cf6 var(--bd-violet), transparent), transparent 70%),
+      radial-gradient(ellipse 65% 55% at 95% 40%, color-mix(in srgb, #ec4899 var(--bd-pink), transparent), transparent 70%),
+      radial-gradient(ellipse 80% 55% at 35% 108%, color-mix(in srgb, #f59e0b var(--bd-amber), transparent), transparent 70%);
+   --backdrop-size: 56px 100px, 100% 100%, 100% 100%, 100% 100%;
+}
+
+.dark[data-background="sunsetHoneycomb"],
+.dark [data-background="sunsetHoneycomb"] {
+   --bd-honey: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100'%3E%3Cpath d='M28 66L0 50V16L28 0l28 16v34L28 66v34M28 0v34L0 50v34l28 16 28-16V50L28 34' fill='none' stroke='%238b5cf6' stroke-opacity='.2' stroke-width='1.5'/%3E%3C/svg%3E");
+}
+
+/* Capa fija detrás del contenido: no se mueve al desplazarse
+   (background-attachment: fixed falla en móviles). */
+.app-background {
+   isolation: isolate;
+}
+
+.app-background::before {
+   content: "";
+   position: fixed;
+   inset: 0;
+   z-index: -1;
+   pointer-events: none;
+   background-image: var(--backdrop-image);
+   background-size: var(--backdrop-size);
+}
+
+.backdrop-preview {
+   background-color: var(--background);
+   background-image: var(--backdrop-image);
+   background-size: var(--backdrop-size);
+}
