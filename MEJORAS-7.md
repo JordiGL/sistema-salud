@@ -123,34 +123,45 @@ Los fondos de pestaña, fila resaltada, botón secundario, chip de contexto, cam
 
 **Hecho:** en oscuro, niveles separados para tarjeta (`#121c30`), fila resaltada (`#19253b`), etiquetas y pestañas (`#25324a`), borde (`#2c3a54`) y borde de campo (`#45556f`); la barra del sistema usa el nuevo color de tarjeta. En claro se mantienen los grises que había (la variante suave solo cambiaba la fila resaltada, y apenas se veía).
 
-### 3.6 Detalles
+### 3.6 Detalles ✅
 - **Diálogos:** en oscuro usan el fondo de la página (`#020617`), más oscuro que las tarjetas que tapan. En claro pasa lo mismo con un gris muy claro. Lo normal es que un diálogo sea una superficie, como una tarjeta.
 - **Pestañas en oscuro:** la pestaña activa (Medición/Evento, tarjetas/lista, Ajustes) es la más **oscura**, al revés que en claro, donde la activa es la más clara.
 - **Sombras:** las tarjetas de estadísticas y los avisos tienen sombra en claro y nada en oscuro, donde una sombra no se ve. En oscuro se separan solo por el borde, que tiene un contraste de 1,22.
+
+**Hecho:** los diálogos usan el color de tarjeta; la opción activa de pestañas y selectores es siempre más clara que su fondo. Las sombras se quedan igual: en oscuro la separación la dan los bordes, ya más visibles desde 3.5.
 
 ### 3.7 El fondo se ve muy plano ✅
 Un solo color de fondo en todas las pantallas, también en el login.
 
 **Hecho:** capa fija de fondo en el login, la app y la página de error, con ocho fondos a elegir en Ajustes → Apariencia (Aurora, Cuadrícula, Aurora y cuadrícula —por defecto—, Foco, Milimetrado, Atardecer, Panal y Atardecer y panal). Se guarda en cada dispositivo.
 
+### 3.8 Color de acción a elegir ✅
+**Hecho:** en Ajustes → Apariencia se elige entre jade, petróleo, azul (por defecto), violeta, ciruela, frambuesa, pizarra y neutro (casi negro en claro, casi blanco en oscuro), ordenados por tono y con los grises al final. Se guarda en cada dispositivo; los fondos no cambian.
+
 ---
 
 ## 4. Lo que falta
 
-### 4.1 Opción "Automático"
+### 4.1 Opción "Automático" ✅
 Solo hay claro y oscuro, y la primera vez siempre sale en claro, aunque el móvil esté en oscuro. Una tercera opción, "Automático" (seguir al sistema, y que sea la de por defecto), resolvería además lo de la barra del sistema (1.4) cuando se elige.
 
-### 4.2 Botón de tema más claro
+**Hecho:** opción «Automático» en Ajustes → Apariencia, por defecto para quien no haya elegido tema; sigue los cambios del dispositivo sin recargar. Los dispositivos que ya usaban la app tienen guardado un tema fijo y hay que elegirlo una vez.
+
+### 4.2 Botón de tema más claro ✅
 El botón de sol y luna del menú no dice en qué tema estás ni a cuál vas a cambiar. Solo tiene el texto oculto "Tema", y no lleva `aria-pressed` ni un `title` como los demás botones.
+
+**Hecho:** el botón dice «Cambiar a tema oscuro» o «Cambiar a tema claro» (texto al pasar el ratón y para lectores de pantalla).
 
 ---
 
-## 5. Limpieza
+## 5. Limpieza ✅
 
 - **Variables y clases sin uso:** `--btn-clear`, `--btn-clear-foreground`, `--btn-clear-hover`, `--btn-delete`, `--btn-delete-foreground` y, en `tailwind.config.ts`, `vital.success`, `vital.warning` y `vital.danger` (colores fijos que nadie usa) y el alias `save`.
 - **Nombres antiguos:** `--event-chemo` es el azul de todos los eventos y `--event-chemo-muted` es lila. Quedan de cuando solo había quimioterapia.
 - **Comentarios equivocados en `globals.css`:** "Blue-700" junto al color de Otro, "Blue-400" en un gris (`#637391`), "Slate-400" en un `#cbd5e1` (que es Slate-300)…
 - **Configuración en dos sitios:** Tailwind 4 con la configuración antigua (`tailwind.config.ts` y `@config`) y `tailwindcss-animate`. Se podría pasar todo a `@theme` en `globals.css` y tener los colores en un solo archivo. Es opcional y conviene hacerlo junto con 3.1 y 3.5, que tocan los mismos colores.
+
+**Hecho:** quitadas las variables y clases sin uso y corregidos los comentarios. El alias `save` se queda porque es el que usan los botones. No se ha pasado la configuración a `@theme` (opcional: no cambia nada a la vista).
 
 ---
 
@@ -161,3 +172,7 @@ El botón de sol y luna del menú no dice en qué tema estás ni a cuál vas a c
 3. **3.1** y **3.5**: decidir el color de acción y los niveles de gris, **con capturas de dos o tres opciones** antes de aplicar nada. Después **3.2**, **3.3**, **3.4** y **3.6**, que dependen de esa decisión.
 4. **4.1** y **4.2**: opción Automático y botón de tema.
 5. **5**: limpieza, junto con el paso 3.
+
+### 3.9 Tono de la app y logo ✅
+
+**Hecho:** en Ajustes → Apariencia → Tono se elige azulado (por defecto), gris o verde: cambia fondo, tarjetas, menú y bordes, no las alertas, gráficas ni eventos. El menú y el splash comparten logo (azul → turquesa, igual en los dos temas) y los iconos de la app usan los mismos colores.

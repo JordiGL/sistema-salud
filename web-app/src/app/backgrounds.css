@@ -4,6 +4,7 @@
  * y las miniaturas del selector (`.backdrop-preview`).
  */
 :root {
+   --bd-blue: #2563eb;
    --bd-primary: 18%;
    --bd-ai: 18%;
    --bd-green: 14%;
@@ -33,7 +34,7 @@
 
 [data-background="aurora"] {
    --backdrop-image:
-      radial-gradient(ellipse 60% 50% at 15% 0%, color-mix(in srgb, var(--primary) var(--bd-primary), transparent), transparent 70%),
+      radial-gradient(ellipse 60% 50% at 15% 0%, color-mix(in srgb, var(--bd-blue) var(--bd-primary), transparent), transparent 70%),
       radial-gradient(ellipse 60% 50% at 90% 25%, color-mix(in srgb, var(--vital-ai) var(--bd-ai), transparent), transparent 70%),
       radial-gradient(ellipse 75% 50% at 45% 105%, color-mix(in srgb, var(--metric-stable) var(--bd-green), transparent), transparent 70%);
    --backdrop-size: 100% 100%, 100% 100%, 100% 100%;
@@ -50,7 +51,7 @@
    --backdrop-image:
       linear-gradient(color-mix(in srgb, var(--muted-foreground) var(--bd-grid-soft), transparent) 1px, transparent 1px),
       linear-gradient(90deg, color-mix(in srgb, var(--muted-foreground) var(--bd-grid-soft), transparent) 1px, transparent 1px),
-      radial-gradient(ellipse 60% 50% at 15% 0%, color-mix(in srgb, var(--primary) var(--bd-primary), transparent), transparent 70%),
+      radial-gradient(ellipse 60% 50% at 15% 0%, color-mix(in srgb, var(--bd-blue) var(--bd-primary), transparent), transparent 70%),
       radial-gradient(ellipse 60% 50% at 90% 25%, color-mix(in srgb, var(--vital-ai) var(--bd-ai), transparent), transparent 70%),
       radial-gradient(ellipse 75% 50% at 45% 105%, color-mix(in srgb, var(--metric-stable) var(--bd-green), transparent), transparent 70%);
    --backdrop-size: 32px 32px, 32px 32px, 100% 100%, 100% 100%, 100% 100%;
@@ -58,7 +59,7 @@
 
 [data-background="spotlight"] {
    --backdrop-image:
-      radial-gradient(ellipse 55% 55% at 50% 0%, color-mix(in srgb, var(--primary) var(--bd-spot), transparent), transparent 70%),
+      radial-gradient(ellipse 55% 55% at 50% 0%, color-mix(in srgb, var(--bd-blue) var(--bd-spot), transparent), transparent 70%),
       radial-gradient(ellipse 75% 70% at 50% 0%, transparent, var(--background) 80%),
       linear-gradient(color-mix(in srgb, var(--muted-foreground) var(--bd-grid-strong), transparent) 1px, transparent 1px),
       linear-gradient(90deg, color-mix(in srgb, var(--muted-foreground) var(--bd-grid-strong), transparent) 1px, transparent 1px);

@@ -113,12 +113,12 @@ export function ThresholdsSettings({ onDirtyChange }: {
   const isMobile = useIsMobile();
 
   return (
-    <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-500">
-      {/* LÍMITES POR MEDIDA: en móvil una tarjeta por medida; en pantallas anchas, tabla */}
+    <section className="divide-y divide-border animate-in fade-in slide-in-from-bottom-2 duration-500">
+      {/* LÍMITES POR MEDIDA: en móvil un bloque por medida; en pantallas anchas, tabla */}
       {isMobile ? (
-        <div className="space-y-3">
+        <div className="divide-y divide-border">
           {RANGE_METRICS.map(({ key, unit }) => (
-            <section key={key} className="bg-card border border-border rounded-2xl shadow-sm p-4 space-y-3">
+            <div key={key} className="p-5 space-y-3">
               <h3 className="font-medium text-foreground">
                 {t(`metrics.${key}`)} <span className="ml-1 text-xs text-muted-foreground font-normal">{unit}</span>
               </h3>
@@ -142,11 +142,10 @@ export function ThresholdsSettings({ onDirtyChange }: {
                   )),
                 ])}
               </div>
-            </section>
+            </div>
           ))}
         </div>
       ) : (
-        <section className="bg-card border border-border rounded-2xl shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
@@ -191,15 +190,14 @@ export function ThresholdsSettings({ onDirtyChange }: {
               </tbody>
             </table>
           </div>
-        </section>
       )}
 
       {/* REGLAS DE TENDENCIA */}
-      <section className="bg-card border border-border rounded-2xl shadow-sm p-5 space-y-4">
+      <div className="p-5 space-y-4">
         <h3 className="font-semibold">{t('trendRules')}</h3>
 
-        <div className="grid gap-4 lg:grid-cols-2">
-          <div className="rounded-xl border border-border bg-muted/20 p-4 space-y-3">
+        <div className="grid divide-y divide-border lg:grid-cols-2 lg:divide-x lg:divide-y-0">
+          <div className="space-y-3 pb-4 lg:pb-0 lg:pr-5">
             <div className="font-medium">{t('metrics.ca125')}</div>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground">
               <span className={`font-semibold ${levelColor('warning')}`}>{t('warning')}</span>
@@ -213,7 +211,7 @@ export function ThresholdsSettings({ onDirtyChange }: {
             </div>
           </div>
 
-          <div className="rounded-xl border border-border bg-muted/20 p-4 space-y-3">
+          <div className="space-y-3 pt-4 lg:pl-5 lg:pt-0">
             <div className="font-medium">{t('metrics.weight')}</div>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground">
               <span>{t('weightLossText')}</span>
@@ -246,9 +244,9 @@ export function ThresholdsSettings({ onDirtyChange }: {
             </div>
           </div>
         </div>
-      </section>
+      </div>
 
-      <div className="bg-card border border-border rounded-2xl shadow-sm px-5 py-3 flex flex-wrap items-center gap-3 justify-end">
+      <div className="px-5 py-3 flex flex-wrap items-center gap-3 justify-end">
         <span className="mr-auto text-xs text-muted-foreground">
           {updatedAt
             ? t('lastUpdated', {
@@ -263,6 +261,6 @@ export function ThresholdsSettings({ onDirtyChange }: {
           {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />} {t('save')}
         </Button>
       </div>
-    </div>
+    </section>
   );
 }

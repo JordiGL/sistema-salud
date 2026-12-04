@@ -19,6 +19,7 @@ import {
 import { ModeToggle } from "@/components/mode-toggle";
 import { InstallPrompt } from "@/components/install-prompt";
 import type { DashboardTab } from '@/components/charts/chart-configs';
+import { BrandLogo } from './BrandLogo';
 
 interface SidebarProps {
     activeTab: DashboardTab;
@@ -74,11 +75,8 @@ export function SidebarContent({ activeTab, setActiveTab, onLogout, onClose }: S
             {/* HEADER (en el panel móvil deja hueco a la derecha para la ✕ de cerrar) */}
             <div className={`p-6 border-b border-border ${onClose ? 'pr-14' : ''}`}>
                 <div className="flex items-center gap-4">
-                    <div className="h-10 w-10 shrink-0 rounded-lg bg-primary flex items-center justify-center text-primary-foreground shadow-md">
-                        <Activity size={20} className="stroke-[2.5]" />
-                    </div>
-                    <div className="text-left flex-1 min-w-0">
-                        <span className="text-lg font-bold tracking-tight block">Vital.ai</span>
+                    <div className="flex-1 min-w-0">
+                        <BrandLogo />
                     </div>
 
                     {/* Cerrar sesión */}

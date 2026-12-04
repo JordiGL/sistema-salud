@@ -1,0 +1,141 @@
+/*
+ * Color de acción (botones, selección y foco), a elegir en Ajustes → Apariencia; lista en
+ * config/accent.ts. El atributo `data-accent` va en <html> y también en las muestras del
+ * selector. El neutro es casi negro en claro y casi blanco en oscuro, para que se vea.
+ */
+
+[data-accent="blue"] {
+   --primary: #2563eb;
+   --primary-foreground: #ffffff;
+   --btn-save: #2563eb;
+   --btn-save-foreground: #ffffff;
+   --ring: #2563eb;
+}
+
+.dark[data-accent="blue"],
+.dark [data-accent="blue"] {
+   --primary: #2563eb;
+   --primary-foreground: #ffffff;
+   --btn-save: #2563eb;
+   --btn-save-foreground: #ffffff;
+   --ring: #3b82f6;
+}
+
+[data-accent="violet"] {
+   --primary: #4f46e5;
+   --primary-foreground: #ffffff;
+   --btn-save: #4f46e5;
+   --btn-save-foreground: #ffffff;
+   --ring: #4f46e5;
+}
+
+.dark[data-accent="violet"],
+.dark [data-accent="violet"] {
+   --primary: #5b57ea;
+   --primary-foreground: #ffffff;
+   --btn-save: #5b57ea;
+   --btn-save-foreground: #ffffff;
+   --ring: #818cf8;
+}
+
+[data-accent="neutral"] {
+   --primary: #0f172a;
+   --primary-foreground: #f8fafc;
+   --btn-save: #0f172a;
+   --btn-save-foreground: #f8fafc;
+   --ring: #0f172a;
+}
+
+.dark[data-accent="neutral"],
+.dark [data-accent="neutral"] {
+   --primary: #e2e8f0;
+   --primary-foreground: #0f172a;
+   --btn-save: #e2e8f0;
+   --btn-save-foreground: #0f172a;
+   --ring: #e2e8f0;
+}
+
+[data-accent="jade"] {
+   --primary: #00805a;
+   --primary-foreground: #ffffff;
+   --btn-save: #00805a;
+   --btn-save-foreground: #ffffff;
+   --ring: #00805a;
+}
+
+.dark[data-accent="jade"],
+.dark [data-accent="jade"] {
+   --primary: #00805a;
+   --primary-foreground: #ffffff;
+   --btn-save: #00805a;
+   --btn-save-foreground: #ffffff;
+   --ring: #00805a;
+}
+
+[data-accent="raspberry"] {
+   --primary: #be185d;
+   --primary-foreground: #ffffff;
+   --btn-save: #be185d;
+   --btn-save-foreground: #ffffff;
+   --ring: #be185d;
+}
+
+.dark[data-accent="raspberry"],
+.dark [data-accent="raspberry"] {
+   --primary: #d6246e;
+   --primary-foreground: #ffffff;
+   --btn-save: #d6246e;
+   --btn-save-foreground: #ffffff;
+   --ring: #d6246e;
+}
+
+[data-accent="plum"] {
+   --primary: #86198f;
+   --primary-foreground: #ffffff;
+   --btn-save: #86198f;
+   --btn-save-foreground: #ffffff;
+   --ring: #86198f;
+}
+
+.dark[data-accent="plum"],
+.dark [data-accent="plum"] {
+   --primary: #b028be;
+   --primary-foreground: #ffffff;
+   --btn-save: #b028be;
+   --btn-save-foreground: #ffffff;
+   --ring: #b028be;
+}
+
+[data-accent="slate"] {
+   --primary: #475569;
+   --primary-foreground: #ffffff;
+   --btn-save: #475569;
+   --btn-save-foreground: #ffffff;
+   --ring: #475569;
+}
+
+.dark[data-accent="slate"],
+.dark [data-accent="slate"] {
+   --primary: #64748b;
+   --primary-foreground: #ffffff;
+   --btn-save: #64748b;
+   --btn-save-foreground: #ffffff;
+   --ring: #64748b;
+}
+
+[data-accent="petrol"] {
+   --primary: #0e7490;
+   --primary-foreground: #ffffff;
+   --btn-save: #0e7490;
+   --btn-save-foreground: #ffffff;
+   --ring: #0e7490;
+}
+
+.dark[data-accent="petrol"],
+.dark [data-accent="petrol"] {
+   --primary: #0b7d9e;
+   --primary-foreground: #ffffff;
+   --btn-save: #0b7d9e;
+   --btn-save-foreground: #ffffff;
+   --ring: #0b7d9e;
+}

@@ -76,27 +76,27 @@ export function SplashScreen() {
                     </style>
                     <defs>
                         <linearGradient id="health-gradient-splash" x1="0%" y1="0%" x2="100%" y2="0%">
-                            <stop offset="0%" stopColor="var(--vital-ai)" />
-                            <stop offset="100%" stopColor="var(--vital-main)" />
+                            <stop offset="0%" stopColor="var(--logo-from)" />
+                            <stop offset="100%" stopColor="var(--logo-to)" />
                         </linearGradient>
                     </defs>
                     <path d="M2 12h3l2-3 3 10 4-14 3 7h5" className="health-pulse" />
                 </svg>
             </div>
 
-            <div className="animate-pulse flex flex-col items-center">
+            <div className="flex flex-col items-center">
                 <h1 className="text-4xl md:text-5xl font-black tracking-tighter flex items-center">
-                    <span className="bg-gradient-to-r from-vital-ai to-primary bg-clip-text text-transparent">
+                    <span className="bg-gradient-to-r from-logo-from to-logo-to bg-clip-text text-transparent">
                         Vital
                     </span>
-                    <span className="ml-1 px-3 rounded bg-vital-ai text-white text-xl md:text-2xl font-bold inline-flex items-center justify-center pb-1.5 pt-1.5 pl-2 leading-none">
+                    <span className="ml-1 px-3 rounded bg-logo-to text-logo-ink text-xl md:text-2xl font-bold inline-flex items-center justify-center pb-1.5 pt-1.5 pl-2 leading-none">
                         ai
                     </span>
                 </h1>
                 <div className="mt-4 flex gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-vital-ai/40 animate-bounce [animation-delay:-0.3s]"></span>
-                    <span className="w-1.5 h-1.5 rounded-full bg-vital-ai/60 animate-bounce [animation-delay:-0.15s]"></span>
-                    <span className="w-1.5 h-1.5 rounded-full bg-vital-ai animate-bounce"></span>
+                    <span className="w-1.5 h-1.5 rounded-full bg-logo-to/40 animate-bounce [animation-delay:-0.3s]"></span>
+                    <span className="w-1.5 h-1.5 rounded-full bg-logo-to/60 animate-bounce [animation-delay:-0.15s]"></span>
+                    <span className="w-1.5 h-1.5 rounded-full bg-logo-to animate-bounce"></span>
                 </div>
             </div>
         </div>

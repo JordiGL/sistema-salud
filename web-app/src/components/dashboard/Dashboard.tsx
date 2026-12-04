@@ -234,7 +234,7 @@ export function Dashboard({ initialMetrics, initialEvents, initialThresholds }: 
                           variant="ghost"
                           size="icon"
                           onClick={() => setViewMode('grid')}
-                          className={`h-8 w-8 rounded-md transition-all ${viewMode === 'grid' ? 'bg-background text-foreground shadow-sm ring-1 ring-black/5 dark:ring-white/10' : 'text-muted-foreground hover:text-foreground hover:bg-background/50'}`}
+                          className={`h-8 w-8 rounded-md transition-all ${viewMode === 'grid' ? 'bg-segment text-foreground shadow-sm ring-1 ring-black/5 dark:ring-white/10' : 'text-muted-foreground hover:text-foreground hover:bg-segment/50'}`}
                           title={t('History.cardView')}
                         >
                           <LayoutGrid size={16} />
@@ -243,7 +243,7 @@ export function Dashboard({ initialMetrics, initialEvents, initialThresholds }: 
                           variant="ghost"
                           size="icon"
                           onClick={() => setViewMode('table')}
-                          className={`h-8 w-8 rounded-md transition-all ${viewMode === 'table' ? 'bg-background text-foreground shadow-sm ring-1 ring-black/5 dark:ring-white/10' : 'text-muted-foreground hover:text-foreground hover:bg-background/50'}`}
+                          className={`h-8 w-8 rounded-md transition-all ${viewMode === 'table' ? 'bg-segment text-foreground shadow-sm ring-1 ring-black/5 dark:ring-white/10' : 'text-muted-foreground hover:text-foreground hover:bg-segment/50'}`}
                           title={t('History.tableView')}
                         >
                           <List size={16} />

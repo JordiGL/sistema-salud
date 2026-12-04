@@ -43,19 +43,11 @@
       /* Mismo color que el botón principal */
       --btn-save-foreground: #ffffff;
 
-      /* CLEAR Button (Limpiar) */
-      --btn-clear: #ffffff;
-      --btn-clear-foreground: #64748b;
-      /* Slate-500: Softer text for clear */
-      --btn-clear-hover: #f1f5f9;
 
-      /* DELETE Button (Eliminar) */
+      /* Eliminar */
       --destructive: #dc2626;
       /* Red-600: el texto blanco se lee */
       --destructive-foreground: #ffffff;
-      /* Alias semantic specific for Delete button */
-      --btn-delete: var(--destructive);
-      --btn-delete-foreground: var(--destructive-foreground);
 
       /* ========================================================================
        4. INPUTS & BORDERS
@@ -113,6 +105,8 @@
       --hover: #f1f5f9;
       /* Slate-100 */
 
+      /* Opción activa de pestañas y selectores: siempre más clara que su fondo */
+      --segment: #ffffff;
       --muted: #f1f5f9;
       /* Slate-100 */
       --muted-foreground: #5b697e;
@@ -122,8 +116,11 @@
       --accent-foreground: #0f172a;
 
       /* Brand Colors (Static) */
-      --vital-main: #0f172a;
       --vital-ai: #4f46e5;
+      /* Logo (menú y splash): igual en claro y oscuro, y no cambia con el color elegido. */
+      --logo-from: #2563eb;
+      --logo-to: #0e7490;
+      --logo-ink: #ffffff;
       /* Indigo-600 */
    }
 
@@ -159,16 +156,10 @@
       /* Mismo color que el botón principal */
       --btn-save-foreground: #ffffff;
 
-      --btn-clear: #25324a;
-      /* Discrete dark button */
-      --btn-clear-foreground: #f8fafc;
-      --btn-clear-hover: #334155;
 
       --destructive: #dc2626;
       /* Red-600: se distingue de la tarjeta */
       --destructive-foreground: #ffffff;
-      --btn-delete: var(--destructive);
-      --btn-delete-foreground: var(--destructive-foreground);
 
       /* 4. Inputs & Borders */
       --input: #45556f;
@@ -210,13 +201,14 @@
       --hover: #19253b;
       /* Fila o elemento resaltado */
 
+      /* Opción activa de pestañas y selectores: siempre más clara que su fondo */
+      --segment: #3b4a66;
       --muted: #25324a;
       --muted-foreground: #94a3b8;
 
       --accent: #25324a;
       --accent-foreground: #f8fafc;
 
-      --vital-main: #e2e8f0;
       /* Slate-200: final del degradado del logo */
       --vital-ai: #818cf8;
       /* Indigo-400 */

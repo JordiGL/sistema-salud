@@ -35,8 +35,8 @@ export function HealthDataForm({ onSuccess }: HealthDataFormProps) {
       className={cn(
         'h-8 px-2.5 gap-1.5 flex-1 sm:flex-none rounded-md text-xs font-medium transition-all',
         activeTab === tab
-          ? 'bg-background text-foreground shadow-sm ring-1 ring-black/5 dark:ring-white/10'
-          : 'text-muted-foreground hover:text-foreground hover:bg-background/50'
+          ? 'bg-segment text-foreground shadow-sm ring-1 ring-black/5 dark:ring-white/10'
+          : 'text-muted-foreground hover:text-foreground hover:bg-segment/50'
       )}
     >
       {icon}

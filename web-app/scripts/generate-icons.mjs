@@ -3,15 +3,14 @@
 import sharp from 'sharp';
 import { mkdirSync } from 'node:fs';
 
-// Fondo oscuro de la app con la línea del logo en degradado.
+// Fondo oscuro de la app con la línea del logo (colores --logo-* de globals.css).
 // `padding`: margen alrededor de la línea (los iconos "maskable" necesitan más).
 const iconSvg = (padding) => `
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
   <defs>
     <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#3b82f6"/>
-      <stop offset="50%" stop-color="#6366f1"/>
-      <stop offset="100%" stop-color="#06b6d4"/>
+      <stop offset="0%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#0e7490"/>
     </linearGradient>
   </defs>
   <rect width="24" height="24" fill="#020617"/>

@@ -138,6 +138,8 @@
     "menu": "MENÚ",
     "lang": "Idioma",
     "theme": "Tema",
+    "toDark": "Cambiar a tema oscuro",
+    "toLight": "Cambiar a tema claro",
     "toggleMenu": "Alternar Menú",
     "mainMenu": "Menú Principal",
     "menuDescription": "Menú de navegación principal"
@@ -287,10 +289,30 @@
       "ca": "Català"
     },
     "theme": "Tema",
-    "themeHint": "Colores claros u oscuros.",
+    "themeHint": "Claro, oscuro o el que tenga el dispositivo.",
     "themes": {
+      "system": "Automático",
       "light": "Claro",
       "dark": "Oscuro"
+    },
+    "tone": "Tono",
+    "toneHint": "Color de fondo, tarjetas y menú.",
+    "tones": {
+      "blue": "Azulado",
+      "gray": "Gris",
+      "green": "Verde"
+    },
+    "accent": "Color",
+    "accentHint": "Botones, opciones elegidas y foco.",
+    "accents": {
+      "blue": "Azul",
+      "violet": "Violeta",
+      "neutral": "Neutro",
+      "jade": "Jade",
+      "petrol": "Petróleo",
+      "raspberry": "Frambuesa",
+      "plum": "Ciruela",
+      "slate": "Pizarra"
     },
     "background": "Fondo",
     "backgroundHint": "Decoración que se ve detrás de las tarjetas.",

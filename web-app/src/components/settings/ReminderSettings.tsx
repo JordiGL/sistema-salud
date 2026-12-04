@@ -33,13 +33,13 @@ export function ReminderSettings({ pushEnabled }: { pushEnabled: boolean }) {
 
   if (!draft || !saved) {
     return (
-      <section className="bg-card border border-border rounded-2xl shadow-sm p-5">
+      <div className="p-5">
         {loadFailed ? (
           <p className="text-sm text-muted-foreground">{t('loadError')}</p>
         ) : (
           <Loader2 size={16} className="animate-spin text-muted-foreground" />
         )}
-      </section>
+      </div>
     );
   }
 
@@ -77,7 +77,7 @@ export function ReminderSettings({ pushEnabled }: { pushEnabled: boolean }) {
   };
 
   return (
-    <section className="bg-card border border-border rounded-2xl shadow-sm p-5 space-y-4">
+    <div className="p-5 space-y-4">
       <div className="flex items-start gap-3">
         <div className="p-2 rounded-lg bg-primary/10 text-primary">
           <AlarmClock size={18} />
@@ -144,6 +144,6 @@ export function ReminderSettings({ pushEnabled }: { pushEnabled: boolean }) {
           <Send size={16} /> {t('test')}
         </Button>
       </div>
-    </section>
+    </div>
   );
 }

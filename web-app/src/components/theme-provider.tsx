@@ -1,35 +1,67 @@
 "use client";
 
-import { createContext, useState, useEffect, useContext } from "react";
+import { createContext, useState, useEffect, useContext, useSyncExternalStore } from "react";
 import Cookies from "js-cookie";
-import { THEME_COLORS } from "@/config/theme";
+import { SYSTEM_DARK_QUERY, THEME_COLORS, type Theme, type ThemePreference } from "@/config/theme";
 import { DEFAULT_BACKGROUND, type Background } from "@/config/background";
-
-type Theme = "light" | "dark";
+import { DEFAULT_ACCENT, type Accent } from "@/config/accent";
+import { DEFAULT_TONE, toTone, type Tone } from "@/config/tone";
 
 type ThemeContextType = {
+    /** El tema que se ve. */
     theme: Theme;
-    setTheme: (theme: Theme) => void;
+    /** Lo elegido: un tema fijo o el del dispositivo. */
+    preference: ThemePreference;
+    setTheme: (preference: ThemePreference) => void;
     background: Background;
     setBackground: (background: Background) => void;
+    accent: Accent;
+    setAccent: (accent: Accent) => void;
+    tone: Tone;
+    setTone: (tone: Tone) => void;
 };
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
+const systemIsDark = () => window.matchMedia?.(SYSTEM_DARK_QUERY).matches ?? false;
+
+const subscribeToSystem = (onChange: () => void) => {
+    const query = window.matchMedia?.(SYSTEM_DARK_QUERY);
+    query?.addEventListener("change", onChange);
+    return () => query?.removeEventListener("change", onChange);
+};
+
+const resolveTheme = (preference: ThemePreference): Theme =>
+    preference === "system" ? (systemIsDark() ? "dark" : "light") : preference;
+
+function paintTheme(theme: Theme) {
+    const root = document.documentElement;
+    root.classList.remove("light", "dark");
+    root.classList.add(theme);
+    root.style.colorScheme = theme;
+    // Barra del sistema (las etiquetas las pone el servidor; aquí se actualizan).
+    document
+        .querySelectorAll('meta[name="theme-color"]')
+        .forEach((meta) => meta.setAttribute("content", THEME_COLORS[toTone(root.dataset.tone)][theme]));
+}
+
 export function ThemeProvider({
     children,
-    defaultTheme,
-    defaultBackground = DEFAULT_BACKGROUND
+    defaultTheme = "system",
+    defaultBackground = DEFAULT_BACKGROUND,
+    defaultAccent = DEFAULT_ACCENT,
+    defaultTone = DEFAULT_TONE
 }: {
     children: React.ReactNode;
-    defaultTheme?: string;
+    defaultTheme?: ThemePreference;
     defaultBackground?: Background;
+    defaultAccent?: Accent;
+    defaultTone?: Tone;
 }) {
-    // En el cliente manda la cookie; si no hay, el tema que pasa el servidor
-    // En el servidor Cookies.get() es undefined y se usa defaultTheme (leído de la cookie en el servidor)
-    const [theme, setTheme] = useState<Theme>(
-        (defaultTheme as Theme) || "light"
-    );
+    const [preference, setPreference] = useState<ThemePreference>(defaultTheme);
+    // En el servidor no se sabe el tema del dispositivo: se da por claro hasta montar.
+    const systemDark = useSyncExternalStore(subscribeToSystem, systemIsDark, () => false);
+    const theme: Theme = preference === "system" ? (systemDark ? "dark" : "light") : preference;
 
     const [background, setBackground] = useState<Background>(defaultBackground);
 
@@ -39,23 +71,32 @@ export function ThemeProvider({
         setBackground(newBackground);
     };
 
+    const [accent, setAccent] = useState<Accent>(defaultAccent);
+
+    const handleSetAccent = (newAccent: Accent) => {
+        Cookies.set("accent", newAccent, { expires: 365 });
+        document.documentElement.dataset.accent = newAccent;
+        setAccent(newAccent);
+    };
+
+    const [tone, setTone] = useState<Tone>(defaultTone);
+
+    const handleSetTone = (newTone: Tone) => {
+        Cookies.set("tone", newTone, { expires: 365 });
+        document.documentElement.dataset.tone = newTone;
+        // La barra del sistema usa el color de las tarjetas, que cambia con el tono.
+        paintTheme(resolveTheme(preference));
+        setTone(newTone);
+    };
+
+    // Pinta el tema al montar y cuando cambia el del dispositivo en modo automático.
+    // Se vuelve a consultar aquí: en la primera pasada `systemDark` aún no es el real.
     useEffect(() => {
-        const root = document.documentElement;
-        // Asegura la clase del tema al montar (por si la hidratación no la puso)
-        root.classList.remove("light", "dark");
-        root.classList.add(theme);
-        root.style.colorScheme = theme;
-        // Barra del sistema (la etiqueta la pone el servidor; aquí se actualiza al cambiar).
-        document.querySelector('meta[name="theme-color"]')?.setAttribute("content", THEME_COLORS[theme]);
+        paintTheme(resolveTheme(preference));
+    }, [preference, systemDark]);
 
-        // Crea la cookie si falta
-        if (!Cookies.get("theme")) {
-            Cookies.set("theme", theme, { expires: 365 });
-        }
-    }, [theme]);
-
-    const handleSetTheme = (newTheme: Theme) => {
-        Cookies.set("theme", newTheme, { expires: 365 });
+    const handleSetTheme = (newPreference: ThemePreference) => {
+        Cookies.set("theme", newPreference, { expires: 365 });
 
         const apply = () => {
             // Sin transiciones durante el cambio: si no, cada elemento cambia de color a su
@@ -64,11 +105,8 @@ export function ThemeProvider({
             style.textContent = "*,*::before,*::after{transition:none!important}";
             document.head.appendChild(style);
 
-            const root = document.documentElement;
-            root.classList.remove("light", "dark");
-            root.classList.add(newTheme);
-            root.style.colorScheme = newTheme;
-            setTheme(newTheme);
+            paintTheme(resolveTheme(newPreference));
+            setPreference(newPreference);
 
             // Fuerza que se apliquen los estilos antes de reactivar las transiciones.
             void window.getComputedStyle(document.body).opacity;
@@ -84,7 +122,7 @@ export function ThemeProvider({
     };
 
     return (
-        <ThemeContext.Provider value={{ theme, setTheme: handleSetTheme, background, setBackground: handleSetBackground }}>
+        <ThemeContext.Provider value={{ theme, preference, setTheme: handleSetTheme, background, setBackground: handleSetBackground, accent, setAccent: handleSetAccent, tone, setTone: handleSetTone }}>
             {children}
         </ThemeContext.Provider>
     );

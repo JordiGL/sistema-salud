@@ -144,7 +144,7 @@ export function EditMetricModal({ isOpen, onClose, metric, onSuccess }: EditMetr
                 <Button type="button" variant="outline" onClick={onClose} className="h-auto py-4 px-6 rounded-xl font-bold text-muted-foreground border-border hover:bg-hover hover:text-accent-foreground">
                   <ArrowLeft size={18} />
                 </Button>
-                <Button type="submit" disabled={form.formState.isSubmitting} className="h-auto py-4 px-6 rounded-xl font-bold flex gap-2 bg-save text-save-foreground border border-border shadow-lg hover:shadow-xl hover:bg-primary hover:text-primary-foreground transition-all">
+                <Button type="submit" disabled={form.formState.isSubmitting} className="h-auto py-4 px-6 rounded-xl font-bold flex gap-2 bg-save text-save-foreground border border-border shadow-lg hover:shadow-xl hover:bg-save/90 transition-all">
                   <Save size={18} />
                 </Button>
               </div>

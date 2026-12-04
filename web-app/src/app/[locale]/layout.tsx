@@ -3,6 +3,10 @@ import { Inter } from "next/font/google";
 import Script from "next/script";
 import "../globals.css";
 import "../backgrounds.css";
+import "../accents.css";
+import "../tones.css";
+import { toTone } from "@/config/tone";
+import { toAccent } from "@/config/accent";
 import { toBackground } from "@/config/background";
 import { getTranslations } from 'next-intl/server';
 import { LocaleProvider } from '@/components/locale-provider';
@@ -11,7 +15,7 @@ import es from '../../../messages/es.json';
 import ca from '../../../messages/ca.json';
 import { AppToaster } from '@/components/app-toaster';
 import { ThemeProvider } from "@/components/theme-provider";
-import { THEME_COLORS } from "@/config/theme";
+import { SYSTEM_THEME_SCRIPT, THEME_COLORS, toThemePreference } from "@/config/theme";
 import { SplashScreen } from "@/components/splash-screen";
 import { ServiceWorkerRegister } from "@/components/service-worker";
 
@@ -37,9 +41,17 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 
 // La barra del sistema sigue el tema elegido en la app, no el del teléfono.
 export async function generateViewport() {
-  const theme = (await cookies()).get("theme")?.value === "dark" ? "dark" : "light";
+  const cookieStore = await cookies();
+  const theme = toThemePreference(cookieStore.get("theme")?.value);
+  const colors = THEME_COLORS[toTone(cookieStore.get("tone")?.value)];
   return {
-    themeColor: THEME_COLORS[theme],
+    themeColor:
+      theme === "system"
+        ? [
+            { media: "(prefers-color-scheme: light)", color: colors.light },
+            { media: "(prefers-color-scheme: dark)", color: colors.dark },
+          ]
+        : colors[theme],
     width: "device-width",
     initialScale: 1,
     maximumScale: 1,
@@ -59,12 +71,15 @@ export default async function RootLayout({
   const { locale } = await params;
 
   const cookieStore = await cookies();
-  const theme = cookieStore.get("theme")?.value || "light";
+  const theme = toThemePreference(cookieStore.get("theme")?.value);
   const background = toBackground(cookieStore.get("background")?.value);
+  const accent = toAccent(cookieStore.get("accent")?.value);
+  const tone = toTone(cookieStore.get("tone")?.value);
 
   return (
-    <html lang={locale} className={theme} data-background={background} suppressHydrationWarning>
+    <html lang={locale} className={theme === "system" ? undefined : theme} data-background={background} data-accent={accent} data-tone={tone} suppressHydrationWarning>
       <body className={inter.className}>
+        {theme === "system" && <script dangerouslySetInnerHTML={{ __html: SYSTEM_THEME_SCRIPT }} />}
         {/* El splash solo se ve la primera vez en cada sesión: este script lo oculta
             antes de pintar si ya se vio (p. ej. al recargar o cambiar de idioma). */}
         <Script
@@ -75,7 +90,7 @@ export default async function RootLayout({
           }}
         />
         <LocaleProvider initialLocale={isLocale(locale) ? locale : 'es'} messagesByLocale={{ es, ca }}>
-          <ThemeProvider defaultTheme={theme} defaultBackground={background}>
+          <ThemeProvider defaultTheme={theme} defaultBackground={background} defaultAccent={accent} defaultTone={tone}>
             <SplashScreen />
             <ServiceWorkerRegister />
             {children}

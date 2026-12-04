@@ -138,6 +138,8 @@
     "menu": "MENÚ",
     "lang": "Idioma",
     "theme": "Tema",
+    "toDark": "Canvia al tema fosc",
+    "toLight": "Canvia al tema clar",
     "toggleMenu": "Alternar Menú",
     "mainMenu": "Menú Principal",
     "menuDescription": "Menú de navegació principal"
@@ -287,10 +289,30 @@
       "ca": "Català"
     },
     "theme": "Tema",
-    "themeHint": "Colors clars o foscos.",
+    "themeHint": "Clar, fosc o el que tingui el dispositiu.",
     "themes": {
+      "system": "Automàtic",
       "light": "Clar",
       "dark": "Fosc"
+    },
+    "tone": "To",
+    "toneHint": "Color de fons, targetes i menú.",
+    "tones": {
+      "blue": "Blavós",
+      "gray": "Gris",
+      "green": "Verd"
+    },
+    "accent": "Color",
+    "accentHint": "Botons, opcions triades i focus.",
+    "accents": {
+      "blue": "Blau",
+      "violet": "Violeta",
+      "neutral": "Neutre",
+      "jade": "Jade",
+      "petrol": "Petroli",
+      "raspberry": "Gerd",
+      "plum": "Pruna",
+      "slate": "Pissarra"
     },
     "background": "Fons",
     "backgroundHint": "Decoració que es veu darrere de les targetes.",

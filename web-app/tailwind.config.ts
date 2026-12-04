@@ -53,12 +53,13 @@ const config = {
                     DEFAULT: "var(--card)",
                     foreground: "var(--card-foreground)",
                 },
+                logo: {
+                    from: "var(--logo-from)",
+                    to: "var(--logo-to)",
+                    ink: "var(--logo-ink)",
+                },
                 vital: {
-                    main: "var(--vital-main)",
                     ai: "var(--vital-ai)",
-                    success: "#10b981", // emerald-500
-                    warning: "#f59e0b", // amber-500
-                    danger: "#ef4444", // red-500
                 },
                 chart: {
                     systolic: "var(--chart-systolic)",
@@ -75,27 +76,12 @@ const config = {
                     DEFAULT: "var(--chart-event)",
                 },
 
-                // Semantic Button colors
-                btn: {
-                    save: {
-                        DEFAULT: "var(--btn-save)",
-                        foreground: "var(--btn-save-foreground)",
-                    },
-                    clear: {
-                        DEFAULT: "var(--btn-clear)",
-                        foreground: "var(--btn-clear-foreground)",
-                        hover: "var(--btn-clear-hover)",
-                    },
-                    delete: {
-                        DEFAULT: "var(--btn-delete)",
-                        foreground: "var(--btn-delete-foreground)",
-                    },
-                },
-                // Keep 'save' for backward compatibility if any
+                // Botón Guardar
                 save: {
                     DEFAULT: "var(--btn-save)",
                     foreground: "var(--btn-save-foreground)",
                 },
+                segment: "var(--segment)",
             },
             borderRadius: {
                 lg: "var(--radius)",

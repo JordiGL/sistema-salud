@@ -73,8 +73,8 @@ export function NotificationSettings() {
     }, 'testError');
 
   return (
-    <div className="space-y-6">
-    <section className="bg-card border border-border rounded-2xl shadow-sm p-5 space-y-4">
+    <section className="divide-y divide-border">
+    <div className="p-5 space-y-4">
       <div className="flex items-start gap-3">
         <div className="p-2 rounded-lg bg-primary/10 text-primary">
           {state === 'on' ? <Bell size={18} /> : <BellOff size={18} />}
@@ -121,8 +121,8 @@ export function NotificationSettings() {
           )}
         </div>
       )}
-    </section>
-    <ReminderSettings pushEnabled={state === 'on'} />
     </div>
+    <ReminderSettings pushEnabled={state === 'on'} />
+    </section>
   );
 }
