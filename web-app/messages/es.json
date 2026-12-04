@@ -52,6 +52,8 @@
     "diastolic": "Diastólica",
     "stats": {
       "last": "Último",
+      "change": "{value} que el anterior",
+      "same": "Igual que el anterior",
       "min": "Mínimo",
       "avg": "Media",
       "max": "Máximo"
@@ -60,9 +62,11 @@
     "timeOfDay": "Momento del día",
     "inChart": "En la gráfica",
     "reset": "Restablecer",
-    "download": "Descargar",
     "eventLines": "Líneas de eventos",
-    "trendNote": "Hay muchos registros: la línea es la media de cada {days} días y cada punto, una medición."
+    "lossWarning": "Aviso al perder más de un {pct} %",
+    "lossDanger": "Alerta con más de un {pct} %",
+    "lossReference": "respecto al máximo de los {days} días anteriores (o al último peso, si no hay ninguno en ese plazo).",
+    "trendNote": "Los puntos son tus mediciones. La línea es la tendencia: el promedio de {days} días."
   },
   "Tabs": {
     "history": "Registros",

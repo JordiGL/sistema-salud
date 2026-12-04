@@ -132,18 +132,33 @@ export function computeStatuses(
   return result;
 }
 
-/** Pérdida respecto al peso máximo registrado en el periodo anterior. */
+/**
+ * Peso con el que se compara: el máximo del periodo anterior y, si en él no hay ninguno,
+ * el último anterior, para que una pérdida no pase sin avisar tras un tiempo sin pesarse.
+ */
+function referenceWeight(
+  time: number,
+  weights: { time: number; value: number }[],
+  periodDays: number,
+): number | null {
+  const previous = weights.filter((w) => w.time < time);
+  if (previous.length === 0) return null;
+  const since = time - periodDays * DAY_MS;
+  const inPeriod = previous.filter((w) => w.time >= since);
+  if (inPeriod.length > 0) return Math.max(...inPeriod.map((w) => w.value));
+  return previous.reduce((last, w) => (w.time > last.time ? w : last)).value;
+}
+
+/** Pérdida respecto al peso de referencia (ver `referenceWeight`). */
 function weightLossStatus(
   weight: number,
   time: number,
   previous: { time: number; value: number }[],
   rule: ThresholdConfig['weight'],
 ): HealthStatus {
-  const since = time - rule.periodDays * DAY_MS;
-  const inPeriod = previous.filter((w) => w.time >= since && w.time < time);
-  if (inPeriod.length === 0) return 'normal';
+  const reference = referenceWeight(time, previous, rule.periodDays);
+  if (reference === null) return 'normal';
 
-  const reference = Math.max(...inPeriod.map((w) => w.value));
   const lossPct = ((reference - weight) / reference) * 100;
   if (rule.lossDangerPct !== null && lossPct > rule.lossDangerPct)
     return 'danger';

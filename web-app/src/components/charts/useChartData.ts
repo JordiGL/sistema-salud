@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { metricApi } from '@/lib/api';
 import { fitDomain, inTimeOfDay } from '@/lib/chart-utils';
-import { computeStatuses } from '@/lib/thresholds';
+import { computeStatuses, weightLossLimits } from '@/lib/thresholds';
 import { useThresholds } from '@/components/thresholds/ThresholdsContext';
 import type { HealthEvent, Metric } from '@/types/metrics';
 import type { ChartPoint, DateRange, MetricChartConfig, TimeOfDay } from './chart-types';
@@ -106,6 +106,10 @@ export function useChartData(config: MetricChartConfig, initialData: Metric[], e
   // subida de CA125 dependen de los anteriores.
   const statuses = useMemo(() => computeStatuses(initialData, thresholds), [initialData, thresholds]);
 
+  // Peso: la regla de pérdida, registro a registro, para dibujarla (solo en su gráfica).
+  const weightRule = series.some(s => s.statusKey === 'weight') ? thresholds.weight : null;
+  const lossLimits = useMemo(() => (weightRule ? weightLossLimits(initialData, weightRule) : null), [initialData, weightRule]);
+
   const combinedData = useMemo<ChartPoint[]>(
     () => finalData.map(m => {
       const point: ChartPoint = { ...m };
@@ -114,9 +118,14 @@ export function useChartData(config: MetricChartConfig, initialData: Metric[], e
         point[s.key] = s.getValue(m);
         if (statusKey) point[`${s.key}_status`] = statuses.get(m.id)?.[statusKey];
       });
+      const limits = lossLimits?.get(m.id);
+      if (limits) {
+        point.lossWarning = limits.warning;
+        point.lossDanger = limits.danger;
+      }
       return point;
     }),
-    [finalData, series, statuses],
+    [finalData, series, statuses, lossLimits],
   );
 
   // Líneas de referencia: límites de aviso y alerta de cada serie (sin repetir valores).
@@ -134,8 +143,10 @@ export function useChartData(config: MetricChartConfig, initialData: Metric[], e
   // Eje Y calculado con todos los datos para que no salte al filtrar.
   const yDomain = useMemo(() => {
     const values = initialData.flatMap(m => series.map(s => s.getValue(m))).filter((v): v is number => v !== null && v > 0);
+    // Las líneas de pérdida de peso tienen que verse enteras.
+    for (const { warning, danger } of lossLimits?.values() ?? []) values.push(...[warning, danger].filter(v => v !== null));
     return fitDomain(values, referenceLines.map(l => l.y), config.yScale);
-  }, [config.yScale, initialData, series, referenceLines]);
+  }, [config.yScale, initialData, series, referenceLines, lossLimits]);
 
   return {
     filters: { dateRange, setDateRange, filterValue, setFilterValue, timeOfDay, setTimeOfDay, filterOptions },
@@ -146,5 +157,6 @@ export function useChartData(config: MetricChartConfig, initialData: Metric[], e
     chartEvents,
     combinedData,
     referenceLines,
+    weightRule,
   };
 }

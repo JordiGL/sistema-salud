@@ -52,6 +52,8 @@
     "diastolic": "Diastòlica",
     "stats": {
       "last": "Últim",
+      "change": "{value} que l'anterior",
+      "same": "Igual que l'anterior",
       "min": "Mínim",
       "avg": "Mitjana",
       "max": "Màxim"
@@ -60,9 +62,11 @@
     "timeOfDay": "Moment del dia",
     "inChart": "Al gràfic",
     "reset": "Restableix",
-    "download": "Descarregar",
     "eventLines": "Línies d'esdeveniments",
-    "trendNote": "Hi ha molts registres: la línia és la mitjana de cada {days} dies i cada punt, una mesura."
+    "lossWarning": "Avís en perdre més d’un {pct} %",
+    "lossDanger": "Alerta amb més d’un {pct} %",
+    "lossReference": "respecte al màxim dels {days} dies anteriors (o a l’últim pes, si no n’hi ha cap en aquest termini).",
+    "trendNote": "Els punts són les teves mesures. La línia és la tendència: la mitjana de {days} dies."
   },
   "Tabs": {
     "history": "Registres",

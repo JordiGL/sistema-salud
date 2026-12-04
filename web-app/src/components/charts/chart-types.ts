@@ -33,8 +33,6 @@ export interface MetricChartConfig {
   /** Cómo se ajusta el eje Y a los datos. */
   yScale: YScale;
   showAvg?: boolean;
-  /** Muestra también el valor del registro más reciente. */
-  showLast?: boolean;
   avgDecimals?: number;
   tableColumns: string[];
 }

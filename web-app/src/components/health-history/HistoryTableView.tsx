@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { MoveHorizontal } from 'lucide-react';
 import { Metric, HealthEvent } from '@/types/metrics';
@@ -53,10 +53,12 @@ interface HistoryTableViewProps {
   readOnly?: boolean;
   onRefresh: () => void;
   embedded?: boolean;
+  /** Cabecera dentro del mismo bloque que la tabla. */
+  header?: ReactNode;
   visibleColumns?: string[];
 }
 
-export function HistoryTableView({ data, readOnly = false, onRefresh, embedded = false, visibleColumns }: HistoryTableViewProps) {
+export function HistoryTableView({ data, readOnly = false, onRefresh, embedded = false, header, visibleColumns }: HistoryTableViewProps) {
   const t = useTranslations();
 
   const [itemToDelete, setItemToDelete] = useState<HistoryItem | null>(null);
@@ -80,11 +82,12 @@ export function HistoryTableView({ data, readOnly = false, onRefresh, embedded =
   // Solo se dibujan los primeros registros; el resto con "Mostrar más".
   const { visible: visibleRows, remaining, showMore } = usePagedList(sortedData);
 
-  const containerClass = embedded ? 'bg-transparent' : 'bg-card rounded-md border-border border shadow-sm';
+  const containerClass = embedded ? 'bg-transparent' : 'bg-card rounded-xl border-border border shadow-sm overflow-hidden';
 
   return (
     <>
       <div className={containerClass}>
+        {header}
         <div className="md:hidden flex items-center justify-center gap-2 p-2 bg-muted/20 text-xs font-semibold text-muted-foreground border-b border-border">
           <MoveHorizontal size={14} className="animate-pulse" /> <span>{t('History.scrollHint')}</span>{' '}
           <MoveHorizontal size={14} className="animate-pulse" />

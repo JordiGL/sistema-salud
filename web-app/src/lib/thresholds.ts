@@ -98,18 +98,56 @@ export function computeStatuses(metrics: Metric[], config: ThresholdConfig): Map
   return result;
 }
 
-/** Pérdida respecto al peso máximo registrado en el periodo anterior. */
+/**
+ * Peso con el que se compara: el máximo del periodo anterior y, si en él no hay ninguno,
+ * el último anterior, para que una pérdida no pase sin avisar tras un tiempo sin pesarse.
+ */
+function referenceWeight(
+  time: number,
+  weights: { time: number; value: number }[],
+  periodDays: number,
+): number | null {
+  const previous = weights.filter(w => w.time < time);
+  if (previous.length === 0) return null;
+  const since = time - periodDays * DAY_MS;
+  const inPeriod = previous.filter(w => w.time >= since);
+  if (inPeriod.length > 0) return Math.max(...inPeriod.map(w => w.value));
+  return previous.reduce((last, w) => (w.time > last.time ? w : last)).value;
+}
+
+export interface WeightLimits {
+  warning: number | null;
+  danger: number | null;
+}
+
+/**
+ * Para cada registro de peso, el peso por debajo del cual salta el aviso o la alerta:
+ * la misma regla que su estado, para poder dibujarla en la gráfica.
+ */
+export function weightLossLimits(metrics: Metric[], rule: ThresholdConfig['weight']): Map<string, WeightLimits> {
+  const weights = metrics
+    .filter(m => isNumber(m.weight))
+    .map(m => ({ id: m.id, time: new Date(m.createdAt).getTime(), value: m.weight as number }));
+  const result = new Map<string, WeightLimits>();
+  for (const w of weights) {
+    const reference = referenceWeight(w.time, weights, rule.periodDays);
+    if (reference === null) continue;
+    const limit = (pct: number | null) => (pct === null ? null : Math.round(reference * (100 - pct)) / 100);
+    result.set(w.id, { warning: limit(rule.lossWarningPct), danger: limit(rule.lossDangerPct) });
+  }
+  return result;
+}
+
+/** Pérdida respecto al peso de referencia (ver `referenceWeight`). */
 function weightLossStatus(
   weight: number,
   time: number,
   previous: { time: number; value: number }[],
   rule: ThresholdConfig['weight'],
 ): HealthStatus {
-  const since = time - rule.periodDays * DAY_MS;
-  const inPeriod = previous.filter(w => w.time >= since && w.time < time);
-  if (inPeriod.length === 0) return 'normal';
+  const reference = referenceWeight(time, previous, rule.periodDays);
+  if (reference === null) return 'normal';
 
-  const reference = Math.max(...inPeriod.map(w => w.value));
   const lossPct = ((reference - weight) / reference) * 100;
   if (rule.lossDangerPct !== null && lossPct > rule.lossDangerPct) return 'danger';
   if (rule.lossWarningPct !== null && lossPct > rule.lossWarningPct) return 'warning';

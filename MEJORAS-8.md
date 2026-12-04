@@ -55,18 +55,24 @@ En móvil solo salen la primera y la última fecha, y nunca el año. Propuesta: 
 
 **Hecho:** hasta 4 fechas en móvil y 7 en escritorio; a partir de unos 100 días, meses con su año.
 
-### 2.5 El cuadro al tocar un punto
+### 2.5 El cuadro al tocar un punto ✅
 En móvil tapa buena parte de la gráfica, no dice el día de la semana y la barra que separa fecha y hora casi no se ve.
+
+**Hecho:** en móvil ya no flota sobre la gráfica: es una barra que ocupa el sitio de la leyenda, con el día de la semana, la hora, el valor y, en pequeño, contexto y notas. En escritorio se mantiene el cuadro flotante.
 
 ---
 
 ## 3. Lo que falta
 
-### 3.1 Último valor y cambio
+### 3.1 Último valor y cambio ✅
 Solo Peso muestra «Último». En CA125 se ven mínimo y máximo, cuando lo importante es el último valor y cuánto ha cambiado respecto al anterior. Propuesta: «Último» en todas, con la diferencia respecto al anterior.
 
-### 3.2 La regla de pérdida de peso no se ve
+**Hecho:** todas muestran primero «Último», con la diferencia respecto al registro anterior de los que se ven (según periodo y filtros), sin color.
+
+### 3.2 La regla de pérdida de peso no se ve ✅
 Los umbrales de peso (pérdida respecto al máximo de los últimos días) no aparecen en su gráfica.
+
+**Hecho:** dos líneas discontinuas muestran, en cada fecha, por debajo de qué peso salta el aviso o la alerta, con su número a la derecha y la regla explicada debajo. Además, si no hay ningún peso en el periodo, ahora se compara con el último anterior (antes no se avisaba), también en las notificaciones.
 
 ---
 
@@ -80,7 +86,7 @@ Mientras carga se dibujan filtros que luego no aparecen (están tras la lupa), y
 ### 4.2 Filtros ✅
 Al cerrar la lupa se borran. En móvil ya se ven bien; queda decidir si el periodo se deja siempre visible.
 
-**Hecho:** periodo siempre visible (7, 15, 30 días o todo); momento del día y contexto o lugar también a la vista si caben, y si no, dentro del botón de filtros, junto a líneas de eventos y «Restablecer». Cerrarlo no borra nada y un punto avisa de que hay un filtro. Descargar pasa al final de la tarjeta.
+**Hecho:** periodo siempre visible (7, 15, 30 días o todo); momento del día y contexto o lugar también a la vista si caben, y si no, dentro del botón de filtros, junto a líneas de eventos y «Restablecer». Cerrarlo no borra nada y un punto avisa de que hay un filtro. Descargar va en la cabecera de la tabla de registros, como en Registros.
 
 ---
 

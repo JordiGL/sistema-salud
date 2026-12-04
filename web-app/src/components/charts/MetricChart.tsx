@@ -13,6 +13,7 @@ import { ChartContainer, ChartTooltip, ChartConfig } from '@/components/ui/chart
 import { ChartSkeleton } from './ChartSkeleton';
 import { ChartHeader } from './ChartHeader';
 import { ChartTooltipBody } from './ChartTooltipBody';
+import { PointBar } from './PointBar';
 import { XAxisTick, levelColor, renderDot, type DotProps } from './chart-parts';
 import { EventStrip, PLOT_LEFT, PLOT_RIGHT } from './EventStrip';
 import { useChartData } from './useChartData';
@@ -25,6 +26,8 @@ export type { ChartSeries, MetricChartConfig } from './chart-types';
 // La opción de las líneas de eventos se recuerda en el dispositivo, para todas las gráficas.
 const EVENT_LINES_KEY = 'vitalai-event-lines';
 const readEventLines = () => typeof window !== 'undefined' && localStorage.getItem(EVENT_LINES_KEY) === '1';
+
+const LOSS_LINES = [{ key: 'lossWarning', level: 'warning' }, { key: 'lossDanger', level: 'danger' }] as const;
 
 interface MetricChartProps {
   config: MetricChartConfig;
@@ -45,7 +48,7 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
 
   const {
     filters, loading, isEmpty, yDomain, finalData, chartEvents,
-    combinedData, referenceLines,
+    combinedData, referenceLines, weightRule,
   } = useChartData(config, initialData, events);
 
   const eventTypes = Array.from(new Set(chartEvents.map(e => e.type)));
@@ -65,6 +68,8 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
   // Días señalados en la franja. Sus líneas se dibujan siempre; las demás, solo con la opción activada.
   const [activeDays, setActiveDays] = useState<string[]>([]);
   const [showLines, setShowLines] = useState(readEventLines);
+  // Móvil: hueco de la leyenda donde se pinta el registro señalado.
+  const [pointBar, setPointBar] = useState<HTMLDivElement | null>(null);
   const toggleLines = (checked: boolean) => {
     setShowLines(checked);
     localStorage.setItem(EVENT_LINES_KEY, checked ? '1' : '0');
@@ -100,6 +105,17 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
     ? dateTicks(combinedData[0].timestamp, combinedData[combinedData.length - 1].timestamp, isMobile ? 4 : 7)
     : null;
 
+  // La regla de pérdida en palabras, con los valores configurados.
+  const lossRules = weightRule
+    ? [
+        weightRule.lossWarningPct !== null && tCharts('lossWarning', { pct: weightRule.lossWarningPct }),
+        weightRule.lossDangerPct !== null && tCharts('lossDanger', { pct: weightRule.lossDangerPct }),
+      ].filter(Boolean)
+    : [];
+  const lossNote = weightRule && lossRules.length > 0
+    ? `${lossRules.join(' · ')} ${tCharts('lossReference', { days: weightRule.periodDays })}`
+    : '';
+
   if (loading && isEmpty) return <ChartSkeleton />;
 
   return (
@@ -124,7 +140,9 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
             </div>
           ) : (
             <div className={`flex flex-col gap-4 ${loading ? 'opacity-50' : 'opacity-100'} transition-opacity duration-300`}>
-              {chartEvents.length > 0 && (
+              {/* Leyenda de eventos. En móvil, la barra del registro señalado ocupa este sitio, y la
+                  altura se reserva aunque no haya eventos para que la gráfica no salte. */}
+              <div className={isMobile ? 'relative min-h-12' : chartEvents.length > 0 ? '' : 'hidden'}>
                 <div className="flex flex-wrap gap-x-3 gap-y-1 px-2">
                   {eventTypes.map(type => (
                     <div key={type} className="flex items-center gap-1.5">
@@ -133,7 +151,8 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
                     </div>
                   ))}
                 </div>
-              )}
+                {isMobile && <div ref={setPointBar} className="pointer-events-none absolute inset-x-0 top-0 h-full [&>div]:h-full" />}
+              </div>
 
               <div className="flex-1 min-w-0">
                 {chartEvents.length > 0 && combinedData.length > 0 && (
@@ -165,21 +184,21 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
                     />
                     <YAxis width={PLOT_LEFT} domain={yDomain} tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} ticks={yTicks} interval={0} axisLine={false} tickLine={false} />
                     <ChartTooltip
+                      portal={isMobile ? pointBar : undefined}
+                      wrapperStyle={isMobile ? { height: '100%' } : undefined}
                       // Con un evento señalado no se muestra además el cuadro de un registro.
                       cursor={{ stroke: 'var(--border)', strokeWidth: 2 }}
                       content={({ active, payload }) => {
                         if (!active || !payload || !payload.length || activeDays.length > 0) return null;
                         const point = payload[0].payload as ChartPoint;
-                        return (
-                          <ChartTooltipBody
-                            point={point}
-                            series={series}
-                            unit={config.unit}
-                            byContext={byContext}
-                            filterLabel={(byContext ? point.measurementContext : point.weightLocation) ?? undefined}
-                            renderFilterValue={renderFilterValue}
-                          />
-                        );
+                        const details = {
+                          point,
+                          series,
+                          unit: config.unit,
+                          filterLabel: (byContext ? point.measurementContext : point.weightLocation) ?? undefined,
+                          renderFilterValue,
+                        };
+                        return isMobile ? <PointBar {...details} /> : <ChartTooltipBody {...details} byContext={byContext} />;
                       }}
                     />
 
@@ -194,6 +213,28 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
                         dot={false}
                         activeDot={false}
                         isAnimationActive={false}
+                      />
+                    ))}
+
+                    {/* Peso: por debajo de estas líneas, aviso o alerta por pérdida. */}
+                    {weightRule && LOSS_LINES.map(({ key, level }) => (
+                      <Line
+                        key={key}
+                        type="linear"
+                        dataKey={key}
+                        className="loss-line"
+                        stroke={levelColor(level)}
+                        strokeDasharray="6 4"
+                        strokeWidth={1.5}
+                        dot={false}
+                        activeDot={false}
+                        isAnimationActive={false}
+                        // Un registro sin peso anterior no tiene límite: que no corte la línea.
+                        connectNulls
+                        // El número de la línea, a la derecha de su final.
+                        label={({ x, y, value, index }) => index === plotData.findLastIndex(p => p[key] != null) && value != null
+                          ? <text key={key} x={Number(x) + 5} y={Number(y) + 3} fontSize={10} fontWeight={700} fill={levelColor(level)}>{Number(value).toFixed(1)}</text>
+                          : <g key={`${key}-${index}`} />}
                       />
                     ))}
 
@@ -243,6 +284,9 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
                       )}
                   </LineChart>
                 </ChartContainer>
+                {weightRule && lossNote && (
+                  <p className="mt-2 text-center text-xs text-muted-foreground">{lossNote}</p>
+                )}
                 {dense && (
                   <p className="mt-2 text-center text-xs text-muted-foreground">{tCharts('trendNote', { days: TREND_DAYS })}</p>
                 )}
@@ -264,16 +308,10 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
                   bgClass={s.stats?.bgClass ?? 'bg-muted/50'}
                   unit={series.length > 1 ? undefined : config.unit}
                   showAvg={config.showAvg}
-                  showLast={config.showLast}
                   avgDecimals={config.avgDecimals}
                   legendDotColor={s.color}
                 />
               ))}
-            </div>
-            {/* Descargar lo que se ve: se usa poco, así que va al final. */}
-            <div className="mt-6 flex flex-wrap items-center justify-end gap-2">
-              <span className="text-xs font-semibold text-muted-foreground">{tCharts('download')}</span>
-              <ExportButtons metrics={exportData} events={[]} fileName={config.exportName} backupName={config.exportName} />
             </div>
           </CardFooter>
         )}
@@ -281,6 +319,13 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
 
       <div className="animate-in fade-in duration-700 delay-100">
         <HistoryTableView
+          // Como en Registros: cuántos hay y descargar lo que se ve.
+          header={finalData.length > 0 && (
+            <div className="p-4 border-b border-border bg-muted/30 flex flex-wrap items-center justify-between gap-3">
+              <span className="text-xs font-bold bg-primary/10 px-2.5 py-1 rounded-full border border-primary/20">{finalData.length}</span>
+              <ExportButtons metrics={exportData} events={[]} fileName={config.exportName} backupName={config.exportName} className="w-full sm:w-auto" />
+            </div>
+          )}
           data={finalData}
           readOnly
           onRefresh={() => { }}

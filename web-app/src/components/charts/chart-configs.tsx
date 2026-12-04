@@ -51,7 +51,6 @@ export const CHART_CONFIGS: Record<ChartTab, MetricChartConfig> = {
     unit: 'kg',
     filterBy: 'location',
     yScale: { minSpan: 10 },
-    showLast: true,
     avgDecimals: 1,
     series: [{ key: 'weight', getValue: m => numeric(m.weight), statusKey: 'weight', labelKey: 'weightTitle', color: 'var(--chart-metric)' }],
     tableColumns: ['createdAt', 'weightLocation', 'weight', 'notes'],

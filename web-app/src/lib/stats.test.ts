@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { calculateStats } from './stats';
+import { calculateStats, lastChange } from './stats';
 
 describe('calculateStats', () => {
   it('redondea la media a los decimales pedidos', () => {
@@ -18,5 +18,17 @@ describe('calculateStats', () => {
   it('devuelve null si no hay números válidos', () => {
     expect(calculateStats([])).toBeNull();
     expect(calculateStats([null, undefined])).toBeNull();
+  });
+});
+
+describe('lastChange', () => {
+  it('da el último valor y la diferencia con el anterior', () => {
+    expect(lastChange([66.1, 65.4])).toEqual({ last: 65.4, change: -0.7 });
+    expect(lastChange([20, 28, 28])).toEqual({ last: 28, change: 0 });
+  });
+
+  it('no hay cambio con un solo valor, ni nada sin valores', () => {
+    expect(lastChange([28])).toEqual({ last: 28, change: null });
+    expect(lastChange([])).toBeNull();
   });
 });
