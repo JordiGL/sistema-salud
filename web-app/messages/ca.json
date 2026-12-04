@@ -58,6 +58,8 @@
     },
     "weekOf": "Setmana del",
     "weekAverage": "Mitjana de {count, plural, one {# registre} other {# registres}}",
+    "options": "Opcions de la gràfica",
+    "eventLines": "Línies d'esdeveniments",
     "weeklyNote": "Més de {max} registres: cada punt és la mitjana d'una setmana. Filtra per dates per veure'ls un a un."
   },
   "Tabs": {

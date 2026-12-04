@@ -4,7 +4,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { metricApi } from '@/lib/api';
-import { MAX_CHART_POINTS, inTimeOfDay, interpolate, weeklyAverages } from '@/lib/chart-utils';
+import { MAX_CHART_POINTS, inTimeOfDay, weeklyAverages } from '@/lib/chart-utils';
+import { computeStatuses, rangeStatus } from '@/lib/thresholds';
 import { useThresholds } from '@/components/thresholds/ThresholdsContext';
 import type { HealthEvent, Metric } from '@/types/metrics';
 import type { ChartPoint, DateRange, MetricChartConfig, TimeOfDay } from './chart-types';
@@ -95,41 +96,40 @@ export function useChartData(config: MetricChartConfig, initialData: Metric[], e
     });
   }, [filteredEvents, finalData]);
 
-  // Métricas y eventos en un solo array; los eventos se colocan sobre la línea.
   // Con muchos registros, una media por semana: la línea se lee mejor y se dibuja más rápido.
   const aggregated = finalData.length > MAX_CHART_POINTS;
+
+  // Estado de cada registro, como en la tabla: calculado con todos, porque el peso y la
+  // subida de CA125 dependen de los anteriores.
+  const statuses = useMemo(() => computeStatuses(initialData, thresholds), [initialData, thresholds]);
 
   const combinedData = useMemo(() => {
     if (finalData.length === 0) return [];
 
-    const metricPoints: ChartPoint[] = aggregated
+    const points: ChartPoint[] = aggregated
       ? weeklyAverages(
           finalData.map(m => ({ timestamp: m.timestamp, values: series.map(s => s.getValue(m)) })),
         ).map(({ week, timestamp, values, count }) => {
-          const point: ChartPoint = { id: `week-${week}`, timestamp, isEvent: false, week, count };
-          series.forEach((s, i) => { point[s.key] = values[i]; });
+          const point: ChartPoint = { id: `week-${week}`, timestamp, week, count };
+          series.forEach((s, i) => {
+            point[s.key] = values[i];
+            // Una media solo se compara con los límites.
+            if (s.thresholdKey) point[`${s.key}_status`] = rangeStatus(values[i], thresholds[s.thresholdKey]);
+          });
           return point;
         })
       : finalData.map(m => {
-          const point: ChartPoint = { ...m, isEvent: false };
-          series.forEach(s => { point[s.key] = s.getValue(m); });
+          const point: ChartPoint = { ...m };
+          series.forEach(s => {
+            const statusKey = s.statusKey ?? s.thresholdKey;
+            point[s.key] = s.getValue(m);
+            if (statusKey) point[`${s.key}_status`] = statuses.get(m.id)?.[statusKey];
+          });
           return point;
         });
 
-    const seriesPoints = series.map(s =>
-      metricPoints.map(p => ({ timestamp: p.timestamp, value: (p[s.key] as number | null) ?? 0 })),
-    );
-    const points = [...metricPoints];
-
-    chartEvents.forEach(event => {
-      const timestamp = new Date(event.date).getTime();
-      const point: ChartPoint = { ...event, timestamp, isEvent: true, createdAt: event.date };
-      series.forEach((s, i) => { point[s.key] = interpolate(seriesPoints[i], timestamp); });
-      points.push(point);
-    });
-
     return points.sort((a, b) => a.timestamp - b.timestamp);
-  }, [finalData, chartEvents, series, aggregated]);
+  }, [finalData, series, aggregated, statuses, thresholds]);
 
   // Líneas de referencia: límites de aviso y alerta de cada serie (sin repetir valores).
   const referenceLines = useMemo(() => {

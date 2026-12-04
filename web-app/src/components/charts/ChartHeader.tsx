@@ -9,18 +9,20 @@ import { CardHeader } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
+import { ChartOptions, type ChartOption } from './ChartOptions';
 import type { DateRange, TimeOfDay } from './chart-types';
 
 const TAB_TRIGGER =
   'text-[11px] font-medium h-7 rounded-lg data-[state=active]:bg-segment data-[state=active]:text-foreground data-[state=active]:shadow-sm flex-1 lg:flex-none';
 
-/** Cabecera de la gráfica: exportar y, tras la lupa, los filtros (fechas, franja horaria, contexto o lugar). */
+/** Cabecera de la gráfica: exportar, los filtros (tras la lupa) y las opciones (tras el engranaje). */
 export function ChartHeader({
   exportData,
   exportName,
   byContext,
   renderFilterValue,
   filters,
+  options,
 }: {
   exportData: Metric[];
   exportName: string;
@@ -35,6 +37,8 @@ export function ChartHeader({
     setFilterValue: (value: string) => void;
     filterOptions: string[];
   };
+  /** Opciones del engranaje; sin ninguna, no se muestra. */
+  options: ChartOption[];
 }) {
   const tFilter = useTranslations('Filters');
   const tHistory = useTranslations('History');
@@ -52,11 +56,11 @@ export function ChartHeader({
   };
 
   return (
-    <CardHeader className="p-4 sm:p-6">
-      {/* Exportar a la izquierda y la lupa a la derecha, como en el historial. Los filtros
+    <CardHeader data-chart-header className="p-4 sm:p-6">
+      {/* Exportar a la izquierda; la lupa y el engranaje a la derecha. Los filtros
           van junto a la lupa en pantallas grandes y apilados y a todo el ancho en las estrechas. */}
       <div className="flex flex-wrap items-center gap-2">
-        <ExportButtons metrics={exportData} events={[]} fileName={exportName} backupName={exportName} className="mr-auto" />
+        <ExportButtons metrics={exportData} events={[]} fileName={exportName} backupName={exportName} className="mr-auto max-sm:[&_svg]:hidden" />
 
       {open && (
         <div className="order-last flex w-full flex-col gap-2 lg:order-none lg:w-auto lg:flex-row lg:flex-wrap lg:items-center animate-in fade-in slide-in-from-top-1 duration-200">
@@ -92,17 +96,21 @@ export function ChartHeader({
           </Select>
         </div>
       )}
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={toggle}
-          aria-pressed={open}
-          aria-label={tHistory('filters')}
-          title={tHistory('filters')}
-          className={`h-10 w-10 shrink-0 rounded-lg border border-border transition-all ${open ? 'bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground' : 'bg-muted text-muted-foreground hover:text-foreground'}`}
-        >
-          <Search size={16} />
-        </Button>
+        {/* Juntos: en móvil, sin los iconos de exportar, caben en la misma línea. */}
+        <div className="flex shrink-0 gap-2">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={toggle}
+            aria-pressed={open}
+            aria-label={tHistory('filters')}
+            title={tHistory('filters')}
+            className={`h-10 w-10 shrink-0 rounded-lg border border-border transition-all ${open ? 'bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground' : 'bg-muted text-muted-foreground hover:text-foreground'}`}
+          >
+            <Search size={16} />
+          </Button>
+          {options.length > 0 && <ChartOptions options={options} />}
+        </div>
       </div>
     </CardHeader>
   );

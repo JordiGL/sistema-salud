@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, ReferenceLine } from 'recharts';
 import { useTranslations, useLocale } from 'next-intl';
 import { useMetricManager } from '@/hooks/useMetricManager';
@@ -12,13 +12,18 @@ import { ChartContainer, ChartTooltip, ChartConfig } from '@/components/ui/chart
 import { ChartSkeleton } from './ChartSkeleton';
 import { ChartHeader } from './ChartHeader';
 import { ChartTooltipBody } from './ChartTooltipBody';
-import { XAxisTick, renderDot, type DotProps } from './chart-parts';
+import { XAxisTick, levelColor, renderDot, type DotProps } from './chart-parts';
+import { EventStrip, PLOT_LEFT, PLOT_RIGHT } from './EventStrip';
 import { useChartData } from './useChartData';
-import { MAX_CHART_POINTS, eventColor, isDenseChart } from '@/lib/chart-utils';
+import { MAX_CHART_POINTS, axisTicks, eventColor, groupByDay, isDenseChart, labelledLimits } from '@/lib/chart-utils';
 import { useIsMobile } from '@/hooks/useMediaQuery';
 import type { ChartPoint, MetricChartConfig } from './chart-types';
 
 export type { ChartSeries, MetricChartConfig } from './chart-types';
+
+// La opción de las líneas de eventos se recuerda en el dispositivo, para todas las gráficas.
+const EVENT_LINES_KEY = 'vitalai-event-lines';
+const readEventLines = () => typeof window !== 'undefined' && localStorage.getItem(EVENT_LINES_KEY) === '1';
 
 interface MetricChartProps {
   config: MetricChartConfig;
@@ -44,8 +49,14 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
 
   const eventTypes = Array.from(new Set(chartEvents.map(e => e.type)));
   const isMobile = useIsMobile();
-  // Cuenta solo los registros: los eventos se marcan siempre.
-  const dense = isDenseChart(combinedData.filter(p => !p.isEvent).length, isMobile);
+  const dense = isDenseChart(combinedData.length, isMobile);
+  // Días señalados en la franja. Sus líneas se dibujan siempre; las demás, solo con la opción activada.
+  const [activeDays, setActiveDays] = useState<string[]>([]);
+  const [showLines, setShowLines] = useState(readEventLines);
+  const toggleLines = (checked: boolean) => {
+    setShowLines(checked);
+    localStorage.setItem(EVENT_LINES_KEY, checked ? '1' : '0');
+  };
 
   // Se exporta lo que se ve, sin el campo interno `timestamp` de la gráfica.
   const exportData = useMemo(
@@ -67,6 +78,12 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
     try { return t(`HealthEvents.types.${type}`); } catch { return type; }
   };
 
+  // Escala regular a la izquierda y valores de los límites a la derecha (con datos).
+  const [yMin, yMax] = yDomain;
+  const numericDomain = typeof yMin === 'number' && typeof yMax === 'number';
+  const yTicks = numericDomain ? axisTicks(yMin, yMax) : undefined;
+  const labelled = numericDomain ? labelledLimits(yMin, yMax, referenceLines).map(l => l.y) : [];
+
   if (loading && isEmpty) return <ChartSkeleton />;
 
   return (
@@ -78,6 +95,11 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
           byContext={byContext}
           renderFilterValue={renderFilterValue}
           filters={filters}
+          options={
+            chartEvents.length > 0
+              ? [{ key: 'eventLines', label: tCharts('eventLines'), checked: showLines, onChange: toggleLines }]
+              : []
+          }
         />
 
         <CardContent>
@@ -100,8 +122,18 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
               )}
 
               <div className="flex-1 min-w-0">
+                {chartEvents.length > 0 && combinedData.length > 0 && (
+                  <EventStrip
+                    events={chartEvents}
+                    start={combinedData[0].timestamp}
+                    end={combinedData[combinedData.length - 1].timestamp}
+                    activeDays={activeDays}
+                    onActiveChange={setActiveDays}
+                    getEventLabel={getEventLabel}
+                  />
+                )}
                 <ChartContainer config={chartConfig} className="w-full h-[400px]">
-                  <LineChart data={combinedData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
+                  <LineChart data={combinedData} margin={{ top: 10, right: PLOT_RIGHT, left: 0, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" opacity={0.25} vertical={false} stroke="var(--muted-foreground)" />
                     <XAxis
                       dataKey="timestamp"
@@ -115,11 +147,12 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
                       axisLine={false}
                       tickLine={false}
                     />
-                    <YAxis domain={yDomain} tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} axisLine={false} tickLine={false} tickCount={6} />
+                    <YAxis width={PLOT_LEFT} domain={yDomain} tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} ticks={yTicks} interval={0} axisLine={false} tickLine={false} />
                     <ChartTooltip
+                      // Con un evento señalado no se muestra además el cuadro de un registro.
                       cursor={{ stroke: 'var(--border)', strokeWidth: 2 }}
                       content={({ active, payload }) => {
-                        if (!active || !payload || !payload.length) return null;
+                        if (!active || !payload || !payload.length || activeDays.length > 0) return null;
                         const point = payload[0].payload as ChartPoint;
                         return (
                           <ChartTooltipBody
@@ -129,7 +162,6 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
                             byContext={byContext}
                             filterLabel={(byContext ? point.measurementContext : point.weightLocation) ?? undefined}
                             renderFilterValue={renderFilterValue}
-                            getEventLabel={getEventLabel}
                           />
                         );
                       }}
@@ -138,12 +170,13 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
                     {series.map(s => (
                       <Line
                         key={s.key}
-                        type="monotone"
+                        // Recta de una medición a la siguiente: una curva inventaría valores.
+                        type="linear"
                         dataKey={s.key}
                         stroke={s.color}
                         strokeWidth={dense ? 1.5 : 3}
-                        dot={(props: DotProps) => renderDot(props, s.color, false, dense)}
-                        activeDot={(props: DotProps) => renderDot(props, s.color, true)}
+                        dot={(props: DotProps) => renderDot(props, s.key, s.color, false, dense)}
+                        activeDot={(props: DotProps) => renderDot(props, s.key, s.color, true, dense)}
                       />
                     ))}
 
@@ -151,23 +184,32 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
                       <ReferenceLine
                         key={`th-${y}`}
                         y={y}
-                        stroke={level === 'danger' ? 'var(--metric-alert)' : 'var(--metric-warning)'}
+                        stroke={levelColor(level)}
                         strokeDasharray="6 4"
-                        strokeOpacity={0.6}
+                        strokeOpacity={0.3}
                         ifOverflow="hidden"
+                        label={labelled.includes(y)
+                          ? { value: y, position: 'right', fontSize: 10, fontWeight: 700, fill: levelColor(level), className: `limit-label limit-${level}` }
+                          : undefined}
                       />
                     ))}
 
-                    {chartEvents.map(event => (
-                      <ReferenceLine
-                        key={event.id}
-                        x={new Date(event.date).getTime()}
-                        stroke={eventColor(event.type)}
-                        strokeDasharray="3 3"
-                        opacity={dense ? 0.45 : 0.6}
-                        strokeWidth={dense ? 1 : 1.5}
-                      />
-                    ))}
+                    {groupByDay(chartEvents)
+                      .filter(group => showLines || activeDays.includes(group.day))
+                      .flatMap(({ day, timestamp, events: dayEvents }) =>
+                        // Varios el mismo día: una sola línea con los trazos alternando sus colores.
+                        dayEvents.map((event, i) => (
+                          <ReferenceLine
+                            key={event.id}
+                            x={timestamp}
+                            stroke={eventColor(event.type)}
+                            strokeDasharray={dayEvents.length > 1 ? `4 ${4 * (dayEvents.length - 1)}` : '3 3'}
+                            strokeDashoffset={-4 * i}
+                            strokeWidth={activeDays.includes(day) ? 1.5 : 1}
+                            opacity={activeDays.includes(day) ? 1 : 0.55}
+                          />
+                        )),
+                      )}
                   </LineChart>
                 </ChartContainer>
                 {aggregated && (

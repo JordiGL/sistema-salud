@@ -1,11 +1,10 @@
 'use client';
 
-import { eventColor } from '@/lib/chart-utils';
 import { useLocale, useTranslations } from 'next-intl';
 import type { ChartPoint, ChartSeries } from './chart-types';
 import { APP_TIME_ZONE } from '@/config/time';
 
-/** Cuadro que aparece al pasar por un punto: fecha y valores, o el evento. */
+/** Cuadro que aparece al pasar por un punto: fecha y valores. */
 export function ChartTooltipBody({
   point,
   series,
@@ -13,7 +12,6 @@ export function ChartTooltipBody({
   byContext,
   filterLabel,
   renderFilterValue,
-  getEventLabel,
 }: {
   point: ChartPoint;
   series: ChartSeries[];
@@ -21,7 +19,6 @@ export function ChartTooltipBody({
   byContext: boolean;
   filterLabel?: string;
   renderFilterValue: (value: string) => string;
-  getEventLabel: (type?: string) => string;
 }) {
   const t = useTranslations();
   const tCharts = useTranslations('Charts');
@@ -53,15 +50,6 @@ export function ChartTooltipBody({
         )}
       </div>
 
-      {point.isEvent ? (
-        <div className="space-y-1">
-          <span className="flex items-center gap-1.5 text-xs uppercase font-bold text-foreground">
-            <span className="w-2 h-2 rounded-[2px]" style={{ backgroundColor: eventColor(point.type) }} />
-            {getEventLabel(point.type)}
-          </span>
-          {point.notes && <p className="text-[11px] text-muted-foreground italic leading-tight">“{point.notes}”</p>}
-        </div>
-      ) : (
         <div className="flex flex-col gap-2 w-full">
           {series.map(s => (
             <div key={s.key} className="flex items-center justify-between w-full my-0.5">
@@ -86,7 +74,6 @@ export function ChartTooltipBody({
             </div>
           )}
         </div>
-      )}
     </div>
   );
 }

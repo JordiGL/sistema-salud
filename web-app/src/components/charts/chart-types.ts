@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
-import type { Metric, HealthEvent, MetricsFilters } from '@/types/metrics';
+import type { Metric, MetricsFilters } from '@/types/metrics';
 import type { RangeMetric } from '@/types/thresholds';
+import type { MetricStatuses } from '@/lib/thresholds';
 
 export type DateRange = NonNullable<MetricsFilters['range']>;
 export type TimeOfDay = '24h' | 'am' | 'pm';
@@ -12,6 +13,8 @@ export interface ChartSeries {
   getValue: (m: Metric) => number | null;
   /** Umbral con el que se dibujan las líneas de referencia. */
   thresholdKey?: RangeMetric;
+  /** Medida cuyo estado (aviso o alerta) marca sus puntos; por defecto, `thresholdKey`. */
+  statusKey?: keyof MetricStatuses;
   /** Clave de traducción dentro de "Charts". */
   labelKey: string;
   color: string;
@@ -35,10 +38,9 @@ export interface MetricChartConfig {
   tableColumns: string[];
 }
 
-/** Punto de la gráfica: un registro o un evento colocado sobre la línea. */
-export type ChartPoint = Partial<Metric> & Partial<HealthEvent> & {
+/** Punto de la gráfica: un registro o una media semanal. */
+export type ChartPoint = Partial<Metric> & {
   timestamp: number;
-  isEvent: boolean;
   /** Media semanal: lunes de la semana (AAAA-MM-DD) y número de registros. */
   week?: string;
   count?: number;

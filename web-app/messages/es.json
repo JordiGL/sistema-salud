@@ -58,6 +58,8 @@
     },
     "weekOf": "Semana del",
     "weekAverage": "Media de {count, plural, one {# registro} other {# registros}}",
+    "options": "Opciones de la gráfica",
+    "eventLines": "Líneas de eventos",
     "weeklyNote": "Más de {max} registros: cada punto es la media de una semana. Filtra por fechas para verlos uno a uno."
   },
   "Tabs": {

@@ -8,24 +8,34 @@ En resumen: funcionan y son coherentes entre sí, pero **con muchos registros cu
 
 ## 1. Pueden confundir
 
-### 1.1 La línea suavizada inventa valores
+### 1.1 La línea suavizada inventa valores ✅
 Las líneas son curvas (`monotone`). Entre dos mediciones separadas por semanas se dibuja una onda suave que parece una evolución medida. Propuesta: líneas rectas entre puntos.
 
-### 1.2 Los eventos parecen mediciones
+**Hecho:** líneas rectas de una medición a la siguiente.
+
+### 1.2 Los eventos parecen mediciones ✅
 Cada evento se dibuja como un cuadrado **sobre la línea**, a una altura calculada entre las mediciones vecinas (en tensión, uno en cada línea). Parece un valor medido ese día y no lo es. Propuesta: marcar el evento solo en el eje de las fechas (o arriba), sin valor.
 
-### 1.3 No se ve qué mediciones están fuera de límites
+**Hecho:** los eventos ya no tienen valor ni forman parte de la línea: van en una franja propia encima de la gráfica, con su propio cuadro, que no se mezcla con el de las mediciones.
+
+### 1.3 No se ve qué mediciones están fuera de límites ✅
 En la tabla los valores en aviso y alerta se destacan; en la gráfica todos los puntos son iguales. Propuesta: pintar esos puntos en naranja o rojo, con forma distinta para no depender solo del color.
 
-### 1.4 Las líneas de límite no dicen qué son
+**Hecho:** triángulo naranja (aviso) y rombo rojo (alerta), con el mismo criterio que la tabla, incluidas la subida de CA125 y la pérdida de peso. Se ven también con muchos puntos.
+
+### 1.4 Las líneas de límite no dicen qué son ✅
 Son rayas discontinuas naranjas y rojas sin nombre ni leyenda, y se confunden con las rayas verticales de los eventos. Propuesta: una etiqueta con el valor («Alerta 139») o una banda suave de zona.
+
+**Hecho:** líneas más tenues y el valor de cada límite a la derecha, en su color; a la izquierda, una escala regular con más marcas.
 
 ---
 
 ## 2. Se leen mal
 
-### 2.1 Las rayas de los eventos tapan los datos
+### 2.1 Las rayas de los eventos tapan los datos ✅
 Con un evento cada dos semanas hay más rayas verticales de color que datos, sobre todo en móvil. Propuesta: rayas mucho más tenues o solo marcas en el eje, y poder ocultar cada tipo tocando la leyenda.
+
+**Hecho:** la línea vertical de un evento solo se dibuja mientras se señala en la franja, o todas si se marca «Líneas de eventos» en el engranaje (se recuerda en el dispositivo). Los eventos de un mismo día comparten cuadrado, partido entre sus colores. Pendiente: ocultar tipos desde la leyenda, si se quiere.
 
 ### 2.2 Con muchos registros la línea es un serrucho
 Con unas decenas de mediciones en móvil la línea se vuelve una mancha. Las medias semanales solo aparecen a partir de 365 registros. Propuesta: que dependa del ancho de pantalla (media por semana antes en móvil), o abrir por defecto en los últimos 30 o 90 días.

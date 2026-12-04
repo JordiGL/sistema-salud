@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { hourInAppZone, inTimeOfDay, interpolate, numeric, paddedDomain, weekStart, weeklyAverages, isDenseChart } from './chart-utils';
+import { hourInAppZone, inTimeOfDay, axisTicks, labelledLimits, eventsNear, timePosition, groupByDay, splitFill, numeric, paddedDomain, weekStart, weeklyAverages, isDenseChart } from './chart-utils';
 
 describe('numeric', () => {
   it('convierte valores válidos y devuelve null en los vacíos', () => {
@@ -21,24 +21,6 @@ describe('paddedDomain', () => {
 
   it('usa auto si no hay datos', () => {
     expect(paddedDomain(5)([])).toEqual(['auto', 'auto']);
-  });
-});
-
-describe('interpolate', () => {
-  const points = [
-    { timestamp: 100, value: 10 },
-    { timestamp: 200, value: 20 },
-    { timestamp: 400, value: 0 },
-  ];
-
-  it('interpola entre los dos registros vecinos', () => {
-    expect(interpolate(points, 150)).toBe(15);
-    expect(interpolate(points, 300)).toBe(10);
-  });
-
-  it('usa el primer o último valor fuera del rango', () => {
-    expect(interpolate(points, 50)).toBe(10);
-    expect(interpolate(points, 500)).toBe(0);
   });
 });
 
@@ -91,5 +73,53 @@ describe('isDenseChart', () => {
     expect(isDenseChart(134, false)).toBe(false);
     expect(isDenseChart(40, true)).toBe(false);
     expect(isDenseChart(201, false)).toBe(true);
+  });
+});
+
+describe('franja de eventos', () => {
+  it('coloca cada instante entre el principio y el final del eje', () => {
+    expect(timePosition(150, 100, 200)).toBe(0.5);
+    expect(timePosition(50, 100, 200)).toBe(0);
+    expect(timePosition(100, 100, 100)).toBe(0.5);
+  });
+
+  it('devuelve juntas las marcas que se pisan, y nada si se señala lejos', () => {
+    const items = [{ position: 0.1 }, { position: 0.11 }, { position: 0.6 }];
+    expect(eventsNear(items, 0.12, 0.05)).toEqual([items[0], items[1]]);
+    expect(eventsNear(items, 0.6, 0.05)).toEqual([items[2]]);
+    expect(eventsNear(items, 0.35, 0.05)).toEqual([]);
+  });
+});
+
+describe('eventos del mismo día', () => {
+  it('los agrupa por día de Madrid, en orden', () => {
+    // Las 23:30 UTC en invierno ya son el día siguiente en Madrid.
+    const groups = groupByDay([
+      { date: '2026-01-11T09:00:00Z' },
+      { date: '2026-01-10T23:30:00Z' },
+      { date: '2026-01-10T12:00:00Z' },
+    ]);
+    expect(groups.map(g => [g.day, g.events.length])).toEqual([['2026-01-10', 1], ['2026-01-11', 2]]);
+    expect(groups[1].timestamp).toBe(Date.parse('2026-01-10T23:30:00Z'));
+  });
+
+  it('reparte el cuadrado a partes iguales', () => {
+    expect(splitFill(['red'])).toBe('red');
+    expect(splitFill(['red', 'blue'])).toBe('linear-gradient(90deg, red 0% 50%, blue 50% 100%)');
+  });
+});
+
+describe('marcas del eje vertical', () => {
+  const warning = (y: number) => ({ y, level: 'warning' as const });
+  const danger = (y: number) => ({ y, level: 'danger' as const });
+
+  it('usa números redondos', () => {
+    expect(axisTicks(40, 200)).toEqual([40, 60, 80, 100, 120, 140, 160, 180, 200]);
+    expect(axisTicks(90, 100)).toEqual([90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100]);
+    expect(axisTicks(0, 42)).toEqual([0, 5, 10, 15, 20, 25, 30, 35, 40]);
+  });
+
+  it('rotula los límites que entran y, de dos casi iguales, la alerta', () => {
+    expect(labelledLimits(0, 100, [warning(50), danger(51), danger(300), warning(80)]).map(l => l.y)).toEqual([51, 80]);
   });
 });

@@ -1,5 +1,4 @@
 // Piezas pequeñas de la gráfica: etiquetas del eje X y puntos.
-import { eventColor } from '@/lib/chart-utils';
 import type { ChartPoint } from './chart-types';
 import { APP_TIME_ZONE } from '@/config/time';
 
@@ -33,23 +32,24 @@ export interface DotProps {
   payload?: ChartPoint;
 }
 
-/** Punto de un registro (círculo) o de un evento (cuadrado). */
-export function renderDot({ cx = 0, cy = 0, payload }: DotProps, color: string, active: boolean, dense = false) {
+/** Color de aviso o de alerta, el mismo que en la tabla. */
+export const levelColor = (level: 'warning' | 'danger') => (level === 'danger' ? 'var(--metric-alert)' : 'var(--metric-warning)');
+
+/**
+ * Punto de un registro. Fuera de límites cambia de color y de forma (triángulo = aviso,
+ * rombo = alerta), para no depender solo del color.
+ */
+export function renderDot({ cx = 0, cy = 0, payload }: DotProps, seriesKey: string, color: string, active: boolean, dense = false) {
   if (!payload) return <g />;
-  const key = `${active ? 'active' : 'dot'}-${payload.isEvent ? 'ev' : 'reg'}-${payload.id}-${color}`;
-  if (payload.isEvent) {
-    const size = active ? 10 : 6;
-    return (
-      <rect
-        key={key}
-        x={cx - size / 2}
-        y={cy - size / 2}
-        width={size}
-        height={size}
-        fill={eventColor(payload.type)}
-        {...(active ? { stroke: 'var(--card)', strokeWidth: 2 } : {})}
-      />
-    );
+  const key = `${active ? 'active' : 'dot'}-${payload.id}-${seriesKey}`;
+  const status = payload[`${seriesKey}_status`];
+  if (status === 'warning' || status === 'danger') {
+    // Se dibujan también con muchos puntos: son los que importa encontrar.
+    const r = (dense ? 4 : 6) + (active ? 2 : 0);
+    const path = status === 'danger'
+      ? `M${cx} ${cy - r}L${cx + r} ${cy}L${cx} ${cy + r}L${cx - r} ${cy}Z`
+      : `M${cx} ${cy - r}L${cx + r} ${cy + r * 0.8}L${cx - r} ${cy + r * 0.8}Z`;
+    return <path key={key} data-status={status} d={path} fill={levelColor(status)} stroke="var(--card)" strokeWidth={dense ? 1 : 1.5} />;
   }
   // Con muchos puntos solo se dibuja la línea (el punto sigue saliendo al tocar).
   if (dense && !active) return <g key={key} />;

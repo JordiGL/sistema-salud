@@ -53,7 +53,7 @@ export const CHART_CONFIGS: Record<ChartTab, MetricChartConfig> = {
     yDomain: paddedDomain(5),
     showLast: true,
     avgDecimals: 1,
-    series: [{ key: 'weight', getValue: m => numeric(m.weight), labelKey: 'weightTitle', color: 'var(--chart-metric)' }],
+    series: [{ key: 'weight', getValue: m => numeric(m.weight), statusKey: 'weight', labelKey: 'weightTitle', color: 'var(--chart-metric)' }],
     tableColumns: ['createdAt', 'weightLocation', 'weight', 'notes'],
   },
   spo2: {
