@@ -58,7 +58,7 @@ En móvil solo salen la primera y la última fecha, y nunca el año. Propuesta: 
 ### 2.5 El cuadro al tocar un punto ✅
 En móvil tapa buena parte de la gráfica, no dice el día de la semana y la barra que separa fecha y hora casi no se ve.
 
-**Hecho:** en móvil ya no flota sobre la gráfica: es una barra que ocupa el sitio de la leyenda, con el día de la semana, la hora, el valor y, en pequeño, contexto y notas. En escritorio se mantiene el cuadro flotante.
+**Hecho:** en móvil ya no flota sobre la gráfica: es una barra que ocupa el sitio de la leyenda, con el día de la semana, la hora, el valor y, en pequeño, contexto y notas (enteras: con una nota larga la barra crece). En escritorio se mantiene el cuadro flotante.
 
 ---
 

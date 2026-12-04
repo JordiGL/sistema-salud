@@ -151,7 +151,7 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
                     </div>
                   ))}
                 </div>
-                {isMobile && <div ref={setPointBar} className="pointer-events-none absolute inset-x-0 top-0 h-full [&>div]:h-full" />}
+                {isMobile && <div ref={setPointBar} className="pointer-events-none absolute inset-x-0 top-0 z-20 h-full" />}
               </div>
 
               <div className="flex-1 min-w-0">
@@ -185,7 +185,7 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
                     <YAxis width={PLOT_LEFT} domain={yDomain} tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} ticks={yTicks} interval={0} axisLine={false} tickLine={false} />
                     <ChartTooltip
                       portal={isMobile ? pointBar : undefined}
-                      wrapperStyle={isMobile ? { height: '100%' } : undefined}
+                      wrapperStyle={isMobile ? { width: '100%' } : undefined}
                       // Con un evento señalado no se muestra además el cuadro de un registro.
                       cursor={{ stroke: 'var(--border)', strokeWidth: 2 }}
                       content={({ active, payload }) => {
