@@ -76,7 +76,7 @@ export function SplashScreen() {
                 strokeWidth="2.5"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                className="absolute left-1/2 top-1/2 h-52 w-52 -translate-x-1/2 -translate-y-1/2"
+                className="absolute left-1/2 top-1/2 h-32 w-32 -translate-x-1/2 -translate-y-1/2"
             >
                 <defs>
                     <linearGradient id="health-gradient-splash" x1="0%" y1="0%" x2="100%" y2="0%">
@@ -87,7 +87,7 @@ export function SplashScreen() {
                 <path d="M2 12h3l2-3 3 10 4-14 3 7h5" stroke="url(#health-gradient-splash)" />
             </svg>
 
-            <h1 className="splash-name absolute left-1/2 top-1/2 mt-28 flex -translate-x-1/2 items-center text-4xl font-black tracking-tighter md:text-5xl">
+            <h1 className="splash-name absolute left-1/2 top-1/2 mt-20 flex -translate-x-1/2 items-center text-4xl font-black tracking-tighter md:text-5xl">
                 <span className="bg-gradient-to-r from-logo-from to-logo-to bg-clip-text text-transparent">
                     Vital
                 </span>
