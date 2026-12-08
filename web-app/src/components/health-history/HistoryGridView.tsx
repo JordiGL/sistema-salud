@@ -7,10 +7,11 @@ import { EventCard } from '@/components/ui/EventCard';
 import { isEventItem } from '@/lib/history-filter';
 import { usePagedList } from '@/hooks/usePagedList';
 import { ShowMoreButton } from './ShowMoreButton';
+import type { DataChange } from '@/types/metrics';
 
 interface HistoryGridViewProps {
   data: (Metric | HealthEvent)[];
-  onRefresh: () => void;
+  onRefresh: (change?: DataChange) => void;
 }
 
 const itemTime = (item: Metric | HealthEvent) =>

@@ -18,6 +18,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import type { DataChange } from '@/types/metrics';
 
 const LABEL_CLASS = 'text-xs font-bold text-muted-foreground uppercase tracking-wider';
 
@@ -28,7 +29,7 @@ const emptyEvent = (): EventFormValues => ({
   notes: '',
 });
 
-export function EventEntryForm({ onSuccess }: { onSuccess: () => void }) {
+export function EventEntryForm({ onSuccess }: { onSuccess: (change?: DataChange) => void }) {
   const t = useTranslations();
 
   const form = useForm<EventFormValues>({
@@ -46,10 +47,10 @@ export function EventEntryForm({ onSuccess }: { onSuccess: () => void }) {
       date: fromAppDateTime(data.date, data.time),
     };
     try {
-      await metricApi.createEvent(payload);
+      const saved = await metricApi.createEvent(payload);
       form.reset(emptyEvent());
       toast.success(t('Toast.eventSaved'));
-      onSuccess();
+      onSuccess(saved ? { kind: 'event', saved } : undefined);
     } catch (err) {
       // Sin conexión: se guarda en el dispositivo y se enviará al volver la red.
       if (err instanceof ApiError && err.status === 0) {

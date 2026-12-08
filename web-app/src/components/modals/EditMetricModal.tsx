@@ -22,12 +22,13 @@ import { metricApi, ApiError } from '@/lib/api';
 import { Metric } from '@/types/metrics';
 import { fromAppDateTime, toAppDateTime } from '@/lib/app-time';
 import { toast } from 'sonner';
+import type { DataChange } from '@/types/metrics';
 
 interface EditMetricModalProps {
   isOpen: boolean;
   onClose: () => void;
   metric: Metric;
-  onSuccess: () => void;
+  onSuccess: (change?: DataChange) => void;
 }
 
 export function EditMetricModal({ isOpen, onClose, metric, onSuccess }: EditMetricModalProps) {
@@ -77,9 +78,9 @@ export function EditMetricModal({ isOpen, onClose, metric, onSuccess }: EditMetr
         ? { ...rest, createdAt: fromAppDateTime(editDate, editTime) }
         : rest;
       void createdAt;
-      await metricApi.update(metric.id, submitData);
+      const saved = await metricApi.update(metric.id, submitData);
       toast.success(t('Toast.updateSuccess'));
-      onSuccess();
+      onSuccess(saved ? { kind: 'metric', saved } : undefined);
       onClose();
     } catch (e) {
       if (e instanceof ApiError && e.message === "UNAUTHORIZED") {

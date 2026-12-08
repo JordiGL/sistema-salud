@@ -11,9 +11,10 @@ import { EditEventModal } from '@/components/modals/EditEventModal';
 import { DeleteMetricModal } from '@/components/modals/DeleteMetricModal';
 import { APP_TIME_ZONE } from '@/config/time';
 import { eventColor } from '@/lib/chart-utils';
+import type { DataChange } from '@/types/metrics';
 
 /** Tarjeta de un evento (quimioterapia, visita…) para la vista de tarjetas del historial. */
-export function EventCard({ event, onRefresh }: { event: HealthEvent; onRefresh: () => void }) {
+export function EventCard({ event, onRefresh }: { event: HealthEvent; onRefresh: (change?: DataChange) => void }) {
   const t = useTranslations();
   const locale = useLocale();
   const date = new Date(event.date || event.createdAt);

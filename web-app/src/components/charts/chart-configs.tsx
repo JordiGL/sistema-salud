@@ -1,6 +1,6 @@
 import { Activity, Heart, Scale, Droplets, TestTube2 } from 'lucide-react';
 import { Metric } from '@/types/metrics';
-import { MetricChartConfig } from './MetricChart';
+import type { MetricChartConfig } from './chart-types';
 import { numeric } from '@/lib/chart-utils';
 import { parseBloodPressure } from '@/lib/thresholds';
 

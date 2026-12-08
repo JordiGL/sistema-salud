@@ -14,6 +14,7 @@ import { ShowMoreButton } from './ShowMoreButton';
 import { HistoryTableHeader, type SortConfig, type SortKey } from './table/HistoryTableHeader';
 import { EventRow } from './table/EventRow';
 import { MetricRow } from './table/MetricRow';
+import type { DataChange } from '@/types/metrics';
 
 type HistoryItem = Metric | HealthEvent;
 
@@ -51,7 +52,7 @@ interface HistoryTableViewProps {
   data: HistoryItem[];
   /** Sin columna de acciones (tabla bajo las gráficas). */
   readOnly?: boolean;
-  onRefresh: () => void;
+  onRefresh: (change?: DataChange) => void;
   embedded?: boolean;
   /** Cabecera dentro del mismo bloque que la tabla. */
   header?: ReactNode;
@@ -89,8 +90,8 @@ export function HistoryTableView({ data, readOnly = false, onRefresh, embedded =
       <div className={containerClass}>
         {header}
         <div className="md:hidden flex items-center justify-center gap-2 p-2 bg-muted/20 text-xs font-semibold text-muted-foreground border-b border-border">
-          <MoveHorizontal size={14} className="animate-pulse" /> <span>{t('History.scrollHint')}</span>{' '}
-          <MoveHorizontal size={14} className="animate-pulse" />
+          <MoveHorizontal size={14} className="animate-pulse [animation-iteration-count:3]" /> <span>{t('History.scrollHint')}</span>{' '}
+          <MoveHorizontal size={14} className="animate-pulse [animation-iteration-count:3]" />
         </div>
         <Table>
           <HistoryTableHeader

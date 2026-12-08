@@ -30,3 +30,13 @@ export interface HealthEvent {
     type: string;
     notes?: string;
 }
+
+/**
+ * Lo que acaba de cambiar al guardar, editar o borrar: así la pantalla se actualiza sin
+ * volver a pedir todos los registros. Sin él (p. ej. tras enviar lo guardado sin conexión),
+ * se recarga todo.
+ */
+export type DataChange =
+  | { kind: 'metric'; saved: Metric }
+  | { kind: 'event'; saved: HealthEvent }
+  | { kind: 'metric' | 'event'; deletedId: string };

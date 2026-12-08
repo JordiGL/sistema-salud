@@ -14,7 +14,7 @@ import { ChartSkeleton } from './ChartSkeleton';
 import { ChartHeader } from './ChartHeader';
 import { ChartTooltipBody } from './ChartTooltipBody';
 import { PointBar } from './PointBar';
-import { XAxisTick, levelColor, renderDot, type DotProps } from './chart-parts';
+import { DenseDots, XAxisTick, levelColor, renderDot, type DotProps } from './chart-parts';
 import { EventStrip, PLOT_LEFT, PLOT_RIGHT } from './EventStrip';
 import { useChartData } from './useChartData';
 import { axisTicks, dateTicks, eventColor, groupByDay, isDenseChart, labelledLimits, movingAverage, TREND_DAYS } from '@/lib/chart-utils';
@@ -247,10 +247,13 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
                         // Sin trazo entre mediciones cuando ya está la línea de tendencia.
                         stroke={dense ? 'transparent' : s.color}
                         strokeWidth={3}
-                        dot={(props: DotProps) => renderDot(props, s.key, s.color, false, dense)}
+                        // Con muchos registros, los puntos los dibuja DenseDots de una vez.
+                        dot={dense ? false : (props: DotProps) => renderDot(props, s.key, s.color, false, false)}
                         activeDot={(props: DotProps) => renderDot(props, s.key, s.color, true, dense)}
+                        isAnimationActive={false}
                       />
                     ))}
+                    {dense && series.map(s => <DenseDots key={`dots-${s.key}`} data={plotData} seriesKey={s.key} color={s.color} />)}
 
                     {referenceLines.map(({ y, level }) => (
                       <ReferenceLine
@@ -317,7 +320,8 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
         )}
       </Card>
 
-      <div className="animate-in fade-in duration-700 delay-100">
+      {/* Queda debajo de la gráfica: el navegador no la dibuja hasta que se acerca a la pantalla. */}
+      <div className="animate-in fade-in duration-700 delay-100 [content-visibility:auto] [contain-intrinsic-size:auto_1200px]">
         <HistoryTableView
           // Como en Registros: cuántos hay y descargar lo que se ve.
           header={finalData.length > 0 && (

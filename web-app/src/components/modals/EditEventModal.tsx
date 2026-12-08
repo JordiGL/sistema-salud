@@ -31,12 +31,13 @@ import { metricApi, ApiError } from '@/lib/api';
 import { HealthEvent } from '@/types/metrics';
 import { fromAppDateTime, toAppDateTime } from '@/lib/app-time';
 import { toast } from 'sonner';
+import type { DataChange } from '@/types/metrics';
 
 interface EditEventModalProps {
     isOpen: boolean;
     onClose: () => void;
     event: HealthEvent;
-    onSuccess: () => void;
+    onSuccess: (change?: DataChange) => void;
 }
 
 export function EditEventModal({ isOpen, onClose, event, onSuccess }: EditEventModalProps) {
@@ -66,10 +67,10 @@ export function EditEventModal({ isOpen, onClose, event, onSuccess }: EditEventM
         try {
             // Une fecha y hora (de Madrid) en un único instante
             const date = fromAppDateTime(data.date, data.time);
-            await metricApi.updateEvent(event.id, { type: data.type, notes: data.notes, date });
+            const saved = await metricApi.updateEvent(event.id, { type: data.type, notes: data.notes, date });
 
             toast.success(t('Toast.updateSuccess'));
-            onSuccess();
+            onSuccess(saved ? { kind: 'event', saved } : undefined);
             onClose();
         } catch (e) {
             if (e instanceof ApiError && e.message === "UNAUTHORIZED") {

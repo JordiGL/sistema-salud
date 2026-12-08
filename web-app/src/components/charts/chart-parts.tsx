@@ -1,4 +1,5 @@
 // Piezas pequeñas de la gráfica: etiquetas del eje X y puntos.
+import { useXAxisScale, useYAxisScale } from 'recharts';
 import type { ChartPoint } from './chart-types';
 import { APP_TIME_ZONE } from '@/config/time';
 
@@ -60,4 +61,32 @@ export function renderDot({ cx = 0, cy = 0, payload }: DotProps, seriesKey: stri
   }
   if (dense && !active) return <circle key={key} cx={cx} cy={cy} r={2} fill={color} opacity={0.45} />;
   return <circle key={key} cx={cx} cy={cy} r={active ? 6 : 4} fill={color} stroke="var(--card)" strokeWidth={2} />;
+}
+
+/**
+ * Puntos de una serie con muchos registros, en una sola capa: los normales en un único trazo
+ * (miles de elementos sueltos hacen lenta la gráfica en móvil) y los de aviso y alerta aparte,
+ * con su forma. Va dentro del LineChart, que le da las escalas.
+ */
+export function DenseDots({ data, seriesKey, color }: { data: ChartPoint[]; seriesKey: string; color: string }) {
+  const x = useXAxisScale();
+  const y = useYAxisScale();
+  if (!x || !y) return null;
+  let normal = '';
+  const marks = [];
+  for (const point of data) {
+    const value = point[seriesKey];
+    if (typeof value !== 'number') continue;
+    const cx = Number(x(point.timestamp));
+    const cy = Number(y(value));
+    const status = point[`${seriesKey}_status`];
+    if (status === 'warning' || status === 'danger') marks.push(renderDot({ cx, cy, payload: point }, seriesKey, color, false, true));
+    else normal += `M${cx - 2} ${cy}a2 2 0 1 0 4 0a2 2 0 1 0 -4 0`;
+  }
+  return (
+    <g className="dense-dots" pointerEvents="none">
+      <path d={normal} fill={color} opacity={0.45} />
+      {marks}
+    </g>
+  );
 }

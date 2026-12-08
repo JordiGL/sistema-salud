@@ -16,10 +16,11 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { DELETE_BUTTON, EDIT_BUTTON } from '@/components/ui/row-actions';
 import { APP_TIME_ZONE } from '@/config/time';
+import type { DataChange } from '@/types/metrics';
 
 interface MetricCardProps {
   data: Metric;
-  onRefresh: () => void;
+  onRefresh: (change?: DataChange) => void;
 }
 
 export function MetricCard({ data, onRefresh }: MetricCardProps) {

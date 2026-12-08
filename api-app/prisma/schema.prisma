@@ -21,6 +21,8 @@ model HealthMetric {
   notes              String?
   weightLocation     String?
 
+  // Se listan siempre ordenados por fecha, y se filtran por ella.
+  @@index([createdAt])
   @@map("health_metrics")
 }
 
@@ -31,6 +33,7 @@ model HealthEvent {
   type        String   @default("CHEMOTHERAPY")
   notes       String?
 
+  @@index([date])
   @@map("health_events")
 }
 

@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { metricApi } from '@/lib/api';
 import { fitDomain, inTimeOfDay } from '@/lib/chart-utils';
-import { computeStatuses, weightLossLimits } from '@/lib/thresholds';
+import { weightLossLimits } from '@/lib/thresholds';
 import { useThresholds } from '@/components/thresholds/ThresholdsContext';
 import type { HealthEvent, Metric } from '@/types/metrics';
 import type { ChartPoint, DateRange, MetricChartConfig, TimeOfDay } from './chart-types';
@@ -22,7 +22,8 @@ function readRange(chart: string): DateRange {
 /** Filtros de la gráfica y los datos ya preparados para dibujarla. */
 export function useChartData(config: MetricChartConfig, initialData: Metric[], events: HealthEvent[]) {
   const t = useTranslations();
-  const { thresholds } = useThresholds();
+  // Los estados ya los calcula el contexto para la tabla: se reutilizan.
+  const { thresholds, statuses } = useThresholds();
   const { series, filterBy } = config;
   const primary = series[0];
 
@@ -101,10 +102,6 @@ export function useChartData(config: MetricChartConfig, initialData: Metric[], e
       return time >= start && time <= end;
     });
   }, [filteredEvents, finalData]);
-
-  // Estado de cada registro, como en la tabla: calculado con todos, porque el peso y la
-  // subida de CA125 dependen de los anteriores.
-  const statuses = useMemo(() => computeStatuses(initialData, thresholds), [initialData, thresholds]);
 
   // Peso: la regla de pérdida, registro a registro, para dibujarla (solo en su gráfica).
   const weightRule = series.some(s => s.statusKey === 'weight') ? thresholds.weight : null;

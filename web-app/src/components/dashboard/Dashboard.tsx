@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
@@ -13,21 +14,31 @@ import { metricApi, authApi } from '@/lib/api';
 import { clearSessionData } from '@/lib/clear-session-data';
 import { useOfflineSync } from '@/hooks/useOfflineSync';
 import { WifiOff, CloudUpload, Search } from 'lucide-react';
-import { Metric, HealthEvent } from '@/types/metrics';
+import type { Metric, HealthEvent, DataChange } from '@/types/metrics';
 import { ExportButtons } from '@/components/health-history/ExportButtons';
 import { useViewMode } from '@/hooks/useViewMode';
 
 // Componentes
-import { MetricChart } from '@/components/charts/MetricChart';
 import { CHART_CONFIGS, DashboardTab } from '@/components/charts/chart-configs';
 import { ThresholdsProvider } from '@/components/thresholds/ThresholdsContext';
-import { SettingsScreen } from '@/components/settings/SettingsScreen';
+import { ChartSkeleton } from '@/components/charts/ChartSkeleton';
 import type { ThresholdConfig } from '@/types/thresholds';
 import { HistoryBody } from '@/components/health-history/HistoryBody';
 import { HealthDataForm } from '@/components/health-entry/HealthDataForm';
 import { Button } from "@/components/ui/button";
 
 import { Sidebar, SidebarContent } from '@/components/dashboard/Sidebar';
+
+// Gráficas y Ajustes se descargan aparte, al abrirlos: Registros no necesita su código.
+const loadChart = () => import('@/components/charts/MetricChart');
+const loadSettings = () => import('@/components/settings/SettingsScreen');
+const MetricChart = dynamic(() => loadChart().then(m => m.MetricChart), { ssr: false, loading: () => <ChartSkeleton /> });
+const SettingsScreen = dynamic(() => loadSettings().then(m => m.SettingsScreen), { ssr: false });
+
+/** Sustituye (o añade) un registro y deja la lista del más reciente al más antiguo, como la API. */
+function upsertNewestFirst<T extends { id: string }>(list: T[], item: T, dateOf: (item: T) => string): T[] {
+  return [...list.filter(x => x.id !== item.id), item].sort((a, b) => Date.parse(dateOf(b)) - Date.parse(dateOf(a)));
+}
 
 interface DashboardProps {
   initialMetrics: Metric[];
@@ -80,7 +91,19 @@ export function Dashboard({ initialMetrics, initialEvents, initialThresholds }: 
     setServerProps({ initialMetrics, initialEvents });
   }
 
-  const refreshData = useCallback(async () => {
+  const refreshData = useCallback(async (change?: DataChange) => {
+    // Lo que acaba de cambiar se aplica aquí mismo, sin volver a pedirlo todo.
+    if (change) {
+      if ('deletedId' in change) {
+        if (change.kind === 'metric') setMetrics(list => list.filter(m => m.id !== change.deletedId));
+        else setEvents(list => list.filter(e => e.id !== change.deletedId));
+      } else if (change.kind === 'metric') {
+        setMetrics(list => upsertNewestFirst(list, change.saved, m => m.createdAt));
+      } else {
+        setEvents(list => upsertNewestFirst(list, change.saved, e => e.date));
+      }
+      return;
+    }
     try {
       const [data, eventsData] = await Promise.all([
         metricApi.getAll(),
@@ -95,6 +118,17 @@ export function Dashboard({ initialMetrics, initialEvents, initialThresholds }: 
   }, [t]);
 
   const { isOnline, pendingCount } = useOfflineSync(refreshData);
+
+  // Con el móvil libre, se adelanta la descarga para que al abrirlos ya estén.
+  useEffect(() => {
+    const preload = () => { void loadChart(); void loadSettings(); };
+    if ('requestIdleCallback' in window) {
+      const id = window.requestIdleCallback(preload, { timeout: 4000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const timer = setTimeout(preload, 2000);
+    return () => clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     // El token antiguo se guardaba en localStorage; ahora va en una cookie httpOnly.
@@ -153,7 +187,7 @@ export function Dashboard({ initialMetrics, initialEvents, initialThresholds }: 
       <div className="flex-1 flex flex-col lg:pl-[280px] transition-all duration-300 w-full">
 
         {/* --- STICKY HEADER --- */}
-        <header className="sticky top-0 z-30 w-full border-b border-border/40 bg-card/80 backdrop-blur lg:hidden">
+        <header className="sticky top-0 z-30 w-full border-b border-border/40 bg-card/95 lg:hidden">
           <div className="flex h-14 items-center px-4 gap-4">
             {/* Mobile Trigger (Hidden on Desktop) */}
             <Sidebar
@@ -185,17 +219,15 @@ export function Dashboard({ initialMetrics, initialEvents, initialThresholds }: 
 
 
           {/* --- FORMULARIO --- */}
-          {activeTab === 'history' && (
-            <div className="mb-8">
-              <HealthDataForm onSuccess={refreshData} />
-            </div>
-          )}
+          {/* Registros no se desmonta al abrir una gráfica: volver a él es inmediato. */}
+          <div className="mb-8" hidden={activeTab !== 'history'}>
+            <HealthDataForm onSuccess={refreshData} />
+          </div>
 
           {/* --- CONTENIDO --- */}
           <div className="min-h-[500px]">
 
-            {activeTab === 'history' && (
-              <div className="animate-in fade-in duration-500">
+              <div className="animate-in fade-in duration-500" hidden={activeTab !== 'history'}>
 
                 {/* Contenedor del historial */}
                 <div className="bg-card border border-border rounded-xl shadow-sm overflow-hidden flex flex-col">
@@ -266,7 +298,6 @@ export function Dashboard({ initialMetrics, initialEvents, initialThresholds }: 
 
                 </div>
               </div>
-            )}
 
             {activeTab === 'settings' && <SettingsScreen onDirtyChange={setThresholdsDirty} />}
 

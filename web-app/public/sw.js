@@ -2,8 +2,11 @@
 // - Archivos estáticos de Next (/_next/static): primero caché (llevan hash, no cambian).
 // - Páginas: primero red; sin conexión se usa la última versión guardada.
 // - Las llamadas a /api nunca se guardan en caché.
+// - Cada despliegue trae ficheros nuevos: los guardados hace más de 30 días se borran,
+//   para que la caché no crezca sin fin (si aún se usan, se vuelven a descargar).
 
 const CACHE = 'vitalai-v1';
+const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
 self.addEventListener('install', () => self.skipWaiting());
 
@@ -12,6 +15,7 @@ self.addEventListener('activate', (event) => {
     caches
       .keys()
       .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => pruneOldStatic())
       .then(() => self.clients.claim()),
   );
 });
@@ -30,6 +34,8 @@ self.addEventListener('fetch', (event) => {
 
   if (request.mode === 'navigate') {
     event.respondWith(networkFirst(request));
+    // Al abrir la app, sin hacer esperar a nadie.
+    event.waitUntil(pruneOldStatic());
   }
 });
 
@@ -39,6 +45,18 @@ async function cacheFirst(request) {
   const response = await fetch(request);
   if (response.ok) (await caches.open(CACHE)).put(request, response.clone());
   return response;
+}
+
+/** Borra los ficheros de /_next/static guardados hace más de MAX_AGE_MS. */
+async function pruneOldStatic() {
+  const cache = await caches.open(CACHE);
+  const now = Date.now();
+  for (const request of await cache.keys()) {
+    if (!new URL(request.url).pathname.startsWith('/_next/static/')) continue;
+    const response = await cache.match(request);
+    const saved = Date.parse(response?.headers.get('date') ?? '');
+    if (!saved || now - saved > MAX_AGE_MS) await cache.delete(request);
+  }
 }
 
 async function networkFirst(request) {

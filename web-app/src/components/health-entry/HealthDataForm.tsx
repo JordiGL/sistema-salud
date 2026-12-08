@@ -7,11 +7,12 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { MetricEntryForm } from './MetricEntryForm';
 import { EventEntryForm } from './EventEntryForm';
+import type { DataChange } from '@/types/metrics';
 
 type EntryTab = 'metrics' | 'events';
 
 interface HealthDataFormProps {
-  onSuccess: () => void;
+  onSuccess: (change?: DataChange) => void;
 }
 
 /** Panel plegable para añadir registros o eventos. */

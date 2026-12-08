@@ -9,6 +9,7 @@ import { DEFAULT_HISTORY_FILTERS, filterHistory } from '@/lib/history-filter';
 import { HistoryFiltersBar } from './HistoryFiltersBar';
 import { HistoryGridView } from './HistoryGridView';
 import { HistoryTableView } from './HistoryTableView';
+import type { DataChange } from '@/types/metrics';
 
 /** Cuerpo del historial: filtros y la vista (tabla o tarjetas) con lo que pasa el filtro. */
 export function HistoryBody({
@@ -26,7 +27,7 @@ export function HistoryBody({
   showFilters: boolean;
   /** Cuántos registros pasan el filtro, para el contador de la cabecera. */
   onCountChange: (shown: number) => void;
-  onRefresh: () => void;
+  onRefresh: (change?: DataChange) => void;
 }) {
   const t = useTranslations();
   const { statuses } = useThresholds();

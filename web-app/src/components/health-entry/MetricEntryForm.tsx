@@ -12,6 +12,7 @@ import { HoldToClearButton } from './HoldToClearButton';
 import { SaveButton } from './SaveButton';
 import { MetricFields, NoValuesError } from './MetricFields';
 import { Form } from '@/components/ui/form';
+import type { DataChange } from '@/types/metrics';
 
 const EMPTY_METRIC: MetricFormInput = {
   bloodPressure: '',
@@ -24,7 +25,7 @@ const EMPTY_METRIC: MetricFormInput = {
   weightLocation: '',
 };
 
-export function MetricEntryForm({ onSuccess }: { onSuccess: () => void }) {
+export function MetricEntryForm({ onSuccess }: { onSuccess: (change?: DataChange) => void }) {
   const t = useTranslations();
 
   const form = useForm<MetricFormInput, unknown, MetricFormValues>({
@@ -36,10 +37,10 @@ export function MetricEntryForm({ onSuccess }: { onSuccess: () => void }) {
     // El mismo identificador en el primer envío y en los reintentos.
     const entry = { ...data, clientId: newClientId() };
     try {
-      await metricApi.create(entry);
+      const saved = await metricApi.create(entry);
       form.reset(EMPTY_METRIC);
       toast.success(t('Toast.saveSuccess'));
-      onSuccess();
+      onSuccess(saved ? { kind: 'metric', saved } : undefined);
     } catch (err) {
       // Sin conexión: se guarda en el dispositivo con la hora actual y se enviará al volver la red.
       if (err instanceof ApiError && err.status === 0) {

@@ -5,6 +5,11 @@ import { useEffect, useState } from "react";
 /** Fondo del icono y del manifiesto (background_color en lib/manifest.ts). */
 const SPLASH_BACKGROUND = "#020617";
 
+/** Lo que dura la animación (latido 0,7 s y nombre 0,9 s) y un respiro: no se espera más. */
+const SHOW_MS = 1700;
+/** Fundido de salida (duration-300). */
+const FADE_MS = 300;
+
 export function SplashScreen() {
     const [isVisible, setIsVisible] = useState(true);
     const [shouldRender, setShouldRender] = useState(true);
@@ -35,8 +40,8 @@ export function SplashScreen() {
                 // Ya visto: si se vuelve a montar (cambio de idioma), el CSS lo oculta al instante.
                 root.dataset.splashSeen = '1';
                 setShouldRender(false);
-            }, 500); // 500ms = duración de la transición
-        }, 2000); // Se muestra 2 segundos
+            }, FADE_MS);
+        }, SHOW_MS);
 
         return () => {
             clearTimeout(timer);
@@ -56,7 +61,7 @@ export function SplashScreen() {
         <div
             data-testid="splash"
             style={{ backgroundColor: SPLASH_BACKGROUND }}
-            className={`[html[data-splash-seen]_&]:hidden fixed inset-0 z-[100] h-screen w-screen transition-opacity duration-500 ${isVisible ? "opacity-100" : "opacity-0 pointer-events-none"
+            className={`[html[data-splash-seen]_&]:hidden fixed inset-0 z-[100] h-screen w-screen transition-opacity duration-300 ${isVisible ? "opacity-100" : "opacity-0 pointer-events-none"
                 }`}
         >
             <style>

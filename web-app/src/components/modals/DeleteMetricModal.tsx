@@ -10,13 +10,14 @@ import { Button } from "@/components/ui/button";
 import { APP_TIME_ZONE } from '@/config/time';
 import { eventColor } from '@/lib/chart-utils';
 import type { HealthEvent, Metric } from '@/types/metrics';
+import type { DataChange } from '@/types/metrics';
 
 interface DeleteMetricModalProps {
   isOpen: boolean;
   onClose: () => void;
   /** El registro o evento que se va a borrar: se muestra para poder comprobarlo. */
   record: Metric | HealthEvent;
-  onSuccess: () => void;
+  onSuccess: (change?: DataChange) => void;
   type?: 'metric' | 'event';
 }
 
@@ -34,7 +35,7 @@ export function DeleteMetricModal({ isOpen, onClose, record, onSuccess, type = '
         await metricApi.delete(record.id);
       }
       toast.success(t('Toast.deleteSuccess'));
-      onSuccess();
+      onSuccess({ kind: type, deletedId: record.id });
       onClose();
     } catch {
       toast.error(t('Toast.deleteError'));
