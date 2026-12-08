@@ -1,21 +1,18 @@
 'use client';
 
 import { keepCase } from '@/lib/keep-case';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
+import type { LucideIcon } from 'lucide-react';
 import { Metric } from '@/types/metrics';
-import { Activity, Heart, Droplets, Scale, MapPin, FileText, Pencil, Trash2, TestTube } from 'lucide-react';
-import { useTranslations, useLocale } from 'next-intl';
-import { STATUS_COLORS } from '@/lib/health-criteria';
+import { Activity, Heart, Droplets, Scale, MapPin, TestTube } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { overallStatus, parseBloodPressure } from '@/lib/thresholds';
 import { useMetricStatuses } from '@/components/thresholds/ThresholdsContext';
 import { StatusValue, BloodPressureValue } from '@/components/ui/StatusValue';
 import { useMetricManager } from '@/hooks/useMetricManager';
 import { EditMetricModal } from '@/components/modals/EditMetricModal';
 import { DeleteMetricModal } from '@/components/modals/DeleteMetricModal';
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { DELETE_BUTTON, EDIT_BUTTON } from '@/components/ui/row-actions';
-import { APP_TIME_ZONE } from '@/config/time';
+import { CardActions, CardDate, StatusChip, STATUS_STRIPE } from '@/components/ui/card-parts';
 import type { DataChange } from '@/types/metrics';
 
 interface MetricCardProps {
@@ -23,106 +20,95 @@ interface MetricCardProps {
   onRefresh: (change?: DataChange) => void;
 }
 
+interface CardValue {
+  key: string;
+  icon: LucideIcon;
+  label: ReactNode;
+  value: ReactNode;
+  unit: string;
+  extra?: ReactNode;
+}
+
+/**
+ * Tarjeta de una medición: el primer valor (normalmente la tensión) en grande y el
+ * resto en pastillas. La marca junto a la fecha lleva el color del peor estado.
+ */
 export function MetricCard({ data, onRefresh }: MetricCardProps) {
   const t = useTranslations();
-  const locale = useLocale();
   const { renderContext, renderLocation } = useMetricManager();
-  const dateObj = new Date(data.createdAt);
-
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
 
-  // Estados calculados con los umbrales configurados
   const statuses = useMetricStatuses(data.id);
+  const status = overallStatus(statuses);
   const bp = parseBloodPressure(data.bloodPressure);
-  const sys = bp?.sys ?? 0;
-  const dia = bp?.dia ?? 0;
-  const sysStatus = statuses?.systolic ?? 'normal';
-  const diaStatus = statuses?.diastolic ?? 'normal';
-  const pulseStatus = statuses?.pulse ?? 'normal';
-  const spo2Status = statuses?.spo2 ?? 'normal';
-  const cardStyles = STATUS_COLORS[overallStatus(statuses)];
+
+  const values: CardValue[] = [];
+  if (data.bloodPressure) values.push({
+    key: 'bp', icon: Activity, label: t('Form.bpLabel'), unit: 'mmHg',
+    value: <BloodPressureValue sys={bp?.sys ?? 0} dia={bp?.dia ?? 0} sysStatus={statuses?.systolic ?? 'normal'} diaStatus={statuses?.diastolic ?? 'normal'} separatorClassName="text-muted-foreground font-light mx-0.5" />,
+  });
+  if (data.pulse) values.push({ key: 'pulse', icon: Heart, label: t('Form.pulseLabel'), unit: 'bpm', value: <StatusValue value={data.pulse} status={statuses?.pulse ?? 'normal'} /> });
+  if (data.spo2) values.push({ key: 'spo2', icon: Droplets, label: keepCase(t('Form.spo2Label')), unit: '%', value: <StatusValue value={data.spo2} status={statuses?.spo2 ?? 'normal'} /> });
+  if (data.ca125) values.push({ key: 'ca125', icon: TestTube, label: t('Form.ca125Label'), unit: 'U/mL', value: <StatusValue value={data.ca125} status={statuses?.ca125 ?? 'normal'} /> });
+  if (data.weight) values.push({
+    key: 'weight', icon: Scale, label: t('Form.weightLabel'), unit: 'kg',
+    value: <StatusValue value={data.weight} status={statuses?.weight ?? 'normal'} />,
+    extra: data.weightLocation ? renderLocation(data.weightLocation) : undefined,
+  });
+  const [main, ...rest] = values;
 
   return (
     <>
-      <Card className={`rounded-md shadow-sm border border-border ${cardStyles.border} border-l-4 hover:shadow-md transition-shadow overflow-hidden bg-card`}>
-        {/* CABECERA */}
-        <CardHeader className="p-5 pb-3 border-b border-border flex-row justify-between items-start space-y-0">
-          <div className="flex flex-col">
-            <span className="h-8 flex items-center text-xs sm:text-sm font-bold text-foreground bg-muted px-2 rounded-md w-fit">
-              {dateObj.toLocaleDateString(locale, { timeZone: APP_TIME_ZONE })} <span className="text-muted-foreground mx-1">|</span> {dateObj.toLocaleTimeString(locale, { timeZone: APP_TIME_ZONE, hour: '2-digit', minute: '2-digit' })}
-            </span>
+      <div className="rounded-lg border border-border bg-card shadow-sm overflow-hidden">
+        <div className="p-4 flex flex-col gap-3">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex flex-col min-w-0">
+              <CardDate date={new Date(data.createdAt)} color={STATUS_STRIPE[status]} />
+              {main && (
+                <>
+                  <div className="mt-1 flex items-baseline gap-1.5">
+                    <span className="text-3xl font-bold tracking-tight">{main.value}</span>
+                    <span className="text-sm text-muted-foreground">{main.unit}</span>
+                  </div>
+                  <span className="text-xs text-muted-foreground flex items-center gap-1">
+                    <main.icon size={12} /> {main.label}
+                    {main.extra && <><MapPin size={10} className="ml-1" /> {main.extra}</>}
+                  </span>
+                </>
+              )}
+            </div>
+            <div className="flex flex-col items-end gap-1">
+              <CardActions onEdit={() => setIsEditModalOpen(true)} onDelete={() => setIsDeleteModalOpen(true)} />
+              <StatusChip status={status} />
+            </div>
           </div>
-          <div className="flex gap-2">
-            <Button variant="outline" size="icon" aria-label={t('History.edit')} title={t('History.edit')} onClick={() => setIsEditModalOpen(true)} className={EDIT_BUTTON}>
-              <Pencil size={16} />
-            </Button>
-            <Button variant="ghost" size="icon" aria-label={t('History.delete')} title={t('History.delete')} onClick={() => setIsDeleteModalOpen(true)} className={DELETE_BUTTON}>
-              <Trash2 size={16} />
-            </Button>
-          </div>
-        </CardHeader>
 
-        {/* CUERPO */}
-        <CardContent className="p-5 grid grid-cols-2 sm:grid-cols-3 gap-y-6 gap-x-2">
-          {data.bloodPressure && (
-            <div className="flex flex-col">
-              <span className="text-[10px] font-bold text-muted-foreground uppercase flex items-center gap-1 mb-1 tracking-wider"><Activity size={12} /> {t('Form.bpLabel')}</span>
-              <div className="text-2xl font-bold flex items-baseline">
-                <BloodPressureValue sys={sys} dia={dia} sysStatus={sysStatus} diaStatus={diaStatus} separatorClassName="text-muted-foreground text-lg font-light mx-0.5" />
-              </div>
-            </div>
-          )}
-          {data.pulse && (
-            <div className="flex flex-col">
-              <span className="text-[10px] font-bold text-muted-foreground uppercase flex items-center gap-1 mb-1 tracking-wider"><Heart size={12} /> {t('Form.pulseLabel')}</span>
-              <div className="text-2xl font-bold flex items-baseline gap-1"><StatusValue value={data.pulse} status={pulseStatus} /> <span className="text-xs text-muted-foreground font-bold">BPM</span></div>
-            </div>
-          )}
-          {data.spo2 && (
-            <div className="flex flex-col">
-              <span className="text-[10px] font-bold text-muted-foreground uppercase flex items-center gap-1 mb-1 tracking-wider"><Droplets size={12} /> {keepCase(t('Form.spo2Label'))}</span>
-              <div className="text-2xl font-bold flex items-baseline"><StatusValue value={data.spo2} status={spo2Status} /><span className="text-sm text-muted-foreground font-bold">%</span></div>
-            </div>
-          )}
-          {data.ca125 && (
-            <div className="flex flex-col">
-              <span className="text-[10px] font-bold text-muted-foreground uppercase flex items-center gap-1 mb-1 tracking-wider"><TestTube size={12} /> {t('Form.ca125Label')}</span>
-              <div className="text-2xl font-bold flex items-baseline gap-1"><StatusValue value={data.ca125} status={statuses?.ca125 ?? 'normal'} /></div>
-            </div>
-          )}
-          {data.weight && (
-            <div className="flex flex-col col-span-2 sm:col-span-1">
-              <span className="text-[10px] font-bold text-muted-foreground uppercase flex items-center gap-1 mb-1 tracking-wider"><Scale size={12} /> {t('Form.weightLabel')}</span>
-              <div className="text-2xl font-bold flex items-baseline gap-1"><StatusValue value={data.weight} status={statuses?.weight ?? 'normal'} /> <span className="text-xs text-muted-foreground font-bold">kg</span></div>
-              {data.weightLocation && <div className="flex items-center gap-1 text-xs text-muted-foreground mt-1 font-medium"><MapPin size={10} /> {renderLocation(data.weightLocation)}</div>}
+          {rest.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {rest.map((it) => (
+                <span key={it.key} title={typeof it.label === 'string' ? it.label : undefined} className="inline-flex items-center gap-1.5 rounded-md bg-muted px-2.5 py-1 text-sm">
+                  <it.icon size={13} className="text-muted-foreground" aria-hidden />
+                  <span className="sr-only">{it.label}</span>
+                  <span className="font-bold">{it.value}</span>
+                  <span className="text-xs text-muted-foreground">{it.unit}</span>
+                  {it.extra && <span className="text-xs text-muted-foreground flex items-center gap-0.5"><MapPin size={10} />{it.extra}</span>}
+                </span>
+              ))}
             </div>
           )}
 
-
-          {/* FOOTER */}
           {(data.measurementContext || data.notes) && (
-            <div className="mt-4 pt-3 border-t border-border col-span-full flex flex-col gap-2">
-              {data.measurementContext && <div className="text-xs text-muted-foreground bg-muted px-2 py-1 rounded-full font-medium inline-block border border-border w-fit">{renderContext(data.measurementContext)}</div>}
-              {data.notes && <div className="text-muted-foreground italic flex gap-2 items-start text-[13px] leading-relaxed"><FileText size={14} className="mt-0.5 opacity-50 flex-shrink-0" /><span>{data.notes}</span></div>}
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted-foreground">
+              {data.measurementContext && <span className="text-xs font-medium bg-muted px-2 py-0.5 rounded-full">{renderContext(data.measurementContext)}</span>}
+              {data.notes && <span className="italic">{data.notes}</span>}
             </div>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
-      <DeleteMetricModal
-        isOpen={isDeleteModalOpen}
-        onClose={() => setIsDeleteModalOpen(false)}
-        record={data}
-        onSuccess={onRefresh}
-      />
-
-      <EditMetricModal
-        isOpen={isEditModalOpen}
-        onClose={() => setIsEditModalOpen(false)}
-        metric={data}
-        onSuccess={onRefresh}
-      />
+      <DeleteMetricModal isOpen={isDeleteModalOpen} onClose={() => setIsDeleteModalOpen(false)} record={data} onSuccess={onRefresh} />
+      <EditMetricModal isOpen={isEditModalOpen} onClose={() => setIsEditModalOpen(false)} metric={data} onSuccess={onRefresh} />
     </>
   );
 }

@@ -24,7 +24,7 @@ export function HistoryGridView({ data, onRefresh }: HistoryGridViewProps) {
 
   return (
     <div className="bg-card rounded-md border border-border shadow-sm p-4">
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
         {visible.map((item) =>
           isEventItem(item) ? (
             <EventCard key={item.id} event={item} onRefresh={onRefresh} />
