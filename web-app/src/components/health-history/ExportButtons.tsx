@@ -33,7 +33,8 @@ export function ExportButtons({
   const [reportOpen, setReportOpen] = useState(false);
   const all = [...metrics, ...events];
 
-  const buttonClass = 'h-8 px-2 text-muted-foreground hover:text-foreground';
+  // En móvil, sin iconos: los cuatro botones caben en una línea.
+  const buttonClass = 'h-8 px-1 sm:px-2 flex-1 sm:flex-none text-muted-foreground hover:text-foreground';
   const divider = <div className="w-px h-4 bg-border mx-1" />;
 
   return (
@@ -45,7 +46,7 @@ export function ExportButtons({
         className={buttonClass}
         title={t('Dashboard.downloadCSV')}
       >
-        <Table size={16} className="mr-1" /> <span className="text-xs font-medium">CSV</span>
+        <Table size={16} className="mr-1 hidden sm:block" /> <span className="text-xs font-medium">CSV</span>
       </Button>
       {divider}
       <Button
@@ -55,7 +56,7 @@ export function ExportButtons({
         className={buttonClass}
         title={t('Dashboard.downloadXML')}
       >
-        <Code size={16} className="mr-1" /> <span className="text-xs font-medium">XML</span>
+        <Code size={16} className="mr-1 hidden sm:block" /> <span className="text-xs font-medium">XML</span>
       </Button>
       {divider}
       <Button
@@ -65,13 +66,13 @@ export function ExportButtons({
         className={buttonClass}
         title={t('Dashboard.downloadBackup')}
       >
-        <Braces size={16} className="mr-1" /> <span className="text-xs font-medium">JSON</span>
+        <Braces size={16} className="mr-1 hidden sm:block" /> <span className="text-xs font-medium">JSON</span>
       </Button>
       {report && (
         <>
           {divider}
           <Button variant="ghost" size="sm" onClick={() => setReportOpen(true)} className={buttonClass} title={t('Report.buttonTitle')}>
-            <FileText size={16} className="mr-1" /> <span className="text-xs font-medium">{t('Report.button')}</span>
+            <FileText size={16} className="mr-1 hidden sm:block" /> <span className="text-xs font-medium">{t('Report.button')}</span>
           </Button>
           <ReportDialog open={reportOpen} onOpenChange={setReportOpen} />
         </>
