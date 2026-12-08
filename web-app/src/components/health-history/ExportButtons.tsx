@@ -1,11 +1,13 @@
 'use client';
 
+import { useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { Braces, Code, Table } from 'lucide-react';
+import { Braces, Code, FileText, Table } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useThresholds } from '@/components/thresholds/ThresholdsContext';
 import { downloadBackup, downloadCSV, downloadXML } from '@/lib/export-utils';
 import type { HealthEvent, Metric } from '@/types/metrics';
+import { ReportDialog } from '@/components/report/ReportDialog';
 
 /** Exportación (historial y gráficas): CSV y XML (mediciones y eventos) y copia completa en JSON. */
 export function ExportButtons({
@@ -14,6 +16,7 @@ export function ExportButtons({
   fileName = 'historial_salud',
   backupName = 'copia_vitalai',
   className = '',
+  report = false,
 }: {
   metrics: Metric[];
   events: HealthEvent[];
@@ -21,10 +24,13 @@ export function ExportButtons({
   /** Nombre del JSON (datos y umbrales, el mismo formato que la copia completa). */
   backupName?: string;
   className?: string;
+  /** Añade el botón del informe para el médico (solo en Registros). */
+  report?: boolean;
 }) {
   const t = useTranslations();
   const locale = useLocale();
   const { thresholds } = useThresholds();
+  const [reportOpen, setReportOpen] = useState(false);
   const all = [...metrics, ...events];
 
   const buttonClass = 'h-8 px-2 text-muted-foreground hover:text-foreground';
@@ -61,6 +67,15 @@ export function ExportButtons({
       >
         <Braces size={16} className="mr-1" /> <span className="text-xs font-medium">JSON</span>
       </Button>
+      {report && (
+        <>
+          {divider}
+          <Button variant="ghost" size="sm" onClick={() => setReportOpen(true)} className={buttonClass} title={t('Report.buttonTitle')}>
+            <FileText size={16} className="mr-1" /> <span className="text-xs font-medium">{t('Report.button')}</span>
+          </Button>
+          <ReportDialog open={reportOpen} onOpenChange={setReportOpen} />
+        </>
+      )}
     </div>
   );
 }

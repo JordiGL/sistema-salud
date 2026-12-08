@@ -245,6 +245,7 @@ export function Dashboard({ initialMetrics, initialEvents, initialThresholds }: 
                     <ExportButtons
                       metrics={metrics}
                       events={events}
+                      report
                       className="order-3 w-full sm:order-2 sm:w-auto sm:ml-auto"
                     />
 

@@ -1,0 +1,90 @@
+import { describe, expect, it } from 'vitest';
+import { changePct, filterPeriod, parseReportParams, presetPeriod, reportQuery, summarize } from './report';
+import { computeStatuses } from './thresholds';
+import { DEFAULT_THRESHOLDS } from '@/types/thresholds';
+import type { HealthEvent, Metric } from '@/types/metrics';
+
+const metric = (id: string, createdAt: string, extra: Partial<Metric>): Metric => ({ id, createdAt, ...extra });
+
+describe('presetPeriod', () => {
+  it('cuenta los meses hacia atrás desde hoy, en la zona de la app', () => {
+    expect(presetPeriod('3m', new Date('2026-12-08T10:00:00Z'))).toEqual({ from: '2026-09-08', to: '2026-12-08' });
+    expect(presetPeriod('1y', new Date('2026-12-08T10:00:00Z'))).toEqual({ from: '2025-12-08', to: '2026-12-08' });
+  });
+
+  it('a las 23:30 UTC ya es el día siguiente en Madrid', () => {
+    expect(presetPeriod('1m', new Date('2026-12-08T23:30:00Z')).to).toBe('2026-12-09');
+  });
+
+  it('un mes antes del 31 de marzo es el último día de febrero', () => {
+    expect(presetPeriod('1m', new Date('2026-03-31T10:00:00Z')).from).toBe('2026-02-28');
+  });
+});
+
+describe('parseReportParams', () => {
+  const now = new Date('2026-12-08T10:00:00Z');
+
+  it('lee el periodo y las secciones', () => {
+    expect(parseReportParams({ tipo: 'completo', desde: '2026-01-01', hasta: '2026-02-01', incluir: 'bp,events' }, now)).toEqual({
+      type: 'full',
+      period: { from: '2026-01-01', to: '2026-02-01' },
+      sections: ['bp', 'events'],
+    });
+  });
+
+  it('con datos que faltan o no valen usa 3 meses y todo', () => {
+    const result = parseReportParams({ desde: '2026-05-01', hasta: '2026-01-01', incluir: 'nada' }, now);
+    expect(result.type).toBe('simple');
+    expect(result.period).toEqual({ from: '2026-09-08', to: '2026-12-08' });
+    expect(result.sections).toContain('events');
+    expect(result.sections).toHaveLength(6);
+  });
+
+  it('es lo contrario de reportQuery', () => {
+    const query = Object.fromEntries(new URLSearchParams(reportQuery('full', { from: '2026-01-01', to: '2026-03-01' }, ['pulse'])));
+    expect(parseReportParams(query, now)).toEqual({ type: 'full', period: { from: '2026-01-01', to: '2026-03-01' }, sections: ['pulse'] });
+  });
+});
+
+describe('filterPeriod', () => {
+  it('incluye los dos días extremos (en hora de Madrid) y ordena del más antiguo al más reciente', () => {
+    const metrics = [
+      metric('c', '2026-02-01T22:30:00Z', { pulse: 70 }), // 1 feb 23:30 en Madrid: dentro
+      metric('a', '2025-12-31T23:30:00Z', { pulse: 70 }), // 1 ene 00:30 en Madrid: dentro
+      metric('x', '2026-02-01T23:30:00Z', { pulse: 70 }), // 2 feb en Madrid: fuera
+    ];
+    const events: HealthEvent[] = [{ id: 'e', date: '2026-01-15T10:00:00Z', createdAt: '2026-01-15T10:00:00Z', type: 'OTHER' }];
+    const result = filterPeriod(metrics, events, { from: '2026-01-01', to: '2026-02-01' });
+    expect(result.metrics.map(m => m.id)).toEqual(['a', 'c']);
+    expect(result.events).toHaveLength(1);
+  });
+});
+
+describe('summarize', () => {
+  const metrics = [
+    metric('1', '2026-01-01T10:00:00Z', { bloodPressure: '120/80', pulse: 70 }),
+    metric('2', '2026-01-02T10:00:00Z', { bloodPressure: '150/95', pulse: 110 }),
+    metric('3', '2026-01-03T10:00:00Z', { pulse: 64 }),
+  ];
+  const statuses = computeStatuses(metrics, DEFAULT_THRESHOLDS);
+
+  it('da último, media, mínimo, máximo y cuántos están fuera de rango', () => {
+    const [sys, dia, pulse] = summarize(metrics, statuses, ['bp', 'pulse']);
+    expect(sys).toMatchObject({ first: 120, last: 150, min: 120, max: 150, avg: 135, count: 2, outOfRange: 1 });
+    expect(dia.measure.key).toBe('diastolic');
+    expect(pulse).toMatchObject({ first: 70, last: 64, avg: 81, count: 3, outOfRange: 1 });
+  });
+
+  it('se salta las medidas sin datos o no pedidas', () => {
+    expect(summarize(metrics, statuses, ['weight', 'spo2'])).toEqual([]);
+    expect(summarize(metrics, statuses, ['pulse']).map(s => s.measure.key)).toEqual(['pulse']);
+  });
+});
+
+describe('changePct', () => {
+  it('calcula el cambio con un decimal', () => {
+    expect(changePct(68.2, 65.4)).toBe(-4.1);
+    expect(changePct(0, 5)).toBeNull();
+  });
+
+});

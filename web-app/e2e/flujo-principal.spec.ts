@@ -105,3 +105,21 @@ test('las páginas se cargan sin errores de hidratación (fechas en la zona de l
   await expect(page.getByRole('cell', { name: /118.*76/ })).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('el informe para el médico se genera con sus secciones', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await login(page);
+  await page.getByTitle('Informe para el médico (PDF)').click();
+  await page.getByRole('button', { name: /Completo/ }).click();
+  await page.getByRole('button', { name: 'Último año' }).click();
+  await page.getByRole('button', { name: 'Generar informe' }).click();
+  await expect(page.getByRole('heading', { name: 'Informe de salud' })).toBeVisible();
+  for (const section of ['Resumen', 'Evolución', 'Eventos', 'Mediciones fuera de rango']) {
+    await expect(page.getByRole('heading', { name: section })).toBeVisible();
+  }
+  await expect(page.getByRole('button', { name: 'Imprimir o guardar PDF' })).toBeVisible();
+  await page.getByRole('link', { name: 'Volver' }).click();
+  await expect(page.getByTitle('Vista Tarjetas')).toBeVisible();
+  expect(errors).toEqual([]);
+});

@@ -237,3 +237,18 @@ input:-webkit-autofill:focus {
    caret-color: var(--foreground);
    transition: background-color 0s 600000s, color 0s 600000s !important;
 }
+
+/* Informe para el médico: A4, con los colores de los avisos y sin el fondo de la app. */
+@media print {
+   @page {
+      size: A4;
+      margin: 14mm 12mm;
+   }
+
+   html,
+   body {
+      background: #ffffff !important;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+   }
+}

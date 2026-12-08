@@ -1,0 +1,126 @@
+import type { HealthEvent, Metric } from '@/types/metrics';
+import { toAppDateTime } from './app-time';
+import { calculateStats } from './stats';
+import { numeric } from './chart-utils';
+import { parseBloodPressure, type MetricStatuses } from './thresholds';
+
+/** Gráficas que se pueden incluir en el informe (las mismas pestañas de la app). */
+export const REPORT_CHARTS = ['bp', 'pulse', 'spo2', 'ca125', 'weight'] as const;
+export type ReportChart = (typeof REPORT_CHARTS)[number];
+export type ReportSection = ReportChart | 'events';
+export const REPORT_SECTIONS: ReportSection[] = [...REPORT_CHARTS, 'events'];
+
+/** Sencillo: una o dos páginas para una visita rápida. Completo: con gráficas y todo lo fuera de rango. */
+export const REPORT_TYPES = ['simple', 'full'] as const;
+export type ReportType = (typeof REPORT_TYPES)[number];
+
+/** En el informe sencillo, cuántas alertas recientes se listan como máximo. */
+export const SIMPLE_ALERTS = 6;
+
+export const REPORT_PRESETS = ['1m', '3m', '6m', '1y'] as const;
+export type ReportPreset = (typeof REPORT_PRESETS)[number];
+const PRESET_MONTHS: Record<ReportPreset, number> = { '1m': 1, '3m': 3, '6m': 6, '1y': 12 };
+
+export interface ReportPeriod {
+  /** AAAA-MM-DD, en la zona de la app, ambos incluidos. */
+  from: string;
+  to: string;
+}
+
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Periodo de un preajuste: desde el mismo día de hace N meses hasta hoy. */
+export function presetPeriod(preset: ReportPreset, now: Date = new Date()): ReportPeriod {
+  const to = toAppDateTime(now).date;
+  const [y, m, d] = to.split('-').map(Number);
+  const start = new Date(Date.UTC(y, m - 1 - PRESET_MONTHS[preset], d));
+  // 31 de marzo - 1 mes = 31 de febrero → se queda en el último día de febrero.
+  if (start.getUTCDate() !== d) start.setUTCDate(0);
+  return { from: start.toISOString().slice(0, 10), to };
+}
+
+/** Lee el periodo y las secciones de la URL del informe; lo que falte o no sea válido, por defecto. */
+export function parseReportParams(params: Record<string, string | string[] | undefined>, now = new Date()) {
+  const one = (key: string) => (typeof params[key] === 'string' ? (params[key] as string) : undefined);
+  const from = one('desde');
+  const to = one('hasta');
+  const period = from && to && DATE_RE.test(from) && DATE_RE.test(to) && from <= to ? { from, to } : presetPeriod('3m', now);
+  const type: ReportType = one('tipo') === 'completo' ? 'full' : 'simple';
+  const asked = one('incluir')?.split(',').filter((s): s is ReportSection => (REPORT_SECTIONS as string[]).includes(s));
+  return { type, period, sections: asked && asked.length > 0 ? asked : REPORT_SECTIONS };
+}
+
+export function reportQuery(type: ReportType, period: ReportPeriod, sections: ReportSection[]): string {
+  return new URLSearchParams({ tipo: type === 'full' ? 'completo' : 'sencillo', desde: period.from, hasta: period.to, incluir: sections.join(',') }).toString();
+}
+
+const inPeriod = (value: string, { from, to }: ReportPeriod) => {
+  const day = toAppDateTime(value).date;
+  return day >= from && day <= to;
+};
+
+/** Registros y eventos del periodo, del más antiguo al más reciente. */
+export function filterPeriod(metrics: Metric[], events: HealthEvent[], period: ReportPeriod) {
+  const time = (v: string) => new Date(v).getTime();
+  return {
+    metrics: metrics.filter(m => inPeriod(m.createdAt, period)).sort((a, b) => time(a.createdAt) - time(b.createdAt)),
+    events: events.filter(e => inPeriod(e.date || e.createdAt, period)).sort((a, b) => time(a.date || a.createdAt) - time(b.date || b.createdAt)),
+  };
+}
+
+/** Una fila del resumen: una medida con su unidad y de dónde sale su valor y su estado. */
+export interface ReportMeasure {
+  key: keyof MetricStatuses;
+  chart: ReportChart;
+  unit: string;
+  decimals: number;
+  getValue: (m: Metric) => number | null;
+  /** Sin media: interesan el último valor, el mínimo y el máximo (peso y CA125). */
+  noAvg?: boolean;
+}
+
+export const REPORT_MEASURES: ReportMeasure[] = [
+  { key: 'systolic', chart: 'bp', unit: 'mmHg', decimals: 0, getValue: m => parseBloodPressure(m.bloodPressure)?.sys ?? null },
+  { key: 'diastolic', chart: 'bp', unit: 'mmHg', decimals: 0, getValue: m => parseBloodPressure(m.bloodPressure)?.dia ?? null },
+  { key: 'pulse', chart: 'pulse', unit: 'bpm', decimals: 0, getValue: m => numeric(m.pulse) },
+  { key: 'spo2', chart: 'spo2', unit: '%', decimals: 0, getValue: m => numeric(m.spo2) },
+  { key: 'ca125', chart: 'ca125', unit: 'U/ml', decimals: 1, getValue: m => numeric(m.ca125), noAvg: true },
+  { key: 'weight', chart: 'weight', unit: 'kg', decimals: 1, getValue: m => numeric(m.weight), noAvg: true },
+];
+
+export interface MeasureSummary {
+  measure: ReportMeasure;
+  first: number;
+  last: number;
+  avg: number;
+  min: number;
+  max: number;
+  count: number;
+  outOfRange: number;
+}
+
+/** Resumen de cada medida con datos en el periodo (`metrics` ya ordenados del más antiguo al más reciente). */
+export function summarize(metrics: Metric[], statuses: Map<string, MetricStatuses>, charts: ReportChart[]): MeasureSummary[] {
+  return REPORT_MEASURES.filter(m => charts.includes(m.chart)).flatMap(measure => {
+    const rows = metrics
+      .map(m => ({ value: measure.getValue(m), status: statuses.get(m.id)?.[measure.key] ?? 'normal' }))
+      .filter((r): r is { value: number; status: MetricStatuses[keyof MetricStatuses] } => r.value !== null && r.value > 0);
+    const stats = calculateStats(rows.map(r => r.value), measure.decimals);
+    if (!stats) return [];
+    return [{
+      measure,
+      ...stats,
+      first: rows[0].value,
+      last: rows[rows.length - 1].value,
+      count: rows.length,
+      outOfRange: rows.filter(r => r.status !== 'normal').length,
+    }];
+  });
+}
+
+/** Cambio en % del primer al último valor, con un decimal; null si no se puede calcular. */
+export function changePct(first: number, last: number): number | null {
+  if (!first) return null;
+  return Math.round(((last - first) / first) * 1000) / 10;
+}
+
