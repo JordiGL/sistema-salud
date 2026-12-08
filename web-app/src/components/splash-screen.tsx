@@ -49,7 +49,7 @@ export function SplashScreen() {
     // Mismo fondo y mismo logo que la pantalla que pinta el móvil al abrir la app instalada
     // (background_color e icono del manifiesto): así parecen una sola pantalla. Por eso el fondo
     // es fijo, sea cual sea el tema. El logo queda en el centro, como allí, y el nombre aparece
-    // debajo de izquierda a derecha.
+    // debajo de izquierda a derecha, después de que el logo dé dos latidos.
     // Centrados con 50lvh y no con 50 %: mientras arranca, el móvil cambia el alto visible (barras
     // del sistema) y con un porcentaje el logo daría un salto.
     return (
@@ -63,11 +63,24 @@ export function SplashScreen() {
                 {`
           .splash-name {
             clip-path: inset(0 100% 0 0);
-            animation: splash-reveal 0.9s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+            animation: splash-reveal 0.9s cubic-bezier(0.65, 0, 0.35, 1) 0.7s forwards;
           }
           @keyframes splash-reveal { to { clip-path: inset(0 0 0 0); } }
+          /* Dos latidos, como un pulso, antes de que aparezca el nombre. */
+          .splash-beat {
+            transform-box: fill-box;
+            transform-origin: center;
+            animation: splash-beat 0.7s ease-in-out;
+          }
+          @keyframes splash-beat {
+            0%, 100% { transform: scale(1); }
+            20% { transform: scale(1.14); }
+            40% { transform: scale(1); }
+            60% { transform: scale(1.08); }
+          }
           @media (prefers-reduced-motion: reduce) {
             .splash-name { animation: none; clip-path: none; }
+            .splash-beat { animation: none; }
           }
         `}
             </style>
@@ -86,7 +99,7 @@ export function SplashScreen() {
                         <stop offset="100%" stopColor="var(--logo-to)" />
                     </linearGradient>
                 </defs>
-                <path d="M2 12h3l2-3 3 10 4-14 3 7h5" stroke="url(#health-gradient-splash)" />
+                <path className="splash-beat" d="M2 12h3l2-3 3 10 4-14 3 7h5" stroke="url(#health-gradient-splash)" />
             </svg>
 
             <h1 className="splash-name absolute left-1/2 top-[50lvh] mt-20 flex -translate-x-1/2 items-center text-4xl font-black tracking-tighter md:text-5xl">
