@@ -2,6 +2,9 @@
 
 import { useEffect, useState } from "react";
 
+/** Fondo del icono y del manifiesto (background_color en lib/manifest.ts). */
+const SPLASH_BACKGROUND = "#020617";
+
 export function SplashScreen() {
     const [isVisible, setIsVisible] = useState(true);
     const [shouldRender, setShouldRender] = useState(true);
@@ -43,62 +46,55 @@ export function SplashScreen() {
 
     if (!shouldRender) return null;
 
+    // Mismo fondo y mismo logo que la pantalla que pinta el móvil al abrir la app instalada
+    // (background_color e icono del manifiesto): así parecen una sola pantalla. Por eso el fondo
+    // es fijo, sea cual sea el tema. El logo queda en el centro, como allí, y el nombre aparece
+    // debajo de izquierda a derecha.
     return (
         <div
             data-testid="splash"
-            className={`[html[data-splash-seen]_&]:hidden fixed inset-0 z-[100] flex h-screen w-screen flex-col items-center justify-center bg-background transition-opacity duration-500 ${isVisible ? "opacity-100" : "opacity-0 pointer-events-none"
+            style={{ backgroundColor: SPLASH_BACKGROUND }}
+            className={`[html[data-splash-seen]_&]:hidden fixed inset-0 z-[100] h-screen w-screen transition-opacity duration-500 ${isVisible ? "opacity-100" : "opacity-0 pointer-events-none"
                 }`}
         >
-            <div className="w-24 h-24 md:w-32 md:h-32">
-                <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    className="w-full h-full"
-                >
-                    <style>
-                        {`
-              .health-pulse {
-                stroke: url(#health-gradient-splash);
-                stroke-dasharray: 100;
-                stroke-dashoffset: 100;
-                animation: draw 2s ease-in-out infinite;
-              }
-              @keyframes draw {
-                0% { stroke-dashoffset: 100; }
-                50% { stroke-dashoffset: 0; }
-                100% { stroke-dashoffset: -100; }
-              }
-            `}
-                    </style>
-                    <defs>
-                        <linearGradient id="health-gradient-splash" x1="0%" y1="0%" x2="100%" y2="0%">
-                            <stop offset="0%" stopColor="var(--logo-from)" />
-                            <stop offset="100%" stopColor="var(--logo-to)" />
-                        </linearGradient>
-                    </defs>
-                    <path d="M2 12h3l2-3 3 10 4-14 3 7h5" className="health-pulse" />
-                </svg>
-            </div>
+            <style>
+                {`
+          .splash-name {
+            clip-path: inset(0 100% 0 0);
+            animation: splash-reveal 0.9s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+          }
+          @keyframes splash-reveal { to { clip-path: inset(0 0 0 0); } }
+          @media (prefers-reduced-motion: reduce) {
+            .splash-name { animation: none; clip-path: none; }
+          }
+        `}
+            </style>
+            <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="absolute left-1/2 top-1/2 h-28 w-28 -translate-x-1/2 -translate-y-1/2"
+            >
+                <defs>
+                    <linearGradient id="health-gradient-splash" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stopColor="var(--logo-from)" />
+                        <stop offset="100%" stopColor="var(--logo-to)" />
+                    </linearGradient>
+                </defs>
+                <path d="M2 12h3l2-3 3 10 4-14 3 7h5" stroke="url(#health-gradient-splash)" />
+            </svg>
 
-            <div className="flex flex-col items-center">
-                <h1 className="text-4xl md:text-5xl font-black tracking-tighter flex items-center">
-                    <span className="bg-gradient-to-r from-logo-from to-logo-to bg-clip-text text-transparent">
-                        Vital
-                    </span>
-                    <span className="ml-1 px-3 rounded bg-logo-to text-logo-ink text-xl md:text-2xl font-bold inline-flex items-center justify-center pb-1.5 pt-1.5 pl-2 leading-none">
-                        ai
-                    </span>
-                </h1>
-                <div className="mt-4 flex gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-logo-to/40 animate-bounce [animation-delay:-0.3s]"></span>
-                    <span className="w-1.5 h-1.5 rounded-full bg-logo-to/60 animate-bounce [animation-delay:-0.15s]"></span>
-                    <span className="w-1.5 h-1.5 rounded-full bg-logo-to animate-bounce"></span>
-                </div>
-            </div>
+            <h1 className="splash-name absolute left-1/2 top-1/2 mt-20 flex -translate-x-1/2 items-center text-4xl font-black tracking-tighter md:text-5xl">
+                <span className="bg-gradient-to-r from-logo-from to-logo-to bg-clip-text text-transparent">
+                    Vital
+                </span>
+                <span className="ml-1 px-3 rounded bg-logo-to text-logo-ink text-xl md:text-2xl font-bold inline-flex items-center justify-center pb-1.5 pt-1.5 pl-2 leading-none">
+                    ai
+                </span>
+            </h1>
         </div>
     );
 }

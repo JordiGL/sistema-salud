@@ -18,6 +18,7 @@ export function buildManifest(lang: string | null): MetadataRoute.Manifest {
     start_url: `/${locale}`,
     scope: '/',
     display: 'standalone',
+    // Mismo fondo que el icono y que el splash de la web (splash-screen.tsx).
     background_color: '#020617',
     theme_color: '#020617',
     icons: [
