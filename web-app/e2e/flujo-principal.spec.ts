@@ -48,6 +48,29 @@ test('iniciar sesión, añadir un registro y verlo en la tabla con su estado', a
   await expect(row.getByText('Alerta:')).toBeAttached();
 });
 
+test('la pantalla abierta va en la dirección: recargar y «atrás» la respetan', async ({ page }) => {
+  await login(page);
+  await page.getByRole('button', { name: 'Pulso', exact: true }).first().click();
+  await expect(page).toHaveURL(/seccion=pulso/);
+  await expect(page.locator('.recharts-line-curve')).toBeVisible();
+
+  // Recargar se queda en la misma gráfica.
+  await page.reload();
+  await expect(page).toHaveURL(/seccion=pulso/);
+  await expect(page.locator('.recharts-line-curve')).toBeVisible();
+
+  // «Atrás» vuelve a Registros, que no lleva parámetro.
+  await page.goBack();
+  await expect(page).not.toHaveURL(/seccion=/);
+  await expect(page.getByRole('cell', { name: /118.*76/ })).toBeVisible();
+
+  // Un enlace directo a Ajustes abre Ajustes; uno desconocido, Registros.
+  await page.goto('/es?seccion=ajustes');
+  await expect(page.getByLabel('Pulso · Aviso · Si es mayor que')).toHaveValue('100');
+  await page.goto('/es?seccion=nada');
+  await expect(page.getByRole('cell', { name: /118.*76/ })).toBeVisible();
+});
+
 test('la pantalla de ajustes se abre y se cierra desde la barra lateral', async ({ page }) => {
   await login(page);
   await page.getByRole('button', { name: 'Ajustes' }).click();
@@ -68,8 +91,8 @@ test('al cambiar de idioma desde Ajustes se sigue en Ajustes', async ({ page }) 
   await page.getByRole('tab', { name: 'Apariencia' }).click();
   await page.getByRole('button', { name: 'Català' }).click();
 
-  // Solo cambian los textos: misma pantalla y pestaña, dirección en /ca.
-  await expect(page).toHaveURL(/\/ca$/);
+  // Solo cambian los textos: misma pantalla y pestaña, dirección en /ca (con su pantalla).
+  await expect(page).toHaveURL(/\/ca\?seccion=ajustes$/);
   await expect(page.locator('html')).toHaveAttribute('lang', 'ca');
   await expect(page.getByRole('tab', { name: 'Aparença' })).toHaveAttribute('aria-selected', 'true');
   // El splash ya se vio al entrar: no vuelve a salir al cambiar de idioma.

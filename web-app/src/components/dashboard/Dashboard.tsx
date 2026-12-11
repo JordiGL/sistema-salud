@@ -18,6 +18,7 @@ import { ProfileProvider } from '@/components/profiles/profile-context';
 import { AuthorsProvider } from '@/components/profiles/authors-context';
 import { PROFILE_COOKIE, SETTINGS_PARAM } from '@/lib/profile-choice';
 import { onlyMeasures, type Measure } from '@/lib/measures';
+import { SECTION_PARAM, parseSection, sectionValue } from '@/lib/section';
 import { clearSessionData } from '@/lib/clear-session-data';
 import { useOfflineSync } from '@/hooks/useOfflineSync';
 import { WifiOff, CloudUpload, Search, UserRound } from 'lucide-react';
@@ -57,6 +58,8 @@ interface DashboardProps {
   /** Cuenta con la sesión abierta (para la cola sin conexión). */
   userId: string | null;
   /** Módulos activos de la cuenta. */
+  /** Pantalla de la dirección (`?seccion=`); sin ella o desconocida, Registros. */
+  initialSection?: string;
   modules: readonly AppModule[];
   /** Medidas que lleva el perfil. */
   measures: readonly Measure[];
@@ -65,16 +68,18 @@ interface DashboardProps {
   initialThresholds: ThresholdConfig;
 }
 
-export function Dashboard({ profile, profiles, openSettingsTab, userId, modules, measures, initialMetrics, initialEvents, initialThresholds }: DashboardProps) {
+export function Dashboard({ profile, profiles, openSettingsTab, initialSection, userId, modules, measures, initialMetrics, initialEvents, initialThresholds }: DashboardProps) {
   // Antes de que ningún hijo llame a la API (sus efectos se ejecutan antes que los de aquí).
   setCurrentProfile(profile.id, userId);
   const canEdit = profile.role !== 'viewer';
 
-  // El parámetro de Ajustes ya cumplió: fuera de la dirección, para que recargar no vuelva a él.
+  // El parámetro de la pestaña de Ajustes ya cumplió: fuera de la dirección, para que recargar
+  // no vuelva a ella. La pantalla (Ajustes) queda en `?seccion=`.
   useEffect(() => {
     if (!openSettingsTab) return;
     const url = new URL(window.location.href);
     url.searchParams.delete(SETTINGS_PARAM);
+    url.searchParams.set(SECTION_PARAM, sectionValue('settings')!);
     window.history.replaceState(null, '', url.pathname + url.search);
   }, [openSettingsTab]);
 
@@ -93,7 +98,7 @@ export function Dashboard({ profile, profiles, openSettingsTab, userId, modules,
   const [events, setEvents] = useState<HealthEvent[]>(initialEvents);
 
   const [menuOpen, setMenuOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<DashboardTab>(openSettingsTab ? 'settings' : 'history');
+  const [activeTab, setActiveTab] = useState<DashboardTab>(openSettingsTab ? 'settings' : parseSection(initialSection, measures, modules));
   // Pantalla en la que se estaba antes de abrir Umbrales, para volver al pulsar otra vez.
   const [previousTab, setPreviousTab] = useState<DashboardTab>('history');
 
@@ -105,12 +110,33 @@ export function Dashboard({ profile, profiles, openSettingsTab, userId, modules,
       if (!window.confirm(t('Thresholds.unsavedConfirm'))) return;
     }
     if (tab === 'settings' && activeTab === 'settings') {
-      setActiveTab(previousTab);
+      showTab(previousTab);
       return;
     }
     if (tab === 'settings') setPreviousTab(activeTab);
-    setActiveTab(tab);
+    showTab(tab);
   };
+
+  // La pantalla abierta va en la dirección: recargar, copiar el enlace y «atrás» funcionan.
+  const showTab = (tab: DashboardTab) => {
+    setActiveTab(tab);
+    const url = new URL(window.location.href);
+    const value = sectionValue(tab);
+    if (value) url.searchParams.set(SECTION_PARAM, value);
+    else url.searchParams.delete(SECTION_PARAM);
+    url.searchParams.delete(SETTINGS_PARAM);
+    window.history.pushState(null, '', url.pathname + url.search);
+  };
+
+  // «Atrás» y «adelante» del navegador: se abre la pantalla de la dirección.
+  useEffect(() => {
+    const onPop = () => {
+      const value = new URL(window.location.href).searchParams.get(SECTION_PARAM);
+      setActiveTab(parseSection(value, measures, modules));
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [measures, modules]);
   // Tarjetas o tabla: se recuerda en el dispositivo (en móvil empieza con tarjetas).
   const [viewMode, setViewMode] = useViewMode();
   const [showFilters, setShowFilters] = useState(false);
