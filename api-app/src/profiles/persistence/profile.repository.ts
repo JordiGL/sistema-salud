@@ -35,6 +35,14 @@ export class ProfileRepository {
     return member?.role ?? null;
   }
 
+  async findName(profileId: string): Promise<string | null> {
+    const profile = await this.prisma.profile.findUnique({
+      where: { id: profileId },
+      select: { name: true },
+    });
+    return profile?.name ?? null;
+  }
+
   async findForUser(userId: string): Promise<ProfileMembership[]> {
     const members = await this.prisma.profileMember.findMany({
       where: { userId },
@@ -66,6 +74,22 @@ export class ProfileRepository {
       where: { id: profileId },
       data: { name },
     });
+  }
+
+  /** Cuántas mediciones y eventos tiene el perfil. */
+  async countData(
+    profileId: string,
+  ): Promise<{ metrics: number; events: number }> {
+    const [metrics, events] = await Promise.all([
+      this.prisma.healthMetric.count({ where: { profileId } }),
+      this.prisma.healthEvent.count({ where: { profileId } }),
+    ]);
+    return { metrics, events };
+  }
+
+  /** Borra el perfil y, en cascada, mediciones, eventos, ajustes, miembros y avisos. */
+  async delete(profileId: string): Promise<void> {
+    await this.prisma.profile.delete({ where: { id: profileId } });
   }
 
   async findMembers(profileId: string): Promise<ProfileMemberInfo[]> {

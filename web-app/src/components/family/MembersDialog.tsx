@@ -85,7 +85,7 @@ export function MembersDialog({ profile, onClose }: { profile: Profile | null; o
   }
 
   const remove = (member: ProfileMember) => {
-    if (!profile || !window.confirm(t('removeConfirm', { name: member.name || member.email }))) return;
+    if (!profile || !window.confirm(t('removeConfirm', { name: member.name ?? member.email ?? '' }))) return;
     run(() => profilesApi.removeMember(profile.id, member.userId));
   };
 
@@ -109,15 +109,15 @@ export function MembersDialog({ profile, onClose }: { profile: Profile | null; o
                     <li key={member.userId} className="flex items-center gap-3 px-4 py-3">
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium truncate">
-                          {member.name || member.email}
+                          {member.name ?? member.email ?? ''}
                           {isMe && <span className="ml-2 text-xs text-muted-foreground">({t('you')})</span>}
                         </p>
-                        {member.name && <p className="text-xs text-muted-foreground truncate">{member.email}</p>}
+                        {member.name && member.email && <p className="text-xs text-muted-foreground truncate">{member.email}</p>}
                       </div>
                       {isOwner ? (
                         <>
                           <select
-                            aria-label={t('roleOf', { name: member.name || member.email })}
+                            aria-label={t('roleOf', { name: member.name ?? member.email ?? '' })}
                             className={selectClass}
                             value={member.role}
                             disabled={busy}

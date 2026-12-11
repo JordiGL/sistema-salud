@@ -241,6 +241,8 @@ export interface Account {
   lastLoginAt: string | null;
   createdAt: string;
   modules: AppModule[];
+  /** Perfiles de los que es la única propietaria activa (solo el número). */
+  soleOwnerProfiles: number;
 }
 
 export const adminApi = {
@@ -318,7 +320,8 @@ export const thresholdsApi = {
 /** Persona con acceso a un perfil. */
 export interface ProfileMember {
   userId: string;
-  email: string;
+  /** Completo solo para el propietario y para uno mismo; null si tiene nombre; si no, con la mitad oculta. */
+  email: string | null;
   name: string | null;
   role: ProfileRole;
 }
@@ -350,6 +353,22 @@ export const profilesApi = {
       method: "PUT",
       body: JSON.stringify(values),
     }),
+  /** Qué se perdería al borrar el perfil (solo el propietario). */
+  deletionSummary: (profileId: string) =>
+    httpClient<{ metrics: number; events: number; others: string[] }>(profileUrl(profileId, "/deletion"), {
+      cache: "no-store",
+    }),
+  /** Borra el perfil y todos sus datos (solo el propietario). */
+  delete: (profileId: string) => httpClient<null>(profileUrl(profileId), { method: "DELETE" }),
+  /** Todos los datos del perfil, para guardar una copia antes de borrarlo. */
+  exportData: async (profileId: string) => {
+    const [metrics, events, thresholds] = await Promise.all([
+      httpClient<Metric[]>(`${profilePath("/metrics", profileId)}?range=all`, { cache: "no-store" }),
+      httpClient<HealthEvent[]>(`${profilePath("/metrics/events", profileId)}?range=all`, { cache: "no-store" }),
+      httpClient<ThresholdConfig>(profilePath("/settings/thresholds", profileId), { cache: "no-store" }),
+    ]);
+    return { metrics, events, thresholds };
+  },
   /** Con el propio id: dejar el perfil. */
   removeMember: (profileId: string, userId: string) =>
     httpClient<null>(profileUrl(profileId, `/members/${encodeURIComponent(userId)}`), { method: "DELETE" }),

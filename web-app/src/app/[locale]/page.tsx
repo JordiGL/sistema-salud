@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
 import { getSessionToken } from '@/lib/session';
 import { loadProfileData } from '@/lib/server-api';
-import { PROFILE_PARAM, requestedProfile } from '@/lib/profile-choice';
+import { PROFILE_PARAM, SETTINGS_PARAM, requestedProfile } from '@/lib/profile-choice';
 import { Dashboard } from '@/components/dashboard/Dashboard';
 import { NoProfile } from '@/components/profiles/NoProfile';
 
@@ -16,18 +16,24 @@ export default async function Home({ params, searchParams }: {
   if (!(await getSessionToken())) redirect(`/${locale}/login`);
 
   const requested = requestedProfile(query);
+  const settingsParam = query[SETTINGS_PARAM];
+  const settingsTab = typeof settingsParam === 'string' ? settingsParam : undefined;
   const data = await loadProfileData(locale, requested);
   if (!data.profile) return <main><NoProfile userId={data.userId} /></main>;
   // Con varios perfiles, el abierto va siempre en la dirección: así la caché sin conexión
   // guarda cada uno por separado y nunca enseña los datos de uno con otro elegido.
   if (data.profiles.length > 1 && requested !== data.profile.id) {
-    redirect(`/${locale}?${PROFILE_PARAM}=${encodeURIComponent(data.profile.id)}`);
+    const next = new URLSearchParams({ [PROFILE_PARAM]: data.profile.id });
+    // Sin perder a dónde iba (por ejemplo, a una pestaña de Ajustes).
+    if (settingsTab) next.set(SETTINGS_PARAM, settingsTab);
+    redirect(`/${locale}?${next.toString()}`);
   }
 
   return (
     <main>
       <Dashboard
         key={data.profile.id}
+        openSettingsTab={settingsTab}
         userId={data.userId}
         modules={data.modules}
         measures={data.measures}

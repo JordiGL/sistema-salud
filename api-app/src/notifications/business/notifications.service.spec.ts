@@ -4,7 +4,11 @@ import { NotificationsService } from './notifications.service.js';
 import { PushSubscriptionRepository } from '../persistence/push-subscription.repository.js';
 import { SettingsService } from '../../settings/business/settings.service.js';
 import { DEFAULT_THRESHOLDS } from '../../settings/business/default-thresholds.js';
-import { buildAlertMessage } from './notification-message.js';
+import { ProfilesService } from '../../profiles/business/profiles.service.js';
+import {
+  buildAlertMessage,
+  buildReminderMessage,
+} from './notification-message.js';
 import { ServiceUnavailableException } from '@nestjs/common';
 
 vi.mock('web-push', () => ({
@@ -12,7 +16,12 @@ vi.mock('web-push', () => ({
   sendNotification: vi.fn(),
 }));
 
-const sub = (endpoint: string, minLevel: string, locale = 'es') => ({
+const sub = (
+  endpoint: string,
+  minLevel: string,
+  locale = 'es',
+  profileCount = 1,
+) => ({
   id: endpoint,
   endpoint,
   p256dh: 'p',
@@ -20,6 +29,7 @@ const sub = (endpoint: string, minLevel: string, locale = 'es') => ({
   minLevel,
   locale,
   createdAt: new Date(),
+  profileCount,
 });
 
 describe('NotificationsService.notifyNewMetric', () => {
@@ -49,6 +59,9 @@ describe('NotificationsService.notifyNewMetric', () => {
     service = new NotificationsService(
       repository as unknown as PushSubscriptionRepository,
       { getThresholds } as unknown as SettingsService,
+      {
+        getName: () => Promise.resolve('Abuela'),
+      } as unknown as ProfilesService,
     );
   });
 
@@ -78,6 +91,26 @@ describe('NotificationsService.notifyNewMetric', () => {
     await notify({ id: 'm1', pulse: 105 });
     expect(send).toHaveBeenCalledTimes(1);
     expect(send.mock.calls[0][0].endpoint).toBe('https://push/avisos');
+  });
+
+  it('el título lleva el nombre del perfil solo a quien tiene más de uno, y la url abre ese perfil', async () => {
+    repository.findForProfile.mockResolvedValue([
+      sub('https://push/uno', 'danger', 'es', 1),
+      sub('https://push/varios', 'danger', 'es', 3),
+    ]);
+    await notify({ id: 'm1', pulse: 130 });
+    const payload = (endpoint: string) =>
+      JSON.parse(
+        String(send.mock.calls.find((c) => c[0].endpoint === endpoint)?.[1]),
+      ) as { title: string; url: string };
+    expect(payload('https://push/uno')).toMatchObject({
+      title: 'Alerta · Vital.ai',
+      url: '/es?perfil=p1',
+    });
+    expect(payload('https://push/varios')).toMatchObject({
+      title: 'Alerta · Abuela',
+      url: '/es?perfil=p1',
+    });
   });
 
   it('un valor normal no notifica', async () => {
@@ -141,12 +174,27 @@ describe('buildAlertMessage', () => {
       },
       'danger',
       'ca',
+      { id: 'p 1' },
     );
     expect(message).toEqual({
       title: 'Alerta · Vital.ai',
       body: 'Tensió 150/95',
-      url: '/ca',
+      url: '/ca?perfil=p%201',
       tag: 'metric-m1',
     });
+  });
+});
+
+describe('buildReminderMessage', () => {
+  it('lleva el nombre si se da, abre el perfil y su etiqueta es de ese perfil', () => {
+    const a = buildReminderMessage(2, 'es', { id: 'a', name: 'Abuela' });
+    const b = buildReminderMessage(2, 'es', { id: 'b' });
+    expect(a).toMatchObject({
+      title: 'Recordatorio · Abuela',
+      url: '/es?perfil=a',
+      tag: 'reminder-a',
+    });
+    expect(b.title).toBe('Recordatorio · Vital.ai');
+    expect(b.tag).toBe('reminder-b');
   });
 });

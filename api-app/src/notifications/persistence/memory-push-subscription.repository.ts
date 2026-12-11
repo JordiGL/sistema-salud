@@ -5,6 +5,7 @@ export function memoryPushSubscriptionRepository() {
   const rows = new Map<string, SubscriptionData>();
   return {
     findForProfile: () => Promise.resolve([]),
+    countProfiles: () => Promise.resolve(1),
     findForUser: (userId: string) =>
       Promise.resolve([...rows.values()].filter((r) => r.userId === userId)),
     findByEndpoint: (userId: string, endpoint: string) => {

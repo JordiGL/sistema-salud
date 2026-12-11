@@ -106,6 +106,16 @@ createServer(async (req, res) => {
     }
     return json(res, 200, list);
   }
+  const deletionMatch = pathname.match(/^\/profiles\/([^/]+)\/deletion$/);
+  if (req.method === 'GET' && deletionMatch) {
+    return json(res, 200, { metrics: 3, events: 1, others: (members[deletionMatch[1]] ?? []).filter(m => m.userId !== 'test').map(m => m.name ?? m.email) });
+  }
+  const dropMatch = pathname.match(/^\/profiles\/([^/]+)$/);
+  if (req.method === 'DELETE' && dropMatch) {
+    const index = profiles.findIndex(p => p.id === dropMatch[1]);
+    if (index >= 0) profiles.splice(index, 1);
+    return json(res, 204);
+  }
   const renameMatch = pathname.match(/^\/profiles\/([^/]+)$/);
   if (req.method === 'PATCH' && renameMatch) {
     const profile = profiles.find(p => p.id === renameMatch[1]);
@@ -145,7 +155,7 @@ createServer(async (req, res) => {
   if (req.method === 'POST' && pathname === '/admin/users') {
     const { email, name } = await readBody(req);
     if (accounts.some(a => a.email === email.toLowerCase())) return json(res, 409, { message: 'EMAIL_IN_USE' });
-    const account = { id: `u${nextId++}`, email: email.toLowerCase(), name: name ?? null, isAdmin: false, disabled: false, mustChangePassword: true, lastLoginAt: null, createdAt: new Date().toISOString(), modules: [...ALL_MODULES] };
+    const account = { id: `u${nextId++}`, email: email.toLowerCase(), name: name ?? null, isAdmin: false, disabled: false, mustChangePassword: true, lastLoginAt: null, createdAt: new Date().toISOString(), modules: [...ALL_MODULES], soleOwnerProfiles: 2 };
     accounts.push(account);
     return json(res, 201, { account, temporaryPassword: 'abcd-efgh-jkmn' });
   }
@@ -157,6 +167,8 @@ createServer(async (req, res) => {
     account.modules = enabled ? [...new Set([...account.modules, moduleMatch[2]])] : account.modules.filter(m => m !== moduleMatch[2]);
     return json(res, 200, account);
   }
+  const resetMatch = pathname.match(/^\/admin\/users\/([^/]+)\/reset-password$/);
+  if (req.method === 'POST' && resetMatch) return json(res, 200, { temporaryPassword: 'abcd-efgh-jkmn' });
   if (req.method === 'PATCH' && accountMatch) {
     const account = accounts.find(a => a.id === accountMatch[1]);
     Object.assign(account, await readBody(req));

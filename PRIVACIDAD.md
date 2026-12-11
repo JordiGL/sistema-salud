@@ -25,6 +25,7 @@ La app separa **cuentas** (quién entra, con correo y contraseña) y **perfiles*
   - **Lector**: solo ve, descarga y hace informes.
 - **Solo el propietario da acceso**, y solo a cuentas que ya existen. Siempre queda al menos un propietario.
 - **Si una cuenta pide un perfil al que no tiene acceso, la API responde que no existe** (404): ni siquiera se sabe que está ahí. Cada consulta filtra por perfil, también al editar o borrar, y hay tests que comprueban que una cuenta no puede leer, cambiar ni borrar nada de un perfil ajeno.
+- **Correos**: en «Personas con acceso» solo el propietario ve el correo completo de todos (lo necesita para dar acceso). Editores y lectores ven el nombre de las demás cuentas o, si no tienen nombre, su correo con la mitad oculta (`a•••@gmail.com`); su propio correo, siempre.
 - **Avisos**: cada cuenta elige de qué perfiles recibe alertas y recordatorios. Al recibir acceso a un perfil empiezan desactivados.
 
 ### El administrador

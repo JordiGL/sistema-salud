@@ -1,4 +1,5 @@
 import { clearPending } from './offline-queue';
+import { PROFILE_COOKIE } from './profile-choice';
 
 /**
  * Borra las páginas que guarda el service worker (contienen datos de salud).
@@ -20,5 +21,9 @@ export async function clearCachedPages() {
  */
 export async function clearSessionData() {
   clearPending();
+  // Último perfil abierto: no queda rastro de la sesión anterior.
+  if (typeof document !== 'undefined') {
+    document.cookie = `${PROFILE_COOKIE}=; path=/; max-age=0; samesite=lax`;
+  }
   await clearCachedPages();
 }

@@ -49,8 +49,11 @@ export class RemindersService {
     userId: string,
   ): Promise<{ devices: number }> {
     const config = await this.getConfig(profileId);
-    const devices = await this.notifications.sendToUser(userId, (locale) =>
-      buildReminderMessage(config.everyDays, locale),
+    const devices = await this.notifications.sendToUser(
+      userId,
+      profileId,
+      (locale, profile) =>
+        buildReminderMessage(config.everyDays, locale, profile),
     );
     return { devices };
   }
@@ -102,7 +105,8 @@ export class RemindersService {
     const count = await this.notifications.sendToProfile(
       profileId,
       'reminders',
-      (locale) => buildReminderMessage(config.everyDays, locale),
+      (locale, profile) =>
+        buildReminderMessage(config.everyDays, locale, profile),
     );
     this.logger.log(`Recordatorio enviado a ${count} dispositivo(s).`);
     return true;

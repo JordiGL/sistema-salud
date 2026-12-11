@@ -16,6 +16,12 @@ export function chooseProfile<T extends { id: string }>(
   return find(requested) ?? find(remembered) ?? profiles[0];
 }
 
+/**
+ * Parámetro para abrir la app ya en Ajustes, en una pestaña (`/es?ajustes=cuenta`): por
+ * ejemplo, al volver de la página de cambiar la contraseña.
+ */
+export const SETTINGS_PARAM = 'ajustes';
+
 /** Lee `perfil` de los parámetros de búsqueda de una página. */
 export function requestedProfile(searchParams: Record<string, string | string[] | undefined>): string | undefined {
   const value = searchParams[PROFILE_PARAM];

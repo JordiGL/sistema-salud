@@ -28,6 +28,8 @@ export interface AccountSummary {
   createdAt: Date;
   /** Módulos activos (los administradores, siempre todos). */
   modules: AppModule[];
+  /** Perfiles de los que es la única propietaria activa (solo el número). */
+  soleOwnerProfiles: number;
 }
 
 const summary = (
@@ -42,6 +44,7 @@ const summary = (
     createdAt: Date;
   },
   disabledModules: readonly string[] = [],
+  soleOwnerProfiles = 0,
 ): AccountSummary => ({
   id: user.id,
   email: user.email,
@@ -52,6 +55,7 @@ const summary = (
   lastLoginAt: user.lastLoginAt,
   createdAt: user.createdAt,
   modules: enabledModules(user.isAdmin, disabledModules),
+  soleOwnerProfiles,
 });
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -65,11 +69,14 @@ export class AccountsService {
   constructor(private readonly users: UserRepository) {}
 
   async list(): Promise<AccountSummary[]> {
-    const [users, disabled] = await Promise.all([
+    const [users, disabled, sole] = await Promise.all([
       this.users.findAll(),
       this.users.findDisabledModules(),
+      this.users.soleOwnerCounts(),
     ]);
-    return users.map((user) => summary(user, disabled.get(user.id)));
+    return users.map((user) =>
+      summary(user, disabled.get(user.id), sole.get(user.id) ?? 0),
+    );
   }
 
   async create(
@@ -162,8 +169,11 @@ export class AccountsService {
   private async withModules(
     user: Parameters<typeof summary>[0],
   ): Promise<AccountSummary> {
-    const disabled = await this.users.findDisabledModules(user.id);
-    return summary(user, disabled.get(user.id));
+    const [disabled, sole] = await Promise.all([
+      this.users.findDisabledModules(user.id),
+      this.users.soleOwnerCounts(),
+    ]);
+    return summary(user, disabled.get(user.id), sole.get(user.id) ?? 0);
   }
 
   private async find(id: string) {

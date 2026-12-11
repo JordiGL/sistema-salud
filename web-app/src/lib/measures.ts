@@ -4,6 +4,16 @@ import type { Metric } from '@/types/metrics';
 export const MEASURES = ['bloodPressure', 'pulse', 'spo2', 'ca125', 'weight'] as const;
 export type Measure = (typeof MEASURES)[number];
 
+/** Gráficas (pestañas y secciones del informe) → medida que muestran. */
+export const CHART_MEASURE = {
+  bp: 'bloodPressure',
+  pulse: 'pulse',
+  spo2: 'spo2',
+  ca125: 'ca125',
+  weight: 'weight',
+} as const satisfies Record<string, Measure>;
+export type ChartKey = keyof typeof CHART_MEASURE;
+
 export function isMeasure(value: string): value is Measure {
   return (MEASURES as readonly string[]).includes(value);
 }

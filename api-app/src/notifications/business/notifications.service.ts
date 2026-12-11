@@ -10,6 +10,7 @@ import {
   type AlertKind,
 } from '../persistence/push-subscription.repository.js';
 import { SettingsService } from '../../settings/business/settings.service.js';
+import { ProfilesService } from '../../profiles/business/profiles.service.js';
 import {
   computeStatuses,
   worstStatus,
@@ -21,6 +22,7 @@ import {
   buildTestMessage,
   toLocale,
   type NotificationLocale,
+  type ProfileLabel,
   type PushPayload,
 } from './notification-message.js';
 
@@ -44,7 +46,22 @@ export class NotificationsService {
   constructor(
     private readonly repository: PushSubscriptionRepository,
     private readonly settings: SettingsService,
+    private readonly profiles: ProfilesService,
   ) {}
+
+  /**
+   * Cómo se nombra el perfil en un aviso: siempre su id (para abrirlo al tocarlo) y su
+   * nombre solo si la cuenta que lo recibe tiene más de un perfil.
+   */
+  private label(
+    profileId: string,
+    name: string | null,
+    profileCount: number,
+  ): ProfileLabel {
+    return profileCount > 1 && name
+      ? { id: profileId, name }
+      : { id: profileId };
+  }
 
   /** Motivo por el que las claves VAPID no son válidas (null si lo son o no se han probado). */
   private configError: string | null = null;
@@ -128,9 +145,10 @@ export class NotificationsService {
       );
       if (subscriptions.length === 0) return;
 
-      const [all, thresholds] = await Promise.all([
+      const [all, thresholds, name] = await Promise.all([
         loadAll(),
         this.settings.getThresholds(profileId),
+        this.profiles.getName(profileId),
       ]);
       const statuses = computeStatuses(all, thresholds).get(metric.id);
       if (!statuses) return;
@@ -144,7 +162,13 @@ export class NotificationsService {
         targets.map((s) =>
           this.send(
             s,
-            buildAlertMessage(metric, statuses, level, toLocale(s.locale)),
+            buildAlertMessage(
+              metric,
+              statuses,
+              level,
+              toLocale(s.locale),
+              this.label(profileId, name, s.profileCount),
+            ),
           ),
         ),
       );
@@ -160,22 +184,39 @@ export class NotificationsService {
   async sendToProfile(
     profileId: string,
     kind: AlertKind,
-    build: (locale: NotificationLocale) => PushPayload,
+    build: (locale: NotificationLocale, profile: ProfileLabel) => PushPayload,
   ): Promise<number> {
     if (!this.ensureConfigured()) return 0;
+    const [targets, name] = await Promise.all([
+      this.repository.findForProfile(profileId, kind),
+      this.profiles.getName(profileId),
+    ]);
     return this.sendEach(
-      await this.repository.findForProfile(profileId, kind),
+      targets.map((target) => ({
+        ...target,
+        profile: this.label(profileId, name, target.profileCount),
+      })),
       build,
     );
   }
 
-  /** Envía un mensaje a los dispositivos de una cuenta. Devuelve a cuántos. */
+  /** Envía un mensaje sobre un perfil a los dispositivos de una cuenta. Devuelve a cuántos. */
   async sendToUser(
     userId: string,
-    build: (locale: NotificationLocale) => PushPayload,
+    profileId: string,
+    build: (locale: NotificationLocale, profile: ProfileLabel) => PushPayload,
   ): Promise<number> {
     if (!this.ensureConfigured()) return 0;
-    return this.sendEach(await this.repository.findForUser(userId), build);
+    const [devices, name, count] = await Promise.all([
+      this.repository.findForUser(userId),
+      this.profiles.getName(profileId),
+      this.repository.countProfiles(userId),
+    ]);
+    const profile = this.label(profileId, name, count);
+    return this.sendEach(
+      devices.map((device) => ({ ...device, profile })),
+      build,
+    );
   }
 
   private async sendEach(
@@ -184,11 +225,14 @@ export class NotificationsService {
       p256dh: string;
       auth: string;
       locale: string;
+      profile: ProfileLabel;
     }[],
-    build: (locale: NotificationLocale) => PushPayload,
+    build: (locale: NotificationLocale, profile: ProfileLabel) => PushPayload,
   ): Promise<number> {
     const results = await Promise.allSettled(
-      subscriptions.map((s) => this.send(s, build(toLocale(s.locale)))),
+      subscriptions.map((s) =>
+        this.send(s, build(toLocale(s.locale), s.profile)),
+      ),
     );
     return results.filter((r) => r.status === 'fulfilled').length;
   }

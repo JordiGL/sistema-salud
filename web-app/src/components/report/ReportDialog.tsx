@@ -6,10 +6,12 @@ import { useLocale, useTranslations } from 'next-intl';
 import { FileText } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { useMeasures } from '@/components/measures-provider';
+import { CHART_MEASURE } from '@/lib/measures';
 import { useCurrentProfile } from '@/components/profiles/profile-context';
 import { PROFILE_PARAM } from '@/lib/profile-choice';
 import { Input } from '@/components/ui/input';
-import { REPORT_PRESETS, REPORT_SECTIONS, REPORT_TYPES, presetPeriod, reportQuery, type ReportPreset, type ReportEvents, type ReportSection, type ReportType } from '@/lib/report';
+import { REPORT_CHARTS, REPORT_PRESETS, REPORT_SECTIONS, REPORT_TYPES, presetPeriod, reportQuery, type ReportPreset, type ReportEvents, type ReportSection, type ReportType } from '@/lib/report';
 
 const LABEL = 'text-xs font-bold text-muted-foreground uppercase tracking-wider';
 
@@ -24,13 +26,19 @@ export function ReportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
   const [preset, setPreset] = useState<ReportPreset | 'custom'>('3m');
   const [custom, setCustom] = useState(() => presetPeriod('3m'));
   const [eventsMode, setEventsMode] = useState<ReportEvents>('all');
-  const [sections, setSections] = useState<ReportSection[]>(REPORT_SECTIONS);
+  // Solo las gráficas de las medidas que lleva el perfil.
+  const measures = useMeasures();
+  const charts = REPORT_CHARTS.filter((c) => measures.includes(CHART_MEASURE[c]));
+  const available: ReportSection[] = [...charts, 'events'];
+  const [picked, setSections] = useState<ReportSection[]>(REPORT_SECTIONS);
+  // Por si las medidas cambian con el diálogo montado.
+  const sections = picked.filter((s) => available.includes(s));
 
   const period = preset === 'custom' ? custom : presetPeriod(preset);
   const valid = sections.length > 0 && !!period.from && !!period.to && period.from <= period.to;
   const sectionLabel = (s: ReportSection) => (s === 'events' ? t('Report.events') : t(`Tabs.${s}`));
   const toggle = (s: ReportSection) =>
-    setSections(prev => (prev.includes(s) ? prev.filter(x => x !== s) : REPORT_SECTIONS.filter(x => x === s || prev.includes(x))));
+    setSections(prev => (prev.includes(s) ? prev.filter(x => x !== s) : available.filter(x => x === s || prev.includes(x))));
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -84,7 +92,7 @@ export function ReportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
         <fieldset className="space-y-2">
           <legend className={`${LABEL} mb-2`}>{t('Report.include')}</legend>
           <div className="grid grid-cols-2 gap-2">
-            {REPORT_SECTIONS.filter(s => s !== 'events').map(s => (
+            {charts.map(s => (
               <label key={s} className="flex items-center gap-2 text-sm text-foreground cursor-pointer">
                 <input type="checkbox" className="h-4 w-4 accent-primary" checked={sections.includes(s)} onChange={() => toggle(s)} />
                 {sectionLabel(s)}

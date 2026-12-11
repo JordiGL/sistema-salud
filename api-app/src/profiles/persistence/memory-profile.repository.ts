@@ -29,6 +29,8 @@ export function memoryProfileRepository(
       Promise.resolve(
         profiles.find((p) => p.id === profileId)?.members[userId] ?? null,
       ),
+    findName: (profileId: string) =>
+      Promise.resolve(profiles.find((p) => p.id === profileId)?.name ?? null),
     findForUser: (userId: string): Promise<ProfileMembership[]> =>
       Promise.resolve(
         profiles
@@ -54,6 +56,15 @@ export function memoryProfileRepository(
     },
     rename: (profileId: string, name: string) => {
       find(profileId).name = name;
+      return Promise.resolve();
+    },
+    countData: (profileId: string) => {
+      find(profileId);
+      return Promise.resolve({ metrics: 0, events: 0 });
+    },
+    delete: (profileId: string) => {
+      const index = profiles.findIndex((p) => p.id === profileId);
+      if (index >= 0) profiles.splice(index, 1);
       return Promise.resolve();
     },
     findMembers: (profileId: string) =>

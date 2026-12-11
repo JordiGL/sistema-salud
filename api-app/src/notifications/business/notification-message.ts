@@ -48,6 +48,19 @@ const TEXTS: Record<
   },
 };
 
+/**
+ * Perfil del que habla el aviso. `name` solo va si quien lo recibe tiene acceso a más de un
+ * perfil: con uno solo el título se queda como «Alerta · Vital.ai» (suele llamarse «Principal»).
+ */
+export interface ProfileLabel {
+  id: string;
+  name?: string;
+}
+
+/** Al tocar el aviso se abre ese perfil, no el último que se usó en el dispositivo. */
+const profileUrl = (locale: NotificationLocale, profile: ProfileLabel) =>
+  `/${locale}?perfil=${encodeURIComponent(profile.id)}`;
+
 export interface PushPayload {
   title: string;
   body: string;
@@ -66,6 +79,7 @@ export function buildAlertMessage(
   statuses: MetricStatuses,
   level: Exclude<HealthStatus, 'normal'>,
   locale: NotificationLocale,
+  profile: ProfileLabel,
 ): PushPayload {
   const text = TEXTS[locale];
   const parts: string[] = [];
@@ -82,9 +96,9 @@ export function buildAlertMessage(
     parts.push(`${text.labels.ca125} ${metric.ca125} U/ml`);
 
   return {
-    title: `${text[level]} · Vital.ai`,
+    title: `${text[level]} · ${profile.name ?? 'Vital.ai'}`,
     body: parts.join(' · '),
-    url: `/${locale}`,
+    url: profileUrl(locale, profile),
     tag: `metric-${metric.id}`,
   };
 }
@@ -102,12 +116,12 @@ const REMINDER: Record<
   { title: string; today: string; days: (n: number) => string }
 > = {
   es: {
-    title: 'Recordatorio · Vital.ai',
+    title: 'Recordatorio',
     today: 'Hoy aún no hay ningún registro.',
     days: (n) => `Hace ${n} días que no hay ningún registro.`,
   },
   ca: {
-    title: 'Recordatori · Vital.ai',
+    title: 'Recordatori',
     today: 'Avui encara no hi ha cap registre.',
     days: (n) => `Fa ${n} dies que no hi ha cap registre.`,
   },
@@ -117,12 +131,14 @@ const REMINDER: Record<
 export function buildReminderMessage(
   everyDays: number,
   locale: NotificationLocale,
+  profile: ProfileLabel,
 ): PushPayload {
   const text = REMINDER[locale];
   return {
-    title: text.title,
+    title: `${text.title} · ${profile.name ?? 'Vital.ai'}`,
     body: everyDays === 1 ? text.today : text.days(everyDays),
-    url: `/${locale}`,
-    tag: 'reminder',
+    url: profileUrl(locale, profile),
+    // Uno por perfil: el de un perfil no sustituye al de otro en el móvil.
+    tag: `reminder-${profile.id}`,
   };
 }

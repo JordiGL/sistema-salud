@@ -512,6 +512,7 @@ describe('API por HTTP', () => {
             'lastLoginAt',
             'modules',
             'mustChangePassword',
+            'soleOwnerProfiles',
             'name',
           ].sort(),
         );
@@ -899,6 +900,40 @@ describe('API por HTTP', () => {
     });
   });
 
+  describe('borrar un perfil', () => {
+    it('solo el propietario lo borra y después nadie lo ve', async () => {
+      const created = await api()
+        .post('/profiles')
+        .set(auth())
+        .send({ name: 'Para borrar' })
+        .expect(201);
+      const base = `/profiles/${(created.body as { id: string }).id}`;
+      await api()
+        .post(`${base}/members`)
+        .set(auth())
+        .send({ email: OTHER.email, role: 'editor' })
+        .expect(201);
+
+      // Un editor no ve el resumen ni puede borrar.
+      await api().get(`${base}/deletion`).set(otherAuth()).expect(403);
+      await api().delete(base).set(otherAuth()).expect(403);
+
+      const summary = await api()
+        .get(`${base}/deletion`)
+        .set(auth())
+        .expect(200);
+      expect(summary.body).toEqual({
+        metrics: 0,
+        events: 0,
+        others: [expect.any(String)],
+      });
+
+      await api().delete(base).set(auth()).expect(204);
+      await api().get(`${base}/metrics`).set(auth()).expect(404);
+      await api().get(`${base}/metrics`).set(otherAuth()).expect(404);
+    });
+  });
+
   describe('medidas del perfil', () => {
     const M = '/profiles/p1/settings/measures';
 
@@ -956,6 +991,37 @@ describe('API por HTTP', () => {
         .set(auth())
         .send({ measures: ['pulse'] })
         .expect(403);
+    });
+  });
+
+  describe('correos de los miembros', () => {
+    const members = (token: string) =>
+      api()
+        .get('/profiles/p2/members')
+        .set({ Authorization: `Bearer ${token}` })
+        .expect(200);
+
+    it('el propietario ve todos los correos', async () => {
+      const res = await members(otherToken);
+      expect(res.body).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ userId: 'u2', email: OTHER.email }),
+          expect.objectContaining({ userId: 'u1', email: USER.email }),
+        ]),
+      );
+    });
+
+    it('un lector ve el suyo y, de los demás, el correo con la mitad oculta (si no tienen nombre)', async () => {
+      const res = await members(token);
+      const byId = Object.fromEntries(
+        (res.body as { userId: string; email: string | null }[]).map((m) => [
+          m.userId,
+          m.email,
+        ]),
+      );
+      expect(byId.u1).toBe(USER.email);
+      expect(byId.u2).toBe('o•••@example.com');
+      expect(JSON.stringify(res.body)).not.toContain(OTHER.email);
     });
   });
 });

@@ -2,12 +2,13 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { Copy, KeyRound, LayoutGrid, Loader2, ShieldCheck, ShieldMinus, ShieldPlus, UserCheck, UserPlus, UserX } from 'lucide-react';
+import { AlertTriangle, Check, Copy, KeyRound, LayoutGrid, Loader2, ShieldCheck, ShieldMinus, ShieldPlus, UserCheck, UserPlus, UserX, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { ApiError, adminApi, type Account } from '@/lib/api';
 import { APP_TIME_ZONE } from '@/config/time';
 import type { AppModule } from '@/components/modules-provider';
 import { ModulesDialog } from './ModulesDialog';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -34,6 +35,8 @@ export function AdminAccounts({ myId }: { myId: string }) {
   const [shown, setShown] = useState<ShownPassword | null>(null);
   /** Cuenta cuyos módulos se están viendo (ventana abierta). */
   const [modulesOf, setModulesOf] = useState<string | null>(null);
+  // Acción delicada pendiente de confirmar en una ventana.
+  const [confirming, setConfirming] = useState<{ kind: 'promote' | 'reset' | 'disable'; account: Account } | null>(null);
 
   const load = useCallback(() => {
     adminApi.list().then(setAccounts).catch(() => toast.error(t('error')));
@@ -70,20 +73,38 @@ export function AdminAccounts({ myId }: { myId: string }) {
     }
   }
 
-  const resetPassword = (account: Account) => {
-    if (!window.confirm(t('resetConfirm', { email: account.email }))) return;
+  const resetPassword = (account: Account) =>
     act(async () => {
       const { temporaryPassword } = await adminApi.resetPassword(account.id);
       setShown({ email: account.email, password: temporaryPassword });
     });
-  };
 
+  // Reactivar es inmediato; hacer administrador, restablecer la contraseña y desactivar piden confirmación.
   const toggleDisabled = (account: Account) => {
-    if (!account.disabled && !window.confirm(t('disableConfirm', { email: account.email }))) return;
-    act(() => adminApi.update(account.id, { disabled: !account.disabled }));
+    if (account.disabled) {
+      act(() => adminApi.update(account.id, { disabled: false }));
+      return;
+    }
+    setConfirming({ kind: 'disable', account });
   };
 
-  const toggleAdmin = (account: Account) => act(() => adminApi.update(account.id, { isAdmin: !account.isAdmin }));
+  const toggleAdmin = (account: Account) => {
+    if (!account.isAdmin) {
+      setConfirming({ kind: 'promote', account });
+      return;
+    }
+    act(() => adminApi.update(account.id, { isAdmin: false }));
+  };
+
+  const confirmAction = () => {
+    const pending = confirming;
+    setConfirming(null);
+    if (!pending) return;
+    const { kind, account } = pending;
+    if (kind === 'promote') act(() => adminApi.update(account.id, { isAdmin: true }));
+    else if (kind === 'reset') resetPassword(account);
+    else act(() => adminApi.update(account.id, { disabled: true }));
+  };
 
   const toggleModule = (account: Account, module: AppModule) =>
     act(() => adminApi.setModule(account.id, module, !account.modules.includes(module)));
@@ -166,9 +187,12 @@ export function AdminAccounts({ myId }: { myId: string }) {
                 </div>
                 {/* Solo iconos: el nombre va en aria-label y title (se ve al pasar el ratón). */}
                 <div className="flex gap-2">
-                  <IconAction label={t('resetPassword')} onClick={() => resetPassword(account)}>
-                    <KeyRound />
-                  </IconAction>
+                  {/* La propia contraseña se cambia con «Cambiar contraseña», arriba. */}
+                  {!isMe && (
+                    <IconAction label={t('resetPassword')} onClick={() => setConfirming({ kind: 'reset', account })}>
+                      <KeyRound />
+                    </IconAction>
+                  )}
                   {/* Los administradores tienen siempre todos los módulos. */}
                   {!account.isAdmin && (
                     <IconAction
@@ -204,6 +228,56 @@ export function AdminAccounts({ myId }: { myId: string }) {
         onClose={() => setModulesOf(null)}
         onToggle={toggleModule}
       />
+      <ConfirmDialog
+        open={confirming !== null}
+        icon={confirming?.kind === 'promote' ? <ShieldPlus size={22} /> : confirming?.kind === 'reset' ? <KeyRound size={22} /> : <UserX size={22} />}
+        destructive={confirming?.kind === 'disable'}
+        title={confirming ? t(`${confirming.kind}Title`, { email: confirming.account.email }) : ''}
+        description={confirming ? t(`${confirming.kind}Text`) : undefined}
+        confirmLabel={confirming ? t(`${confirming.kind}Confirm`) : ''}
+        cancelLabel={t('cancel')}
+        onConfirm={confirmAction}
+        onCancel={() => setConfirming(null)}
+      >
+        {confirming?.kind === 'promote' && (
+          <>
+            <div>
+              <p className="mb-2 text-sm font-semibold">{t('promoteCan')}</p>
+              <ul className="space-y-1.5 text-sm text-muted-foreground">
+                {[1, 2, 3, 4].map((n) => (
+                  <li key={n} className="flex items-start gap-2">
+                    <Check size={16} className="mt-0.5 shrink-0 text-primary" />
+                    {t(`promoteCan${n}`)}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="rounded-lg border border-border bg-muted/40 p-3">
+              <p className="mb-1 text-sm font-semibold">{t('promoteCannot')}</p>
+              <p className="flex items-start gap-2 text-sm text-muted-foreground">
+                <X size={16} className="mt-0.5 shrink-0" />
+                {t('promoteCannot1')}
+              </p>
+            </div>
+          </>
+        )}
+        {confirming && confirming.kind !== 'promote' && (
+          <ul className="space-y-1.5 rounded-lg border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
+            {[1, 2].map((n) => (
+              <li key={n} className="flex items-start gap-2">
+                <Check size={16} className="mt-0.5 shrink-0 text-primary" />
+                {t(`${confirming.kind}Note${n}`)}
+              </li>
+            ))}
+          </ul>
+        )}
+        {confirming?.kind === 'disable' && confirming.account.soleOwnerProfiles > 0 && (
+          <p className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm">
+            <AlertTriangle size={16} className="mt-0.5 shrink-0 text-destructive" />
+            {t('disableSoleOwner', { count: confirming.account.soleOwnerProfiles })}
+          </p>
+        )}
+      </ConfirmDialog>
     </div>
   );
 }

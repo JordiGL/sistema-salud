@@ -44,6 +44,7 @@ export function memoryUserRepository(
       ),
     findById: (id: string) => Promise.resolve(byId(id)),
     findAll: () => Promise.resolve([...stored]),
+    soleOwnerCounts: () => Promise.resolve(new Map<string, number>()),
     findDisabledModules: (userId?: string) =>
       Promise.resolve(
         new Map(

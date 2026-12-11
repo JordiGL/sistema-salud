@@ -6,11 +6,11 @@ Va **antes que MEJORAS-11** (la base en casa): las mediciones automáticas tendr
 
 ---
 
-## Cómo está hoy
+## Punto de partida
 
-Todo da por hecho que hay una sola persona:
+Antes de MEJORAS-12 todo daba por hecho que había una sola persona:
 
-| Qué | Hoy | Problema con varias personas |
+| Qué | Antes | Problema con varias personas |
 |---|---|---|
 | Mediciones (`HealthMetric`) y eventos (`HealthEvent`) | Sin dueño. `GET /metrics` devuelve todas. | Cualquiera vería y podría editar lo de todos. |
 | Umbrales y recordatorio (`Setting`, claves `thresholds` y `reminder`) | Uno para toda la app | Cada persona necesita sus límites (el peso, la tensión…) y su hora de recordatorio. |
@@ -35,8 +35,8 @@ Todo da por hecho que hay una sola persona:
 - Encaja con MEJORAS-11: la base de casa envía al **perfil** de tu abuela, sin que ella tenga cuenta.
 
 Permisos por perfil (por cada cuenta que tiene acceso):
-- **Propietario**: lo ve y lo edita todo, comparte el perfil con otros y puede borrarlo.
-- **Editor**: añade, edita y borra mediciones y eventos, y cambia los umbrales.
+- **Propietario**: lo ve y lo edita todo, comparte el perfil con otros, le cambia el nombre y elige sus medidas. Borrarlo, de momento, solo con el script (punto 6).
+- **Editor**: añade, edita y borra mediciones y eventos, y cambia los umbrales y el recordatorio.
 - **Lector**: solo ve, descarga y hace informes. Útil para alguien que solo quiere estar al tanto.
 
 El resto del plan supone el modelo B.
@@ -55,21 +55,21 @@ Cambios:
 - `User`: `name` opcional, `isAdmin`, `disabledAt`, `lastLoginAt` y `mustChangePassword` (ver punto 4).
 
 **Migración de los datos actuales**, en la misma migración:
-1. Crear un perfil con tu nombre y hacerte propietario. Tu cuenta queda marcada como administradora.
+1. Crear un perfil llamado «Principal» y hacerte propietario. Tu cuenta queda marcada como administradora.
 2. Asignarle todas las mediciones, eventos, umbrales y el recordatorio actuales.
 3. Asignar las suscripciones push existentes a tu cuenta.
 
-Nada se pierde y, al entrar, verás lo mismo que ahora. Antes de lanzarla, haría una copia de seguridad.
+Nada se pierde y, al entrar, se ve lo mismo que antes. Se aplicó en producción tras una copia de seguridad.
 
 ## 3. API
 
 **Rutas por perfil**, para que el perfil vaya siempre explícito en la ruta:
 - `/profiles/:profileId/metrics`, `/profiles/:profileId/metrics/events`, `/profiles/:profileId/settings/thresholds`…
-- `GET /profiles`: los perfiles a los que tiene acceso la cuenta, con el permiso de cada uno.
+- `GET /profiles`: los perfiles a los que tiene acceso la cuenta, con el permiso de cada uno y los avisos que la cuenta tiene activados.
 
 **Un guard de acceso a perfil** en todas esas rutas:
 - Comprueba que la cuenta tiene acceso a ese perfil y con qué permiso. Si no, responde **404** (y no 403), para no revelar que el perfil existe.
-- Un lector solo puede usar `GET`.
+- Un lector solo puede usar `GET`, salvo lo que es suyo: dejar el perfil, elegir sus avisos y probar el recordatorio (`@ViewerCanWrite`).
 
 **Cada consulta filtra por `profileId`**, también al editar o borrar por `id`. Si no, la cuenta A podría borrar un registro de B adivinando su identificador. Hay que tener cuidado con:
 - **Evitar duplicados con `clientId`**: si llega un `clientId` que ya existe **en otro perfil**, no se devuelve ese registro (sería ver datos ajenos). Se rechaza.
@@ -88,12 +88,12 @@ No hay registro abierto: es una app de datos de salud, y nadie debería poder cr
 ### Administrador
 
 - Una cuenta con `isAdmin`: la tuya, marcada en la migración. Puede haber más de una, pero siempre al menos una.
-- **Ajustes → Cuentas** (solo administradores):
+- **Ajustes → Cuenta → Cuentas** (solo administradores):
   - **Crear cuenta**: correo, nombre y una **contraseña temporal** que se muestra una sola vez para dársela al familiar. Al entrar por primera vez, se le obliga a cambiarla.
   - **Restablecer la contraseña** de cualquier cuenta: genera otra temporal. Sustituye al «He olvidado mi contraseña» mientras no haya envío de correos.
   - **Desactivar o reactivar** una cuenta. Al desactivarla se cierran sus sesiones (con `sessionVersion`) y deja de poder entrar. Sus perfiles y datos no se borran.
   - **Lista de cuentas**: correo, nombre, último acceso y si está activa.
-  - Dar o quitar el permiso de administrador. No se puede quitar el último.
+  - Dar o quitar el permiso de administrador. Nadie puede quitarse el permiso ni desactivarse a sí mismo, así que siempre queda al menos uno.
 - **El administrador no ve los datos de salud de los demás.** Ser administrador da poder sobre las cuentas, no sobre los historiales:
   - Solo ve los perfiles a los que tiene acceso como cualquier otra cuenta, porque se los han compartido o porque los ha creado él.
   - La lista de cuentas no muestra perfiles, mediciones ni eventos de nadie.
@@ -112,7 +112,7 @@ No hay registro abierto: es una app de datos de salud, y nadie debería poder cr
 
 ### Contraseñas
 
-- **Cambiar la contraseña** desde Ajustes, para todas las cuentas. Hoy solo se puede con el script.
+- **Cambiar la contraseña** desde Ajustes → Cuenta, para todas las cuentas, en su propia página. Cierra las sesiones de los demás dispositivos.
 - Sin envío de correos por ahora. Las invitaciones por email y el «He olvidado mi contraseña» se dejan para más adelante, porque necesitan un servicio de correo.
 
 ### Módulos por cuenta
@@ -122,13 +122,13 @@ El administrador puede activar o desactivar partes de la app para cada cuenta. *
 | Módulo | Qué incluye | Qué se bloquea en la API |
 |---|---|---|
 | `alerts`: Alertas y recordatorios | Notificaciones push, recordatorio diario, Ajustes → Notificaciones | Suscribirse, cambiar el recordatorio y probar avisos. A esa cuenta no se le envía nada. |
-| `exports`: Descargas | Botones CSV, XML y JSON | La copia completa en JSON (si se genera en la API) |
-| `report`: Informe para el médico | Botón «Informe» y la página del informe | La página `/informe` responde 403 |
-| `thresholds`: Umbrales | Ver y cambiar los límites de aviso y alerta | `PUT /profiles/:id/settings/thresholds` |
+| `exports`: Descargas | Botones CSV, XML y JSON | Nada: los archivos se generan en el navegador con los datos que ya se ven |
+| `report`: Informe para el médico | Botón «Informe» y la página del informe | La página `/informe` redirige a la principal |
+| `thresholds`: Umbrales | Cambiar los límites de aviso y alerta (la pestaña Umbrales) | `PUT /profiles/:id/settings/thresholds`. Leerlos no: los estados de la tabla y las gráficas dependen de ellos |
 | `charts`: Gráficas | Las pestañas Tensión, Pulso… con sus gráficas | Nada: solo se ocultan (los datos son los mismos del historial) |
-| `devices`: Base en casa | Dar de alta y gestionar bases (MEJORAS-11) | Las rutas de bases |
+| `devices`: Base en casa | Dar de alta y gestionar bases (MEJORAS-11, aún sin hacer) | Las rutas de bases, cuando existan |
 
-- **Ajustes → Cuentas**: al abrir una cuenta, un interruptor por módulo.
+- **Ajustes → Cuenta → Cuentas**: el botón «Módulos» de cada cuenta abre una ventana con un interruptor por módulo.
 - **El administrador siempre tiene todos.** Sus propios módulos no se pueden desactivar.
 - Un guard (`ModuleGuard`) en las rutas de cada módulo comprueba en la base de datos que el módulo está activo para esa cuenta. Si no, responde **403**. La web oculta los botones y pantallas de los módulos desactivados.
 - **Se combinan con los permisos de perfil**: para hacer algo hacen falta las dos cosas. Para descargar el CSV del perfil de la abuela necesitas acceso a ese perfil **y** el módulo de descargas.
@@ -159,7 +159,7 @@ Cada perfil elige **qué medidas lleva**: tensión, pulso, oxígeno, CA125 y pes
 - **Cola sin conexión**: cada registro pendiente guarda su `profileId` y la cuenta que lo hizo.
   - Solo se envía con la sesión de esa misma cuenta.
   - Si entra otra cuenta en el móvil, esos pendientes no se envían ni se le muestran.
-- **Informe**: el nombre del perfil va en la cabecera («Informe de salud · Abuela»). Hasta ahora no llevaba nombre, pero con varias personas hace falta saber de quién es.
+- **Informe**: el nombre del perfil va en la cabecera («Informe de salud · Abuela») cuando la cuenta tiene más de un perfil. Con uno solo se omite, porque suele ser el nombre genérico «Principal».
 - **Avisos**: en Ajustes → Notificaciones, cada cuenta elige de qué perfiles recibir alertas y recordatorios.
   - Nueva tabla `ProfileAlert`: `userId`, `profileId`, `alerts` (sí/no) y `reminders` (sí/no).
   - **Desactivadas por defecto**: al recibir acceso a un perfil, no llega ningún aviso hasta que esa cuenta las active. Así, compartir un perfil no llena de notificaciones el móvil de nadie.
@@ -169,17 +169,17 @@ Cada perfil elige **qué medidas lleva**: tensión, pulso, oxígeno, CA125 y pes
 
 ## 6. Seguridad y privacidad
 
-- Cerrar sesión ya borra la caché del dispositivo. Además, al entrar con una cuenta distinta a la anterior, se borra todo lo que quede de la otra.
+- Cerrar sesión borra la caché del dispositivo. Al llegar al login (con conexión) se borran también las páginas guardadas. Los registros pendientes de otra cuenta **no se borran**, para no perder datos sin enviar, pero no se muestran ni se envían hasta que esa cuenta vuelva (ver la fase 10).
 - El límite de intentos de inicio de sesión sigue por IP, y se añade otro por correo.
 - Las rutas de administración (`/admin/users…`) tienen su propio guard, que comprueba `isAdmin` en la base de datos en cada petición, no solo en el token. Así, quitar el permiso surte efecto al momento.
 - Una cuenta desactivada no puede iniciar sesión ni renovar el token.
 - Las contraseñas temporales caducan a los 7 días si no se usan.
 - Hay que actualizar PRIVACIDAD.md: quién puede ver los datos de cada perfil, qué puede y qué no puede hacer el administrador, y cómo se quita el acceso.
-- En copias de seguridad y restauración van las tablas nuevas. Se mantiene la opción de restaurar todo, y se añade la de **exportar o borrar un perfil** concreto, por si un familiar deja de usar la app.
+- En copias de seguridad y restauración van las tablas nuevas. Se mantiene la opción de restaurar todo, y se añade la de **exportar o borrar un perfil** concreto, por si un familiar deja de usar la app. La exportación de un perfil es para guardarla o entregársela a esa persona: `npm run restore` no la restaura (restaura copias completas).
 
 ## 7. Fases
 
-Estado a 11/12/2026: fases 1–4 en producción; 5–10 hechas y probadas, pendientes de subir.
+Estado a 11/12/2026: **todas las fases en producción** (fases 1–4 en `7e86346`, 5–10 en `9afdb0e`).
 
 1. ✅ **Base de datos y migración**: perfiles, miembros, `profileId` en todo y datos actuales asignados a tu perfil. Las tablas nuevas, en la copia de seguridad.
 2. ✅ **API**: rutas por perfil, guard de acceso, filtro en todas las consultas y tests de aislamiento.
@@ -208,3 +208,9 @@ Estado a 11/12/2026: fases 1–4 en producción; 5–10 hechas y probadas, pendi
 - **Alta de cuentas con contraseña temporal** que da el administrador, sin correos por ahora.
 - **Módulos por cuenta** (alertas, descargas, informe, umbrales, gráficas, base en casa), que activa o desactiva el administrador. Las cuentas nuevas empiezan con **todos activados**.
 - **Medidas por perfil**, que elige el propietario. Por defecto, todas.
+- **Selector de perfil en la barra lateral**, con el perfil en la dirección y el último recordado en el dispositivo.
+- **Los pendientes sin conexión de otra cuenta no se borran** al entrar con otra: se ocultan y esperan a que vuelva.
+
+## 9. Mejoras detectadas en la revisión final
+
+Los huecos que salieron en la revisión final (notificaciones sin el nombre del perfil, el diálogo del informe, el perfil abierto en el móvil, los correos de los miembros, quién apuntó cada registro, la única propietaria desactivada y borrar un perfil desde la app) están en **MEJORAS-13**.

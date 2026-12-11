@@ -40,6 +40,32 @@ export class UserRepository {
     return this.prisma.user.findMany({ orderBy: { createdAt: 'asc' } });
   }
 
+  /**
+   * Perfiles de los que cada cuenta es la única propietaria activa (si los demás
+   * propietarios están desactivados, también cuenta). Solo números, nunca perfiles.
+   */
+  async soleOwnerCounts(): Promise<Map<string, number>> {
+    const owners = await this.prisma.profileMember.findMany({
+      where: { role: 'owner' },
+      select: {
+        profileId: true,
+        userId: true,
+        user: { select: { disabledAt: true } },
+      },
+    });
+    const active = new Map<string, string[]>();
+    for (const o of owners) {
+      if (o.user.disabledAt === null) {
+        active.set(o.profileId, [...(active.get(o.profileId) ?? []), o.userId]);
+      }
+    }
+    const counts = new Map<string, number>();
+    for (const ids of active.values()) {
+      if (ids.length === 1) counts.set(ids[0], (counts.get(ids[0]) ?? 0) + 1);
+    }
+    return counts;
+  }
+
   /** Módulos desactivados de cada cuenta (las que no tienen ninguno no aparecen). */
   async findDisabledModules(userId?: string): Promise<Map<string, string[]>> {
     const rows = await this.prisma.userModule.findMany({

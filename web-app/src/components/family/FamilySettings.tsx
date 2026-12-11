@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Loader2, LogOut, Pencil, Plus, Ruler, Users } from 'lucide-react';
+import { Loader2, LogOut, Pencil, Plus, Ruler, Trash2, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { ApiError, getCurrentContext, profilesApi } from '@/lib/api';
 import type { Profile } from '@/types/profile';
@@ -14,6 +14,7 @@ import { IconAction } from '@/components/ui/icon-action';
 import { MembersDialog } from './MembersDialog';
 import { RenameDialog } from './RenameDialog';
 import { MeasuresDialog } from './MeasuresDialog';
+import { DeleteProfileDialog } from './DeleteProfileDialog';
 import { useCurrentProfile } from '@/components/profiles/profile-context';
 import { PROFILE_PARAM } from '@/lib/profile-choice';
 
@@ -29,6 +30,7 @@ export function FamilySettings() {
   const [membersOf, setMembersOf] = useState<Profile | null>(null);
   const [renaming, setRenaming] = useState<Profile | null>(null);
   const [measuresOf, setMeasuresOf] = useState<Profile | null>(null);
+  const [deleting, setDeleting] = useState<Profile | null>(null);
 
   const load = useCallback(() => {
     profilesApi.list().then(setProfiles).catch(() => toast.error(t('error')));
@@ -131,6 +133,11 @@ export function FamilySettings() {
                 <IconAction label={t('leave')} destructive onClick={() => leave(profile)}>
                   <LogOut />
                 </IconAction>
+                {profile.role === 'owner' && (
+                  <IconAction label={t('delete')} destructive onClick={() => setDeleting(profile)}>
+                    <Trash2 />
+                  </IconAction>
+                )}
               </div>
             </li>
           ))}
@@ -138,6 +145,14 @@ export function FamilySettings() {
       )}
 
       <MembersDialog profile={membersOf} onClose={() => setMembersOf(null)} />
+      <DeleteProfileDialog
+        profile={deleting}
+        onClose={() => setDeleting(null)}
+        onDeleted={() => {
+          setDeleting(null);
+          reload();
+        }}
+      />
       <MeasuresDialog profile={measuresOf} onClose={() => setMeasuresOf(null)} />
       <RenameDialog
         profile={renaming}

@@ -84,11 +84,37 @@ export class ProfilesController {
     return this.profiles.rename(actor(request).role, profileId, body.name);
   }
 
+  /** Qué se borraría con el perfil: mediciones, eventos y quién perdería el acceso. */
+  @Get(':profileId/deletion')
+  @UseGuards(ProfileAccessGuard)
+  deletion(
+    @Param('profileId') profileId: string,
+    @Req() request: ProfileRequest,
+  ) {
+    const { id, role } = actor(request);
+    return this.profiles.deletionSummary(id, role, profileId);
+  }
+
+  /** El propietario borra el perfil con todos sus datos. */
+  @Delete(':profileId')
+  @UseGuards(ProfileAccessGuard)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  remove(
+    @Param('profileId') profileId: string,
+    @Req() request: ProfileRequest,
+  ) {
+    return this.profiles.deleteProfile(actor(request).role, profileId);
+  }
+
   /** Quién tiene acceso al perfil (lo ve cualquiera con acceso). */
   @Get(':profileId/members')
   @UseGuards(ProfileAccessGuard)
-  members(@Param('profileId') profileId: string) {
-    return this.profiles.listMembers(profileId);
+  members(
+    @Param('profileId') profileId: string,
+    @Req() request: ProfileRequest,
+  ) {
+    const { id, role } = actor(request);
+    return this.profiles.listMembers(profileId, id, role);
   }
 
   @Post(':profileId/members')

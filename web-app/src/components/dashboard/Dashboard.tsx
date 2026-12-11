@@ -15,11 +15,11 @@ import type { Profile } from '@/types/profile';
 import { ModulesProvider, type AppModule } from '@/components/modules-provider';
 import { MeasuresProvider } from '@/components/measures-provider';
 import { ProfileProvider } from '@/components/profiles/profile-context';
-import { PROFILE_COOKIE } from '@/lib/profile-choice';
+import { PROFILE_COOKIE, SETTINGS_PARAM } from '@/lib/profile-choice';
 import { onlyMeasures, type Measure } from '@/lib/measures';
 import { clearSessionData } from '@/lib/clear-session-data';
 import { useOfflineSync } from '@/hooks/useOfflineSync';
-import { WifiOff, CloudUpload, Search } from 'lucide-react';
+import { WifiOff, CloudUpload, Search, UserRound } from 'lucide-react';
 import type { Metric, HealthEvent, DataChange } from '@/types/metrics';
 import { ExportButtons } from '@/components/health-history/ExportButtons';
 import { useViewMode } from '@/hooks/useViewMode';
@@ -49,6 +49,8 @@ function upsertNewestFirst<T extends { id: string }>(list: T[], item: T, dateOf:
 interface DashboardProps {
   /** Perfil cuyos datos se muestran. */
   profile: Profile;
+  /** Si viene, la app se abre en Ajustes, en esa pestaña. */
+  openSettingsTab?: string;
   /** Todos los perfiles de la cuenta (para el selector). */
   profiles: Profile[];
   /** Cuenta con la sesión abierta (para la cola sin conexión). */
@@ -62,10 +64,18 @@ interface DashboardProps {
   initialThresholds: ThresholdConfig;
 }
 
-export function Dashboard({ profile, profiles, userId, modules, measures, initialMetrics, initialEvents, initialThresholds }: DashboardProps) {
+export function Dashboard({ profile, profiles, openSettingsTab, userId, modules, measures, initialMetrics, initialEvents, initialThresholds }: DashboardProps) {
   // Antes de que ningún hijo llame a la API (sus efectos se ejecutan antes que los de aquí).
   setCurrentProfile(profile.id, userId);
   const canEdit = profile.role !== 'viewer';
+
+  // El parámetro de Ajustes ya cumplió: fuera de la dirección, para que recargar no vuelva a él.
+  useEffect(() => {
+    if (!openSettingsTab) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete(SETTINGS_PARAM);
+    window.history.replaceState(null, '', url.pathname + url.search);
+  }, [openSettingsTab]);
 
   // Se recuerda en el dispositivo el último perfil abierto (solo su id).
   useEffect(() => {
@@ -81,7 +91,8 @@ export function Dashboard({ profile, profiles, userId, modules, measures, initia
   const metrics = useMemo(() => onlyMeasures(allMetrics, measures), [allMetrics, measures]);
   const [events, setEvents] = useState<HealthEvent[]>(initialEvents);
 
-  const [activeTab, setActiveTab] = useState<DashboardTab>('history');
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<DashboardTab>(openSettingsTab ? 'settings' : 'history');
   // Pantalla en la que se estaba antes de abrir Umbrales, para volver al pulsar otra vez.
   const [previousTab, setPreviousTab] = useState<DashboardTab>('history');
 
@@ -221,13 +232,29 @@ export function Dashboard({ profile, profiles, userId, modules, measures, initia
           <div className="flex h-14 items-center px-4 gap-4">
             {/* Mobile Trigger (Hidden on Desktop) */}
             <Sidebar
+              open={menuOpen}
+              onOpenChange={setMenuOpen}
               activeTab={activeTab}
               setActiveTab={changeTab}
               onLogout={handleLogout}
             />
 
             <div className="flex-1 flex items-center justify-between">
-              <h1 className="font-bold text-lg tracking-tight lg:hidden">{getPageTitle()}</h1>
+              <div className="min-w-0 lg:hidden">
+                <h1 className="font-bold text-lg tracking-tight leading-tight">{getPageTitle()}</h1>
+                {/* Con varios perfiles, de quién son los datos que se ven; al tocarlo, el selector. */}
+                {profiles.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => setMenuOpen(true)}
+                    className="flex max-w-full items-center gap-1 text-xs text-muted-foreground"
+                    aria-label={t('Profiles.switch')}
+                  >
+                    <UserRound size={12} className="shrink-0" />
+                    <span className="truncate">{profile.name}</span>
+                  </button>
+                )}
+              </div>
               <h1 className="font-bold text-xl tracking-tight hidden lg:block px-2">{getPageTitle()}</h1>
             </div>
           </div>
@@ -333,7 +360,7 @@ export function Dashboard({ profile, profiles, userId, modules, measures, initia
                 </div>
               </div>
 
-            {activeTab === 'settings' && <SettingsScreen onDirtyChange={setThresholdsDirty} />}
+            {activeTab === 'settings' && <SettingsScreen onDirtyChange={setThresholdsDirty} initialTab={openSettingsTab} />}
 
             {activeTab !== 'history' && activeTab !== 'settings' && (
               <MetricChart key={activeTab} config={CHART_CONFIGS[activeTab]} data={metrics} events={events} />

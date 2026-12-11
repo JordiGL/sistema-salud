@@ -4,6 +4,7 @@ import * as React from "react"
 import { useTranslations, useLocale } from 'next-intl';
 import { useSwitchLocale } from '@/components/locale-provider';
 import { useMeasures } from '@/components/measures-provider';
+import { CHART_MEASURE } from '@/lib/measures';
 import { ProfileSwitcher } from '@/components/profiles/ProfileSwitcher';
 import {
     Menu, Activity, Heart, Scale, Droplets, TestTube,
@@ -41,8 +42,6 @@ export function SidebarContent({ activeTab, setActiveTab, onLogout, onClose }: S
 
     const charts = useHasModule('charts');
     const measures = useMeasures();
-    // Pestaña de gráfica -> medida que muestra.
-    const chartMeasure = { bp: 'bloodPressure', pulse: 'pulse', spo2: 'spo2', ca125: 'ca125', weight: 'weight' } as const;
     const tabs: { id: DashboardTab; label: string; icon: typeof Activity }[] = [
         { id: 'history', label: t('Tabs.history'), icon: ClipboardList },
         // Sin el módulo de gráficas, solo Registros.
@@ -53,7 +52,7 @@ export function SidebarContent({ activeTab, setActiveTab, onLogout, onClose }: S
                   { id: 'spo2', label: t('Tabs.spo2'), icon: Droplets },
                   { id: 'ca125', label: t('Tabs.ca125'), icon: TestTube },
                   { id: 'weight', label: t('Tabs.weight'), icon: Scale },
-              ] as const).filter((tab) => measures.includes(chartMeasure[tab.id]))
+              ] as const).filter((tab) => measures.includes(CHART_MEASURE[tab.id]))
             : []),
     ];
 
@@ -162,9 +161,9 @@ export function SidebarContent({ activeTab, setActiveTab, onLogout, onClose }: S
     );
 }
 
-export function Sidebar(props: SidebarProps) {
+export function Sidebar({ open, onOpenChange, ...props }: SidebarProps & { open: boolean; onOpenChange: (open: boolean) => void }) {
     const t = useTranslations();
-    const [open, setOpen] = React.useState(false);
+    const setOpen = onOpenChange;
 
     return (
         <Sheet open={open} onOpenChange={setOpen}>

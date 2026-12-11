@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { ArrowLeft, KeyRound } from 'lucide-react';
 import { authApi } from '@/lib/api';
 import { clearSessionData } from '@/lib/clear-session-data';
+import { SETTINGS_PARAM } from '@/lib/profile-choice';
 import { Button } from '@/components/ui/button';
 import { ChangePasswordForm } from './ChangePasswordForm';
 
@@ -17,7 +18,9 @@ export function PasswordChangePage({ required }: { required: boolean }) {
   const tDashboard = useTranslations('Dashboard');
   const locale = useLocale();
   const router = useRouter();
+  // Se llega desde Ajustes → Cuenta: a ahí se vuelve.
   const home = `/${locale}`;
+  const settings = `${home}?${SETTINGS_PARAM}=account`;
 
   async function logout() {
     await authApi.logout().catch(() => undefined);
@@ -39,7 +42,7 @@ export function PasswordChangePage({ required }: { required: boolean }) {
           <ChangePasswordForm
             temporary={required}
             onDone={() => {
-              router.replace(home);
+              router.replace(required ? home : settings);
               router.refresh();
             }}
           />
@@ -50,7 +53,7 @@ export function PasswordChangePage({ required }: { required: boolean }) {
               {tDashboard('logout')}
             </Button>
           ) : (
-            <Button variant="ghost" size="sm" onClick={() => router.back()}>
+            <Button variant="ghost" size="sm" onClick={() => router.push(settings)}>
               <ArrowLeft size={16} /> {t('back')}
             </Button>
           )}

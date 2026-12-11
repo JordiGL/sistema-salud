@@ -133,6 +133,12 @@ test('la administradora crea una cuenta y ve su contraseña temporal una sola ve
   await page.getByRole('tab', { name: 'Cuenta' }).click();
 
   await expect(page.getByRole('link', { name: 'Cambiar contraseña' })).toHaveAttribute('href', '/es/cambiar-contrasena');
+  // «Volver» de la página de contraseña vuelve a Ajustes → Cuenta, no a Registros.
+  await page.getByRole('link', { name: 'Cambiar contraseña' }).click();
+  await page.getByRole('button', { name: 'Volver' }).click();
+  await expect(page.getByRole('heading', { name: 'Cuentas' })).toBeVisible();
+  await expect(page).not.toHaveURL(/ajustes=/);
+
   await page.getByLabel('Correo', { exact: true }).fill('Abuela@Example.com');
   await page.getByLabel('Nombre (opcional)').fill('Abuela');
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
@@ -149,6 +155,34 @@ test('la administradora crea una cuenta y ve su contraseña temporal una sola ve
   await exportsSwitch.click();
   await expect(exportsSwitch).toHaveAttribute('aria-checked', 'false');
   await expect(page.getByText('abcd-efgh-jkmn')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Hecho' }).click();
+
+  // Restablecer la contraseña pide confirmación (solo hay una llave: la propia fila no la tiene).
+  await page.getByRole('button', { name: 'Nueva contraseña' }).click();
+  const reset = page.getByRole('dialog', { name: '¿Restablecer la contraseña de abuela@example.com?' });
+  await expect(reset).toBeVisible();
+  await reset.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(page.getByText('abcd-efgh-jkmn')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Nueva contraseña' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Restablecer contraseña' }).click();
+  await expect(page.getByText('abcd-efgh-jkmn')).toBeVisible();
+  await page.getByRole('button', { name: 'Hecho' }).click();
+
+  // Desactivar avisa de los perfiles de los que es la única propietaria.
+  await page.getByRole('button', { name: 'Desactivar', exact: true }).click();
+  const disable = page.getByRole('dialog', { name: '¿Desactivar la cuenta de abuela@example.com?' });
+  await expect(disable.getByText('única propietaria de 2 perfiles')).toBeVisible();
+  await disable.getByRole('button', { name: 'Cancelar' }).click();
+
+  // Hacer administrador pide confirmación: cancelar no cambia nada, confirmar sí.
+  await page.getByRole('button', { name: 'Hacer administrador' }).click();
+  const confirm = page.getByRole('dialog', { name: '¿Hacer administrador a abuela@example.com?' });
+  await expect(confirm).toBeVisible();
+  await confirm.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(page.getByRole('button', { name: 'Hacer administrador' })).toBeVisible();
+  await page.getByRole('button', { name: 'Hacer administrador' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Hacer administrador' }).click();
+  await expect(page.getByRole('button', { name: 'Quitar administrador' })).toHaveCount(1);
 });
 
 test('perfiles: crear un perfil y darle acceso a otra cuenta', async ({ page }) => {
@@ -179,6 +213,20 @@ test('perfiles: crear un perfil y darle acceso a otra cuenta', async ({ page }) 
   await expect(permission).toHaveValue('viewer');
   await permission.selectOption('editor');
   await expect(permission).toHaveValue('editor');
+  await page.keyboard.press('Escape');
+
+  // Borrar un perfil: hay que escribir su nombre.
+  await page.getByLabel('Nuevo perfil').fill('Temporal');
+  await page.getByRole('button', { name: 'Crear perfil' }).click();
+  const temp = page.getByRole('listitem').filter({ hasText: 'Temporal' });
+  await temp.getByRole('button', { name: 'Borrar el perfil' }).click();
+  const drop = page.getByRole('dialog', { name: '¿Borrar el perfil Temporal?' });
+  await expect(drop.getByText('3 mediciones y 1 evento')).toBeVisible();
+  const confirmDrop = drop.getByRole('button', { name: 'Borrar el perfil' });
+  await expect(confirmDrop).toBeDisabled();
+  await drop.getByLabel('Escribe «Temporal» para confirmar').fill('Temporal');
+  await confirmDrop.click();
+  await expect(page.getByRole('listitem').filter({ hasText: 'Temporal' })).toHaveCount(0);
 });
 
 test('medidas: lo que el perfil no lleva desaparece de la pantalla', async ({ page }) => {
@@ -240,4 +288,24 @@ test('con varios perfiles se elige cuál se ve y el informe lleva su nombre', as
   // Se deja abierto el principal para las demás pruebas.
   await page.goto('/es?perfil=p1');
   await expect(page.getByRole('cell', { name: /118.*76/ }).first()).toBeVisible();
+});
+
+test('en el móvil, con varios perfiles, se ve cuál está abierto sin abrir el menú', async ({ page }) => {
+  await login(page);
+  // Un segundo perfil (con uno solo no se muestra el nombre).
+  await page.getByRole('button', { name: 'Ajustes' }).click();
+  await page.getByRole('tab', { name: 'Perfiles' }).click();
+  await page.getByLabel('Nuevo perfil').fill('Primo');
+  await page.getByRole('button', { name: 'Crear perfil' }).click();
+  await expect(page.getByRole('listitem').filter({ hasText: 'Primo' })).toBeVisible();
+
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto('/es?perfil=p1');
+  const header = page.locator('header');
+  await expect(header.getByRole('button', { name: 'Perfil abierto' })).toContainText('Principal');
+  // Y en el formulario de nuevo registro.
+  await expect(page.getByText('· Principal')).toBeVisible();
+  // Al tocarlo se abre el menú con el selector.
+  await header.getByRole('button', { name: 'Perfil abierto' }).click();
+  await expect(page.getByRole('dialog').getByRole('combobox', { name: 'Perfil abierto' })).toBeVisible();
 });

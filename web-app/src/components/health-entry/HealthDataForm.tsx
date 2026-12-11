@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Activity, Calendar, ChevronDown, ChevronUp, Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
+import { useCurrentProfile, useProfiles } from '@/components/profiles/profile-context';
 import { MetricEntryForm } from './MetricEntryForm';
 import { EventEntryForm } from './EventEntryForm';
 import type { DataChange } from '@/types/metrics';
@@ -17,6 +18,8 @@ interface HealthDataFormProps {
 
 /** Panel plegable para añadir registros o eventos. */
 export function HealthDataForm({ onSuccess }: HealthDataFormProps) {
+  const profile = useCurrentProfile();
+  const profiles = useProfiles();
   const t = useTranslations();
   const [isOpen, setIsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<EntryTab>('metrics');
@@ -59,6 +62,10 @@ export function HealthDataForm({ onSuccess }: HealthDataFormProps) {
             <Plus size={18} />
           </span>
           {t('Form.newEntry')}
+          {/* Con varios perfiles, en cuál se va a apuntar. */}
+          {profiles.length > 1 && profile && (
+            <span className="min-w-0 max-w-[40vw] truncate font-normal text-muted-foreground">· {profile.name}</span>
+          )}
         </div>
 
         {/* Tipo de registro: medición o evento. En móvil va debajo, a todo el ancho. */}

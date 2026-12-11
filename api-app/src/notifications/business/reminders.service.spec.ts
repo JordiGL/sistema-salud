@@ -42,7 +42,7 @@ describe('RemindersService', () => {
       devices: 2,
     });
     expect(settings.getValue).toHaveBeenCalledWith('p1', 'reminder');
-    expect(sendToUser).toHaveBeenCalledWith('u1', expect.any(Function));
+    expect(sendToUser).toHaveBeenCalledWith('u1', 'p1', expect.any(Function));
     expect(settings.setValue).not.toHaveBeenCalled();
   });
 

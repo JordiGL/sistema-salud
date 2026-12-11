@@ -14,6 +14,13 @@ import { toRole, type ProfileRole } from './roles.js';
 
 const MAX_NAME = 60;
 
+/** `ana@gmail.com` → `a•••@gmail.com`. */
+export function maskEmail(email: string): string {
+  const at = email.lastIndexOf('@');
+  if (at < 1) return '•••';
+  return `${email[0]}•••${email.slice(at)}`;
+}
+
 function cleanName(name: string): string {
   const clean = name.trim();
   if (!clean || clean.length > MAX_NAME) {
@@ -42,6 +49,11 @@ export class ProfilesService {
     return role === null ? null : toRole(role);
   }
 
+  /** Nombre del perfil (para los avisos), o null si ya no existe. */
+  async getName(profileId: string): Promise<string | null> {
+    return this.repository.findName(profileId);
+  }
+
   /** Perfiles a los que tiene acceso la cuenta, con su permiso y sus avisos. */
   listForUser(userId: string) {
     return this.repository.findForUser(userId);
@@ -58,9 +70,53 @@ export class ProfilesService {
     return { id: profileId, name: clean };
   }
 
-  /** Quién tiene acceso (lo ve cualquiera con acceso al perfil). */
-  listMembers(profileId: string) {
-    return this.repository.findMembers(profileId);
+  /** Qué se perdería al borrar el perfil (solo el propietario). */
+  async deletionSummary(
+    actorId: string,
+    actorRole: ProfileRole,
+    profileId: string,
+  ) {
+    assertOwner(actorRole);
+    const [data, members] = await Promise.all([
+      this.repository.countData(profileId),
+      this.repository.findMembers(profileId),
+    ]);
+    return {
+      ...data,
+      /** Quienes perderían el acceso (sin contar a quien borra). */
+      others: members
+        .filter((m) => m.userId !== actorId)
+        .map((m) => m.name ?? m.email),
+    };
+  }
+
+  /** Borra el perfil con todos sus datos. No se puede deshacer. */
+  async deleteProfile(actorRole: ProfileRole, profileId: string) {
+    assertOwner(actorRole);
+    await this.repository.delete(profileId);
+  }
+
+  /**
+   * Quién tiene acceso (lo ve cualquiera con acceso al perfil). Los correos, solo el
+   * propietario (lo necesita para dar acceso) y cada uno el suyo; los demás ven el nombre
+   * o, si la cuenta no tiene, el correo con la mitad oculta.
+   */
+  async listMembers(
+    profileId: string,
+    actorId: string,
+    actorRole: ProfileRole,
+  ) {
+    const members = await this.repository.findMembers(profileId);
+    if (actorRole === 'owner') return members;
+    return members.map((member) => ({
+      ...member,
+      email:
+        member.userId === actorId
+          ? member.email
+          : member.name
+            ? null
+            : maskEmail(member.email),
+    }));
   }
 
   /** Da acceso a una cuenta que ya existe, por su correo. Las cuentas las crea el administrador. */
@@ -78,7 +134,8 @@ export class ProfilesService {
       throw new ConflictException('ALREADY_MEMBER');
     }
     await this.repository.addMember(profileId, user.id, newRole);
-    return this.listMembers(profileId);
+    // Solo el propietario llega aquí: ve los correos completos.
+    return this.repository.findMembers(profileId);
   }
 
   async changeRole(
@@ -94,7 +151,8 @@ export class ProfilesService {
       await this.assertAnotherOwner(profileId);
     }
     await this.repository.setRole(profileId, userId, newRole);
-    return this.listMembers(profileId);
+    // Solo el propietario llega aquí: ve los correos completos.
+    return this.repository.findMembers(profileId);
   }
 
   /** El propietario quita a alguien, o cualquiera se quita a sí mismo (dejar el perfil). */

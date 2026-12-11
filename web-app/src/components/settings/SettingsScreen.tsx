@@ -26,7 +26,7 @@ const ALL_TABS: { id: SettingsTab; icon: typeof Bell }[] = [
  * Pantalla de Ajustes (solo con sesión). Las pestañas se mantienen montadas
  * para no perder los cambios de Umbrales sin guardar al cambiar de pestaña.
  */
-export function SettingsScreen({ onDirtyChange }: { onDirtyChange?: (dirty: boolean) => void }) {
+export function SettingsScreen({ onDirtyChange, initialTab }: { onDirtyChange?: (dirty: boolean) => void; initialTab?: string }) {
   const t = useTranslations('Settings');
   // Umbrales y Notificaciones son módulos: sin ellos no salen sus pestañas.
   const hasThresholds = useHasModule('thresholds');
@@ -36,7 +36,7 @@ export function SettingsScreen({ onDirtyChange }: { onDirtyChange?: (dirty: bool
   const TABS = ALL_TABS.filter(
     ({ id }) => (id !== 'thresholds' || (hasThresholds && canEdit)) && (id !== 'notifications' || hasAlerts),
   );
-  const [tab, setTab] = useState<SettingsTab>(TABS[0].id);
+  const [tab, setTab] = useState<SettingsTab>(TABS.find(({ id }) => id === initialTab)?.id ?? TABS[0].id);
 
   return (
     <Tabs value={tab} onValueChange={(v) => setTab(v as SettingsTab)} className="bg-card border border-border rounded-2xl shadow-sm divide-y divide-border overflow-hidden animate-in fade-in duration-500">

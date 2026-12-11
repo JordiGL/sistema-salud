@@ -14,6 +14,9 @@ export interface SubscriptionData {
 /** Qué avisos de un perfil: alertas de mediciones o recordatorios. */
 export type AlertKind = 'alerts' | 'reminders';
 
+/** Dispositivo suscrito y a cuántos perfiles tiene acceso su cuenta. */
+export type PushTarget = PushSubscription & { profileCount: number };
+
 /** Dispositivos suscritos a las notificaciones push (cada uno de una cuenta). */
 @Injectable()
 export class PushSubscriptionRepository {
@@ -23,11 +26,14 @@ export class PushSubscriptionRepository {
    * Dispositivos de las cuentas activas que tienen acceso al perfil y han activado
    * ese aviso para él.
    */
-  findForProfile(
+  async findForProfile(
     profileId: string,
     kind: AlertKind,
-  ): Promise<PushSubscription[]> {
-    return this.prisma.pushSubscription.findMany({
+  ): Promise<PushTarget[]> {
+    const rows = await this.prisma.pushSubscription.findMany({
+      include: {
+        user: { select: { _count: { select: { memberships: true } } } },
+      },
       where: {
         user: {
           disabledAt: null,
@@ -39,6 +45,15 @@ export class PushSubscriptionRepository {
         },
       },
     });
+    return rows.map(({ user, ...subscription }) => ({
+      ...subscription,
+      profileCount: user._count.memberships,
+    }));
+  }
+
+  /** A cuántos perfiles tiene acceso la cuenta. */
+  countProfiles(userId: string): Promise<number> {
+    return this.prisma.profileMember.count({ where: { userId } });
   }
 
   findForUser(userId: string): Promise<PushSubscription[]> {
