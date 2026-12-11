@@ -8,10 +8,9 @@ import type { HealthEvent, Metric } from '@/types/metrics';
 import type { ThresholdConfig } from '@/types/thresholds';
 import { computeStatuses, type MetricStatuses } from '@/lib/thresholds';
 import {
-  REPORT_CHARTS, REPORT_MEASURES, SIMPLE_ALERTS, changePct, filterPeriod, summarize,
-  type ReportPeriod, type ReportSection, type ReportType,
+  REPORT_CHARTS, REPORT_MEASURES, SIMPLE_ALERTS, changePct, filterPeriod, lastEventPerType, summarize,
+  type ReportEvents, type ReportPeriod, type ReportSection, type ReportType,
 } from '@/lib/report';
-import { eventColor } from '@/lib/chart-utils';
 import { APP_TIME_ZONE } from '@/config/time';
 import { CHART_CONFIGS } from '@/components/charts/chart-configs';
 import { StatusValue } from '@/components/ui/StatusValue';
@@ -34,10 +33,11 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
  * Informe de un periodo. Sencillo: resumen, eventos y las últimas alertas.
  * Completo: además las gráficas y todas las mediciones fuera de rango.
  */
-export function HealthReport({ type, metrics, events, thresholds, period, sections }: {
+export function HealthReport({ type, eventsMode = 'all', metrics, events, thresholds, period, sections }: {
   metrics: Metric[];
   events: HealthEvent[];
   type: ReportType;
+  eventsMode?: ReportEvents;
   thresholds: ThresholdConfig;
   period: ReportPeriod;
   sections: ReportSection[];
@@ -66,10 +66,14 @@ export function HealthReport({ type, metrics, events, thresholds, period, sectio
     new Date(`${date}T12:00:00Z`).toLocaleDateString(locale, { timeZone: APP_TIME_ZONE, day: 'numeric', month: 'long', year: 'numeric' });
   const dateTime = (value: string) =>
     new Date(value).toLocaleString(locale, { timeZone: APP_TIME_ZONE, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const shortDate = (value: string) =>
+    new Date(value).toLocaleDateString(locale, { timeZone: APP_TIME_ZONE, day: '2-digit', month: '2-digit', year: '2-digit' });
   const measureName = (key: keyof MetricStatuses) => tAll(`Thresholds.metrics.${key}`);
   const eventName = (type: string) => { try { return tAll(`HealthEvents.types.${type}`); } catch { return type; } };
 
   const full = type === 'full';
+  // Último de cada tipo: el más reciente hasta el final del periodo, aunque sea de antes.
+  const shownEvents = eventsMode === 'last' ? lastEventPerType(events, period) : inPeriod.events;
   // Completo: todo lo que esté fuera de rango. Sencillo: solo las alertas, las más recientes primero.
   const outOfRange = full
     ? inPeriod.metrics.filter(m => measures.some(ms => (statuses.get(m.id)?.[ms.key] ?? 'normal') !== 'normal'))
@@ -102,11 +106,13 @@ export function HealthReport({ type, metrics, events, thresholds, period, sectio
           </p>
         </header>
 
-        {measures.length > 0 && (
+        {summary.length === 0 && shownEvents.length === 0 && (
+          <p className="mt-8 text-muted-foreground">{t('noData')}</p>
+        )}
+
+        {/* Solo se muestran los apartados con información. */}
+        {summary.length > 0 && (
           <Section title={t('summary')}>
-            {summary.length === 0 ? (
-              <p className="text-muted-foreground">{t('noData')}</p>
-            ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse break-inside-avoid">
                   <thead>
@@ -121,12 +127,14 @@ export function HealthReport({ type, metrics, events, thresholds, period, sectio
                     </tr>
                   </thead>
                   <tbody>
-                    {summary.map(({ measure, last, avg, min, max, count, outOfRange: out }) => {
+                    {summary.map(({ measure, last, lastAt, avg, min, max, count, outOfRange: out }) => {
                       return (
                       <tr key={measure.key} className="border-b border-border/60">
                         <td className="py-1.5 pr-2 font-medium">{measureName(measure.key)} <span className="text-xs text-muted-foreground">({measure.unit})</span></td>
-                        <td className="py-1.5 px-2 text-right font-bold tabular-nums">
+                        <td className="py-1.5 px-2 text-right font-bold tabular-nums align-top">
                           <StatusValue value={num(last, measure.decimals)} status={statuses.get(inPeriod.metrics.findLast(m => measure.getValue(m))?.id ?? '')?.[measure.key] ?? 'normal'} />
+                          {/* Fecha de ese último valor, debajo y en pequeño. */}
+                          <span className="block text-[11px] font-normal text-muted-foreground whitespace-nowrap">{shortDate(lastAt)}</span>
                         </td>
                         <td className="py-1.5 px-2 text-right tabular-nums">{measure.noAvg ? <span className="text-muted-foreground">—</span> : num(avg, measure.decimals)}</td>
                         <td className="py-1.5 px-2 text-right tabular-nums">{num(min, measure.decimals)}</td>
@@ -139,7 +147,6 @@ export function HealthReport({ type, metrics, events, thresholds, period, sectio
                   </tbody>
                 </table>
               </div>
-            )}
           </Section>
         )}
 
@@ -169,34 +176,24 @@ export function HealthReport({ type, metrics, events, thresholds, period, sectio
           </Section>
         )}
 
-        {sections.includes('events') && (
-          <Section title={t('eventsTitle')}>
-            {inPeriod.events.length === 0 ? (
-              <p className="text-muted-foreground">{t('noEvents')}</p>
-            ) : (
-              <ul className="space-y-1.5">
-                {inPeriod.events.map(e => (
+        {sections.includes('events') && shownEvents.length > 0 && (
+          <Section title={eventsMode === 'last' ? t('lastEvent') : t('eventsTitle')}>
+              <ul className="space-y-1">
+                {shownEvents.map(e => (
                   <li key={e.id} className="flex gap-3 break-inside-avoid">
                     <span className="w-36 shrink-0 tabular-nums whitespace-nowrap text-muted-foreground">{dateTime(e.date || e.createdAt)}</span>
                     <span>
-                      <span className="inline-flex items-center gap-1.5 font-semibold">
-                        <span aria-hidden className="w-1 h-3.5 rounded-full" style={{ backgroundColor: eventColor(e.type) }} />
-                        {eventName(e.type)}
-                      </span>
-                      {e.notes && <span className="block text-muted-foreground italic">{e.notes}</span>}
+                      <span className="font-semibold">{eventName(e.type)}</span>
+                      {e.notes && <span className="text-muted-foreground italic"> · {e.notes}</span>}
                     </span>
                   </li>
                 ))}
               </ul>
-            )}
           </Section>
         )}
 
-        {measures.length > 0 && (
+        {outOfRange.length > 0 && (
           <Section title={full ? t('outTitle') : t('recentAlerts')}>
-            {outOfRange.length === 0 ? (
-              <p className="text-muted-foreground">{full ? t('noOut') : t('noAlerts')}</p>
-            ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
@@ -236,7 +233,6 @@ export function HealthReport({ type, metrics, events, thresholds, period, sectio
                   </tbody>
                 </table>
               </div>
-            )}
           </Section>
         )}
       </main>

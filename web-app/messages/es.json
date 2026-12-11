@@ -225,13 +225,11 @@
     "charts": "Evolución",
     "evolution": "{label}: de {from} a {to} {unit}",
     "eventsTitle": "Eventos",
-    "noEvents": "Sin eventos en este periodo.",
     "outTitle": "Mediciones fuera de rango",
-    "noOut": "Ninguna medición fuera de rango en este periodo.",
     "date": "Fecha",
     "values": "Valores",
     "notes": "Notas",
-    "noData": "No hay mediciones en este periodo.",
+    "noData": "No hay mediciones ni eventos en este periodo.",
     "type": "Tipo de informe",
     "types": {
       "simple": "Sencillo",
@@ -242,7 +240,11 @@
       "full": "Con gráficas y todas las mediciones fuera de rango."
     },
     "recentAlerts": "Alertas recientes",
-    "noAlerts": "Ninguna alerta en este periodo."
+    "eventsAll": "Todos",
+    "eventsLast": "Últimos",
+    "lastEvent": "Últimos eventos",
+    "eventsAllHint": "Se listan todos los eventos (quimioterapia, visitas…) entre las fechas elegidas.",
+    "eventsLastHint": "El evento más reciente de cada tipo (última quimioterapia, última visita…), con su fecha, aunque sea anterior al periodo elegido."
   },
   "Offline": {
     "offline": "Sin conexión. Puedes seguir añadiendo registros.",

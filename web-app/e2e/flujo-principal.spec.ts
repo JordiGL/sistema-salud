@@ -115,9 +115,12 @@ test('el informe para el médico se genera con sus secciones', async ({ page }) 
   await page.getByRole('button', { name: 'Último año' }).click();
   await page.getByRole('button', { name: 'Generar informe' }).click();
   await expect(page.getByRole('heading', { name: 'Informe de salud' })).toBeVisible();
-  for (const section of ['Resumen', 'Evolución', 'Eventos', 'Mediciones fuera de rango']) {
+  for (const section of ['Resumen', 'Evolución']) {
     await expect(page.getByRole('heading', { name: section })).toBeVisible();
   }
+  // Hay un pulso de 130 (test anterior): sale lo fuera de rango. Sin eventos, ese apartado no sale.
+  await expect(page.getByRole('heading', { name: 'Mediciones fuera de rango' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Eventos' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Imprimir o guardar PDF' })).toBeVisible();
   await page.getByRole('link', { name: 'Volver' }).click();
   await expect(page.getByTitle('Vista Tarjetas')).toBeVisible();

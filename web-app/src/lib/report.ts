@@ -17,6 +17,21 @@ export type ReportType = (typeof REPORT_TYPES)[number];
 /** En el informe sencillo, cuántas alertas recientes se listan como máximo. */
 export const SIMPLE_ALERTS = 6;
 
+/** Eventos del informe: todos los del periodo o el último de cada tipo (aunque sea anterior al periodo). */
+export type ReportEvents = 'all' | 'last';
+
+/** El evento más reciente de cada tipo hasta el final del periodo, del más reciente al más antiguo. */
+export function lastEventPerType(events: HealthEvent[], period: ReportPeriod): HealthEvent[] {
+  const time = (e: HealthEvent) => new Date(e.date || e.createdAt).getTime();
+  const latest = new Map<string, HealthEvent>();
+  for (const e of events) {
+    if (toAppDateTime(e.date || e.createdAt).date > period.to) continue;
+    const current = latest.get(e.type);
+    if (!current || time(e) > time(current)) latest.set(e.type, e);
+  }
+  return [...latest.values()].sort((a, b) => time(b) - time(a));
+}
+
 export const REPORT_PRESETS = ['1m', '3m', '6m', '1y'] as const;
 export type ReportPreset = (typeof REPORT_PRESETS)[number];
 const PRESET_MONTHS: Record<ReportPreset, number> = { '1m': 1, '3m': 3, '6m': 6, '1y': 12 };
@@ -46,12 +61,19 @@ export function parseReportParams(params: Record<string, string | string[] | und
   const to = one('hasta');
   const period = from && to && DATE_RE.test(from) && DATE_RE.test(to) && from <= to ? { from, to } : presetPeriod('3m', now);
   const type: ReportType = one('tipo') === 'completo' ? 'full' : 'simple';
+  const events: ReportEvents = one('eventos') === 'ultimo' ? 'last' : 'all';
   const asked = one('incluir')?.split(',').filter((s): s is ReportSection => (REPORT_SECTIONS as string[]).includes(s));
-  return { type, period, sections: asked && asked.length > 0 ? asked : REPORT_SECTIONS };
+  return { type, events, period, sections: asked && asked.length > 0 ? asked : REPORT_SECTIONS };
 }
 
-export function reportQuery(type: ReportType, period: ReportPeriod, sections: ReportSection[]): string {
-  return new URLSearchParams({ tipo: type === 'full' ? 'completo' : 'sencillo', desde: period.from, hasta: period.to, incluir: sections.join(',') }).toString();
+export function reportQuery(type: ReportType, period: ReportPeriod, sections: ReportSection[], events: ReportEvents = 'all'): string {
+  return new URLSearchParams({
+    tipo: type === 'full' ? 'completo' : 'sencillo',
+    desde: period.from,
+    hasta: period.to,
+    incluir: sections.join(','),
+    eventos: events === 'last' ? 'ultimo' : 'todos',
+  }).toString();
 }
 
 const inPeriod = (value: string, { from, to }: ReportPeriod) => {
@@ -92,6 +114,8 @@ export interface MeasureSummary {
   measure: ReportMeasure;
   first: number;
   last: number;
+  /** Fecha (ISO) de la última medición. */
+  lastAt: string;
   avg: number;
   min: number;
   max: number;
@@ -103,8 +127,8 @@ export interface MeasureSummary {
 export function summarize(metrics: Metric[], statuses: Map<string, MetricStatuses>, charts: ReportChart[]): MeasureSummary[] {
   return REPORT_MEASURES.filter(m => charts.includes(m.chart)).flatMap(measure => {
     const rows = metrics
-      .map(m => ({ value: measure.getValue(m), status: statuses.get(m.id)?.[measure.key] ?? 'normal' }))
-      .filter((r): r is { value: number; status: MetricStatuses[keyof MetricStatuses] } => r.value !== null && r.value > 0);
+      .map(m => ({ value: measure.getValue(m), at: m.createdAt, status: statuses.get(m.id)?.[measure.key] ?? 'normal' }))
+      .filter((r): r is { value: number; at: string; status: MetricStatuses[keyof MetricStatuses] } => r.value !== null && r.value > 0);
     const stats = calculateStats(rows.map(r => r.value), measure.decimals);
     if (!stats) return [];
     return [{
@@ -112,6 +136,7 @@ export function summarize(metrics: Metric[], statuses: Map<string, MetricStatuse
       ...stats,
       first: rows[0].value,
       last: rows[rows.length - 1].value,
+      lastAt: rows[rows.length - 1].at,
       count: rows.length,
       outOfRange: rows.filter(r => r.status !== 'normal').length,
     }];

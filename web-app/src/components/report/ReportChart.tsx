@@ -6,7 +6,7 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, ReferenceLine } from 'rec
 import type { HealthEvent, Metric } from '@/types/metrics';
 import type { ThresholdConfig } from '@/types/thresholds';
 import { weightLossLimits, type MetricStatuses } from '@/lib/thresholds';
-import { axisTicks, dateTicks, eventColor, fitDomain, isDenseChart, movingAverage, TREND_DAYS } from '@/lib/chart-utils';
+import { axisTicks, dateTicks, fitDomain, isDenseChart, movingAverage, TREND_DAYS } from '@/lib/chart-utils';
 import { XAxisTick, levelColor, renderDot, type DotProps } from '@/components/charts/chart-parts';
 import type { ChartPoint, MetricChartConfig } from '@/components/charts/chart-types';
 
@@ -98,7 +98,7 @@ export function ReportChart({ config, metrics, allMetrics, events, statuses, thr
             label={{ value: y, position: 'right', fontSize: 10, fontWeight: 700, fill: levelColor(level) }} />
         ))}
         {chartEvents.map(e => (
-          <ReferenceLine key={e.id} x={new Date(e.date || e.createdAt).getTime()} stroke={eventColor(e.type)} strokeDasharray="3 3" />
+          <ReferenceLine key={e.id} x={new Date(e.date || e.createdAt).getTime()} stroke="var(--muted-foreground)" strokeOpacity={0.6} strokeDasharray="3 3" />
         ))}
 
         {isWeight && (['lossWarning', 'lossDanger'] as const).map(key => (

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { changePct, filterPeriod, parseReportParams, presetPeriod, reportQuery, summarize } from './report';
+import { changePct, filterPeriod, lastEventPerType, parseReportParams, presetPeriod, reportQuery, summarize } from './report';
 import { computeStatuses } from './thresholds';
 import { DEFAULT_THRESHOLDS } from '@/types/thresholds';
 import type { HealthEvent, Metric } from '@/types/metrics';
@@ -27,6 +27,7 @@ describe('parseReportParams', () => {
   it('lee el periodo y las secciones', () => {
     expect(parseReportParams({ tipo: 'completo', desde: '2026-01-01', hasta: '2026-02-01', incluir: 'bp,events' }, now)).toEqual({
       type: 'full',
+      events: 'all',
       period: { from: '2026-01-01', to: '2026-02-01' },
       sections: ['bp', 'events'],
     });
@@ -41,8 +42,8 @@ describe('parseReportParams', () => {
   });
 
   it('es lo contrario de reportQuery', () => {
-    const query = Object.fromEntries(new URLSearchParams(reportQuery('full', { from: '2026-01-01', to: '2026-03-01' }, ['pulse'])));
-    expect(parseReportParams(query, now)).toEqual({ type: 'full', period: { from: '2026-01-01', to: '2026-03-01' }, sections: ['pulse'] });
+    const query = Object.fromEntries(new URLSearchParams(reportQuery('full', { from: '2026-01-01', to: '2026-03-01' }, ['pulse'], 'last')));
+    expect(parseReportParams(query, now)).toEqual({ type: 'full', events: 'last', period: { from: '2026-01-01', to: '2026-03-01' }, sections: ['pulse'] });
   });
 });
 
@@ -70,7 +71,7 @@ describe('summarize', () => {
 
   it('da último, media, mínimo, máximo y cuántos están fuera de rango', () => {
     const [sys, dia, pulse] = summarize(metrics, statuses, ['bp', 'pulse']);
-    expect(sys).toMatchObject({ first: 120, last: 150, min: 120, max: 150, avg: 135, count: 2, outOfRange: 1 });
+    expect(sys).toMatchObject({ lastAt: '2026-01-02T10:00:00Z', first: 120, last: 150, min: 120, max: 150, avg: 135, count: 2, outOfRange: 1 });
     expect(dia.measure.key).toBe('diastolic');
     expect(pulse).toMatchObject({ first: 70, last: 64, avg: 81, count: 3, outOfRange: 1 });
   });
@@ -87,4 +88,20 @@ describe('changePct', () => {
     expect(changePct(0, 5)).toBeNull();
   });
 
+});
+
+describe('lastEventPerType', () => {
+  const ev = (id: string, date: string, type: string): HealthEvent => ({ id, date, createdAt: date, type });
+  const events = [
+    ev('q1', '2025-06-01T10:00:00Z', 'CHEMO'),
+    ev('v1', '2025-07-01T10:00:00Z', 'VISIT'),
+    ev('q2', '2025-08-01T10:00:00Z', 'CHEMO'),
+    ev('q3', '2026-03-01T10:00:00Z', 'CHEMO'),
+  ];
+
+  it('da el último de cada tipo hasta el final del periodo, el más reciente primero', () => {
+    expect(lastEventPerType(events, { from: '2026-01-01', to: '2026-02-01' }).map(e => e.id)).toEqual(['q2', 'v1']);
+    expect(lastEventPerType(events, { from: '2026-01-01', to: '2026-12-01' }).map(e => e.id)).toEqual(['q3', 'v1']);
+    expect(lastEventPerType([], { from: '2026-01-01', to: '2026-02-01' })).toEqual([]);
+  });
 });

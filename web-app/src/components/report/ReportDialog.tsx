@@ -7,7 +7,7 @@ import { FileText } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { REPORT_PRESETS, REPORT_SECTIONS, REPORT_TYPES, presetPeriod, reportQuery, type ReportPreset, type ReportSection, type ReportType } from '@/lib/report';
+import { REPORT_PRESETS, REPORT_SECTIONS, REPORT_TYPES, presetPeriod, reportQuery, type ReportPreset, type ReportEvents, type ReportSection, type ReportType } from '@/lib/report';
 
 const LABEL = 'text-xs font-bold text-muted-foreground uppercase tracking-wider';
 
@@ -19,6 +19,7 @@ export function ReportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
   const [type, setType] = useState<ReportType>('simple');
   const [preset, setPreset] = useState<ReportPreset | 'custom'>('3m');
   const [custom, setCustom] = useState(() => presetPeriod('3m'));
+  const [eventsMode, setEventsMode] = useState<ReportEvents>('all');
   const [sections, setSections] = useState<ReportSection[]>(REPORT_SECTIONS);
 
   const period = preset === 'custom' ? custom : presetPeriod(preset);
@@ -79,18 +80,40 @@ export function ReportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
         <fieldset className="space-y-2">
           <legend className={`${LABEL} mb-2`}>{t('Report.include')}</legend>
           <div className="grid grid-cols-2 gap-2">
-            {REPORT_SECTIONS.map(s => (
+            {REPORT_SECTIONS.filter(s => s !== 'events').map(s => (
               <label key={s} className="flex items-center gap-2 text-sm text-foreground cursor-pointer">
                 <input type="checkbox" className="h-4 w-4 accent-primary" checked={sections.includes(s)} onChange={() => toggle(s)} />
                 {sectionLabel(s)}
               </label>
             ))}
           </div>
+          {/* Eventos: la casilla y cómo se listan, juntos en su propio bloque. */}
+          <div className="mt-3 rounded-lg border border-border p-3 space-y-2">
+            <label className="flex items-center gap-2 text-sm font-medium text-foreground cursor-pointer">
+              <input type="checkbox" className="h-4 w-4 accent-primary" checked={sections.includes('events')} onChange={() => toggle('events')} />
+              {sectionLabel('events')}
+            </label>
+          {sections.includes('events') && (
+            <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t('Report.events')}>
+              {(['all', 'last'] as const).map(mode => (
+                <Button key={mode} type="button" size="sm" role="radio" aria-checked={eventsMode === mode}
+                  variant={eventsMode === mode ? 'default' : 'outline'} className="h-auto min-h-8 whitespace-normal" onClick={() => setEventsMode(mode)}>
+                  {t(mode === 'all' ? 'Report.eventsAll' : 'Report.eventsLast')}
+                </Button>
+              ))}
+            </div>
+          )}
+          {sections.includes('events') && (
+            <p className="text-xs text-muted-foreground">
+              {t(eventsMode === 'all' ? 'Report.eventsAllHint' : 'Report.eventsLastHint')}
+            </p>
+          )}
+          </div>
         </fieldset>
 
         <div className="flex justify-end gap-2">
           <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>{t('History.cancel')}</Button>
-          <Button type="button" disabled={!valid} onClick={() => router.push(`/${locale}/informe?${reportQuery(type, period, sections)}`)}>
+          <Button type="button" disabled={!valid} onClick={() => router.push(`/${locale}/informe?${reportQuery(type, period, sections, eventsMode)}`)}>
             {t('Report.generate')}
           </Button>
         </div>

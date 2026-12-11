@@ -225,13 +225,11 @@
     "charts": "Evolució",
     "evolution": "{label}: de {from} a {to} {unit}",
     "eventsTitle": "Esdeveniments",
-    "noEvents": "Sense esdeveniments en aquest període.",
     "outTitle": "Mesures fora de rang",
-    "noOut": "Cap mesura fora de rang en aquest període.",
     "date": "Data",
     "values": "Valors",
     "notes": "Notes",
-    "noData": "No hi ha mesures en aquest període.",
+    "noData": "No hi ha mesures ni esdeveniments en aquest període.",
     "type": "Tipus d'informe",
     "types": {
       "simple": "Senzill",
@@ -242,7 +240,11 @@
       "full": "Amb gràfiques i totes les mesures fora de rang."
     },
     "recentAlerts": "Alertes recents",
-    "noAlerts": "Cap alerta en aquest període."
+    "eventsAll": "Tots",
+    "eventsLast": "Últims",
+    "lastEvent": "Últims esdeveniments",
+    "eventsAllHint": "Es llisten tots els esdeveniments (quimioteràpia, visites…) entre les dates triades.",
+    "eventsLastHint": "L'esdeveniment més recent de cada tipus (última quimioteràpia, última visita…), amb la seva data, encara que sigui anterior al període triat."
   },
   "Offline": {
     "offline": "Sense connexió. Pots continuar afegint registres.",

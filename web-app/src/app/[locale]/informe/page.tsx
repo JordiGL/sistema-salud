@@ -14,7 +14,7 @@ export default async function ReportPage({ params, searchParams }: {
   const { locale } = await params;
   if (!(await getSessionToken())) redirect(`/${locale}/login`);
 
-  const { type, period, sections } = parseReportParams(await searchParams);
+  const { type, events: eventsMode, period, sections } = parseReportParams(await searchParams);
   // Todos los registros: el estado del peso depende también de los anteriores al periodo.
   const [metrics, events, thresholds] = await Promise.all([
     fetchWithSession<Metric[]>('/metrics', locale),
@@ -25,5 +25,5 @@ export default async function ReportPage({ params, searchParams }: {
     }),
   ]);
 
-  return <HealthReport type={type} metrics={metrics} events={events} thresholds={thresholds} period={period} sections={sections} />;
+  return <HealthReport type={type} eventsMode={eventsMode} metrics={metrics} events={events} thresholds={thresholds} period={period} sections={sections} />;
 }
