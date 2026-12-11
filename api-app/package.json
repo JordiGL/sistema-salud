@@ -21,7 +21,8 @@
     "arch:check": "depcruise src --config .dependency-cruiser.cjs --include-only \"^src\"",
     "arch:graph": "depcruise src --include-only \"^src\" --output-type dot | dot -T svg > architecture.svg",
     "backup": "tsx scripts/backup.ts",
-    "restore": "tsx scripts/restore.ts"
+    "restore": "tsx scripts/restore.ts",
+    "profile": "tsx scripts/profile.ts"
   },
   "dependencies": {
     "@nestjs/common": "^12.6.3",

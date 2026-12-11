@@ -1,9 +1,13 @@
 import 'server-only';
 import { redirect } from 'next/navigation';
+import { cookies } from 'next/headers';
+import { chooseProfile, PROFILE_COOKIE } from './profile-choice';
 import { API_URL, getSessionToken, getSessionUserId } from './session';
+import { MEASURES, type Measure } from '@/lib/measures';
 import { DEFAULT_THRESHOLDS, type ThresholdConfig } from '@/types/thresholds';
 import type { HealthEvent, Metric } from '@/types/metrics';
 import type { Profile } from '@/types/profile';
+import type { Me } from './api';
 
 /**
  * Llamada a la API desde el servidor con la sesión del usuario.
@@ -19,6 +23,12 @@ export async function fetchWithSession<T>(path: string, locale: string): Promise
   });
   // Hay cookie pero la API no la acepta: hay que borrarla antes de ir al login.
   if (response.status === 401) redirect(`/api/auth/expired?locale=${locale}`);
+  // Ha entrado con una contraseña temporal: primero tiene que cambiarla.
+  if (response.status === 403) {
+    const body = await response.json().catch(() => ({}));
+    if (body.message === 'PASSWORD_CHANGE_REQUIRED') redirect(`/${locale}/cambiar-contrasena`);
+    throw new Error(`API ${path}: 403`);
+  }
   if (!response.ok) throw new Error(`API ${path}: ${response.status}`);
   return response.json() as Promise<T>;
 }
@@ -28,19 +38,22 @@ export const profilePath = (profileId: string, path: string) =>
   `/profiles/${encodeURIComponent(profileId)}${path}`;
 
 /**
- * Cuenta, perfil que se muestra y sus datos. Por ahora el primer perfil de la cuenta;
- * profile null si la cuenta todavía no tiene acceso a ninguno.
+ * Cuenta, perfil que se muestra y sus datos. El perfil es el pedido en la dirección, o el
+ * último usado, o el primero (ver chooseProfile); profile null si la cuenta no tiene ninguno.
  */
-export async function loadProfileData(locale: string) {
-  const [profiles, userId] = await Promise.all([
+export async function loadProfileData(locale: string, requested?: string) {
+  const [profiles, userId, me] = await Promise.all([
     fetchWithSession<Profile[]>('/profiles', locale),
     getSessionUserId(),
+    fetchWithSession<Me>('/me', locale),
   ]);
-  const profile = profiles[0];
-  if (!profile) return { userId, profile: null };
+  const { modules } = me;
+  const remembered = (await cookies()).get(PROFILE_COOKIE)?.value;
+  const profile = chooseProfile(profiles, requested, remembered);
+  if (!profile) return { userId, modules, profiles, profile: null };
 
   // Todos los registros: el estado del peso depende también de los anteriores.
-  const [metrics, events, thresholds] = await Promise.all([
+  const [metrics, events, thresholds, measures] = await Promise.all([
     fetchWithSession<Metric[]>(profilePath(profile.id, '/metrics'), locale),
     fetchWithSession<HealthEvent[]>(profilePath(profile.id, '/metrics/events'), locale),
     fetchWithSession<ThresholdConfig>(profilePath(profile.id, '/settings/thresholds'), locale).catch(
@@ -50,6 +63,10 @@ export async function loadProfileData(locale: string) {
         throw error;
       },
     ),
+    fetchWithSession<Measure[]>(profilePath(profile.id, '/settings/measures'), locale).catch((error: unknown) => {
+      if (error instanceof Error && error.message.startsWith('API ')) return [...MEASURES];
+      throw error;
+    }),
   ]);
-  return { userId, profile, metrics, events, thresholds };
+  return { userId, modules, profiles, profile, metrics, events, thresholds, measures };
 }

@@ -15,6 +15,36 @@ La exclusión tiene una condición importante: **los datos no pueden estar al al
 
 Si los datos son de un **familiar**, conviene que esa persona sepa que se registran y esté de acuerdo.
 
+## Quién puede ver los datos
+
+La app separa **cuentas** (quién entra, con correo y contraseña) y **perfiles** (la persona cuyos datos se apuntan). Un perfil no tiene correo: se pueden llevar los datos de alguien que no usa la app.
+
+- **Solo ven un perfil las cuentas que están en su lista de «Personas con acceso»**, con uno de estos permisos:
+  - **Propietario**: lo ve y lo edita todo, decide quién tiene acceso, cambia el nombre y elige las medidas.
+  - **Editor**: ve, añade, edita y borra mediciones y eventos, y cambia umbrales y recordatorio.
+  - **Lector**: solo ve, descarga y hace informes.
+- **Solo el propietario da acceso**, y solo a cuentas que ya existen. Siempre queda al menos un propietario.
+- **Si una cuenta pide un perfil al que no tiene acceso, la API responde que no existe** (404): ni siquiera se sabe que está ahí. Cada consulta filtra por perfil, también al editar o borrar, y hay tests que comprueban que una cuenta no puede leer, cambiar ni borrar nada de un perfil ajeno.
+- **Avisos**: cada cuenta elige de qué perfiles recibe alertas y recordatorios. Al recibir acceso a un perfil empiezan desactivados.
+
+### El administrador
+
+El administrador gestiona **las cuentas**, no los datos de salud:
+
+- **Puede**: crear cuentas (con una contraseña temporal que caduca a los 7 días y hay que cambiar al entrar), restablecer contraseñas, desactivar cuentas (se cierran sus sesiones al momento), dar o quitar el permiso de administrador y activar o desactivar partes de la app (módulos) de cada cuenta.
+- **No puede**: ver los perfiles ni los datos de nadie que no se los haya compartido, ni darse acceso a un perfil ajeno. De cada cuenta solo ve el correo, el nombre, el último acceso y sus módulos. Ser administrador no abre ningún perfil: la API no tiene ninguna excepción para él.
+- Su permiso se comprueba en la base de datos en cada petición: quitárselo surte efecto al momento.
+
+### Quitar un acceso
+
+- **El propietario** quita a cualquiera desde «Personas con acceso»; **cualquiera** puede dejar un perfil con «Dejar el perfil». Desde ese momento la API le niega los datos, y deja de recibir sus avisos.
+- **El administrador** puede desactivar una cuenta: no puede entrar y sus sesiones dejan de valer. Sus perfiles y datos no se borran.
+- **Borrar un perfil entero** (por ejemplo, si un familiar deja de usar la app): `npm run profile -- delete <id> --yes` en `api-app`. Antes guarda una copia de ese perfil en `api-app/backups/`; `npm run profile -- export <id>` solo exporta.
+
+### El límite técnico
+
+Todo lo anterior lo garantizan la web y la API. **Quien tenga acceso directo a la base de datos (Supabase) o a las copias de seguridad puede verlo todo**: hoy, la persona que mantiene la app. No es algo que permita la app, sino el acceso técnico al servidor. Por eso las copias van cifradas y las claves de la base de datos no se comparten.
+
 ## Medidas aplicadas
 
 Aunque el RGPD no se aplique por la exclusión doméstica, la app sigue las medidas que pediría para datos de salud (art. 32: seguridad adecuada al riesgo):
@@ -25,13 +55,16 @@ Aunque el RGPD no se aplique por la exclusión doméstica, la app sigue las medi
 | Datos en la UE | Base de datos en Frankfurt (Supabase `eu-central-1`) y funciones de Vercel en Frankfurt (`fra1`). |
 | Cifrado en tránsito | Todo por HTTPS, con HSTS. |
 | Cifrado en reposo | Supabase cifra la base de datos y las copias. |
-| Sesión protegida | Token en cookie `httpOnly` (el navegador no puede leerlo), renovación automática y límite de intentos de login. Cerrar sesión anula el token en todos los dispositivos. |
-| Contraseña | Guardada con bcrypt, nunca en claro. |
-| Mínimo en el dispositivo | Al cerrar sesión se borran las páginas guardadas y los registros pendientes. Si la sesión caduca sola, las páginas se borran al llegar al login (con conexión) y los pendientes se conservan para enviarlos. Sin conexión, la última página guardada sigue disponible. |
+| Sesión protegida | Token en cookie `httpOnly` (el navegador no puede leerlo) y renovación automática. Cerrar sesión o cambiar la contraseña anula el token en los demás dispositivos. |
+| Límite de intentos | 10 intentos de inicio de sesión por minuto por IP y 5 por correo (se guarda su hash, no el correo). |
+| Cuentas | Sin registro abierto: las crea el administrador. Las cuentas desactivadas no pueden entrar ni renovar la sesión. |
+| Contraseña | Guardada con bcrypt, nunca en claro. Las temporales caducan a los 7 días y hay que cambiarlas al entrar. |
+| Acceso por perfil | Cada cuenta solo ve los perfiles que le han compartido (ver «Quién puede ver los datos»). |
+| Mínimo en el dispositivo | Al cerrar sesión se borran las páginas guardadas y los registros pendientes. Si la sesión caduca sola, las páginas se borran al llegar al login (con conexión) y los pendientes se conservan para enviarlos. Sin conexión, la última página guardada sigue disponible. Cada perfil se guarda por separado (va en la dirección), y los pendientes de una cuenta no se muestran ni se envían si entra otra en ese dispositivo. |
 | Registros sin datos de salud | Los logs de errores no incluyen el contenido de las peticiones. |
 | Sin terceros | Sin servicios externos de analítica ni de errores. |
 | No indexable | `robots.txt` y etiqueta `noindex`: los buscadores no la indexan. |
-| Copias de seguridad | `npm run backup` (ver README). Guardarlas en un lugar seguro. |
+| Copias de seguridad | `npm run backup` (ver README), cifradas si se guardan fuera del equipo. Guardarlas en un lugar seguro. |
 | Notificaciones | El texto viaja cifrado de extremo a extremo hasta el dispositivo (Web Push). |
 
 ## Si algún día la app se ofrece a otras personas
@@ -40,10 +73,10 @@ Entonces el RGPD se aplica entero, y haría falta, como mínimo:
 
 1. **Base legal**: consentimiento **explícito** de cada usuario para sus datos de salud (art. 9.2.a), que pueda retirar.
 2. **Información**: política de privacidad clara (quién es el responsable, para qué, cuánto tiempo, derechos).
-3. **Derechos**: poder ver, corregir, exportar (ya existe el JSON) y **borrar** todos los datos de cada usuario.
+3. **Derechos**: poder ver, corregir, exportar (ya existe el JSON) y **borrar** todos los datos de cada usuario (hoy, borrar un perfil es un script; haría falta hacerlo desde la app).
 4. **Encargados del tratamiento**: firmar el acuerdo de tratamiento de datos (DPA) de Vercel y Supabase.
 5. **Registro de actividades de tratamiento** (art. 30).
 6. **Evaluación de impacto** (EIPD, art. 35): obligatoria en la práctica para datos de salud a cierta escala.
 7. **Brechas de seguridad**: procedimiento para notificar a la AEPD en 72 horas (art. 33).
-8. **Separar los datos por usuario** en la base de datos (ahora hay un solo conjunto de datos).
+8. ~~Separar los datos por usuario~~: hecho con los perfiles (cada consulta filtra por perfil y por acceso).
 9. Si se presenta como herramienta que ayuda a diagnosticar o tratar, podría ser un **producto sanitario** (Reglamento (UE) 2017/745), con requisitos propios.

@@ -10,7 +10,7 @@ import {
 import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
 import { AuthService } from '../business/auth.service.js';
 import { LoginRateLimitGuard } from './login-rate-limit.guard.js';
-import { AuthGuard } from '../auth.guard.js';
+import { AllowPendingPassword, AuthGuard } from '../auth.guard.js';
 
 export class SignInDto {
   @IsString()
@@ -38,6 +38,7 @@ export class AuthController {
 
   /** Devuelve un token nuevo a partir de uno todavía válido (renovación de sesión). */
   @UseGuards(AuthGuard)
+  @AllowPendingPassword()
   @HttpCode(HttpStatus.OK)
   @Post('refresh')
   refresh(@Req() request: { user: { email: string } }) {
@@ -46,6 +47,7 @@ export class AuthController {
 
   /** Anula todos los tokens emitidos al usuario (cierra la sesión en todos los dispositivos). */
   @UseGuards(AuthGuard)
+  @AllowPendingPassword()
   @HttpCode(HttpStatus.NO_CONTENT)
   @Post('logout')
   logout(@Req() request: { user: { sub: string } }) {

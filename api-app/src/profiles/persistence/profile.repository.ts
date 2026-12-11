@@ -9,6 +9,13 @@ export interface ProfileMembership {
   reminders: boolean;
 }
 
+export interface ProfileMemberInfo {
+  userId: string;
+  email: string;
+  name: string | null;
+  role: string;
+}
+
 export interface AlertPreferences {
   alerts: boolean;
   reminders: boolean;
@@ -41,6 +48,66 @@ export class ProfileRepository {
       alerts: m.alert?.alerts ?? false,
       reminders: m.alert?.reminders ?? false,
     }));
+  }
+
+  /** Crea el perfil con quien lo crea como propietario. */
+  async create(
+    name: string,
+    ownerId: string,
+  ): Promise<{ id: string; name: string }> {
+    return this.prisma.profile.create({
+      data: { name, members: { create: { userId: ownerId, role: 'owner' } } },
+      select: { id: true, name: true },
+    });
+  }
+
+  async rename(profileId: string, name: string): Promise<void> {
+    await this.prisma.profile.update({
+      where: { id: profileId },
+      data: { name },
+    });
+  }
+
+  async findMembers(profileId: string): Promise<ProfileMemberInfo[]> {
+    const members = await this.prisma.profileMember.findMany({
+      where: { profileId },
+      include: { user: { select: { email: true, name: true } } },
+      orderBy: { createdAt: 'asc' },
+    });
+    return members.map((m) => ({
+      userId: m.userId,
+      email: m.user.email,
+      name: m.user.name,
+      role: m.role,
+    }));
+  }
+
+  async addMember(
+    profileId: string,
+    userId: string,
+    role: string,
+  ): Promise<void> {
+    await this.prisma.profileMember.create({
+      data: { profileId, userId, role },
+    });
+  }
+
+  async setRole(
+    profileId: string,
+    userId: string,
+    role: string,
+  ): Promise<void> {
+    await this.prisma.profileMember.update({
+      where: { profileId_userId: { profileId, userId } },
+      data: { role },
+    });
+  }
+
+  /** Quita el acceso (y con él sus avisos de ese perfil). */
+  async removeMember(profileId: string, userId: string): Promise<void> {
+    await this.prisma.profileMember.delete({
+      where: { profileId_userId: { profileId, userId } },
+    });
   }
 
   async findAlerts(

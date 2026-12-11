@@ -45,7 +45,13 @@ export default function LoginPage() {
 
     } catch (err) {
       // 429: demasiados intentos seguidos.
-      const message = t(err instanceof ApiError && err.status === 429 ? 'Toast.loginTooManyAttempts' : 'Toast.loginError');
+      const key =
+        err instanceof ApiError && err.status === 429
+          ? 'Toast.loginTooManyAttempts'
+          : err instanceof ApiError && err.message === 'TEMP_PASSWORD_EXPIRED'
+            ? 'Toast.loginTempExpired'
+            : 'Toast.loginError';
+      const message = t(key);
       setError(message);
       toast.error(message);
     } finally {

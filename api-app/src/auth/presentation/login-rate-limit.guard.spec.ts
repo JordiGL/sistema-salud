@@ -52,4 +52,24 @@ describe('LoginRateLimitGuard', () => {
     });
     expect(await keyUsed(context)).toBe('10.0.0.1');
   });
+
+  it('cuenta también el correo (su hash, sin distinguir mayúsculas), con un límite menor', async () => {
+    const hit = vi.fn().mockResolvedValue(true);
+    const guard = new LoginRateLimitGuard({
+      hit,
+    } as unknown as LoginRateLimiter);
+    const context = (email: string) =>
+      ({
+        switchToHttp: () => ({
+          getRequest: () => ({ ip: '1.1.1.1', headers: {}, body: { email } }),
+        }),
+      }) as unknown as ExecutionContext;
+    await guard.canActivate(context(' Ana@Example.com '));
+    await guard.canActivate(context('ana@example.com'));
+    const [, first, , second] = hit.mock.calls as [string, number?][];
+    expect(first[0]).toMatch(/^email:[0-9a-f]{64}$/);
+    expect(first[0]).not.toContain('ana');
+    expect(second[0]).toBe(first[0]);
+    expect(first[1]).toBe(5);
+  });
 });

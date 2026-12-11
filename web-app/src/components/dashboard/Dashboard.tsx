@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -12,6 +12,11 @@ import {
 // API
 import { metricApi, authApi, setCurrentProfile } from '@/lib/api';
 import type { Profile } from '@/types/profile';
+import { ModulesProvider, type AppModule } from '@/components/modules-provider';
+import { MeasuresProvider } from '@/components/measures-provider';
+import { ProfileProvider } from '@/components/profiles/profile-context';
+import { PROFILE_COOKIE } from '@/lib/profile-choice';
+import { onlyMeasures, type Measure } from '@/lib/measures';
 import { clearSessionData } from '@/lib/clear-session-data';
 import { useOfflineSync } from '@/hooks/useOfflineSync';
 import { WifiOff, CloudUpload, Search } from 'lucide-react';
@@ -44,22 +49,36 @@ function upsertNewestFirst<T extends { id: string }>(list: T[], item: T, dateOf:
 interface DashboardProps {
   /** Perfil cuyos datos se muestran. */
   profile: Profile;
+  /** Todos los perfiles de la cuenta (para el selector). */
+  profiles: Profile[];
   /** Cuenta con la sesión abierta (para la cola sin conexión). */
   userId: string | null;
+  /** Módulos activos de la cuenta. */
+  modules: readonly AppModule[];
+  /** Medidas que lleva el perfil. */
+  measures: readonly Measure[];
   initialMetrics: Metric[];
   initialEvents: HealthEvent[];
   initialThresholds: ThresholdConfig;
 }
 
-export function Dashboard({ profile, userId, initialMetrics, initialEvents, initialThresholds }: DashboardProps) {
+export function Dashboard({ profile, profiles, userId, modules, measures, initialMetrics, initialEvents, initialThresholds }: DashboardProps) {
   // Antes de que ningún hijo llame a la API (sus efectos se ejecutan antes que los de aquí).
   setCurrentProfile(profile.id, userId);
+  const canEdit = profile.role !== 'viewer';
+
+  // Se recuerda en el dispositivo el último perfil abierto (solo su id).
+  useEffect(() => {
+    document.cookie = `${PROFILE_COOKIE}=${encodeURIComponent(profile.id)}; path=/; max-age=31536000; samesite=lax`;
+  }, [profile.id]);
 
   const t = useTranslations();
   const router = useRouter();
 
   // --- ESTADO ---
-  const [metrics, setMetrics] = useState<Metric[]>(initialMetrics);
+  const [allMetrics, setMetrics] = useState<Metric[]>(initialMetrics);
+  // Las medidas desactivadas no se muestran (siguen guardadas).
+  const metrics = useMemo(() => onlyMeasures(allMetrics, measures), [allMetrics, measures]);
   const [events, setEvents] = useState<HealthEvent[]>(initialEvents);
 
   const [activeTab, setActiveTab] = useState<DashboardTab>('history');
@@ -179,6 +198,9 @@ export function Dashboard({ profile, userId, initialMetrics, initialEvents, init
   };
 
   return (
+    <ModulesProvider modules={modules}>
+    <MeasuresProvider measures={measures}>
+    <ProfileProvider profile={profile} profiles={profiles}>
     <ThresholdsProvider initialThresholds={initialThresholds} metrics={metrics}>
     <div className="app-background min-h-screen bg-background font-sans text-foreground flex">
 
@@ -228,9 +250,12 @@ export function Dashboard({ profile, userId, initialMetrics, initialEvents, init
 
           {/* --- FORMULARIO --- */}
           {/* Registros no se desmonta al abrir una gráfica: volver a él es inmediato. */}
-          <div className="mb-8" hidden={activeTab !== 'history'}>
-            <HealthDataForm onSuccess={refreshData} />
-          </div>
+          {/* Un lector no añade registros. */}
+          {canEdit && (
+            <div className="mb-8" hidden={activeTab !== 'history'}>
+              <HealthDataForm onSuccess={refreshData} />
+            </div>
+          )}
 
           {/* --- CONTENIDO --- */}
           <div className="min-h-[500px]">
@@ -318,5 +343,8 @@ export function Dashboard({ profile, userId, initialMetrics, initialEvents, init
       </div>
     </div>
     </ThresholdsProvider>
+    </ProfileProvider>
+    </MeasuresProvider>
+    </ModulesProvider>
   );
 }

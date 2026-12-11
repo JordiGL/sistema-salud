@@ -1,15 +1,23 @@
 import { describe, it, expect, vi } from 'vitest';
-import { UnauthorizedException, type ExecutionContext } from '@nestjs/common';
+import {
+  ForbiddenException,
+  UnauthorizedException,
+  type ExecutionContext,
+} from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import { AuthGuard } from './auth.guard.js';
 import type { AuthService } from './business/auth.service.js';
 
 const SECRET = 'secreto-de-prueba';
 const jwt = new JwtService({ secret: SECRET });
-const isSessionCurrent = vi.fn().mockResolvedValue(true);
-const guard = new AuthGuard(jwt, {
-  isSessionCurrent,
-} as unknown as AuthService);
+const ACTIVE = { id: 'u1', mustChangePassword: false };
+const getSessionUser = vi.fn().mockResolvedValue(ACTIVE);
+const guard = new AuthGuard(
+  jwt,
+  { getSessionUser } as unknown as AuthService,
+  new Reflector(),
+);
 
 const contextWith = (authorization?: string) => {
   const request: { headers: { authorization?: string }; user?: unknown } = {
@@ -17,6 +25,8 @@ const contextWith = (authorization?: string) => {
   };
   const context = {
     switchToHttp: () => ({ getRequest: () => request }),
+    getHandler: () => () => undefined,
+    getClass: () => class {},
   } as unknown as ExecutionContext;
   return { context, request };
 };
@@ -57,19 +67,30 @@ describe('AuthGuard', () => {
   });
 
   it('rechaza un token anulado al cerrar sesión', async () => {
-    isSessionCurrent.mockResolvedValueOnce(false);
+    getSessionUser.mockResolvedValueOnce(null);
     const token = await jwt.signAsync({ sub: 'u1', ver: 0 });
     await expect(
       guard.canActivate(contextWith(`Bearer ${token}`).context),
     ).rejects.toThrow(UnauthorizedException);
-    expect(isSessionCurrent).toHaveBeenLastCalledWith('u1', 0);
+    expect(getSessionUser).toHaveBeenLastCalledWith('u1', 0);
   });
 
   it('un fallo de la base de datos no se hace pasar por sesión caducada', async () => {
-    isSessionCurrent.mockRejectedValueOnce(new Error('sin conexión'));
+    getSessionUser.mockRejectedValueOnce(new Error('sin conexión'));
     const token = await jwt.signAsync({ sub: 'u1' });
     await expect(
       guard.canActivate(contextWith(`Bearer ${token}`).context),
     ).rejects.toThrow('sin conexión');
+  });
+
+  it('con la contraseña temporal sin cambiar responde 403 (salvo en las rutas que lo permiten)', async () => {
+    getSessionUser.mockResolvedValueOnce({
+      ...ACTIVE,
+      mustChangePassword: true,
+    });
+    const token = await jwt.signAsync({ sub: 'u1' });
+    await expect(
+      guard.canActivate(contextWith(`Bearer ${token}`).context),
+    ).rejects.toThrow(ForbiddenException);
   });
 });

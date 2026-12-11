@@ -15,6 +15,9 @@ import { HistoryTableHeader, type SortConfig, type SortKey } from './table/Histo
 import { EventRow } from './table/EventRow';
 import { MetricRow } from './table/MetricRow';
 import type { DataChange } from '@/types/metrics';
+import { useMeasures } from '@/components/measures-provider';
+import { useCanEdit } from '@/components/profiles/profile-context';
+import { isMeasure } from '@/lib/measures';
 
 type HistoryItem = Metric | HealthEvent;
 
@@ -68,8 +71,16 @@ export function HistoryTableView({ data, readOnly = false, onRefresh, embedded =
   const [noteToView, setNoteToView] = useState<HistoryItem | null>(null);
   const [sortConfig, setSortConfig] = useState<SortConfig>({ key: 'createdAt', direction: 'desc' });
 
-  const isColumnVisible = (key: string) => !visibleColumns || visibleColumns.includes(key);
-  const showActions = !readOnly && isColumnVisible('actions');
+  const measures = useMeasures();
+  // Las columnas de las medidas que el perfil no lleva, nunca.
+  const isColumnVisible = (key: string) => {
+    const measure = key === 'weightLocation' ? 'weight' : key;
+    if (isMeasure(measure) && !measures.includes(measure)) return false;
+    return !visibleColumns || visibleColumns.includes(key);
+  };
+  // Un lector solo ve.
+  const canEdit = useCanEdit();
+  const showActions = !readOnly && canEdit && isColumnVisible('actions');
 
   const handleSort = (key: SortKey) => {
     setSortConfig((current) => ({

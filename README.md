@@ -105,6 +105,14 @@ npm run restore -- backups/backup-....json        # muestra qué restauraría, s
 npm run restore -- backups/backup-....json --confirm
 ```
 
+Un perfil concreto (por ejemplo, si un familiar deja de usar la app):
+
+```bash
+npm run profile -- list                  # perfiles, sus miembros y cuántos datos tienen
+npm run profile -- export <id>           # sus datos en api-app/backups/
+npm run profile -- delete <id> --yes     # lo exporta y después lo borra con todos sus datos
+```
+
 #### Copia automática, cifrada y fuera del equipo
 
 1. En `api-app/.env`:

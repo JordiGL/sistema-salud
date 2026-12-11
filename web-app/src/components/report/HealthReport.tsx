@@ -33,7 +33,9 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
  * Informe de un periodo. Sencillo: resumen, eventos y las últimas alertas.
  * Completo: además las gráficas y todas las mediciones fuera de rango.
  */
-export function HealthReport({ type, eventsMode = 'all', metrics, events, thresholds, period, sections }: {
+export function HealthReport({ type, eventsMode = 'all', metrics, events, thresholds, period, sections, profileName }: {
+  /** De quién es (con varios perfiles). */
+  profileName?: string;
   metrics: Metric[];
   events: HealthEvent[];
   type: ReportType;
@@ -98,7 +100,7 @@ export function HealthReport({ type, eventsMode = 'all', metrics, events, thresh
       <main className="mx-auto max-w-[800px] px-4 py-6 print:p-0 print:max-w-none text-sm">
         <header className="flex flex-wrap items-end justify-between gap-2 border-b-2 border-slate-900 pb-3">
           <div>
-            <h1 className="text-2xl font-bold">{t('title')} <span className="text-base font-medium text-muted-foreground">· {t(`types.${type}`)}</span></h1>
+            <h1 className="text-2xl font-bold">{t('title')}{profileName && ` · ${profileName}`} <span className="text-base font-medium text-muted-foreground">· {t(`types.${type}`)}</span></h1>
             <p className="text-base font-medium">{t('periodValue', { from: day(period.from), to: day(period.to) })}</p>
           </div>
           <p className="text-xs text-muted-foreground">

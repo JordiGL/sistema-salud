@@ -31,6 +31,8 @@ export class PushSubscriptionRepository {
       where: {
         user: {
           disabledAt: null,
+          // Con el módulo de alertas desactivado no se le envía nada.
+          disabledModules: { none: { module: 'alerts' } },
           memberships: {
             some: { profileId, alert: { [kind]: true } },
           },

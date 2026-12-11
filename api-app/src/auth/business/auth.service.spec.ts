@@ -10,6 +10,7 @@ describe('AuthService', () => {
   const password = 'secreta';
 
   let findUnique: Mock;
+  let update: Mock;
   let signAsync: Mock;
   let service: AuthService;
 
@@ -22,10 +23,17 @@ describe('AuthService', () => {
       sessionVersion: 0,
     });
     signAsync = vi.fn().mockResolvedValue('token-firmado');
+    update = vi.fn((id: string, changes: object) =>
+      Promise.resolve({ id, email, sessionVersion: 1, ...changes }),
+    );
 
     service = new AuthService(
       { signAsync } as unknown as JwtService,
-      { findByEmail: findUnique } as unknown as UserRepository,
+      {
+        findByEmail: findUnique,
+        findById: findUnique,
+        update,
+      } as unknown as UserRepository,
     );
   });
 
@@ -64,6 +72,73 @@ describe('AuthService', () => {
       sub: 'u1',
       email,
       ver: 0,
+    });
+  });
+
+  it('guarda la fecha del último acceso', async () => {
+    const now = new Date('2026-12-11T10:00:00Z');
+    await service.signIn(email, password, now);
+    expect(update).toHaveBeenCalledWith('u1', { lastLoginAt: now });
+  });
+
+  it('rechaza una cuenta desactivada aunque la contraseña sea correcta', async () => {
+    findUnique.mockResolvedValue({
+      ...(await findUnique()),
+      disabledAt: new Date(),
+    });
+    await expect(service.signIn(email, password)).rejects.toThrow(
+      'Credenciales incorrectas',
+    );
+    await expect(service.refresh(email)).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
+  });
+
+  it('una contraseña temporal caducada no deja entrar, y lo dice', async () => {
+    findUnique.mockResolvedValue({
+      ...(await findUnique()),
+      mustChangePassword: true,
+      tempPasswordExpiresAt: new Date('2026-12-01T00:00:00Z'),
+    });
+    await expect(
+      service.signIn(email, password, new Date('2026-12-11T00:00:00Z')),
+    ).rejects.toThrow('TEMP_PASSWORD_EXPIRED');
+    await expect(
+      service.signIn(email, password, new Date('2026-11-30T00:00:00Z')),
+    ).resolves.toEqual({ access_token: 'token-firmado' });
+  });
+
+  describe('cambiar la contraseña', () => {
+    it('con la actual correcta guarda la nueva, quita la temporal y cierra las demás sesiones', async () => {
+      await expect(
+        service.changePassword('u1', password, 'una-nueva-larga'),
+      ).resolves.toEqual({ access_token: 'token-firmado' });
+      const [, changes, endSessions] = update.mock.calls[0] as [
+        string,
+        { password: string; mustChangePassword: boolean },
+        boolean,
+      ];
+      expect(await bcrypt.compare('una-nueva-larga', changes.password)).toBe(
+        true,
+      );
+      expect(changes).toMatchObject({
+        mustChangePassword: false,
+        tempPasswordExpiresAt: null,
+      });
+      expect(endSessions).toBe(true);
+      expect(signAsync).toHaveBeenCalledWith(
+        expect.objectContaining({ ver: 1 }),
+      );
+    });
+
+    it.each([
+      ['la actual es incorrecta', 'mala', 'una-nueva-larga', 'WRONG_PASSWORD'],
+      ['la nueva es corta', password, 'corta', 'PASSWORD_TOO_SHORT'],
+    ])('falla si %s', async (_, current, next, message) => {
+      await expect(service.changePassword('u1', current, next)).rejects.toThrow(
+        message,
+      );
+      expect(update).not.toHaveBeenCalled();
     });
   });
 

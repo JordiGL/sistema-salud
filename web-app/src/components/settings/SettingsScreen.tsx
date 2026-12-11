@@ -2,18 +2,24 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Bell, Palette, SlidersHorizontal } from 'lucide-react';
+import { Bell, Palette, SlidersHorizontal, UserRound, Users } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useCanEdit } from '@/components/profiles/profile-context';
 import { ThresholdsSettings } from '@/components/thresholds/ThresholdsSettings';
 import { NotificationSettings } from './NotificationSettings';
 import { AppearanceSettings } from './AppearanceSettings';
+import { AccountSettings } from '@/components/account/AccountSettings';
+import { FamilySettings } from '@/components/family/FamilySettings';
+import { useHasModule } from '@/components/modules-provider';
 
-type SettingsTab = 'thresholds' | 'notifications' | 'appearance';
+type SettingsTab = 'thresholds' | 'notifications' | 'family' | 'appearance' | 'account';
 
-const TABS: { id: SettingsTab; icon: typeof Bell }[] = [
+const ALL_TABS: { id: SettingsTab; icon: typeof Bell }[] = [
   { id: 'thresholds', icon: SlidersHorizontal },
   { id: 'notifications', icon: Bell },
+  { id: 'family', icon: Users },
   { id: 'appearance', icon: Palette },
+  { id: 'account', icon: UserRound },
 ];
 
 /**
@@ -22,12 +28,20 @@ const TABS: { id: SettingsTab; icon: typeof Bell }[] = [
  */
 export function SettingsScreen({ onDirtyChange }: { onDirtyChange?: (dirty: boolean) => void }) {
   const t = useTranslations('Settings');
-  const [tab, setTab] = useState<SettingsTab>('thresholds');
+  // Umbrales y Notificaciones son módulos: sin ellos no salen sus pestañas.
+  const hasThresholds = useHasModule('thresholds');
+  const hasAlerts = useHasModule('alerts');
+  // Un lector no cambia los umbrales del perfil.
+  const canEdit = useCanEdit();
+  const TABS = ALL_TABS.filter(
+    ({ id }) => (id !== 'thresholds' || (hasThresholds && canEdit)) && (id !== 'notifications' || hasAlerts),
+  );
+  const [tab, setTab] = useState<SettingsTab>(TABS[0].id);
 
   return (
     <Tabs value={tab} onValueChange={(v) => setTab(v as SettingsTab)} className="bg-card border border-border rounded-2xl shadow-sm divide-y divide-border overflow-hidden animate-in fade-in duration-500">
       <div className="p-3">
-        <TabsList className="grid h-auto w-full grid-cols-3 p-1 bg-muted border border-border rounded-xl sm:inline-flex sm:w-auto">
+        <TabsList style={{ gridTemplateColumns: `repeat(${TABS.length}, minmax(0, 1fr))` }} className="grid h-auto w-full p-1 bg-muted border border-border rounded-xl sm:inline-flex sm:w-auto">
           {TABS.map(({ id, icon: Icon }) => (
             <TabsTrigger
               key={id}
@@ -36,7 +50,7 @@ export function SettingsScreen({ onDirtyChange }: { onDirtyChange?: (dirty: bool
               title={t(`tabs.${id}`)}
               className="gap-2 px-4 py-2 rounded-lg text-sm font-semibold"
             >
-              {/* En móvil solo el icono, para que quepan las tres pestañas */}
+              {/* En móvil solo el icono, para que quepan todas las pestañas */}
               <Icon size={16} /> <span className="hidden sm:inline">{t(`tabs.${id}`)}</span>
             </TabsTrigger>
           ))}
@@ -47,7 +61,9 @@ export function SettingsScreen({ onDirtyChange }: { onDirtyChange?: (dirty: bool
         <TabsContent key={id} value={id} forceMount className="mt-0 data-[state=inactive]:hidden">
           {id === 'thresholds' && <ThresholdsSettings onDirtyChange={onDirtyChange} />}
           {id === 'notifications' && <NotificationSettings />}
+          {id === 'family' && <FamilySettings />}
           {id === 'appearance' && <AppearanceSettings />}
+          {id === 'account' && <AccountSettings />}
         </TabsContent>
       ))}
     </Tabs>

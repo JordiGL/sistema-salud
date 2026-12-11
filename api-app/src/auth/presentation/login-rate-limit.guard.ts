@@ -1,6 +1,10 @@
 import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import type { Request } from 'express';
-import { LoginRateLimiter } from '../business/login-rate-limiter.js';
+import { createHash } from 'node:crypto';
+import {
+  EMAIL_LIMIT,
+  LoginRateLimiter,
+} from '../business/login-rate-limiter.js';
 import { secretsMatch } from '../../common/secret.js';
 
 const header = (request: Request, name: string) => {
@@ -28,15 +32,32 @@ export function loginKey(request: Request): string {
 }
 
 /**
- * Freno a la fuerza bruta en el login (10 intentos por minuto por IP; ver LoginRateLimiter).
+ * Clave del correo al que se intenta entrar, o null si no viene. Se guarda su hash, no el
+ * correo: la tabla de intentos no dice quién tiene cuenta.
+ */
+export function emailKey(request: Request): string | null {
+  const email = (request.body as { email?: unknown } | undefined)?.email;
+  if (typeof email !== 'string' || !email.trim()) return null;
+  const hash = createHash('sha256')
+    .update(email.trim().toLowerCase())
+    .digest('hex');
+  return `email:${hash}`;
+}
+
+/**
+ * Freno a la fuerza bruta en el login: 10 intentos por minuto por IP y 5 por correo
+ * (ver LoginRateLimiter).
  * Propio en vez de @nestjs/throttler, que es CommonJS y no carga NestJS 12 en Vercel.
  */
 @Injectable()
 export class LoginRateLimitGuard implements CanActivate {
   constructor(private readonly limiter: LoginRateLimiter) {}
 
-  canActivate(context: ExecutionContext): Promise<boolean> {
+  async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<Request>();
-    return this.limiter.hit(loginKey(request));
+    await this.limiter.hit(loginKey(request));
+    const email = emailKey(request);
+    if (email) await this.limiter.hit(email, EMAIL_LIMIT);
+    return true;
   }
 }

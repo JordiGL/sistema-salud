@@ -11,7 +11,17 @@ export interface MemoryProfile {
 }
 
 /** Solo para tests: ProfileRepository en memoria. */
-export function memoryProfileRepository(profiles: MemoryProfile[]) {
+export function memoryProfileRepository(
+  profiles: MemoryProfile[],
+  /** userId → correo y nombre, para la lista de miembros. */
+  users: Record<string, { email: string; name?: string | null }> = {},
+) {
+  let nextId = 1;
+  const find = (profileId: string) => {
+    const profile = profiles.find((p) => p.id === profileId);
+    if (!profile) throw new Error(`Perfil ${profileId} no existe`);
+    return profile;
+  };
   const alerts = new Map<string, AlertPreferences>();
   const key = (profileId: string, userId: string) => `${profileId}/${userId}`;
   return {
@@ -33,6 +43,41 @@ export function memoryProfileRepository(profiles: MemoryProfile[]) {
             }),
           })),
       ),
+    create: (name: string, ownerId: string) => {
+      const profile = {
+        id: `nuevo-perfil-${nextId++}`,
+        name,
+        members: { [ownerId]: 'owner' },
+      };
+      profiles.push(profile);
+      return Promise.resolve({ id: profile.id, name });
+    },
+    rename: (profileId: string, name: string) => {
+      find(profileId).name = name;
+      return Promise.resolve();
+    },
+    findMembers: (profileId: string) =>
+      Promise.resolve(
+        Object.entries(find(profileId).members).map(([userId, role]) => ({
+          userId,
+          email: users[userId]?.email ?? userId,
+          name: users[userId]?.name ?? null,
+          role,
+        })),
+      ),
+    addMember: (profileId: string, userId: string, role: string) => {
+      find(profileId).members[userId] = role;
+      return Promise.resolve();
+    },
+    setRole: (profileId: string, userId: string, role: string) => {
+      find(profileId).members[userId] = role;
+      return Promise.resolve();
+    },
+    removeMember: (profileId: string, userId: string) => {
+      delete find(profileId).members[userId];
+      alerts.delete(key(profileId, userId));
+      return Promise.resolve();
+    },
     findAlerts: (profileId: string, userId: string) =>
       Promise.resolve(
         alerts.get(key(profileId, userId)) ?? {

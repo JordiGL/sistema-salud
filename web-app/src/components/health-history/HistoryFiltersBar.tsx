@@ -10,6 +10,8 @@ import {
 } from '@/lib/history-filter';
 import { CONTEXT_OPTIONS, EVENT_TYPES } from '@/lib/options';
 import { useMetricManager } from '@/hooks/useMetricManager';
+import { useMeasures } from '@/components/measures-provider';
+import { isMeasure } from '@/lib/measures';
 
 const PERIODS: HistoryPeriod[] = ['all', '7d', '30d', '90d'];
 const KINDS: HistoryKind[] = ['all', 'bloodPressure', 'pulse', 'spo2', 'ca125', 'weight', 'events'];
@@ -26,6 +28,8 @@ export function HistoryFiltersBar({
   const t = useTranslations('HistoryFilters');
   const tEvents = useTranslations('HealthEvents.types');
   const { renderContext } = useMetricManager();
+  const measures = useMeasures();
+  const kinds = KINDS.filter((k) => !isMeasure(k) || measures.includes(k));
   const set = (patch: Partial<HistoryFilters>) => onChange({ ...filters, ...patch });
 
   return (
@@ -58,7 +62,7 @@ export function HistoryFiltersBar({
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          {KINDS.map((k) => (
+          {kinds.map((k) => (
             <SelectItem key={k} value={k}>{t(`kinds.${k}`)}</SelectItem>
           ))}
         </SelectContent>

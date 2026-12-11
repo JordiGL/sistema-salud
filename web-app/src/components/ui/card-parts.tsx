@@ -1,6 +1,7 @@
 'use client';
 
 import { AlertOctagon, AlertTriangle, Pencil, Trash2 } from 'lucide-react';
+import { useCanEdit } from '@/components/profiles/profile-context';
 import { useLocale, useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { DELETE_BUTTON, EDIT_BUTTON } from '@/components/ui/row-actions';
@@ -42,6 +43,9 @@ export function StatusChip({ status }: { status: HealthStatus }) {
 
 export function CardActions({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => void }) {
   const t = useTranslations();
+  // Un lector solo ve.
+  const canEdit = useCanEdit();
+  if (!canEdit) return null;
   return (
     <div className="flex gap-0.5 -mr-1.5 -mt-1">
       <Button variant="ghost" size="icon" aria-label={t('History.edit')} title={t('History.edit')} onClick={onEdit} className={`${EDIT_BUTTON} text-muted-foreground`}>

@@ -7,7 +7,7 @@ async function login(page: Page) {
   await page.getByLabel('Correo electrónico...').fill(USER.email);
   await page.getByLabel(/contraseña/i).fill(USER.password);
   await page.getByRole('button', { name: /Entrar/ }).click();
-  await expect(page).toHaveURL(/\/es$/);
+  await expect(page).toHaveURL(/\/es(\?perfil=[^&]+)?$/);
 }
 
 test('sin sesión no se ven datos: cualquier página lleva al login', async ({ page }) => {
@@ -32,7 +32,7 @@ test('iniciar sesión, añadir un registro y verlo en la tabla con su estado', a
 
   // "Atrás" ya no vuelve al login, y /login con sesión redirige a la principal.
   await page.goto('/es/login');
-  await expect(page).toHaveURL(/\/es$/);
+  await expect(page).toHaveURL(/\/es(\?perfil=[^&]+)?$/);
 
   // Abre el formulario y guarda un registro con el pulso en alerta (> 120).
   await page.getByTitle('Desplegar para añadir datos').click();
@@ -125,4 +125,119 @@ test('el informe para el médico se genera con sus secciones', async ({ page }) 
   await page.getByRole('link', { name: 'Volver' }).click();
   await expect(page.getByTitle('Vista Tarjetas')).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test('la administradora crea una cuenta y ve su contraseña temporal una sola vez', async ({ page }) => {
+  await login(page);
+  await page.getByRole('button', { name: 'Ajustes' }).click();
+  await page.getByRole('tab', { name: 'Cuenta' }).click();
+
+  await expect(page.getByRole('link', { name: 'Cambiar contraseña' })).toHaveAttribute('href', '/es/cambiar-contrasena');
+  await page.getByLabel('Correo', { exact: true }).fill('Abuela@Example.com');
+  await page.getByLabel('Nombre (opcional)').fill('Abuela');
+  await page.getByRole('button', { name: 'Crear cuenta' }).click();
+
+  const notice = page.getByRole('status').filter({ hasText: 'abuela@example.com' });
+  await expect(notice.getByText('abcd-efgh-jkmn')).toBeVisible();
+  await expect(page.getByText('Pendiente de cambiar la contraseña')).toBeVisible();
+  await notice.getByRole('button', { name: 'Hecho' }).click();
+
+  // Módulos de la cuenta nueva: se despliegan y se desactiva uno.
+  await page.getByRole('button', { name: 'Módulos' }).click();
+  const exportsSwitch = page.getByRole('switch', { name: 'Descargas' });
+  await expect(exportsSwitch).toHaveAttribute('aria-checked', 'true');
+  await exportsSwitch.click();
+  await expect(exportsSwitch).toHaveAttribute('aria-checked', 'false');
+  await expect(page.getByText('abcd-efgh-jkmn')).toHaveCount(0);
+});
+
+test('perfiles: crear un perfil y darle acceso a otra cuenta', async ({ page }) => {
+  await login(page);
+  await page.getByRole('button', { name: 'Ajustes' }).click();
+
+  // La cuenta tiene que existir: la crea la administradora.
+  await page.getByRole('tab', { name: 'Cuenta' }).click();
+  await page.getByLabel('Correo', { exact: true }).fill('tia@example.com');
+  await page.getByRole('button', { name: 'Crear cuenta' }).click();
+  await page.getByRole('button', { name: 'Hecho' }).click();
+
+  await page.getByRole('tab', { name: 'Perfiles' }).click();
+  await page.getByLabel('Nuevo perfil').fill('Abuela');
+  await page.getByRole('button', { name: 'Crear perfil' }).click();
+  const row = page.getByRole('listitem').filter({ hasText: 'Abuela' });
+  await expect(row.getByText('Propietario')).toBeVisible();
+
+  await row.getByRole('button', { name: 'Personas con acceso' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Personas con acceso a Abuela' });
+  await dialog.getByLabel('Dar acceso a alguien').fill('nadie@example.com');
+  await dialog.getByRole('button', { name: 'Dar acceso' }).click();
+  await expect(page.getByText('No hay ninguna cuenta con ese correo')).toBeVisible();
+
+  await dialog.getByLabel('Dar acceso a alguien').fill('tia@example.com');
+  await dialog.getByRole('button', { name: 'Dar acceso' }).click();
+  const permission = dialog.getByLabel('Permiso de tia@example.com');
+  await expect(permission).toHaveValue('viewer');
+  await permission.selectOption('editor');
+  await expect(permission).toHaveValue('editor');
+});
+
+test('medidas: lo que el perfil no lleva desaparece de la pantalla', async ({ page }) => {
+  await login(page);
+  await expect(page.getByRole('button', { name: 'CA125' }).first()).toBeAttached();
+  await page.getByRole('button', { name: 'Ajustes' }).click();
+  await page.getByRole('tab', { name: 'Perfiles' }).click();
+  const row = page.getByRole('listitem').filter({ hasText: 'Principal' });
+  await row.getByRole('button', { name: 'Medidas' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Medidas de Principal' });
+  const ca125 = dialog.getByRole('switch', { name: 'CA-125' });
+  await ca125.click();
+  await expect(ca125).not.toBeChecked();
+  await dialog.getByRole('button', { name: 'Hecho' }).click();
+
+  // Sin la pestaña de su gráfica ni su campo al apuntar.
+  await expect(page.getByRole('button', { name: 'CA125' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Ajustes' }).click();
+  await expect(page.getByLabel(/^CA-?125/)).toHaveCount(0);
+
+  // Se deja como estaba para las demás pruebas.
+  await page.getByRole('button', { name: 'Ajustes' }).click();
+  await page.getByRole('tab', { name: 'Perfiles' }).click();
+  await row.getByRole('button', { name: 'Medidas' }).click();
+  await dialog.getByRole('switch', { name: 'CA-125' }).click();
+  await expect(dialog.getByRole('switch', { name: 'CA-125' })).toBeChecked();
+});
+
+test('con varios perfiles se elige cuál se ve y el informe lleva su nombre', async ({ page }) => {
+  await login(page);
+  await page.getByRole('button', { name: 'Ajustes' }).click();
+  await page.getByRole('tab', { name: 'Perfiles' }).click();
+  await page.getByLabel('Nuevo perfil').fill('Tío');
+  await page.getByRole('button', { name: 'Crear perfil' }).click();
+  await expect(page.getByRole('listitem').filter({ hasText: 'Tío' })).toBeVisible();
+
+  // Avisos de cada perfil: los nuevos empiezan desactivados.
+  await page.getByRole('tab', { name: 'Notificaciones' }).click();
+  const alerts = page.getByRole('switch', { name: 'Alertas de Tío' });
+  await expect(alerts).not.toBeChecked();
+  await alerts.click();
+  await expect(alerts).toBeChecked();
+
+  // Selector: al cambiar, la dirección lleva el perfil y se ven sus datos (ninguno).
+  await page.goto('/es');
+  await expect(page).toHaveURL(/perfil=p1/);
+  await page.getByRole('combobox', { name: 'Perfil abierto' }).click();
+  await page.getByRole('option', { name: 'Tío' }).click();
+  await expect(page).toHaveURL(/perfil=(?!p1)/);
+  await expect(page.getByRole('cell', { name: /118.*76/ })).toHaveCount(0);
+
+  // Se recuerda el último abierto.
+  await page.goto('/es');
+  await expect(page.getByRole('combobox', { name: 'Perfil abierto' })).toHaveText(/Tío/);
+  const id = new URL(page.url()).searchParams.get('perfil');
+  await page.goto(`/es/informe?perfil=${id}`);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Tío');
+
+  // Se deja abierto el principal para las demás pruebas.
+  await page.goto('/es?perfil=p1');
+  await expect(page.getByRole('cell', { name: /118.*76/ }).first()).toBeVisible();
 });

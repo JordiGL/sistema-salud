@@ -6,6 +6,7 @@ import { useFormState, useWatch, type Control } from 'react-hook-form';
 import { Heart, Scale } from 'lucide-react';
 import { INPUT_PLACEHOLDER, SELECT_PLACEHOLDER } from './placeholder-style';
 import { useMetricManager } from '@/hooks/useMetricManager';
+import { useMeasures } from '@/components/measures-provider';
 import type { MetricFormInput, MetricFormValues } from '@/lib/schemas';
 import type { SelectOption } from '@/lib/options';
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
@@ -118,12 +119,17 @@ export function MetricFields({ control, examples = true }: {
   const t = useTranslations();
   const { contextOptions, locationOptions, translateOption } = useMetricManager();
   const example = (value: string) => (examples ? value : '');
+  // Solo las medidas que lleva el perfil; si falta un bloque, el otro ocupa toda la fila.
+  const measures = useMeasures();
+  const vitals = (['bloodPressure', 'pulse', 'spo2', 'ca125'] as const).some((m) => measures.includes(m));
+  const weight = measures.includes('weight');
 
   return (
     <div className="@container">
       <div className="grid grid-cols-1 @3xl:grid-cols-12 gap-6">
         {/* DATOS FISIOLÓGICOS */}
-        <div className="@3xl:col-span-8 p-5 rounded-xl border border-border bg-muted/30">
+        {vitals && (
+        <div className={`${weight ? '@3xl:col-span-8' : '@3xl:col-span-12'} p-5 rounded-xl border border-border bg-muted/30`}>
           <div className="flex items-center gap-2 mb-4 text-foreground font-bold border-b border-border pb-2">
             <Heart size={18} /> {t('Form.physiologicalData')}
           </div>
@@ -140,23 +146,33 @@ export function MetricFields({ control, examples = true }: {
                 renderOption={(opt) => translateOption('ContextOptions', opt)}
               />
             </div>
+            {measures.includes('bloodPressure') && (
             <div className="@3xl:w-24">
               <ValueField control={control} name="bloodPressure" label={t('Form.bpLabel')} placeholder={example('120/80')} type="text" />
             </div>
+            )}
+            {measures.includes('pulse') && (
             <div className="@3xl:w-24">
               <ValueField control={control} name="pulse" label={t('Form.pulseLabel')} placeholder={example('80')} />
             </div>
+            )}
+            {measures.includes('spo2') && (
             <div className="@3xl:w-24">
               <ValueField control={control} name="spo2" label={t('Form.spo2Label')} placeholder={example('98')} />
             </div>
+            )}
+            {measures.includes('ca125') && (
             <div className="@3xl:w-24">
               <ValueField control={control} name="ca125" label={t('Form.ca125Label')} placeholder={example('35.5')} />
             </div>
+            )}
           </div>
         </div>
+        )}
 
         {/* CONTROL DE PESO */}
-        <div className="@3xl:col-span-4 p-5 rounded-xl border border-border bg-muted/30 flex flex-col">
+        {weight && (
+        <div className={`${vitals ? '@3xl:col-span-4' : '@3xl:col-span-12'} p-5 rounded-xl border border-border bg-muted/30 flex flex-col`}>
           <div className="flex items-center gap-2 mb-4 text-foreground font-bold border-b border-border pb-2">
             <Scale size={18} /> {t('Form.weightControl')}
           </div>
@@ -176,6 +192,8 @@ export function MetricFields({ control, examples = true }: {
             </div>
           </div>
         </div>
+
+        )}
 
         {/* NOTAS */}
         <div className="@3xl:col-span-12">

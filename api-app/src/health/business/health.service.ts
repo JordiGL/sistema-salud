@@ -1,6 +1,8 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { HealthRepository } from '../persistence/health.repository.js';
 import { NotificationsService } from '../../notifications/business/notifications.service.js';
+import { SettingsService } from '../../settings/business/settings.service.js';
+import { disabledWithValue } from '../../settings/business/measures.js';
 
 export interface CreateHealthData {
   bloodPressure?: string;
@@ -74,7 +76,22 @@ export class HealthService {
   constructor(
     private readonly repository: HealthRepository,
     private readonly notifications: NotificationsService,
+    private readonly settings: SettingsService,
   ) {}
+
+  /** Las medidas que el perfil no lleva no se guardan (nadie las vería): 400. */
+  private async assertMeasuresEnabled(
+    profileId: string,
+    data: Partial<CreateHealthData>,
+  ) {
+    const disabled = disabledWithValue(
+      data,
+      await this.settings.getMeasures(profileId),
+    );
+    if (disabled.length) {
+      throw new BadRequestException(`MEASURE_DISABLED: ${disabled.join(', ')}`);
+    }
+  }
 
   // Todas las operaciones son sobre un perfil (ProfileAccessGuard ya ha comprobado el acceso).
 
@@ -83,6 +100,7 @@ export class HealthService {
       throw new BadRequestException(NO_VALUES);
     }
     assertBloodPressureOrder(data.bloodPressure);
+    await this.assertMeasuresEnabled(profileId, data);
 
     // Reenvío de un registro que ya se guardó: se devuelve, sin duplicar ni volver a avisar.
     // Si el id ya existe en otro perfil, la base de datos lo rechaza (409).
@@ -125,6 +143,7 @@ export class HealthService {
   ) {
     const { createdAt, ...rest } = data;
     assertBloodPressureOrder(rest.bloodPressure);
+    await this.assertMeasuresEnabled(profileId, rest);
     await this.assertKeepsAValue(profileId, id, rest);
     return this.repository.updateMetric(profileId, id, {
       ...rest,

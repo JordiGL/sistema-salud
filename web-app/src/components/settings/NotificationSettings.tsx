@@ -8,6 +8,8 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { notificationsApi } from '@/lib/api';
 import { ReminderSettings } from './ReminderSettings';
+import { ProfileAlertsSettings } from './ProfileAlertsSettings';
+import { useCanEdit } from '@/components/profiles/profile-context';
 import { disablePush, enablePush, getPushState, updatePush, type PushLevel, type PushState } from '@/lib/push';
 
 // El nivel elegido se recuerda en el dispositivo (la API lo guarda, pero no lo devuelve).
@@ -23,6 +25,7 @@ export function NotificationSettings() {
   const [subscription, setSubscription] = useState<PushSubscription | null>(null);
   const [level, setLevel] = useState<PushLevel>(readLevel);
   const [busy, setBusy] = useState(false);
+  const canEdit = useCanEdit();
 
   useEffect(() => {
     getPushState()
@@ -122,7 +125,9 @@ export function NotificationSettings() {
         </div>
       )}
     </div>
-    <ReminderSettings pushEnabled={state === 'on'} />
+    <ProfileAlertsSettings />
+    {/* El recordatorio es del perfil abierto: lo configura quien puede editarlo. */}
+    {canEdit && <ReminderSettings pushEnabled={state === 'on'} />}
     </section>
   );
 }

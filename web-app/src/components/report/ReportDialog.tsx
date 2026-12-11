@@ -6,6 +6,8 @@ import { useLocale, useTranslations } from 'next-intl';
 import { FileText } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { useCurrentProfile } from '@/components/profiles/profile-context';
+import { PROFILE_PARAM } from '@/lib/profile-choice';
 import { Input } from '@/components/ui/input';
 import { REPORT_PRESETS, REPORT_SECTIONS, REPORT_TYPES, presetPeriod, reportQuery, type ReportPreset, type ReportEvents, type ReportSection, type ReportType } from '@/lib/report';
 
@@ -15,6 +17,8 @@ const LABEL = 'text-xs font-bold text-muted-foreground uppercase tracking-wider'
 export function ReportDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const t = useTranslations();
   const locale = useLocale();
+  // El informe es del perfil abierto.
+  const profile = useCurrentProfile();
   const router = useRouter();
   const [type, setType] = useState<ReportType>('simple');
   const [preset, setPreset] = useState<ReportPreset | 'custom'>('3m');
@@ -113,7 +117,7 @@ export function ReportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
 
         <div className="flex justify-end gap-2">
           <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>{t('History.cancel')}</Button>
-          <Button type="button" disabled={!valid} onClick={() => router.push(`/${locale}/informe?${reportQuery(type, period, sections, eventsMode)}`)}>
+          <Button type="button" disabled={!valid} onClick={() => router.push(`/${locale}/informe?${reportQuery(type, period, sections, eventsMode)}${profile ? `&${PROFILE_PARAM}=${encodeURIComponent(profile.id)}` : ''}`)}>
             {t('Report.generate')}
           </Button>
         </div>

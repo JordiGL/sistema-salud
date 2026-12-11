@@ -103,7 +103,7 @@ No hay registro abierto: es una app de datos de salud, y nadie debería poder cr
 
 ### Acceso a perfiles
 
-- **Ajustes → Familia** (cualquier cuenta):
+- **Ajustes → Perfiles** (cualquier cuenta; en el plan se llamaba «Familia»):
   - **Crear perfil** (p. ej. «Abuela»). Quien lo crea es su propietario.
   - Para los perfiles de los que eres propietario: **dar acceso** a una cuenta que ya existe (por su correo), con un permiso; cambiar el permiso; quitar el acceso.
   - **Dejar un perfil** compartido contigo.
@@ -139,7 +139,7 @@ El administrador puede activar o desactivar partes de la app para cada cuenta. *
 
 Cada perfil elige **qué medidas lleva**: tensión, pulso, oxígeno, CA125 y peso. Por ejemplo, el CA125 para el perfil de la abuela y no para el tuyo.
 
-- Lo cambia el **propietario** del perfil en Ajustes → Familia → el perfil → «Medidas». Se guarda en `Setting` con la clave `measures`.
+- Lo cambia el **propietario** del perfil en Ajustes → Perfiles → el perfil → «Medidas» (icono de regla). Se guarda en `Setting` con la clave `measures`.
 - **Por defecto, todas activadas.** El perfil actual, tras la migración, también las tiene todas.
 - Una medida desactivada **desaparece de todo ese perfil**:
   - Del formulario de nuevo registro y de edición.
@@ -153,7 +153,7 @@ Cada perfil elige **qué medidas lleva**: tensión, pulso, oxígeno, CA125 y pes
 
 ## 5. Web
 
-- **Selector de perfil** en la cabecera, solo si la cuenta tiene más de uno. Muestra el nombre del perfil activo («Abuela ▾»). Al cambiar, se recarga con los datos de ese perfil.
+- **Selector de perfil** arriba en la barra lateral (en el móvil, dentro del menú), solo si la cuenta tiene más de uno. Muestra el nombre del perfil activo («Abuela ▾»). Al cambiar, se recarga con los datos de ese perfil.
 - **El perfil va en la dirección** (`/es?perfil=…`), y se recuerda el último usado. Así la caché sin conexión del móvil guarda cada perfil por separado y nunca enseña los datos de uno con otro seleccionado.
 - **Permisos en pantalla**: un lector no ve los botones de añadir, editar ni borrar, ni el formulario de umbrales.
 - **Cola sin conexión**: cada registro pendiente guarda su `profileId` y la cuenta que lo hizo.
@@ -165,7 +165,7 @@ Cada perfil elige **qué medidas lleva**: tensión, pulso, oxígeno, CA125 y pes
   - **Desactivadas por defecto**: al recibir acceso a un perfil, no llega ningún aviso hasta que esa cuenta las active. Así, compartir un perfil no llena de notificaciones el móvil de nadie.
   - En la migración, tu cuenta queda con las alertas y el recordatorio **activados** para tu perfil, para que sigas recibiendo lo mismo que ahora.
   - Las alertas solo se envían a los móviles de las cuentas que las tienen activadas para ese perfil, que siguen teniendo acceso a él y que tienen el módulo `alerts`.
-- **Módulos y medidas**: `GET /me` devuelve los módulos activos de la cuenta, y `GET /profiles` las medidas de cada perfil. La web solo pinta lo que corresponde, sin parpadeos (lo carga el servidor antes de pintar).
+- **Módulos y medidas**: `GET /me` devuelve los módulos activos de la cuenta, y `GET /profiles/:id/settings/measures` las medidas del perfil. La web solo pinta lo que corresponde, sin parpadeos (lo carga el servidor antes de pintar).
 
 ## 6. Seguridad y privacidad
 
@@ -179,16 +179,25 @@ Cada perfil elige **qué medidas lleva**: tensión, pulso, oxígeno, CA125 y pes
 
 ## 7. Fases
 
-1. **Base de datos y migración**: perfiles, miembros, `profileId` en todo y datos actuales asignados a tu perfil. Las tablas nuevas, en la copia de seguridad.
-2. **API**: rutas por perfil, guard de acceso, filtro en todas las consultas y tests de aislamiento.
-3. **Web con un solo perfil**: usar las rutas nuevas sin que cambie nada visible. Es un buen punto para subir a producción y comprobar que todo sigue igual.
-4. **Cola sin conexión** por cuenta y perfil.
-5. **Administrador**: Ajustes → Cuentas, contraseñas temporales, desactivar cuentas y cambio de contraseña.
-6. **Módulos por cuenta**: tabla, guard en la API, interruptores en Ajustes → Cuentas y ocultar en la web.
-7. **Ajustes → Familia**: crear perfiles, compartirlos y elegir sus medidas.
-8. **Medidas por perfil** en toda la web (formularios, menú, tabla, gráficas, umbrales, avisos, informe) y en la API.
-9. **Selector de perfil**, permisos en pantalla, informe con nombre y avisos por perfil.
-10. **PRIVACIDAD.md** y revisión final de seguridad.
+Estado a 11/12/2026: fases 1–4 en producción; 5–10 hechas y probadas, pendientes de subir.
+
+1. ✅ **Base de datos y migración**: perfiles, miembros, `profileId` en todo y datos actuales asignados a tu perfil. Las tablas nuevas, en la copia de seguridad.
+2. ✅ **API**: rutas por perfil, guard de acceso, filtro en todas las consultas y tests de aislamiento.
+3. ✅ **Web con un solo perfil**: usar las rutas nuevas sin que cambie nada visible. Es un buen punto para subir a producción y comprobar que todo sigue igual.
+4. ✅ **Cola sin conexión** por cuenta y perfil.
+5. ✅ **Administrador**: Ajustes → Cuentas, contraseñas temporales, desactivar cuentas y cambio de contraseña.
+6. ✅ **Módulos por cuenta**: tabla, guard en la API, interruptores en Ajustes → Cuentas y ocultar en la web.
+7. ✅ **Ajustes → Perfiles**: crear perfiles, compartirlos y elegir sus medidas.
+8. ✅ **Medidas por perfil** en toda la web (formularios, menú, tabla, gráficas, umbrales, avisos, informe) y en la API.
+9. ✅ **Selector de perfil**, permisos en pantalla, informe con nombre y avisos por perfil.
+   - Con varios perfiles, la dirección lleva siempre `?perfil=…`; se recuerda el último abierto en el dispositivo (cookie con solo el id).
+   - Un lector no ve el formulario de nuevo registro, editar ni borrar, la pestaña Umbrales ni la configuración del recordatorio.
+   - Avisos de cada perfil en Ajustes → Notificaciones (los perfiles nuevos, desactivados).
+10. ✅ **PRIVACIDAD.md** y revisión final de seguridad.
+   - Explicar quién ve cada perfil, qué hace y qué no el administrador, cómo se quita un acceso y el límite técnico (base de datos y copias).
+   - Límite de intentos de inicio de sesión también por correo (5 por minuto; se guarda su hash).
+   - Exportar o borrar un perfil concreto: `npm run profile -- list | export <id> | delete <id> --yes`.
+   - Al entrar con otra cuenta: las páginas guardadas ya se borraban en el login; los pendientes de la otra cuenta no se borran (se perderían sus datos), pero no se muestran ni se envían hasta que vuelva.
 
 ## 8. Decisiones
 

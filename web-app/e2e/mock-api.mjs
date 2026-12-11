@@ -17,6 +17,14 @@ const metrics = [
 const events = [];
 const PROFILE = { id: 'p1', name: 'Principal', role: 'owner', alerts: true, reminders: true };
 const P = `/profiles/${PROFILE.id}`;
+const profiles = [PROFILE];
+const members = { [PROFILE.id]: [{ userId: 'test', email: USER.email, name: null, role: 'owner' }] };
+const ALL_MEASURES = ['bloodPressure', 'pulse', 'spo2', 'ca125', 'weight'];
+const measures = {};
+const ALL_MODULES = ['alerts', 'exports', 'report', 'thresholds', 'charts', 'devices'];
+const accounts = [
+  { id: 'test', email: USER.email, name: null, isAdmin: true, disabled: false, mustChangePassword: false, lastLoginAt: new Date().toISOString(), createdAt: new Date().toISOString(), modules: ALL_MODULES },
+];
 
 const json = (res, status, body) => {
   res.writeHead(status, { 'Content-Type': 'application/json' });
@@ -42,7 +50,68 @@ createServer(async (req, res) => {
       : json(res, 401, { message: 'Credenciales incorrectas' });
   }
 
-  if (req.method === 'GET' && pathname === '/profiles') return json(res, 200, [PROFILE]);
+  if (req.method === 'GET' && pathname === '/profiles') return json(res, 200, profiles);
+  if (req.method === 'POST' && pathname === '/profiles') {
+    const { name } = await readBody(req);
+    const profile = { id: `p${nextId++}`, name: name.trim(), role: 'owner', alerts: false, reminders: false };
+    profiles.push(profile);
+    members[profile.id] = [{ userId: 'test', email: USER.email, name: null, role: 'owner' }];
+    return json(res, 201, { id: profile.id, name: profile.name });
+  }
+  // Avisos de cada perfil para esta cuenta.
+  const alertsMatch = pathname.match(/^\/profiles\/([^/]+)\/alerts$/);
+  if (alertsMatch) {
+    const profile = profiles.find((p) => p.id === alertsMatch[1]);
+    if (!profile) return json(res, 404, { message: 'Not found' });
+    if (req.method === 'PUT') Object.assign(profile, await readBody(req));
+    return json(res, 200, { alerts: profile.alerts, reminders: profile.reminders });
+  }
+  // Los demás perfiles empiezan sin datos.
+  const otherMatch = pathname.match(/^\/profiles\/([^/]+)\/(metrics|metrics\/events|settings\/thresholds|reminder)$/);
+  if (req.method === 'GET' && otherMatch && otherMatch[1] !== PROFILE.id) {
+    if (!profiles.some((p) => p.id === otherMatch[1])) return json(res, 404, { message: 'Not found' });
+    if (otherMatch[2] === 'settings/thresholds') return json(res, 404, { message: 'Not found' });
+    if (otherMatch[2] === 'reminder') return json(res, 200, reminder);
+    return json(res, 200, []);
+  }
+  // Medidas de cada perfil: todas mientras no se elijan.
+  const measuresMatch = pathname.match(/^\/profiles\/([^/]+)\/settings\/measures$/);
+  if (measuresMatch) {
+    const id = measuresMatch[1];
+    if (req.method === 'PUT') {
+      const { measures: list } = await readBody(req);
+      if (!list.length) return json(res, 400, { message: 'NO_MEASURES' });
+      measures[id] = ALL_MEASURES.filter((m) => list.includes(m));
+    }
+    return json(res, 200, measures[id] ?? ALL_MEASURES);
+  }
+  const membersMatch = pathname.match(/^\/profiles\/([^/]+)\/members(?:\/([^/]+))?$/);
+  if (membersMatch) {
+    const [, profileId, userId] = membersMatch;
+    const list = members[profileId] ?? [];
+    if (req.method === 'POST') {
+      const { email, role } = await readBody(req);
+      const account = accounts.find(a => a.email === email.toLowerCase());
+      if (!account) return json(res, 404, { message: 'ACCOUNT_NOT_FOUND' });
+      list.push({ userId: account.id, email: account.email, name: account.name, role });
+      return json(res, 201, list);
+    }
+    if (req.method === 'PATCH') {
+      list.find(m => m.userId === userId).role = (await readBody(req)).role;
+      return json(res, 200, list);
+    }
+    if (req.method === 'DELETE') {
+      members[profileId] = list.filter(m => m.userId !== userId);
+      return json(res, 204);
+    }
+    return json(res, 200, list);
+  }
+  const renameMatch = pathname.match(/^\/profiles\/([^/]+)$/);
+  if (req.method === 'PATCH' && renameMatch) {
+    const profile = profiles.find(p => p.id === renameMatch[1]);
+    profile.name = (await readBody(req)).name.trim();
+    return json(res, 200, { id: profile.id, name: profile.name });
+  }
 
   if (req.method === 'GET' && pathname === `${P}/metrics`) {
     return json(res, 200, [...metrics].sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
@@ -66,6 +135,32 @@ createServer(async (req, res) => {
   if (pathname === `${P}/reminder`) {
     if (req.method === 'PUT') reminder = await readBody(req);
     return json(res, 200, reminder);
+  }
+
+  // Cuenta y administración (la cuenta de prueba es administradora).
+  if (req.method === 'GET' && pathname === '/me') {
+    return json(res, 200, { id: 'test', email: USER.email, name: null, isAdmin: true, mustChangePassword: false, modules: ALL_MODULES });
+  }
+  if (req.method === 'GET' && pathname === '/admin/users') return json(res, 200, accounts);
+  if (req.method === 'POST' && pathname === '/admin/users') {
+    const { email, name } = await readBody(req);
+    if (accounts.some(a => a.email === email.toLowerCase())) return json(res, 409, { message: 'EMAIL_IN_USE' });
+    const account = { id: `u${nextId++}`, email: email.toLowerCase(), name: name ?? null, isAdmin: false, disabled: false, mustChangePassword: true, lastLoginAt: null, createdAt: new Date().toISOString(), modules: [...ALL_MODULES] };
+    accounts.push(account);
+    return json(res, 201, { account, temporaryPassword: 'abcd-efgh-jkmn' });
+  }
+  const accountMatch = pathname.match(/^\/admin\/users\/([^/]+)$/);
+  const moduleMatch = pathname.match(/^\/admin\/users\/([^/]+)\/modules\/([^/]+)$/);
+  if (req.method === 'PUT' && moduleMatch) {
+    const account = accounts.find(a => a.id === moduleMatch[1]);
+    const { enabled } = await readBody(req);
+    account.modules = enabled ? [...new Set([...account.modules, moduleMatch[2]])] : account.modules.filter(m => m !== moduleMatch[2]);
+    return json(res, 200, account);
+  }
+  if (req.method === 'PATCH' && accountMatch) {
+    const account = accounts.find(a => a.id === accountMatch[1]);
+    Object.assign(account, await readBody(req));
+    return json(res, 200, account);
   }
 
   json(res, 404, { message: `No simulado: ${req.method} ${pathname}` });

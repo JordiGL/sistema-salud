@@ -140,7 +140,8 @@
     "errorSaving": "Error al guardar. Revisa los datos.",
     "eventSaved": "Evento registrado correctamente",
     "eventError": "Error al guardar el evento",
-    "loadError": "No se pudieron cargar los datos. Inténtalo de nuevo."
+    "loadError": "No se pudieron cargar los datos. Inténtalo de nuevo.",
+    "loginTempExpired": "La contraseña temporal ha caducado. Pide otra a quien te creó la cuenta."
   },
   "Sidebar": {
     "menu": "MENÚ",
@@ -344,7 +345,9 @@
     "tabs": {
       "thresholds": "Umbrales",
       "notifications": "Notificaciones",
-      "appearance": "Apariencia"
+      "appearance": "Apariencia",
+      "account": "Cuenta",
+      "family": "Perfiles"
     },
     "language": "Idioma",
     "languageHint": "Idioma de la aplicación en este dispositivo.",
@@ -425,6 +428,131 @@
   },
   "Profiles": {
     "noneTitle": "Todavía no tienes ningún perfil",
-    "noneText": "Pide a quien te ha creado la cuenta que te dé acceso a un perfil."
+    "noneText": "Pide a quien te ha creado la cuenta que te dé acceso a un perfil.",
+    "switch": "Perfil abierto"
+  },
+  "Account": {
+    "changePassword": "Contraseña",
+    "changePasswordHint": "Cambia la contraseña con la que entras.",
+    "signedInAs": "Has entrado como {email}.",
+    "currentPassword": "Contraseña actual",
+    "newPassword": "Contraseña nueva",
+    "repeatPassword": "Repite la contraseña nueva",
+    "rules": "Al menos {min} caracteres.",
+    "save": "Cambiar contraseña",
+    "changed": "Contraseña cambiada. Tus otras sesiones se han cerrado.",
+    "mismatch": "Las contraseñas nuevas no coinciden.",
+    "tooShort": "La contraseña nueva debe tener al menos 8 caracteres.",
+    "wrong": "La contraseña actual no es correcta.",
+    "unchanged": "La contraseña nueva tiene que ser distinta de la actual.",
+    "error": "No se ha podido cambiar la contraseña.",
+    "requiredTitle": "Elige tu contraseña",
+    "requiredText": "Has entrado con una contraseña temporal. Elige una nueva para continuar; la temporal deja de valer.",
+    "temporaryPassword": "Contraseña temporal",
+    "pageTitle": "Cambiar la contraseña",
+    "pageText": "Al cambiarla se cierran tus otras sesiones; en este dispositivo sigues dentro.",
+    "back": "Volver"
+  },
+  "Admin": {
+    "title": "Cuentas",
+    "hint": "Quién puede entrar en la app. Desde aquí no se ven los datos de salud de nadie.",
+    "email": "Correo",
+    "name": "Nombre (opcional)",
+    "create": "Crear cuenta",
+    "tempText": "Contraseña temporal de {email}. Dásela: solo se muestra ahora, caduca en 7 días y tendrá que cambiarla al entrar.",
+    "copy": "Copiar",
+    "copied": "Copiada",
+    "done": "Hecho",
+    "resetPassword": "Nueva contraseña",
+    "resetConfirm": "¿Crear una contraseña temporal nueva para {email}? Se cerrarán sus sesiones.",
+    "disable": "Desactivar",
+    "enable": "Reactivar",
+    "disableConfirm": "¿Desactivar la cuenta {email}? No podrá entrar y se cerrarán sus sesiones. Sus datos no se borran.",
+    "disabled": "Desactivada",
+    "admin": "Administrador",
+    "makeAdmin": "Hacer administrador",
+    "removeAdmin": "Quitar administrador",
+    "you": "tú",
+    "lastLogin": "Último acceso: {date}",
+    "never": "Nunca ha entrado",
+    "pending": "Pendiente de cambiar la contraseña",
+    "emailInUse": "Ya hay una cuenta con ese correo.",
+    "invalidEmail": "El correo no es válido.",
+    "error": "No se ha podido completar.",
+    "modules": "Módulos",
+    "modulesHint": "Se guarda al momento. Desactivar uno no borra nada; al quitar las alertas se dejan de enviar avisos a sus dispositivos.",
+    "moduleNames": {
+      "alerts": "Alertas y recordatorios",
+      "exports": "Descargas",
+      "report": "Informe",
+      "thresholds": "Umbrales",
+      "charts": "Gráficas",
+      "devices": "Base en casa"
+    },
+    "moduleDescriptions": {
+      "alerts": "Notificaciones en el móvil y recordatorio diario",
+      "exports": "Botones CSV, XML y JSON",
+      "report": "Informe para el médico en PDF",
+      "thresholds": "Ver y cambiar los límites de aviso y alerta",
+      "charts": "Pestañas Tensión, Pulso, Oxígeno…",
+      "devices": "Aparatos que envían las mediciones solos"
+    },
+    "modulesOf": "Módulos de {name}"
+  },
+  "Family": {
+    "title": "Perfiles",
+    "hint": "Cada perfil es una persona cuyos datos se llevan. Su propietario decide quién más puede verlos.",
+    "newProfile": "Nuevo perfil",
+    "namePlaceholder": "Por ejemplo, el nombre de la persona",
+    "create": "Crear perfil",
+    "created": "Perfil creado",
+    "members": "Personas con acceso",
+    "membersOf": "Personas con acceso a {name}",
+    "rename": "Cambiar el nombre",
+    "name": "Nombre",
+    "leave": "Dejar el perfil",
+    "leaveConfirm": "¿Dejar el perfil {name}? Dejarás de ver sus datos. Sus datos no se borran.",
+    "roles": {
+      "owner": "Propietario",
+      "editor": "Editor",
+      "viewer": "Lector"
+    },
+    "rolesHint": "Propietario: lo gestiona todo, también quién tiene acceso. Editor: añade y cambia datos. Lector: solo los ve.",
+    "roleOf": "Permiso de {name}",
+    "role": "Permiso",
+    "you": "tú",
+    "remove": "Quitar el acceso",
+    "removeConfirm": "¿Quitar el acceso de {name}? Dejará de ver los datos de este perfil.",
+    "addPerson": "Dar acceso a alguien",
+    "emailPlaceholder": "Correo de su cuenta",
+    "add": "Dar acceso",
+    "addHint": "Tiene que tener ya una cuenta; si no, pídesela al administrador.",
+    "accountNotFound": "No hay ninguna cuenta con ese correo. Pide al administrador que la cree.",
+    "alreadyMember": "Esa persona ya tiene acceso.",
+    "lastOwner": "Tiene que quedar al menos un propietario. Haz propietario a otra persona antes.",
+    "error": "No se ha podido completar.",
+    "done": "Hecho",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "measures": "Medidas",
+    "measuresOf": "Medidas de {name}",
+    "measuresHint": "Elige qué se apunta para esta persona. Lo que desactives deja de mostrarse en registros, gráficas e informe, pero no se borra.",
+    "measureNames": {
+      "bloodPressure": "Tensión arterial",
+      "pulse": "Pulso",
+      "spo2": "Saturación de oxígeno (SpO₂)",
+      "ca125": "CA-125",
+      "weight": "Peso"
+    },
+    "measuresAtLeastOne": "Tiene que quedar al menos una medida."
+  },
+  "ProfileAlerts": {
+    "title": "Avisos de cada perfil",
+    "hint": "Elige de qué personas quieres recibir avisos en tus dispositivos. Al recibir acceso a un perfil nuevo, empiezan desactivados.",
+    "alerts": "Alertas",
+    "reminders": "Recordatorio",
+    "alertsOf": "Alertas de {name}",
+    "remindersOf": "Recordatorio de {name}",
+    "error": "No se han podido cambiar los avisos."
   }
 }

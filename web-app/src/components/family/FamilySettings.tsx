@@ -1,0 +1,152 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
+import { Loader2, LogOut, Pencil, Plus, Ruler, Users } from 'lucide-react';
+import { toast } from 'sonner';
+import { ApiError, getCurrentContext, profilesApi } from '@/lib/api';
+import type { Profile } from '@/types/profile';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { IconAction } from '@/components/ui/icon-action';
+import { MembersDialog } from './MembersDialog';
+import { RenameDialog } from './RenameDialog';
+import { MeasuresDialog } from './MeasuresDialog';
+import { useCurrentProfile } from '@/components/profiles/profile-context';
+import { PROFILE_PARAM } from '@/lib/profile-choice';
+
+/**
+ * Ajustes → Perfiles: los perfiles (personas) a los que tiene acceso la cuenta. Crear
+ * perfiles, ver y gestionar quién tiene acceso (solo el propietario) y dejar un perfil.
+ */
+export function FamilySettings() {
+  const t = useTranslations('Family');
+  const [profiles, setProfiles] = useState<Profile[] | null>(null);
+  const [name, setName] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [membersOf, setMembersOf] = useState<Profile | null>(null);
+  const [renaming, setRenaming] = useState<Profile | null>(null);
+  const [measuresOf, setMeasuresOf] = useState<Profile | null>(null);
+
+  const load = useCallback(() => {
+    profilesApi.list().then(setProfiles).catch(() => toast.error(t('error')));
+  }, [t]);
+  useEffect(load, [load]);
+  // También la pantalla principal: el selector de perfil y los avisos de cada uno.
+  const router = useRouter();
+  const current = useCurrentProfile();
+  const reload = () => {
+    load();
+    // Con el perfil abierto ya en la dirección, para que al pasar a tener varios el
+    // servidor no redirija (se perdería la pantalla de Ajustes).
+    const url = new URL(window.location.href);
+    if (current && !url.searchParams.has(PROFILE_PARAM)) {
+      url.searchParams.set(PROFILE_PARAM, current.id);
+      router.replace(url.pathname + url.search, { scroll: false });
+    } else {
+      router.refresh();
+    }
+  };
+
+  const fail = (err: unknown) => {
+    const code = err instanceof ApiError ? err.message : '';
+    toast.error(t(code === 'LAST_OWNER' ? 'lastOwner' : 'error'));
+  };
+
+  async function create(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      await profilesApi.create(name);
+      setName('');
+      toast.success(t('created'));
+      reload();
+    } catch (err) {
+      fail(err);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function leave(profile: Profile) {
+    const userId = getCurrentContext().userId;
+    if (!userId || !window.confirm(t('leaveConfirm', { name: profile.name }))) return;
+    try {
+      await profilesApi.removeMember(profile.id, userId);
+      reload();
+    } catch (err) {
+      fail(err);
+    }
+  }
+
+  return (
+    <section className="p-5 space-y-5">
+      <div>
+        <h3 className="font-semibold">{t('title')}</h3>
+        <p className="text-sm text-muted-foreground">{t('hint')}</p>
+      </div>
+
+      <form onSubmit={create} className="flex flex-wrap items-end gap-3">
+        <div className="space-y-1.5 flex-1 min-w-48">
+          <Label htmlFor="new-profile-name">{t('newProfile')}</Label>
+          <Input
+            id="new-profile-name"
+            value={name}
+            maxLength={60}
+            placeholder={t('namePlaceholder')}
+            onChange={(e) => setName(e.target.value)}
+          />
+        </div>
+        <Button type="submit" disabled={busy || !name.trim()}>
+          {busy ? <Loader2 className="animate-spin" /> : <Plus size={16} />} {t('create')}
+        </Button>
+      </form>
+
+      {profiles === null ? (
+        <Loader2 className="animate-spin text-muted-foreground" />
+      ) : (
+        <ul className="divide-y divide-border rounded-xl border border-border">
+          {profiles.map((profile) => (
+            <li key={profile.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
+              <div className="min-w-0">
+                <p className="font-medium truncate">{profile.name}</p>
+                <p className="text-xs text-muted-foreground">{t(`roles.${profile.role}`)}</p>
+              </div>
+              <div className="flex gap-2">
+                <IconAction label={t('members')} onClick={() => setMembersOf(profile)}>
+                  <Users />
+                </IconAction>
+                {profile.role === 'owner' && (
+                  <IconAction label={t('measures')} onClick={() => setMeasuresOf(profile)}>
+                    <Ruler />
+                  </IconAction>
+                )}
+                {profile.role === 'owner' && (
+                  <IconAction label={t('rename')} onClick={() => setRenaming(profile)}>
+                    <Pencil />
+                  </IconAction>
+                )}
+                <IconAction label={t('leave')} destructive onClick={() => leave(profile)}>
+                  <LogOut />
+                </IconAction>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <MembersDialog profile={membersOf} onClose={() => setMembersOf(null)} />
+      <MeasuresDialog profile={measuresOf} onClose={() => setMeasuresOf(null)} />
+      <RenameDialog
+        profile={renaming}
+        onClose={() => setRenaming(null)}
+        onRenamed={() => {
+          setRenaming(null);
+          reload();
+        }}
+      />
+    </section>
+  );
+}

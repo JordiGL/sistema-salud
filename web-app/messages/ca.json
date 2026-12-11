@@ -140,7 +140,8 @@
     "errorSaving": "Error al desar. Revisa les dades.",
     "eventSaved": "Esdeveniment registrat correctament",
     "eventError": "Error en desar l'esdeveniment",
-    "loadError": "No s'han pogut carregar les dades. Torna-ho a provar."
+    "loadError": "No s'han pogut carregar les dades. Torna-ho a provar.",
+    "loginTempExpired": "La contrasenya temporal ha caducat. Demana'n una altra a qui t'ha creat el compte."
   },
   "Sidebar": {
     "menu": "MENÚ",
@@ -344,7 +345,9 @@
     "tabs": {
       "thresholds": "Llindars",
       "notifications": "Notificacions",
-      "appearance": "Aparença"
+      "appearance": "Aparença",
+      "account": "Compte",
+      "family": "Perfils"
     },
     "language": "Idioma",
     "languageHint": "Idioma de l'aplicació en aquest dispositiu.",
@@ -425,6 +428,131 @@
   },
   "Profiles": {
     "noneTitle": "Encara no tens cap perfil",
-    "noneText": "Demana a qui t'ha creat el compte que et doni accés a un perfil."
+    "noneText": "Demana a qui t'ha creat el compte que et doni accés a un perfil.",
+    "switch": "Perfil obert"
+  },
+  "Account": {
+    "changePassword": "Contrasenya",
+    "changePasswordHint": "Canvia la contrasenya amb què entres.",
+    "signedInAs": "Has entrat com a {email}.",
+    "currentPassword": "Contrasenya actual",
+    "newPassword": "Contrasenya nova",
+    "repeatPassword": "Repeteix la contrasenya nova",
+    "rules": "Almenys {min} caràcters.",
+    "save": "Canviar contrasenya",
+    "changed": "Contrasenya canviada. Les teves altres sessions s'han tancat.",
+    "mismatch": "Les contrasenyes noves no coincideixen.",
+    "tooShort": "La contrasenya nova ha de tenir almenys 8 caràcters.",
+    "wrong": "La contrasenya actual no és correcta.",
+    "unchanged": "La contrasenya nova ha de ser diferent de l'actual.",
+    "error": "No s'ha pogut canviar la contrasenya.",
+    "requiredTitle": "Tria la teva contrasenya",
+    "requiredText": "Has entrat amb una contrasenya temporal. Tria'n una de nova per continuar; la temporal deixa de valer.",
+    "temporaryPassword": "Contrasenya temporal",
+    "pageTitle": "Canviar la contrasenya",
+    "pageText": "En canviar-la es tanquen les teves altres sessions; en aquest dispositiu continues dins.",
+    "back": "Tornar"
+  },
+  "Admin": {
+    "title": "Comptes",
+    "hint": "Qui pot entrar a l'app. Des d'aquí no es veuen les dades de salut de ningú.",
+    "email": "Correu",
+    "name": "Nom (opcional)",
+    "create": "Crear compte",
+    "tempText": "Contrasenya temporal de {email}. Dona-la-hi: només es mostra ara, caduca en 7 dies i l'haurà de canviar en entrar.",
+    "copy": "Copiar",
+    "copied": "Copiada",
+    "done": "Fet",
+    "resetPassword": "Contrasenya nova",
+    "resetConfirm": "Crear una contrasenya temporal nova per a {email}? Es tancaran les seves sessions.",
+    "disable": "Desactivar",
+    "enable": "Reactivar",
+    "disableConfirm": "Desactivar el compte {email}? No podrà entrar i es tancaran les seves sessions. Les seves dades no s'esborren.",
+    "disabled": "Desactivat",
+    "admin": "Administrador",
+    "makeAdmin": "Fer administrador",
+    "removeAdmin": "Treure administrador",
+    "you": "tu",
+    "lastLogin": "Últim accés: {date}",
+    "never": "No ha entrat mai",
+    "pending": "Pendent de canviar la contrasenya",
+    "emailInUse": "Ja hi ha un compte amb aquest correu.",
+    "invalidEmail": "El correu no és vàlid.",
+    "error": "No s'ha pogut completar.",
+    "modules": "Mòduls",
+    "modulesHint": "Es desa al moment. Desactivar-ne un no esborra res; en treure les alertes es deixen d'enviar avisos als seus dispositius.",
+    "moduleNames": {
+      "alerts": "Alertes i recordatoris",
+      "exports": "Descàrregues",
+      "report": "Informe",
+      "thresholds": "Llindars",
+      "charts": "Gràfiques",
+      "devices": "Base a casa"
+    },
+    "moduleDescriptions": {
+      "alerts": "Notificacions al mòbil i recordatori diari",
+      "exports": "Botons CSV, XML i JSON",
+      "report": "Informe per al metge en PDF",
+      "thresholds": "Veure i canviar els límits d'avís i alerta",
+      "charts": "Pestanyes Tensió, Pols, Oxigen…",
+      "devices": "Aparells que envien les mesures sols"
+    },
+    "modulesOf": "Mòduls de {name}"
+  },
+  "Family": {
+    "title": "Perfils",
+    "hint": "Cada perfil és una persona de qui es porten les dades. El seu propietari decideix qui més les pot veure.",
+    "newProfile": "Perfil nou",
+    "namePlaceholder": "Per exemple, el nom de la persona",
+    "create": "Crear perfil",
+    "created": "Perfil creat",
+    "members": "Persones amb accés",
+    "membersOf": "Persones amb accés a {name}",
+    "rename": "Canviar el nom",
+    "name": "Nom",
+    "leave": "Deixar el perfil",
+    "leaveConfirm": "Deixar el perfil {name}? Deixaràs de veure les seves dades. Les dades no s'esborren.",
+    "roles": {
+      "owner": "Propietari",
+      "editor": "Editor",
+      "viewer": "Lector"
+    },
+    "rolesHint": "Propietari: ho gestiona tot, també qui hi té accés. Editor: afegeix i canvia dades. Lector: només les veu.",
+    "roleOf": "Permís de {name}",
+    "role": "Permís",
+    "you": "tu",
+    "remove": "Treure l'accés",
+    "removeConfirm": "Treure l'accés de {name}? Deixarà de veure les dades d'aquest perfil.",
+    "addPerson": "Donar accés a algú",
+    "emailPlaceholder": "Correu del seu compte",
+    "add": "Donar accés",
+    "addHint": "Ha de tenir ja un compte; si no, demana-li a l'administrador.",
+    "accountNotFound": "No hi ha cap compte amb aquest correu. Demana a l'administrador que el creï.",
+    "alreadyMember": "Aquesta persona ja hi té accés.",
+    "lastOwner": "Hi ha de quedar almenys un propietari. Fes propietària una altra persona abans.",
+    "error": "No s'ha pogut completar.",
+    "done": "Fet",
+    "cancel": "Cancel·lar",
+    "save": "Desar",
+    "measures": "Mesures",
+    "measuresOf": "Mesures de {name}",
+    "measuresHint": "Tria què s'apunta per a aquesta persona. El que desactivis deixa de mostrar-se als registres, gràfiques i informe, però no s'esborra.",
+    "measureNames": {
+      "bloodPressure": "Tensió arterial",
+      "pulse": "Pols",
+      "spo2": "Saturació d'oxigen (SpO₂)",
+      "ca125": "CA-125",
+      "weight": "Pes"
+    },
+    "measuresAtLeastOne": "Ha de quedar com a mínim una mesura."
+  },
+  "ProfileAlerts": {
+    "title": "Avisos de cada perfil",
+    "hint": "Tria de quines persones vols rebre avisos als teus dispositius. En rebre accés a un perfil nou, comencen desactivats.",
+    "alerts": "Alertes",
+    "reminders": "Recordatori",
+    "alertsOf": "Alertes de {name}",
+    "remindersOf": "Recordatori de {name}",
+    "error": "No s'han pogut canviar els avisos."
   }
 }

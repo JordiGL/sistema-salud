@@ -1,7 +1,9 @@
 import { redirect } from 'next/navigation';
 import { getSessionToken } from '@/lib/session';
 import { loadProfileData } from '@/lib/server-api';
+import { requestedProfile } from '@/lib/profile-choice';
 import { parseReportParams } from '@/lib/report';
+import { onlyMeasures } from '@/lib/measures';
 import { HealthReport } from '@/components/report/HealthReport';
 
 /** Informe para el médico, preparado para imprimir o guardar en PDF desde el navegador. */
@@ -12,10 +14,14 @@ export default async function ReportPage({ params, searchParams }: {
   const { locale } = await params;
   if (!(await getSessionToken())) redirect(`/${locale}/login`);
 
-  const { type, events: eventsMode, period, sections } = parseReportParams(await searchParams);
-  const data = await loadProfileData(locale);
-  if (!data.profile) redirect(`/${locale}`);
-  const { metrics, events, thresholds } = data;
+  const query = await searchParams;
+  const { type, events: eventsMode, period, sections } = parseReportParams(query);
+  const data = await loadProfileData(locale, requestedProfile(query));
+  // Sin perfil o sin el módulo del informe, a la página principal.
+  if (!data.profile || !data.modules.includes('report')) redirect(`/${locale}`);
+  const { events, thresholds } = data;
+  // Lo que el perfil ya no lleva no sale en el informe.
+  const metrics = onlyMeasures(data.metrics, data.measures);
 
-  return <HealthReport type={type} eventsMode={eventsMode} metrics={metrics} events={events} thresholds={thresholds} period={period} sections={sections} />;
+  return <HealthReport type={type} eventsMode={eventsMode} metrics={metrics} events={events} thresholds={thresholds} profileName={data.profiles.length > 1 ? data.profile.name : undefined} period={period} sections={sections} />;
 }

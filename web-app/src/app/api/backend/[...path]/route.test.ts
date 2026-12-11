@@ -29,6 +29,8 @@ describe('intermediario /api/backend', () => {
     [['profiles', 'p1', 'metrics', 'events', 'abc']],
     [['profiles', 'p1', 'settings', 'thresholds']],
     [['notifications', 'subscriptions']],
+    [['me']],
+    [['admin', 'users']],
   ])('reenvía %j a la API con la sesión', async (path) => {
     const response = await call(GET, path);
 
@@ -47,6 +49,8 @@ describe('intermediario /api/backend', () => {
     [['profiles', '.', 'x']],
     [['metrics']],
     [['settings', 'thresholds']],
+    // Devuelve un token: solo por /api/auth/password.
+    [['me', 'password']],
     [['']],
   ])('rechaza %j sin llamar a la API', async (path) => {
     const response = await call(POST, path, 'POST');

@@ -47,7 +47,10 @@ export async function POST(req: Request) {
     return NextResponse.json({ message: 'Demasiados intentos' }, { status: 429 });
   }
   if (!apiResponse.ok) {
-    return NextResponse.json({ message: 'Credenciales incorrectas' }, { status: 401 });
+    // La contraseña era la temporal y ha caducado: se dice, para pedir otra.
+    const body = await apiResponse.json().catch(() => ({}));
+    const message = body.message === 'TEMP_PASSWORD_EXPIRED' ? body.message : 'Credenciales incorrectas';
+    return NextResponse.json({ message }, { status: 401 });
   }
 
   const { access_token } = await apiResponse.json();

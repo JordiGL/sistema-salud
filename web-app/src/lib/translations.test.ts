@@ -18,6 +18,12 @@ const DYNAMIC_PREFIXES = [
   'HistoryFilters.periods.',
   'Settings.languages.',
   'Settings.tabs.',
+  'Admin.moduleNames.',
+  'Family.roles.',
+  'Family.measureNames.',
+  'ProfileAlerts.alerts',
+  'ProfileAlerts.reminders',
+  'Admin.moduleDescriptions.',
   'Thresholds.metrics.',
   'Thresholds.errors.',
   // Estados de las notificaciones: t(state) y t(errorKey).

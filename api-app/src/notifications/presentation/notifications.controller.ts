@@ -24,6 +24,7 @@ import { NotificationsService } from '../business/notifications.service.js';
 import { AuthGuard } from '../../auth/auth.guard.js';
 import { RemindersService } from '../business/reminders.service.js';
 import { CronSecretGuard } from './cron-secret.guard.js';
+import { ModuleGuard, RequireModule } from '../../auth/module.guard.js';
 import {
   ProfileAccessGuard,
   ViewerCanWrite,
@@ -87,7 +88,8 @@ export class NotificationsController {
   }
 
   @Post('subscriptions')
-  @UseGuards(AuthGuard)
+  @UseGuards(AuthGuard, ModuleGuard)
+  @RequireModule('alerts')
   @HttpCode(HttpStatus.NO_CONTENT)
   subscribe(@Req() request: ProfileRequest, @Body() body: SubscribeDto) {
     return this.notifications.subscribe(request.user!.sub, {
@@ -107,7 +109,8 @@ export class NotificationsController {
   }
 
   @Post('test')
-  @UseGuards(AuthGuard)
+  @UseGuards(AuthGuard, ModuleGuard)
+  @RequireModule('alerts')
   @HttpCode(HttpStatus.NO_CONTENT)
   sendTest(@Req() request: ProfileRequest, @Body() body: EndpointDto) {
     return this.notifications.sendTest(request.user!.sub, body.endpoint);
@@ -124,7 +127,8 @@ export class NotificationsController {
 
 /** Recordatorio de un perfil: exige sesión y acceso al perfil (el lector solo lo consulta). */
 @Controller('profiles/:profileId/reminder')
-@UseGuards(AuthGuard, ProfileAccessGuard)
+@UseGuards(AuthGuard, ProfileAccessGuard, ModuleGuard)
+@RequireModule('alerts')
 export class ProfileReminderController {
   constructor(private readonly reminders: RemindersService) {}
 

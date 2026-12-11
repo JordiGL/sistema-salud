@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { BadRequestException } from '@nestjs/common';
 import { HealthService } from './health.service.js';
 import type { HealthRepository } from '../persistence/health.repository.js';
+import type { SettingsService } from '../../settings/business/settings.service.js';
+import { MEASURES } from '../../settings/business/measures.js';
 import type { NotificationsService } from '../../notifications/business/notifications.service.js';
 
 const P = 'perfil-1';
@@ -30,6 +32,9 @@ describe('HealthService', () => {
     service = new HealthService(
       repository as unknown as HealthRepository,
       { notifyNewMetric } as unknown as NotificationsService,
+      {
+        getMeasures: () => Promise.resolve([...MEASURES]),
+      } as unknown as SettingsService,
     );
   });
 

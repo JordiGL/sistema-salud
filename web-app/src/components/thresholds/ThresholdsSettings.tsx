@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { APP_TIME_ZONE } from '@/config/time';
 import { useIsMobile } from '@/hooks/useMediaQuery';
+import { useMeasures } from '@/components/measures-provider';
 
 const RANGE_METRICS: { key: RangeMetric; unit: string }[] = [
   { key: 'systolic', unit: 'mmHg' },
@@ -54,6 +55,13 @@ export function ThresholdsSettings({ onDirtyChange }: {
   onDirtyChange?: (dirty: boolean) => void;
 } = {}) {
   const t = useTranslations('Thresholds');
+  const measures = useMeasures();
+  // Solo las medidas que lleva el perfil.
+  const rangeMetrics = RANGE_METRICS.filter(({ key }) =>
+    measures.includes(key === 'systolic' || key === 'diastolic' ? 'bloodPressure' : key),
+  );
+  const ca125 = measures.includes('ca125');
+  const weight = measures.includes('weight');
   const locale = useLocale();
   const { thresholds, setThresholds } = useThresholds();
   const [draft, setDraft] = useState<ThresholdConfig>(() => structuredClone(thresholds));
@@ -115,9 +123,9 @@ export function ThresholdsSettings({ onDirtyChange }: {
   return (
     <section className="divide-y divide-border animate-in fade-in duration-500">
       {/* LÍMITES POR MEDIDA: en móvil un bloque por medida; en pantallas anchas, tabla */}
-      {isMobile ? (
+      {rangeMetrics.length === 0 ? null : isMobile ? (
         <div className="divide-y divide-border">
-          {RANGE_METRICS.map(({ key, unit }) => (
+          {rangeMetrics.map(({ key, unit }) => (
             <div key={key} className="p-5 space-y-3">
               <h3 className="font-medium text-foreground">
                 {t(`metrics.${key}`)} <span className="ml-1 text-xs text-muted-foreground font-normal">{unit}</span>
@@ -168,7 +176,7 @@ export function ThresholdsSettings({ onDirtyChange }: {
                 </tr>
               </thead>
               <tbody>
-                {RANGE_METRICS.map(({ key, unit }) => (
+                {rangeMetrics.map(({ key, unit }) => (
                   <tr key={key} className="border-b border-border last:border-0 hover:bg-hover/50 transition-colors">
                     <td className="px-5 py-3 whitespace-nowrap">
                       <span className="font-medium text-foreground">{t(`metrics.${key}`)}</span>
@@ -193,11 +201,13 @@ export function ThresholdsSettings({ onDirtyChange }: {
       )}
 
       {/* REGLAS DE TENDENCIA */}
+      {(ca125 || weight) && (
       <div className="p-5 space-y-4">
         <h3 className="font-semibold">{t('trendRules')}</h3>
 
-        <div className="grid divide-y divide-border lg:grid-cols-2 lg:divide-x lg:divide-y-0">
-          <div className="space-y-3 pb-4 lg:pb-0 lg:pr-5">
+        <div className={ca125 && weight ? 'grid divide-y divide-border lg:grid-cols-2 lg:divide-x lg:divide-y-0' : 'grid'}>
+          {ca125 && (
+          <div className={weight ? 'space-y-3 pb-4 lg:pb-0 lg:pr-5' : 'space-y-3'}>
             <div className="font-medium">{t('metrics.ca125')}</div>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground">
               <span className={`font-semibold ${levelColor('warning')}`}>{t('warning')}</span>
@@ -210,8 +220,10 @@ export function ThresholdsSettings({ onDirtyChange }: {
               />
             </div>
           </div>
+          )}
 
-          <div className="space-y-3 pt-4 lg:pl-5 lg:pt-0">
+          {weight && (
+          <div className={ca125 ? 'space-y-3 pt-4 lg:pl-5 lg:pt-0' : 'space-y-3'}>
             <div className="font-medium">{t('metrics.weight')}</div>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground">
               <span>{t('weightLossText')}</span>
@@ -243,8 +255,10 @@ export function ThresholdsSettings({ onDirtyChange }: {
               </div>
             </div>
           </div>
+          )}
         </div>
       </div>
+      )}
 
       <div className="px-5 py-3 flex flex-wrap items-center gap-3 justify-end">
         <span className="mr-auto text-xs text-muted-foreground">

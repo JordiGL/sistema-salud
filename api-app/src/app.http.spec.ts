@@ -20,7 +20,9 @@ import { SettingsRepository } from './settings/persistence/settings.repository.j
 import { memorySettingsRepository } from './settings/persistence/memory-settings.repository.js';
 import { PushSubscriptionRepository } from './notifications/persistence/push-subscription.repository.js';
 import { memoryPushSubscriptionRepository } from './notifications/persistence/memory-push-subscription.repository.js';
+import { LoginRateLimiter } from './auth/business/login-rate-limiter.js';
 
+// USER es la administradora.
 const USER = { id: 'u1', email: 'test@example.com', password: 'secreto' };
 const OTHER = { id: 'u2', email: 'otra@example.com', password: 'secreto2' };
 
@@ -55,9 +57,17 @@ describe('API por HTTP', () => {
       .overrideProvider(HealthRepository)
       .useValue(memoryHealthRepository())
       .overrideProvider(UserRepository)
-      .useValue(memoryUserRepository(USER, OTHER))
+      .useValue(memoryUserRepository({ ...USER, isAdmin: true }, OTHER))
+      // Aquí se entra muchas veces seguidas; el límite tiene sus propios tests.
+      .overrideProvider(LoginRateLimiter)
+      .useValue({ hit: () => Promise.resolve(true) })
       .overrideProvider(ProfileRepository)
-      .useValue(memoryProfileRepository(PROFILES))
+      .useValue(
+        memoryProfileRepository(PROFILES, {
+          [USER.id]: { email: USER.email },
+          [OTHER.id]: { email: OTHER.email },
+        }),
+      )
       .overrideProvider(SettingsRepository)
       .useValue(memorySettingsRepository())
       .overrideProvider(PushSubscriptionRepository)
@@ -443,6 +453,509 @@ describe('API por HTTP', () => {
         .send({ endpoint })
         .expect(204);
       expect(await push.findForUser(OTHER.id)).toEqual([]);
+    });
+  });
+
+  describe('cuentas (administración)', () => {
+    const login = async (email: string, password: string) => {
+      const res = await api()
+        .post('/auth/login')
+        .send({ email, password })
+        .expect(200);
+      return (res.body as { access_token: string }).access_token;
+    };
+    const bearer = (t: string) => ({ Authorization: `Bearer ${t}` });
+
+    it('/me dice quién es la cuenta y si es administradora', async () => {
+      await api()
+        .get('/me')
+        .set(auth())
+        .expect(200)
+        .expect((res) =>
+          expect(res.body).toMatchObject({
+            id: USER.id,
+            email: USER.email,
+            isAdmin: true,
+            mustChangePassword: false,
+            modules: [
+              'alerts',
+              'exports',
+              'report',
+              'thresholds',
+              'charts',
+              'devices',
+            ],
+          }),
+        );
+    });
+
+    it('una cuenta que no es administradora no ve las rutas de administración (404)', async () => {
+      await api().get('/admin/users').set(otherAuth()).expect(404);
+      await api()
+        .post('/admin/users')
+        .set(otherAuth())
+        .send({ email: 'x@example.com' })
+        .expect(404);
+      await api().get('/admin/users').expect(401);
+    });
+
+    it('la lista de cuentas no incluye perfiles ni datos de salud', async () => {
+      const res = await api().get('/admin/users').set(auth()).expect(200);
+      for (const account of res.body as Record<string, unknown>[]) {
+        expect(Object.keys(account).sort()).toEqual(
+          [
+            'createdAt',
+            'disabled',
+            'email',
+            'id',
+            'isAdmin',
+            'lastLoginAt',
+            'modules',
+            'mustChangePassword',
+            'name',
+          ].sort(),
+        );
+      }
+    });
+
+    it('ser administradora no da acceso a los perfiles de los demás', async () => {
+      await api().get('/profiles/p3/metrics').set(auth()).expect(404);
+      await api()
+        .get('/profiles/p3/settings/thresholds')
+        .set(auth())
+        .expect(404);
+    });
+
+    it('cuenta nueva: contraseña temporal, cambio obligatorio y después acceso normal', async () => {
+      const created = await api()
+        .post('/admin/users')
+        .set(auth())
+        .send({ email: ' Nueva@Example.com ', name: 'Nueva' })
+        .expect(201);
+      const { account, temporaryPassword } = created.body as {
+        account: { id: string; email: string; mustChangePassword: boolean };
+        temporaryPassword: string;
+      };
+      expect(account).toMatchObject({
+        email: 'nueva@example.com',
+        mustChangePassword: true,
+      });
+      expect(temporaryPassword).toMatch(
+        /^[a-z2-9]{4}-[a-z2-9]{4}-[a-z2-9]{4}$/,
+      );
+
+      // El correo no distingue mayúsculas: no se puede repetir.
+      await api()
+        .post('/admin/users')
+        .set(auth())
+        .send({ email: 'NUEVA@example.com' })
+        .expect(409);
+
+      const temp = await login('nueva@example.com', temporaryPassword);
+      // Hasta cambiarla solo puede ver su cuenta y cambiar la contraseña.
+      await api()
+        .get('/profiles')
+        .set(bearer(temp))
+        .expect(403)
+        .expect((res) =>
+          expect((res.body as { message: string }).message).toBe(
+            'PASSWORD_CHANGE_REQUIRED',
+          ),
+        );
+      await api()
+        .get('/me')
+        .set(bearer(temp))
+        .expect(200)
+        .expect((res) =>
+          expect(res.body).toMatchObject({ mustChangePassword: true }),
+        );
+      await api()
+        .post('/me/password')
+        .set(bearer(temp))
+        .send({ currentPassword: temporaryPassword, newPassword: 'corta' })
+        .expect(400);
+      const changed = await api()
+        .post('/me/password')
+        .set(bearer(temp))
+        .send({
+          currentPassword: temporaryPassword,
+          newPassword: 'mi-contraseña-nueva',
+        })
+        .expect(200);
+      const fresh = (changed.body as { access_token: string }).access_token;
+
+      // El token de antes deja de valer; con el nuevo ya entra, sin perfiles todavía.
+      await api().get('/me').set(bearer(temp)).expect(401);
+      await api().get('/profiles').set(bearer(fresh)).expect(200, []);
+      await login('nueva@example.com', 'mi-contraseña-nueva');
+    });
+
+    it('restablecer la contraseña cierra sus sesiones y da otra temporal', async () => {
+      const otherOld = await login(OTHER.email, OTHER.password);
+      const res = await api()
+        .post(`/admin/users/${OTHER.id}/reset-password`)
+        .set(auth())
+        .expect(200);
+      const { temporaryPassword } = res.body as { temporaryPassword: string };
+      await api().get('/me').set(bearer(otherOld)).expect(401);
+      await api()
+        .post('/auth/login')
+        .send({ email: OTHER.email, password: OTHER.password })
+        .expect(401);
+
+      // Vuelve a dejarla como estaba para los demás tests.
+      const temp = await login(OTHER.email, temporaryPassword);
+      const changed = await api()
+        .post('/me/password')
+        .set(bearer(temp))
+        .send({
+          currentPassword: temporaryPassword,
+          newPassword: 'secreto2-nuevo',
+        })
+        .expect(200);
+      otherToken = (changed.body as { access_token: string }).access_token;
+      OTHER.password = 'secreto2-nuevo';
+    });
+
+    it('desactivar una cuenta cierra sus sesiones y no la deja entrar; reactivarla sí', async () => {
+      const before = otherToken;
+      await api()
+        .patch(`/admin/users/${OTHER.id}`)
+        .set(auth())
+        .send({ disabled: true })
+        .expect(200)
+        .expect((res) => expect(res.body).toMatchObject({ disabled: true }));
+      await api().get('/profiles').set(bearer(before)).expect(401);
+      await api()
+        .post('/auth/login')
+        .send({ email: OTHER.email, password: OTHER.password })
+        .expect(401);
+
+      await api()
+        .patch(`/admin/users/${OTHER.id}`)
+        .set(auth())
+        .send({ disabled: false })
+        .expect(200);
+      otherToken = await login(OTHER.email, OTHER.password);
+    });
+
+    it('dar y quitar el permiso de administrador surte efecto al momento', async () => {
+      await api()
+        .patch(`/admin/users/${OTHER.id}`)
+        .set(auth())
+        .send({ isAdmin: true })
+        .expect(200);
+      await api().get('/admin/users').set(otherAuth()).expect(200);
+      await api()
+        .patch(`/admin/users/${OTHER.id}`)
+        .set(auth())
+        .send({ isAdmin: false })
+        .expect(200);
+      await api().get('/admin/users').set(otherAuth()).expect(404);
+    });
+
+    it('nadie puede desactivarse ni quitarse el permiso a sí mismo (siempre queda un administrador)', async () => {
+      await api()
+        .patch(`/admin/users/${USER.id}`)
+        .set(auth())
+        .send({ disabled: true })
+        .expect(400);
+      await api()
+        .patch(`/admin/users/${USER.id}`)
+        .set(auth())
+        .send({ isAdmin: false })
+        .expect(400);
+      await api().get('/admin/users').set(auth()).expect(200);
+    });
+
+    describe('módulos', () => {
+      const setModule = (module: string, enabled: boolean) =>
+        api()
+          .put(`/admin/users/${OTHER.id}/modules/${module}`)
+          .set(auth())
+          .send({ enabled });
+      const subscribe = () =>
+        api()
+          .post('/notifications/subscriptions')
+          .set(otherAuth())
+          .send({
+            subscription: {
+              endpoint: 'https://push.example.com/otra',
+              keys: { p256dh: 'a', auth: 'b' },
+            },
+            minLevel: 'danger',
+          });
+
+      it('sin el módulo de umbrales se pueden leer pero no cambiar (403)', async () => {
+        await setModule('thresholds', false)
+          .expect(200)
+          .expect((res) =>
+            expect((res.body as { modules: string[] }).modules).not.toContain(
+              'thresholds',
+            ),
+          );
+        const me = await api().get('/me').set(otherAuth()).expect(200);
+        expect((me.body as { modules: string[] }).modules).not.toContain(
+          'thresholds',
+        );
+        const url = '/profiles/p3/settings/thresholds';
+        const current = await api().get(url).set(otherAuth()).expect(200);
+        await api()
+          .put(url)
+          .set(otherAuth())
+          .send(current.body as object)
+          .expect(403)
+          .expect((res) =>
+            expect((res.body as { message: string }).message).toBe(
+              'MODULE_DISABLED',
+            ),
+          );
+
+        // Al reactivarlo todo sigue igual.
+        await setModule('thresholds', true).expect(200);
+        await api()
+          .put(url)
+          .set(otherAuth())
+          .send(current.body as object)
+          .expect(200);
+      });
+
+      it('sin el módulo de alertas no se puede suscribir, ni tocar avisos ni recordatorio', async () => {
+        await setModule('alerts', false).expect(200);
+        await subscribe().expect(403);
+        await api()
+          .put('/profiles/p3/alerts')
+          .set(otherAuth())
+          .send({ alerts: true, reminders: true })
+          .expect(403);
+        await api().get('/profiles/p3/reminder').set(otherAuth()).expect(403);
+        await setModule('alerts', true).expect(200);
+        await subscribe().expect(204);
+      });
+
+      it('los administradores tienen siempre todos; módulos desconocidos 404; solo administradores', async () => {
+        await api()
+          .put(`/admin/users/${USER.id}/modules/alerts`)
+          .set(auth())
+          .send({ enabled: false })
+          .expect(400);
+        await setModule('inventado', false).expect(404);
+        await api()
+          .put(`/admin/users/${OTHER.id}/modules/alerts`)
+          .set(otherAuth())
+          .send({ enabled: false })
+          .expect(404);
+      });
+    });
+  });
+
+  describe('familia: perfiles compartidos', () => {
+    let profileId: string;
+    const base = () => `/profiles/${profileId}`;
+    const members = async () =>
+      (await api().get(`${base()}/members`).set(auth()).expect(200)).body as {
+        userId: string;
+        role: string;
+      }[];
+
+    it('crear un perfil: quien lo crea es su propietario', async () => {
+      await api()
+        .post('/profiles')
+        .set(auth())
+        .send({ name: '   ' })
+        .expect(400);
+      const res = await api()
+        .post('/profiles')
+        .set(auth())
+        .send({ name: '  Abuela ' })
+        .expect(201);
+      profileId = (res.body as { id: string }).id;
+      const list = await api().get('/profiles').set(auth()).expect(200);
+      expect(list.body).toContainEqual(
+        expect.objectContaining({
+          id: profileId,
+          name: 'Abuela',
+          role: 'owner',
+        }),
+      );
+      // Nadie más lo ve.
+      await api().get(`${base()}/metrics`).set(otherAuth()).expect(404);
+    });
+
+    it('dar acceso por correo a una cuenta que existe', async () => {
+      await api()
+        .post(`${base()}/members`)
+        .set(auth())
+        .send({ email: 'nadie@example.com', role: 'viewer' })
+        .expect(404)
+        .expect((res) =>
+          expect((res.body as { message: string }).message).toBe(
+            'ACCOUNT_NOT_FOUND',
+          ),
+        );
+      await api()
+        .post(`${base()}/members`)
+        .set(auth())
+        .send({ email: OTHER.email.toUpperCase(), role: 'jefe' })
+        .expect(400);
+      await api()
+        .post(`${base()}/members`)
+        .set(auth())
+        .send({ email: OTHER.email.toUpperCase(), role: 'viewer' })
+        .expect(201);
+      await api()
+        .post(`${base()}/members`)
+        .set(auth())
+        .send({ email: OTHER.email, role: 'editor' })
+        .expect(409);
+      expect(await members()).toEqual([
+        expect.objectContaining({ userId: USER.id, role: 'owner' }),
+        expect.objectContaining({ userId: OTHER.id, role: 'viewer' }),
+      ]);
+      await api().get(`${base()}/metrics`).set(otherAuth()).expect(200);
+    });
+
+    it('solo el propietario gestiona los accesos y el nombre', async () => {
+      // Lectora: no puede cambiar nada.
+      await api()
+        .patch(base())
+        .set(otherAuth())
+        .send({ name: 'Otro' })
+        .expect(403);
+      // Editora: puede registrar datos, pero no dar accesos.
+      await api()
+        .patch(`${base()}/members/${OTHER.id}`)
+        .set(auth())
+        .send({ role: 'editor' })
+        .expect(200);
+      await api()
+        .post(`${base()}/metrics`)
+        .set(otherAuth())
+        .send({ pulse: 70 })
+        .expect(201);
+      await api()
+        .post(`${base()}/members`)
+        .set(otherAuth())
+        .send({ email: USER.email, role: 'viewer' })
+        .expect(403);
+      await api()
+        .delete(`${base()}/members/${USER.id}`)
+        .set(otherAuth())
+        .expect(403);
+      await api()
+        .patch(base())
+        .set(auth())
+        .send({ name: 'Yaya' })
+        .expect(200, { id: profileId, name: 'Yaya' });
+    });
+
+    it('siempre queda un propietario', async () => {
+      await api()
+        .patch(`${base()}/members/${USER.id}`)
+        .set(auth())
+        .send({ role: 'editor' })
+        .expect(400);
+      await api()
+        .delete(`${base()}/members/${USER.id}`)
+        .set(auth())
+        .expect(400);
+
+      // Con otra propietaria, sí puede irse.
+      await api()
+        .patch(`${base()}/members/${OTHER.id}`)
+        .set(auth())
+        .send({ role: 'owner' })
+        .expect(200);
+      await api()
+        .delete(`${base()}/members/${USER.id}`)
+        .set(auth())
+        .expect(204);
+      await api().get(`${base()}/metrics`).set(auth()).expect(404);
+    });
+
+    it('quien tiene acceso puede dejar el perfil; al quitar un acceso deja de verlo', async () => {
+      await api()
+        .post(`${base()}/members`)
+        .set(otherAuth())
+        .send({ email: USER.email, role: 'viewer' })
+        .expect(201);
+      // La lectora se va sola.
+      await api()
+        .delete(`${base()}/members/${USER.id}`)
+        .set(auth())
+        .expect(204);
+      await api().get(`${base()}/metrics`).set(auth()).expect(404);
+
+      await api()
+        .post(`${base()}/members`)
+        .set(otherAuth())
+        .send({ email: USER.email, role: 'editor' })
+        .expect(201);
+      await api()
+        .delete(`${base()}/members/${USER.id}`)
+        .set(otherAuth())
+        .expect(204);
+      await api().get(`${base()}/metrics`).set(auth()).expect(404);
+    });
+  });
+
+  describe('medidas del perfil', () => {
+    const M = '/profiles/p1/settings/measures';
+
+    it('por defecto todas; el propietario las elige y los valores desactivados se rechazan', async () => {
+      const all = await api().get(M).set(auth()).expect(200);
+      expect(all.body).toEqual([
+        'bloodPressure',
+        'pulse',
+        'spo2',
+        'ca125',
+        'weight',
+      ]);
+      await api().put(M).set(auth()).send({ measures: [] }).expect(400);
+      await api()
+        .put(M)
+        .set(auth())
+        .send({ measures: ['altura'] })
+        .expect(400);
+      const res = await api()
+        .put(M)
+        .set(auth())
+        .send({ measures: ['weight', 'pulse', 'pulse'] })
+        .expect(200);
+      expect(res.body).toEqual(['pulse', 'weight']);
+
+      await api()
+        .post('/profiles/p1/metrics')
+        .set(auth())
+        .send({ spo2: 97 })
+        .expect(400)
+        .expect((r) =>
+          expect((r.body as { message: string }).message).toContain(
+            'MEASURE_DISABLED',
+          ),
+        );
+      await api()
+        .post('/profiles/p1/metrics')
+        .set(auth())
+        .send({ pulse: 70, spo2: null })
+        .expect(201);
+
+      await api()
+        .put(M)
+        .set(auth())
+        .send({
+          measures: ['bloodPressure', 'pulse', 'spo2', 'ca125', 'weight'],
+        })
+        .expect(200);
+    });
+
+    it('quien solo puede ver no las cambia', async () => {
+      await api().get('/profiles/p2/settings/measures').set(auth()).expect(200);
+      await api()
+        .put('/profiles/p2/settings/measures')
+        .set(auth())
+        .send({ measures: ['pulse'] })
+        .expect(403);
     });
   });
 });

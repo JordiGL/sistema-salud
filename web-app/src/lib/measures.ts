@@ -1,0 +1,25 @@
+import type { Metric } from '@/types/metrics';
+
+/** Medidas que puede llevar un perfil (ver api-app/src/settings/business/measures.ts). */
+export const MEASURES = ['bloodPressure', 'pulse', 'spo2', 'ca125', 'weight'] as const;
+export type Measure = (typeof MEASURES)[number];
+
+export function isMeasure(value: string): value is Measure {
+  return (MEASURES as readonly string[]).includes(value);
+}
+
+/**
+ * Quita de los registros las medidas que el perfil ya no lleva (desactivarlas no borra
+ * nada), y los registros que se quedan sin ninguna.
+ */
+export function onlyMeasures(metrics: Metric[], measures: readonly Measure[]): Metric[] {
+  if (measures.length === MEASURES.length) return metrics;
+  return metrics
+    .map((metric) => {
+      const copy = { ...metric };
+      for (const m of MEASURES) if (!measures.includes(m)) delete copy[m];
+      if (!measures.includes('weight')) delete copy.weightLocation;
+      return copy;
+    })
+    .filter((metric) => MEASURES.some((m) => metric[m] != null && metric[m] !== ''));
+}

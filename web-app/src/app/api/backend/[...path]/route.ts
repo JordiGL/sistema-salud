@@ -3,7 +3,7 @@ import { API_URL, SESSION_COOKIE, getSessionToken, sessionCookieOptions } from '
 
 // Lo único que el navegador puede pedir a la API. En particular, nunca `auth/*`: la renovación
 // devuelve el token en la respuesta, y la cookie es httpOnly justo para que ningún script lo lea.
-const ALLOWED = new Set(['profiles', 'notifications']);
+const ALLOWED = new Set(['profiles', 'notifications', 'admin', 'me']);
 
 // Intermediario entre el navegador y la API: reenvía la petición añadiendo
 // el JWT de la cookie httpOnly como cabecera Authorization.
@@ -18,7 +18,9 @@ async function forward(req: NextRequest, { params }: { params: Promise<{ path: s
 
   const { path } = await params;
   // Lista exacta (la API no distingue mayúsculas) y sin '..', que saltaría a otra ruta.
-  if (!ALLOWED.has(path[0]) || path.some((segment) => segment === '.' || segment === '..')) {
+  // De `me` solo la cuenta: el cambio de contraseña devuelve un token y va por /api/auth/password.
+  const blocked = path[0] === 'me' && path.length > 1;
+  if (!ALLOWED.has(path[0]) || blocked || path.some((segment) => segment === '.' || segment === '..')) {
     return NextResponse.json({ message: 'No encontrado' }, { status: 404 });
   }
   const target = `${API_URL}/${path.map(encodeURIComponent).join('/')}${req.nextUrl.search}`;

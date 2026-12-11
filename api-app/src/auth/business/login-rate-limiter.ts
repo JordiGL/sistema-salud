@@ -2,6 +2,8 @@ import { HttpException, HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { LoginAttemptRepository } from '../persistence/login-attempt.repository.js';
 
 const LIMIT = 10;
+/** Por correo, más estricto: frena a quien prueba contraseñas de una cuenta desde muchas IP. */
+export const EMAIL_LIMIT = 5;
 const WINDOW_MS = 60_000;
 
 const tooMany = () =>
@@ -20,8 +22,8 @@ export class LoginRateLimiter {
 
   constructor(private readonly attempts: LoginAttemptRepository) {}
 
-  /** Cuenta un intento de `key` (la IP); lanza 429 si ya ha agotado los del minuto. */
-  async hit(key: string): Promise<boolean> {
+  /** Cuenta un intento de `key` (la IP o el correo); lanza 429 si ya ha agotado los del minuto. */
+  async hit(key: string, limit = LIMIT): Promise<boolean> {
     const now = Date.now();
 
     let count: number;
@@ -31,10 +33,10 @@ export class LoginRateLimiter {
       this.logger.warn(
         `Límite de login en memoria (base de datos no disponible): ${String(error)}`,
       );
-      return this.inMemory(key, now);
+      return this.inMemory(key, now, limit);
     }
 
-    if (count >= LIMIT) throw tooMany();
+    if (count >= limit) throw tooMany();
     try {
       await this.attempts.record(key, new Date(now), new Date(now - WINDOW_MS));
     } catch (error) {
@@ -46,12 +48,12 @@ export class LoginRateLimiter {
   }
 
   /** Cuenta en memoria de esta instancia (respaldo). */
-  private inMemory(key: string, now: number): boolean {
+  private inMemory(key: string, now: number, limit: number): boolean {
     const recent = (this.hits.get(key) ?? []).filter(
       (t) => now - t < WINDOW_MS,
     );
 
-    if (recent.length >= LIMIT) {
+    if (recent.length >= limit) {
       this.hits.set(key, recent);
       throw tooMany();
     }

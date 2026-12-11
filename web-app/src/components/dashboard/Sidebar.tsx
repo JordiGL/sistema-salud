@@ -3,6 +3,8 @@
 import * as React from "react"
 import { useTranslations, useLocale } from 'next-intl';
 import { useSwitchLocale } from '@/components/locale-provider';
+import { useMeasures } from '@/components/measures-provider';
+import { ProfileSwitcher } from '@/components/profiles/ProfileSwitcher';
 import {
     Menu, Activity, Heart, Scale, Droplets, TestTube,
     LogOut, Settings, ClipboardList,
@@ -20,6 +22,7 @@ import { ModeToggle } from "@/components/mode-toggle";
 import { InstallPrompt } from "@/components/install-prompt";
 import type { DashboardTab } from '@/components/charts/chart-configs';
 import { BrandLogo } from './BrandLogo';
+import { useHasModule } from '@/components/modules-provider';
 
 interface SidebarProps {
     activeTab: DashboardTab;
@@ -36,13 +39,22 @@ export function SidebarContent({ activeTab, setActiveTab, onLogout, onClose }: S
     const locale = useLocale();
     const switchLocale = useSwitchLocale();
 
+    const charts = useHasModule('charts');
+    const measures = useMeasures();
+    // Pestaña de gráfica -> medida que muestra.
+    const chartMeasure = { bp: 'bloodPressure', pulse: 'pulse', spo2: 'spo2', ca125: 'ca125', weight: 'weight' } as const;
     const tabs: { id: DashboardTab; label: string; icon: typeof Activity }[] = [
         { id: 'history', label: t('Tabs.history'), icon: ClipboardList },
-        { id: 'bp', label: t('Tabs.bp'), icon: Activity },
-        { id: 'pulse', label: t('Tabs.pulse'), icon: Heart },
-        { id: 'spo2', label: t('Tabs.spo2'), icon: Droplets },
-        { id: 'ca125', label: t('Tabs.ca125'), icon: TestTube },
-        { id: 'weight', label: t('Tabs.weight'), icon: Scale },
+        // Sin el módulo de gráficas, solo Registros.
+        ...(charts
+            ? ([
+                  { id: 'bp', label: t('Tabs.bp'), icon: Activity },
+                  { id: 'pulse', label: t('Tabs.pulse'), icon: Heart },
+                  { id: 'spo2', label: t('Tabs.spo2'), icon: Droplets },
+                  { id: 'ca125', label: t('Tabs.ca125'), icon: TestTube },
+                  { id: 'weight', label: t('Tabs.weight'), icon: Scale },
+              ] as const).filter((tab) => measures.includes(chartMeasure[tab.id]))
+            : []),
     ];
 
     const handleTabClick = (id: DashboardTab) => {
@@ -98,6 +110,9 @@ export function SidebarContent({ activeTab, setActiveTab, onLogout, onClose }: S
 
             {/* BODY */}
             <div className="flex-1 overflow-y-auto py-8 px-6 space-y-8">
+
+                {/* Perfil abierto (con más de uno) */}
+                <ProfileSwitcher onSwitch={onClose} />
 
                 {/* Main Nav */}
                 <div className="space-y-2">

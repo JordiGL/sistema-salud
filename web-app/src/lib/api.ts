@@ -1,5 +1,7 @@
 import { API_ROUTES } from "./constants";
-import type { Profile } from "@/types/profile";
+import type { Profile, ProfileRole } from "@/types/profile";
+import type { AppModule } from "@/components/modules-provider";
+import type { Measure } from "@/lib/measures";
 import { Metric, MetricsFilters, HealthEvent } from "@/types/metrics";
 import type { ThresholdConfig } from "@/types/thresholds";
 
@@ -208,6 +210,60 @@ export const authApi = {
   login: (credentials: { username: string; password: string }) =>
     authRequest(API_ROUTES.AUTH_LOGIN, credentials),
   logout: () => authRequest(API_ROUTES.AUTH_LOGOUT),
+  /** Cierra las demás sesiones de la cuenta; esta sigue abierta. */
+  changePassword: (currentPassword: string, newPassword: string) =>
+    authRequest("/api/auth/password", { currentPassword, newPassword }),
+};
+
+/** La propia cuenta (sin datos de salud). */
+export interface Me {
+  id: string;
+  email: string;
+  name: string | null;
+  isAdmin: boolean;
+  mustChangePassword: boolean;
+  /** Módulos activos de la cuenta. */
+  modules: AppModule[];
+}
+
+export const meApi = {
+  get: () => httpClient<Me>("/me", { cache: "no-store" }),
+};
+
+/** Cuenta tal y como la ve el administrador. */
+export interface Account {
+  id: string;
+  email: string;
+  name: string | null;
+  isAdmin: boolean;
+  disabled: boolean;
+  mustChangePassword: boolean;
+  lastLoginAt: string | null;
+  createdAt: string;
+  modules: AppModule[];
+}
+
+export const adminApi = {
+  list: () => httpClient<Account[]>("/admin/users", { cache: "no-store" }),
+  create: (email: string, name: string) =>
+    httpClient<{ account: Account; temporaryPassword: string }>("/admin/users", {
+      method: "POST",
+      body: JSON.stringify({ email, ...(name.trim() ? { name: name.trim() } : {}) }),
+    }),
+  resetPassword: (id: string) =>
+    httpClient<{ temporaryPassword: string }>(`/admin/users/${encodeURIComponent(id)}/reset-password`, {
+      method: "POST",
+    }),
+  setModule: (id: string, module: AppModule, enabled: boolean) =>
+    httpClient<Account>(`/admin/users/${encodeURIComponent(id)}/modules/${module}`, {
+      method: "PUT",
+      body: JSON.stringify({ enabled }),
+    }),
+  update: (id: string, changes: { disabled?: boolean; isAdmin?: boolean }) =>
+    httpClient<Account>(`/admin/users/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify(changes),
+    }),
 };
 
 export const notificationsApi = {
@@ -259,7 +315,53 @@ export const thresholdsApi = {
     }),
 };
 
-/** Perfiles a los que tiene acceso la cuenta. */
+/** Persona con acceso a un perfil. */
+export interface ProfileMember {
+  userId: string;
+  email: string;
+  name: string | null;
+  role: ProfileRole;
+}
+
+const profileUrl = (profileId: string, path = "") => `/profiles/${encodeURIComponent(profileId)}${path}`;
+
+/** Perfiles a los que tiene acceso la cuenta, y quién tiene acceso a cada uno. */
 export const profilesApi = {
   list: () => httpClient<Profile[]>("/profiles", { cache: "no-store" }),
+  create: (name: string) =>
+    httpClient<{ id: string; name: string }>("/profiles", { method: "POST", body: JSON.stringify({ name }) }),
+  rename: (profileId: string, name: string) =>
+    httpClient<{ id: string; name: string }>(profileUrl(profileId), { method: "PATCH", body: JSON.stringify({ name }) }),
+  members: (profileId: string) =>
+    httpClient<ProfileMember[]>(profileUrl(profileId, "/members"), { cache: "no-store" }),
+  addMember: (profileId: string, email: string, role: ProfileRole) =>
+    httpClient<ProfileMember[]>(profileUrl(profileId, "/members"), {
+      method: "POST",
+      body: JSON.stringify({ email, role }),
+    }),
+  changeRole: (profileId: string, userId: string, role: ProfileRole) =>
+    httpClient<ProfileMember[]>(profileUrl(profileId, `/members/${encodeURIComponent(userId)}`), {
+      method: "PATCH",
+      body: JSON.stringify({ role }),
+    }),
+  /** Avisos de este perfil que recibe la cuenta. */
+  setAlerts: (profileId: string, values: { alerts: boolean; reminders: boolean }) =>
+    httpClient<{ alerts: boolean; reminders: boolean }>(profileUrl(profileId, "/alerts"), {
+      method: "PUT",
+      body: JSON.stringify(values),
+    }),
+  /** Con el propio id: dejar el perfil. */
+  removeMember: (profileId: string, userId: string) =>
+    httpClient<null>(profileUrl(profileId, `/members/${encodeURIComponent(userId)}`), { method: "DELETE" }),
+};
+
+/** Medidas que lleva un perfil (no tiene por qué ser el abierto). */
+export const measuresApi = {
+  get: (profileId: string) =>
+    httpClient<Measure[]>(profileUrl(profileId, "/settings/measures"), { cache: "no-store" }),
+  update: (profileId: string, measures: Measure[]) =>
+    httpClient<Measure[]>(profileUrl(profileId, "/settings/measures"), {
+      method: "PUT",
+      body: JSON.stringify({ measures }),
+    }),
 };
