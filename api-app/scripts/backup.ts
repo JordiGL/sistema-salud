@@ -21,20 +21,41 @@ const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DIRECT_URL ?? process.env.DATABASE_URL }),
 });
 
-const [healthMetrics, healthEvents, users, settings, pushSubscriptions] = await Promise.all([
-  prisma.healthMetric.findMany({ orderBy: { createdAt: 'asc' } }),
-  prisma.healthEvent.findMany({ orderBy: { date: 'asc' } }),
-  prisma.user.findMany(),
-  prisma.setting.findMany(),
-  prisma.pushSubscription.findMany(),
-]);
+// Se lee con SQL y no con los modelos de Prisma, para que funcione con la base de datos tal y
+// como esté: también antes de aplicar una migración (justo cuando más falta hace la copia).
+// Nombre en la copia → tabla. Las que todavía no existen se omiten.
+const TABLES = {
+  users: 'User',
+  profiles: 'profiles',
+  profileMembers: 'profile_members',
+  profileAlerts: 'profile_alerts',
+  userModules: 'user_modules',
+  healthMetrics: 'health_metrics',
+  healthEvents: 'health_events',
+  settings: 'Setting',
+  pushSubscriptions: 'push_subscriptions',
+} as const;
+
+const existing = new Set(
+  (
+    await prisma.$queryRaw<{ table_name: string }[]>`
+      SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'`
+  ).map((t) => t.table_name),
+);
+const tables: Record<string, unknown[]> = {};
+for (const [name, table] of Object.entries(TABLES)) {
+  if (!existing.has(table)) continue;
+  // Nombre fijo de la lista de arriba, nunca de fuera.
+  tables[name] = await prisma.$queryRawUnsafe<unknown[]>(`SELECT * FROM "${table}"`);
+}
 await prisma.$disconnect();
 
 const backup = {
   app: 'vital.ai',
-  version: 1,
+  // 1: antes de los perfiles; 2: con perfiles (MEJORAS-12).
+  version: existing.has('profiles') ? 2 : 1,
   createdAt: new Date().toISOString(),
-  tables: { healthMetrics, healthEvents, users, settings, pushSubscriptions },
+  tables,
 };
 
 const now = new Date(backup.createdAt);

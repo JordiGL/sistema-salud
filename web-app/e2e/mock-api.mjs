@@ -15,6 +15,8 @@ const metrics = [
   { id: `m${nextId++}`, createdAt: new Date(Date.now() - 2 * 86400000).toISOString(), bloodPressure: '118/76', pulse: 72, spo2: 98 },
 ];
 const events = [];
+const PROFILE = { id: 'p1', name: 'Principal', role: 'owner', alerts: true, reminders: true };
+const P = `/profiles/${PROFILE.id}`;
 
 const json = (res, status, body) => {
   res.writeHead(status, { 'Content-Type': 'application/json' });
@@ -40,11 +42,13 @@ createServer(async (req, res) => {
       : json(res, 401, { message: 'Credenciales incorrectas' });
   }
 
-  if (req.method === 'GET' && pathname === '/metrics') {
+  if (req.method === 'GET' && pathname === '/profiles') return json(res, 200, [PROFILE]);
+
+  if (req.method === 'GET' && pathname === `${P}/metrics`) {
     return json(res, 200, [...metrics].sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
   }
 
-  if (req.method === 'POST' && pathname === '/metrics') {
+  if (req.method === 'POST' && pathname === `${P}/metrics`) {
     if (!isAuthorized(req)) return json(res, 401, { message: 'Unauthorized' });
     const body = await readBody(req);
     const clean = Object.fromEntries(Object.entries(body).filter(([, v]) => v !== null));
@@ -53,13 +57,13 @@ createServer(async (req, res) => {
     return json(res, 201, metric);
   }
 
-  if (req.method === 'GET' && pathname === '/metrics/events') return json(res, 200, events);
+  if (req.method === 'GET' && pathname === `${P}/metrics/events`) return json(res, 200, events);
 
   // Sin umbrales guardados: la web usa los de por defecto.
-  if (req.method === 'GET' && pathname === '/settings/thresholds') return json(res, 404, { message: 'Not found' });
+  if (req.method === 'GET' && pathname === `${P}/settings/thresholds`) return json(res, 404, { message: 'Not found' });
 
   // Recordatorio: se guarda en memoria.
-  if (pathname === '/notifications/reminder') {
+  if (pathname === `${P}/reminder`) {
     if (req.method === 'PUT') reminder = await readBody(req);
     return json(res, 200, reminder);
   }

@@ -9,40 +9,70 @@ describe('RemindersService', () => {
   let settings: {
     getValue: ReturnType<typeof vi.fn>;
     setValue: ReturnType<typeof vi.fn>;
+    findAllByKey: ReturnType<typeof vi.fn>;
   };
-  let sendToAll: ReturnType<typeof vi.fn>;
+  let sendToUser: ReturnType<typeof vi.fn>;
+  let sendToProfile: ReturnType<typeof vi.fn>;
+  let findLastMetricDate: ReturnType<typeof vi.fn>;
   let service: RemindersService;
 
   beforeEach(() => {
     settings = {
-      getValue: vi.fn((key: string) =>
+      getValue: vi.fn((_profileId: string, key: string) =>
         Promise.resolve(key === 'reminder' ? config : null),
       ),
       setValue: vi.fn(),
+      findAllByKey: vi.fn().mockResolvedValue([
+        { profileId: 'p1', value: config },
+        { profileId: 'p2', value: { ...config, enabled: false } },
+      ]),
     };
-    sendToAll = vi.fn().mockResolvedValue(2);
-    const health = { findLastMetricDate: vi.fn().mockResolvedValue(null) };
+    sendToUser = vi.fn().mockResolvedValue(2);
+    sendToProfile = vi.fn().mockResolvedValue(3);
+    findLastMetricDate = vi.fn().mockResolvedValue(null);
     service = new RemindersService(
       settings as unknown as SettingsRepository,
-      health as unknown as HealthRepository,
-      { sendToAll } as unknown as NotificationsService,
+      { findLastMetricDate } as unknown as HealthRepository,
+      { sendToUser, sendToProfile } as unknown as NotificationsService,
     );
   });
 
-  it('la prueba envía a todos y no cuenta como el aviso del día', async () => {
-    await expect(service.sendTest()).resolves.toEqual({ devices: 2 });
-    expect(sendToAll).toHaveBeenCalledTimes(1);
+  it('la prueba envía a los dispositivos de la cuenta y no cuenta como el aviso del día', async () => {
+    await expect(service.sendTest('p1', 'u1')).resolves.toEqual({
+      devices: 2,
+    });
+    expect(settings.getValue).toHaveBeenCalledWith('p1', 'reminder');
+    expect(sendToUser).toHaveBeenCalledWith('u1', expect.any(Function));
     expect(settings.setValue).not.toHaveBeenCalled();
   });
 
-  it('el envío programado guarda la fecha antes de enviar', async () => {
+  it('el envío programado avisa por perfil y guarda la fecha antes de enviar', async () => {
     // 19:30 UTC en invierno = 20:30 en Madrid; sin registros.
     await expect(
       service.run(new Date('2026-01-15T19:30:00Z')),
-    ).resolves.toEqual({ sent: true });
-    expect(settings.setValue).toHaveBeenCalledWith('reminder_state', {
+    ).resolves.toEqual({ sent: 1 });
+    expect(findLastMetricDate).toHaveBeenCalledWith('p1');
+    expect(settings.setValue).toHaveBeenCalledWith('p1', 'reminder_state', {
       lastSentAt: '2026-01-15T19:30:00.000Z',
     });
-    expect(sendToAll).toHaveBeenCalledTimes(1);
+    // p2 lo tiene desactivado.
+    expect(sendToProfile).toHaveBeenCalledTimes(1);
+    expect(sendToProfile).toHaveBeenCalledWith(
+      'p1',
+      'reminders',
+      expect.any(Function),
+    );
+  });
+
+  it('un perfil que falla no impide avisar a los demás', async () => {
+    settings.findAllByKey.mockResolvedValue([
+      { profileId: 'roto', value: config },
+      { profileId: 'p1', value: config },
+    ]);
+    // Los perfiles se procesan en orden: falla el primero.
+    findLastMetricDate.mockRejectedValueOnce(new Error('fallo'));
+    await expect(
+      service.run(new Date('2026-01-15T19:30:00Z')),
+    ).resolves.toEqual({ sent: 1 });
   });
 });

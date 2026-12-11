@@ -24,10 +24,11 @@ describe('intermediario /api/backend', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it.each([
-    [['metrics']],
-    [['metrics', 'events', 'abc']],
-    [['settings', 'thresholds']],
-    [['notifications', 'reminder']],
+    [['profiles']],
+    [['profiles', 'p1', 'metrics']],
+    [['profiles', 'p1', 'metrics', 'events', 'abc']],
+    [['profiles', 'p1', 'settings', 'thresholds']],
+    [['notifications', 'subscriptions']],
   ])('reenvía %j a la API con la sesión', async (path) => {
     const response = await call(GET, path);
 
@@ -42,8 +43,10 @@ describe('intermediario /api/backend', () => {
     [['auth', 'refresh']],
     [['auth', 'login']],
     [['AUTH', 'refresh']],
-    [['metrics', '..', 'auth', 'refresh']],
-    [['metrics', '.', 'x']],
+    [['profiles', '..', 'auth', 'refresh']],
+    [['profiles', '.', 'x']],
+    [['metrics']],
+    [['settings', 'thresholds']],
     [['']],
   ])('rechaza %j sin llamar a la API', async (path) => {
     const response = await call(POST, path, 'POST');

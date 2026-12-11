@@ -6,8 +6,11 @@ import { toast } from 'sonner';
 import { metricApi } from '@/lib/api';
 import { describeItem, flushPending, getPending, QUEUE_CHANGED, PendingItem } from '@/lib/offline-queue';
 
+// Cada pendiente va al perfil en el que se hizo, aunque ahora se esté viendo otro.
 const send = (item: PendingItem) =>
-  item.kind === 'metric' ? metricApi.create(item.data) : metricApi.createEvent(item.data);
+  item.kind === 'metric'
+    ? metricApi.create(item.data, item.profileId)
+    : metricApi.createEvent(item.data, item.profileId);
 
 // Estado de la conexión y de la cola leído directamente del navegador.
 const subscribeOnline = (onChange: () => void) => {

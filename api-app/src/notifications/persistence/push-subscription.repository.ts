@@ -8,22 +8,54 @@ export interface SubscriptionData {
   auth: string;
   minLevel: string;
   locale: string;
+  userId: string;
 }
 
-/** Dispositivos suscritos a las notificaciones push. */
+/** Qué avisos de un perfil: alertas de mediciones o recordatorios. */
+export type AlertKind = 'alerts' | 'reminders';
+
+/** Dispositivos suscritos a las notificaciones push (cada uno de una cuenta). */
 @Injectable()
 export class PushSubscriptionRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  findAll(): Promise<PushSubscription[]> {
-    return this.prisma.pushSubscription.findMany();
+  /**
+   * Dispositivos de las cuentas activas que tienen acceso al perfil y han activado
+   * ese aviso para él.
+   */
+  findForProfile(
+    profileId: string,
+    kind: AlertKind,
+  ): Promise<PushSubscription[]> {
+    return this.prisma.pushSubscription.findMany({
+      where: {
+        user: {
+          disabledAt: null,
+          memberships: {
+            some: { profileId, alert: { [kind]: true } },
+          },
+        },
+      },
+    });
   }
 
-  findByEndpoint(endpoint: string): Promise<PushSubscription | null> {
-    return this.prisma.pushSubscription.findUnique({ where: { endpoint } });
+  findForUser(userId: string): Promise<PushSubscription[]> {
+    return this.prisma.pushSubscription.findMany({ where: { userId } });
   }
 
-  /** Crea la suscripción o actualiza sus datos si el dispositivo ya estaba. */
+  findByEndpoint(
+    userId: string,
+    endpoint: string,
+  ): Promise<PushSubscription | null> {
+    return this.prisma.pushSubscription.findFirst({
+      where: { endpoint, userId },
+    });
+  }
+
+  /**
+   * Crea la suscripción o actualiza sus datos si el dispositivo ya estaba (también si
+   * estaba con otra cuenta: pasa a la que tiene ahora la sesión abierta).
+   */
   async upsert(data: SubscriptionData): Promise<void> {
     await this.prisma.pushSubscription.upsert({
       where: { endpoint: data.endpoint },
@@ -32,7 +64,10 @@ export class PushSubscriptionRepository {
     });
   }
 
-  async deleteByEndpoint(endpoint: string): Promise<void> {
-    await this.prisma.pushSubscription.deleteMany({ where: { endpoint } });
+  /** Borra el dispositivo; con userId, solo si es de esa cuenta. */
+  async deleteByEndpoint(endpoint: string, userId?: string): Promise<void> {
+    await this.prisma.pushSubscription.deleteMany({
+      where: { endpoint, ...(userId ? { userId } : {}) },
+    });
   }
 }

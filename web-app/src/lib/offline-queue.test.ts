@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { clearPending, describeItem, enqueue, getPending, flushPending, PendingItem } from './offline-queue';
-import { ApiError } from './api';
+import { ApiError, setCurrentProfile } from './api';
 
 // localStorage y window mínimos para el entorno de Node.
 beforeEach(() => {
@@ -11,6 +11,65 @@ beforeEach(() => {
     removeItem: (k: string) => void store.delete(k),
   });
   vi.stubGlobal('window', { dispatchEvent: () => true });
+  setCurrentProfile(null, null);
+});
+
+describe('cola sin conexión con varias cuentas', () => {
+  it('cada pendiente guarda la cuenta y el perfil en que se hizo', () => {
+    setCurrentProfile('p1', 'u1');
+    enqueue({ kind: 'metric', data: { pulse: 70 } });
+    expect(getPending()).toEqual([expect.objectContaining({ userId: 'u1', profileId: 'p1' })]);
+  });
+
+  it('otra cuenta no ve ni envía los pendientes ajenos, y siguen ahí para su dueña', async () => {
+    setCurrentProfile('p1', 'u1');
+    enqueue({ kind: 'metric', data: { pulse: 70 } });
+
+    setCurrentProfile('p2', 'u2');
+    expect(getPending()).toEqual([]);
+    const send = vi.fn(async () => undefined);
+    await expect(flushPending(send)).resolves.toEqual({ sent: 0, rejected: [] });
+    expect(send).not.toHaveBeenCalled();
+
+    setCurrentProfile('p1', 'u1');
+    await flushPending(send);
+    expect(send).toHaveBeenCalledWith(expect.objectContaining({ profileId: 'p1' }));
+    expect(getPending()).toEqual([]);
+  });
+
+  it('se envía al perfil en que se hizo aunque ahora se vea otro', async () => {
+    setCurrentProfile('p1', 'u1');
+    enqueue({ kind: 'event', data: { type: 'OTHER' } });
+    setCurrentProfile('p3', 'u1');
+    const send = vi.fn(async () => undefined);
+    await flushPending(send);
+    expect(send).toHaveBeenCalledWith(expect.objectContaining({ profileId: 'p1' }));
+  });
+
+  it('al cerrar sesión solo se borran los de esa cuenta', () => {
+    setCurrentProfile('p1', 'u1');
+    enqueue({ kind: 'metric', data: { pulse: 70 } });
+    setCurrentProfile('p2', 'u2');
+    enqueue({ kind: 'metric', data: { pulse: 80 } });
+    clearPending();
+    expect(getPending()).toEqual([]);
+    setCurrentProfile('p1', 'u1');
+    expect(getPending()).toEqual([expect.objectContaining({ userId: 'u1' })]);
+  });
+
+  it('los pendientes de antes de los perfiles (sin cuenta) son de quien entre', () => {
+    localStorage.setItem('pending_entries', JSON.stringify([{ id: 'x', kind: 'metric', data: { pulse: 70 } }]));
+    setCurrentProfile('p1', 'u1');
+    expect(getPending()).toHaveLength(1);
+  });
+
+  it.each([403, 404, 409])('sin permiso o acceso al perfil (%i) se aparta, no se reintenta', async (status) => {
+    setCurrentProfile('p1', 'u1');
+    enqueue({ kind: 'metric', data: { pulse: 70 } });
+    const result = await flushPending(async () => { throw new ApiError('no', status); });
+    expect(result.rejected).toHaveLength(1);
+    expect(getPending()).toEqual([]);
+  });
 });
 
 describe('cola sin conexión', () => {
@@ -60,7 +119,7 @@ describe('cola sin conexión', () => {
 
   it('con sesión caducada o error del servidor no aparta nada', async () => {
     enqueue({ kind: 'metric', data: { pulse: 70 } });
-    for (const status of [0, 401, 404, 429, 500]) {
+    for (const status of [0, 401, 429, 500]) {
       await flushPending(async () => { throw new ApiError('fallo', status); });
       expect(getPending()).toHaveLength(1);
     }

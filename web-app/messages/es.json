@@ -422,5 +422,9 @@
     "testSent": "Recordatorio enviado a {count, plural, one {# dispositivo} other {# dispositivos}}",
     "testNoDevices": "Ningún dispositivo tiene las notificaciones activadas",
     "testError": "No se pudo enviar el recordatorio de prueba"
+  },
+  "Profiles": {
+    "noneTitle": "Todavía no tienes ningún perfil",
+    "noneText": "Pide a quien te ha creado la cuenta que te dé acceso a un perfil."
   }
 }

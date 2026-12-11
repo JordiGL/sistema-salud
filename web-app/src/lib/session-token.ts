@@ -1,14 +1,24 @@
 /** Cookie httpOnly donde se guarda el JWT de la API. */
 export const SESSION_COOKIE = 'session';
 
-function readClaim(token: string, claim: 'exp' | 'iat'): number | null {
+function readPayload(token: string): Record<string, unknown> | null {
   try {
     const base64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-    const payload = JSON.parse(atob(base64));
-    return typeof payload[claim] === 'number' ? payload[claim] : null;
+    return JSON.parse(atob(base64));
   } catch {
     return null;
   }
+}
+
+function readClaim(token: string, claim: 'exp' | 'iat'): number | null {
+  const value = readPayload(token)?.[claim];
+  return typeof value === 'number' ? value : null;
+}
+
+/** Id de la cuenta del JWT (`sub`), o null si no se puede leer. */
+export function getTokenSubject(token: string): string | null {
+  const sub = readPayload(token)?.sub;
+  return typeof sub === 'string' ? sub : null;
 }
 
 /** Fecha de caducidad del JWT (segundos desde 1970), o null si no se puede leer. */

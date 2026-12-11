@@ -13,7 +13,10 @@ import {
 const CONFIG_KEY = 'reminder';
 const STATE_KEY = 'reminder_state';
 
-/** Configuración del recordatorio y su envío (lo lanza el programador cada 5 minutos). */
+/**
+ * Recordatorio de cada perfil y su envío (lo lanza el programador cada 5 minutos). Llega a
+ * los dispositivos de las cuentas que han activado los recordatorios de ese perfil.
+ */
 @Injectable()
 export class RemindersService {
   private readonly logger = new Logger(RemindersService.name);
@@ -24,39 +27,63 @@ export class RemindersService {
     private readonly notifications: NotificationsService,
   ) {}
 
-  async getConfig(): Promise<ReminderConfig> {
-    const stored = await this.settings.getValue(CONFIG_KEY);
-    if (stored === null) return DEFAULT_REMINDER;
-    try {
-      return parseReminderConfig(stored);
-    } catch {
-      return DEFAULT_REMINDER;
-    }
+  async getConfig(profileId: string): Promise<ReminderConfig> {
+    return toConfig(await this.settings.getValue(profileId, CONFIG_KEY));
   }
 
-  async updateConfig(input: unknown): Promise<ReminderConfig> {
+  async updateConfig(
+    profileId: string,
+    input: unknown,
+  ): Promise<ReminderConfig> {
     const config = parseReminderConfig(input);
-    await this.settings.setValue(CONFIG_KEY, config);
+    await this.settings.setValue(profileId, CONFIG_KEY, config);
     return config;
   }
 
-  /** Envía el recordatorio ahora a todos los dispositivos, sin contar como el aviso del día. */
-  async sendTest(): Promise<{ devices: number }> {
-    const config = await this.getConfig();
-    const devices = await this.notifications.sendToAll((locale) =>
+  /**
+   * Envía ahora el recordatorio del perfil a los dispositivos de la cuenta que lo pide,
+   * sin contar como el aviso del día.
+   */
+  async sendTest(
+    profileId: string,
+    userId: string,
+  ): Promise<{ devices: number }> {
+    const config = await this.getConfig(profileId);
+    const devices = await this.notifications.sendToUser(userId, (locale) =>
       buildReminderMessage(config.everyDays, locale),
     );
     return { devices };
   }
 
-  /** Envía el recordatorio si toca. Devuelve si se ha enviado. */
-  async run(now = new Date()): Promise<{ sent: boolean }> {
-    const [config, state, lastRecord] = await Promise.all([
-      this.getConfig(),
-      this.settings.getValue(STATE_KEY) as Promise<{
+  /** Envía los recordatorios que tocan. Devuelve a cuántos perfiles. */
+  async run(now = new Date()): Promise<{ sent: number }> {
+    // Sin configuración guardada el recordatorio está desactivado (DEFAULT_REMINDER).
+    const stored = await this.settings.findAllByKey(CONFIG_KEY);
+    let sent = 0;
+    for (const { profileId, value } of stored) {
+      try {
+        if (await this.runProfile(profileId, toConfig(value), now)) sent++;
+      } catch (error) {
+        // Un perfil con problemas no impide avisar a los demás.
+        this.logger.error(
+          `Recordatorio del perfil ${profileId}: ${String(error)}`,
+        );
+      }
+    }
+    return { sent };
+  }
+
+  private async runProfile(
+    profileId: string,
+    config: ReminderConfig,
+    now: Date,
+  ): Promise<boolean> {
+    if (!config.enabled) return false;
+    const [state, lastRecord] = await Promise.all([
+      this.settings.getValue(profileId, STATE_KEY) as Promise<{
         lastSentAt?: string;
       } | null>,
-      this.health.findLastMetricDate(),
+      this.health.findLastMetricDate(profileId),
     ]);
     const lastSentAt = state?.lastSentAt ? new Date(state.lastSentAt) : null;
 
@@ -66,14 +93,28 @@ export class RemindersService {
       lastRecordAt: lastRecord,
       lastSentAt,
     });
-    if (!due) return { sent: false };
+    if (!due) return false;
 
     // Se guarda antes de enviar: si el programador se repite, no llegan dos avisos.
-    await this.settings.setValue(STATE_KEY, { lastSentAt: now.toISOString() });
-    const count = await this.notifications.sendToAll((locale) =>
-      buildReminderMessage(config.everyDays, locale),
+    await this.settings.setValue(profileId, STATE_KEY, {
+      lastSentAt: now.toISOString(),
+    });
+    const count = await this.notifications.sendToProfile(
+      profileId,
+      'reminders',
+      (locale) => buildReminderMessage(config.everyDays, locale),
     );
     this.logger.log(`Recordatorio enviado a ${count} dispositivo(s).`);
-    return { sent: true };
+    return true;
+  }
+}
+
+/** Configuración guardada, o la de por defecto si no hay o no es válida. */
+function toConfig(stored: unknown): ReminderConfig {
+  if (stored === null) return DEFAULT_REMINDER;
+  try {
+    return parseReminderConfig(stored);
+  } catch {
+    return DEFAULT_REMINDER;
   }
 }

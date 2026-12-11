@@ -6,7 +6,7 @@ generator client {
 }
 
 datasource db {
-  provider  = "postgresql"
+  provider = "postgresql"
 }
 
 model HealthMetric {
@@ -20,37 +20,117 @@ model HealthMetric {
   measurementContext String?
   notes              String?
   weightLocation     String?
+  /// Perfil (persona) al que pertenece la medición.
+  profileId          String
+  profile            Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
 
-  // Se listan siempre ordenados por fecha, y se filtran por ella.
-  @@index([createdAt])
+  // Se listan siempre por perfil, ordenados y filtrados por fecha.
+  @@index([profileId, createdAt])
   @@map("health_metrics")
 }
 
 model HealthEvent {
-  id          String   @id @default(uuid())
-  createdAt   DateTime @default(now())
-  date        DateTime @default(now()) // Event date might differ from creation date
-  type        String   @default("CHEMOTHERAPY")
-  notes       String?
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+  date      DateTime @default(now()) // Event date might differ from creation date
+  type      String   @default("CHEMOTHERAPY")
+  notes     String?
+  profileId String
+  profile   Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
 
-  @@index([date])
+  @@index([profileId, date])
   @@map("health_events")
 }
 
 model User {
-  id            String          @id @default(uuid())
-  email         String          @unique
-  password      String
-  createdAt     DateTime        @default(now())
+  id                    String    @id @default(uuid())
+  email                 String    @unique
+  password              String
+  createdAt             DateTime  @default(now())
   /// Cambia al cerrar sesión: los tokens con una versión anterior dejan de valer.
-  sessionVersion Int            @default(0)
+  sessionVersion        Int       @default(0)
+  /// Nombre que se muestra a los demás miembros de un perfil.
+  name                  String?
+  /// Gestiona las cuentas; no da acceso a los datos de salud de nadie.
+  isAdmin               Boolean   @default(false)
+  /// Cuenta desactivada: no puede entrar y sus sesiones dejan de valer.
+  disabledAt            DateTime?
+  lastLoginAt           DateTime?
+  /// Contraseña temporal: hay que cambiarla al entrar y caduca en tempPasswordExpiresAt.
+  mustChangePassword    Boolean   @default(false)
+  tempPasswordExpiresAt DateTime?
+
+  memberships       ProfileMember[]
+  pushSubscriptions PushSubscription[]
+  disabledModules   UserModule[]
 }
 
-// Configuracion de la app (clave -> JSON). Por ahora: umbrales clinicos.
+/// Persona cuyos datos de salud se registran. Independiente de las cuentas: varias
+/// cuentas pueden compartir un perfil y una cuenta puede ver varios perfiles.
+model Profile {
+  id        String   @id @default(uuid())
+  name      String
+  createdAt DateTime @default(now())
+
+  members  ProfileMember[]
+  metrics  HealthMetric[]
+  events   HealthEvent[]
+  settings Setting[]
+
+  @@map("profiles")
+}
+
+/// Acceso de una cuenta a un perfil. role: "owner", "editor" o "viewer".
+model ProfileMember {
+  profileId String
+  userId    String
+  role      String
+  createdAt DateTime @default(now())
+
+  profile Profile       @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  user    User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  alert   ProfileAlert?
+
+  @@id([profileId, userId])
+  @@index([userId])
+  @@map("profile_members")
+}
+
+/// Qué avisos de un perfil recibe cada miembro en sus dispositivos (desactivados por defecto).
+/// Se borra con el acceso al perfil.
+model ProfileAlert {
+  profileId String
+  userId    String
+  alerts    Boolean @default(false)
+  reminders Boolean @default(false)
+
+  member ProfileMember @relation(fields: [profileId, userId], references: [profileId, userId], onDelete: Cascade)
+
+  @@id([profileId, userId])
+  @@map("profile_alerts")
+}
+
+/// Módulos desactivados para una cuenta (por defecto están todos activados).
+model UserModule {
+  userId String
+  module String
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, module])
+  @@map("user_modules")
+}
+
+// Configuracion de cada perfil (clave -> JSON): umbrales clinicos, recordatorio...
 model Setting {
-  key       String   @id
+  profileId String
+  key       String
   value     Json
   updatedAt DateTime @updatedAt
+
+  profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@id([profileId, key])
 }
 
 // Dispositivos suscritos a las notificaciones push (alertas de mediciones).
@@ -64,7 +144,11 @@ model PushSubscription {
   /// Idioma de los textos de la notificación ("es" o "ca").
   locale    String   @default("es")
   createdAt DateTime @default(now())
+  /// Cuenta que tiene la sesión abierta en ese dispositivo.
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@index([userId])
   @@map("push_subscriptions")
 }
 

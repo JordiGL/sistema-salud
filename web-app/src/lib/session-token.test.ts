@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getTokenExpiry, isTokenValid, shouldRenewToken } from './session-token';
+import { getTokenExpiry, getTokenSubject, isTokenValid, shouldRenewToken } from './session-token';
 
 const token = (payload: object) => `x.${btoa(JSON.stringify(payload))}.y`;
 const DAY = 86_400;
@@ -10,6 +10,12 @@ describe('session-token', () => {
   it('lee la caducidad', () => {
     expect(getTokenExpiry(t)).toBe(1_000 + DAY);
     expect(getTokenExpiry('basura')).toBeNull();
+  });
+
+  it('lee la cuenta (sub)', () => {
+    expect(getTokenSubject(token({ sub: 'u1' }))).toBe('u1');
+    expect(getTokenSubject(token({ sub: 5 }))).toBeNull();
+    expect(getTokenSubject('basura')).toBeNull();
   });
 
   it('valida según la caducidad', () => {

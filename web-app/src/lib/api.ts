@@ -1,4 +1,5 @@
 import { API_ROUTES } from "./constants";
+import type { Profile } from "@/types/profile";
 import { Metric, MetricsFilters, HealthEvent } from "@/types/metrics";
 import type { ThresholdConfig } from "@/types/thresholds";
 
@@ -21,6 +22,28 @@ export class ApiError extends Error {
     super(message);
     this.name = "ApiError";
   }
+}
+
+// --- CUENTA Y PERFIL ACTUALES ---
+// Los datos de salud y su configuración son de un perfil: las rutas van bajo /profiles/:id.
+// Los fija el Dashboard con lo que carga el servidor.
+let currentProfileId: string | null = null;
+let currentUserId: string | null = null;
+
+export function setCurrentProfile(profileId: string | null, userId: string | null) {
+  currentProfileId = profileId;
+  currentUserId = userId;
+}
+
+/** Cuenta con la sesión abierta y perfil que se está viendo (null si aún no se conocen). */
+export function getCurrentContext() {
+  return { userId: currentUserId, profileId: currentProfileId };
+}
+
+/** Ruta de la API dentro de un perfil (por defecto, el actual). */
+function profilePath(path: string, profileId = currentProfileId): string {
+  if (!profileId) throw new ApiError("NO_PROFILE", 0);
+  return `/profiles/${encodeURIComponent(profileId)}${path}`;
 }
 
 // --- CLIENTE HTTP ---
@@ -116,27 +139,28 @@ export const metricApi = {
       params.append("location", filters.location);
 
     const data = await httpClient<Metric[]>(
-      `${API_ROUTES.METRICS}?${params.toString()}`,
+      `${profilePath("/metrics")}?${params.toString()}`,
       { cache: "no-store" }
     );
 
     return data;
   },
 
-  create: (data: MetricInput) =>
-    httpClient<Metric>(API_ROUTES.METRICS, {
+  /** Sin profileId, en el perfil actual. */
+  create: (data: MetricInput, profileId?: string) =>
+    httpClient<Metric>(profilePath("/metrics", profileId), {
       method: "POST",
       body: JSON.stringify(preparePayload(data)),
     }),
 
   update: (id: string, data: MetricInput) =>
-    httpClient<Metric>(`${API_ROUTES.METRICS}/${id}`, {
+    httpClient<Metric>(profilePath(`/metrics/${id}`), {
       method: "PATCH",
       body: JSON.stringify(preparePayload(data)),
     }),
 
   delete: (id: string) =>
-    httpClient<void>(`${API_ROUTES.METRICS}/${id}`, { method: "DELETE" }),
+    httpClient<void>(profilePath(`/metrics/${id}`), { method: "DELETE" }),
 
   // --- HEALTH EVENTS ---
 
@@ -145,22 +169,22 @@ export const metricApi = {
     if (filters?.range) params.append("range", filters.range);
 
     return await httpClient<HealthEvent[]>(
-      `${API_ROUTES.METRICS}/events?${params.toString()}`,
+      `${profilePath("/metrics/events")}?${params.toString()}`,
       { cache: "no-store" }
     );
   },
 
-  createEvent: (data: EventInput) =>
-    httpClient<HealthEvent>(`${API_ROUTES.METRICS}/events`, {
+  createEvent: (data: EventInput, profileId?: string) =>
+    httpClient<HealthEvent>(profilePath("/metrics/events", profileId), {
       method: "POST",
       body: JSON.stringify(data),
     }),
 
   deleteEvent: (id: string) =>
-    httpClient<void>(`${API_ROUTES.METRICS}/events/${id}`, { method: "DELETE" }),
+    httpClient<void>(profilePath(`/metrics/events/${id}`), { method: "DELETE" }),
 
   updateEvent: (id: string, data: EventInput) =>
-    httpClient<HealthEvent>(`${API_ROUTES.METRICS}/events/${id}`, {
+    httpClient<HealthEvent>(profilePath(`/metrics/events/${id}`), {
       method: "PATCH",
       body: JSON.stringify(data),
     }),
@@ -213,22 +237,29 @@ export interface ReminderConfig {
 }
 
 export const reminderApi = {
-  get: () => httpClient<ReminderConfig>("/notifications/reminder", { cache: "no-store" }),
+  get: () => httpClient<ReminderConfig>(profilePath("/reminder"), { cache: "no-store" }),
   update: (config: ReminderConfig) =>
-    httpClient<ReminderConfig>("/notifications/reminder", {
+    httpClient<ReminderConfig>(profilePath("/reminder"), {
       method: "PUT",
       body: JSON.stringify(config),
     }),
-  sendTest: () => httpClient<{ devices: number }>("/notifications/reminder/test", { method: "POST" }),
+  sendTest: () => httpClient<{ devices: number }>(profilePath("/reminder/test"), { method: "POST" }),
 };
 
 export const thresholdsApi = {
-  get: () => httpClient<ThresholdConfig>("/settings/thresholds", { cache: "no-store" }),
+  get: () => httpClient<ThresholdConfig>(profilePath("/settings/thresholds"), { cache: "no-store" }),
   getUpdatedAt: () =>
-    httpClient<{ updatedAt: string | null }>("/settings/thresholds/updated-at", { cache: "no-store" }),
+    httpClient<{ updatedAt: string | null }>(profilePath("/settings/thresholds/updated-at"), {
+      cache: "no-store",
+    }),
   update: (config: ThresholdConfig) =>
-    httpClient<ThresholdConfig>("/settings/thresholds", {
+    httpClient<ThresholdConfig>(profilePath("/settings/thresholds"), {
       method: "PUT",
       body: JSON.stringify(config),
     }),
+};
+
+/** Perfiles a los que tiene acceso la cuenta. */
+export const profilesApi = {
+  list: () => httpClient<Profile[]>("/profiles", { cache: "no-store" }),
 };

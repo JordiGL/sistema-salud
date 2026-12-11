@@ -5,7 +5,10 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { sendNotification, setVapidDetails } from 'web-push';
-import { PushSubscriptionRepository } from '../persistence/push-subscription.repository.js';
+import {
+  PushSubscriptionRepository,
+  type AlertKind,
+} from '../persistence/push-subscription.repository.js';
 import { SettingsService } from '../../settings/business/settings.service.js';
 import {
   computeStatuses,
@@ -83,17 +86,21 @@ export class NotificationsService {
     return { publicKey: process.env.VAPID_PUBLIC_KEY!.trim() };
   }
 
-  async subscribe(input: SubscribeInput): Promise<void> {
-    await this.repository.upsert({ ...input, locale: toLocale(input.locale) });
+  async subscribe(userId: string, input: SubscribeInput): Promise<void> {
+    await this.repository.upsert({
+      ...input,
+      userId,
+      locale: toLocale(input.locale),
+    });
   }
 
-  async unsubscribe(endpoint: string): Promise<void> {
-    await this.repository.deleteByEndpoint(endpoint);
+  async unsubscribe(userId: string, endpoint: string): Promise<void> {
+    await this.repository.deleteByEndpoint(endpoint, userId);
   }
 
-  async sendTest(endpoint: string): Promise<void> {
+  async sendTest(userId: string, endpoint: string): Promise<void> {
     if (!this.ensureConfigured()) throw this.notConfigured();
-    const subscription = await this.repository.findByEndpoint(endpoint);
+    const subscription = await this.repository.findByEndpoint(userId, endpoint);
     if (!subscription) throw new NotFoundException('Dispositivo no suscrito');
     await this.send(
       subscription,
@@ -102,23 +109,28 @@ export class NotificationsService {
   }
 
   /**
-   * Avisa a los dispositivos suscritos si el registro nuevo está en aviso o alerta.
-   * `loadAll` carga todos los registros (el peso y el CA125 dependen de los anteriores);
-   * solo se llama si hay alguien suscrito. Nunca lanza: un fallo aquí no debe
-   * impedir guardar el registro.
+   * Avisa si el registro nuevo está en aviso o alerta, a los dispositivos de las cuentas
+   * que han activado las alertas de ese perfil. El estado se calcula con el historial y
+   * los umbrales del perfil: `loadAll` carga sus registros (el peso y el CA125 dependen de
+   * los anteriores); solo se llama si hay alguien suscrito. Nunca lanza: un fallo aquí no
+   * debe impedir guardar el registro.
    */
   async notifyNewMetric(
+    profileId: string,
     metric: StatusMetric,
     loadAll: () => Promise<StatusMetric[]>,
   ): Promise<void> {
     try {
       if (!this.ensureConfigured()) return;
-      const subscriptions = await this.repository.findAll();
+      const subscriptions = await this.repository.findForProfile(
+        profileId,
+        'alerts',
+      );
       if (subscriptions.length === 0) return;
 
       const [all, thresholds] = await Promise.all([
         loadAll(),
-        this.settings.getThresholds(),
+        this.settings.getThresholds(profileId),
       ]);
       const statuses = computeStatuses(all, thresholds).get(metric.id);
       if (!statuses) return;
@@ -141,12 +153,40 @@ export class NotificationsService {
     }
   }
 
-  /** Envía un mensaje a todos los dispositivos, cada uno en su idioma. Devuelve a cuántos. */
-  async sendToAll(
+  /**
+   * Envía un mensaje a los dispositivos de las cuentas que han activado ese aviso del
+   * perfil, cada uno en su idioma. Devuelve a cuántos.
+   */
+  async sendToProfile(
+    profileId: string,
+    kind: AlertKind,
     build: (locale: NotificationLocale) => PushPayload,
   ): Promise<number> {
     if (!this.ensureConfigured()) return 0;
-    const subscriptions = await this.repository.findAll();
+    return this.sendEach(
+      await this.repository.findForProfile(profileId, kind),
+      build,
+    );
+  }
+
+  /** Envía un mensaje a los dispositivos de una cuenta. Devuelve a cuántos. */
+  async sendToUser(
+    userId: string,
+    build: (locale: NotificationLocale) => PushPayload,
+  ): Promise<number> {
+    if (!this.ensureConfigured()) return 0;
+    return this.sendEach(await this.repository.findForUser(userId), build);
+  }
+
+  private async sendEach(
+    subscriptions: {
+      endpoint: string;
+      p256dh: string;
+      auth: string;
+      locale: string;
+    }[],
+    build: (locale: NotificationLocale) => PushPayload,
+  ): Promise<number> {
     const results = await Promise.allSettled(
       subscriptions.map((s) => this.send(s, build(toLocale(s.locale)))),
     );

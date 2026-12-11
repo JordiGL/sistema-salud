@@ -1,70 +1,106 @@
 import { Prisma } from '../../generated/prisma/client.js';
 
-type Row = { id: string; createdAt: Date; [key: string]: unknown };
+type Row = {
+  id: string;
+  profileId: string;
+  createdAt: Date;
+  [key: string]: unknown;
+};
 
 /**
  * Solo para tests: repositorio en memoria con el mismo comportamiento que HealthRepository
- * (incluido el error P2025 de Prisma cuando un registro no existe).
+ * (filtra por perfil; error P2025 de Prisma si el registro no existe en el perfil y
+ * P2002 si se crea con un id que ya existe).
  */
 export function memoryHealthRepository() {
   const metrics: Row[] = [];
   const events: Row[] = [];
   let nextId = 1;
-  const notFound = () =>
-    new Prisma.PrismaClientKnownRequestError('No existe', {
-      code: 'P2025',
+  const prismaError = (code: string) =>
+    new Prisma.PrismaClientKnownRequestError(code, {
+      code,
       clientVersion: 'test',
     });
-  const find = (rows: Row[], id: string) => {
-    const row = rows.find((r) => r.id === id);
-    if (!row) throw notFound();
+  const inProfile = (rows: Row[], profileId: string) =>
+    rows.filter((r) => r.profileId === profileId);
+  const findIn = (rows: Row[], profileId: string, id: string) =>
+    rows.find((r) => r.id === id && r.profileId === profileId) ?? null;
+  const find = (rows: Row[], profileId: string, id: string) => {
+    const row = findIn(rows, profileId, id);
+    if (!row) throw prismaError('P2025');
     return row;
   };
-  const remove = (rows: Row[], id: string) => {
-    const row = find(rows, id);
+  const remove = (rows: Row[], profileId: string, id: string) => {
+    const row = find(rows, profileId, id);
     rows.splice(rows.indexOf(row), 1);
+    return row;
+  };
+  const insert = (rows: Row[], row: Row) => {
+    if (rows.some((r) => r.id === row.id)) throw prismaError('P2002');
+    rows.push(row);
     return row;
   };
 
   return {
-    createMetric: (data: Record<string, unknown>) => {
-      const row: Row = {
-        ...data,
-        id: (data.id as string | undefined) ?? `m${nextId++}`,
-        createdAt: data.createdAt
-          ? new Date(data.createdAt as string)
-          : new Date(),
-      };
-      metrics.push(row);
-      return Promise.resolve(row);
-    },
-    findAllMetrics: () =>
-      Promise.resolve([...metrics].sort((a, b) => +b.createdAt - +a.createdAt)),
-    findLastMetricDate: () =>
-      Promise.resolve(
-        metrics.length
-          ? new Date(Math.max(...metrics.map((m) => +m.createdAt)))
-          : null,
+    createMetric: (profileId: string, data: Record<string, unknown>) =>
+      Promise.resolve().then(() =>
+        insert(metrics, {
+          ...data,
+          profileId,
+          id: (data.id as string | undefined) ?? `m${nextId++}`,
+          createdAt: data.createdAt
+            ? new Date(data.createdAt as string)
+            : new Date(),
+        }),
       ),
-    findMetric: (id: string) =>
-      Promise.resolve(metrics.find((m) => m.id === id) ?? null),
-    updateMetric: (id: string, data: Record<string, unknown>) =>
-      Promise.resolve(Object.assign(find(metrics, id), data)),
-    deleteMetric: (id: string) => Promise.resolve(remove(metrics, id)),
-    createEvent: (data: Record<string, unknown>) => {
-      const row: Row = {
-        createdAt: new Date(),
-        ...data,
-        id: (data.id as string | undefined) ?? `e${nextId++}`,
-      };
-      events.push(row);
-      return Promise.resolve(row);
+    findAllMetrics: (profileId: string) =>
+      Promise.resolve(
+        inProfile(metrics, profileId).sort(
+          (a, b) => +b.createdAt - +a.createdAt,
+        ),
+      ),
+    findLastMetricDate: (profileId: string) => {
+      const rows = inProfile(metrics, profileId);
+      return Promise.resolve(
+        rows.length
+          ? new Date(Math.max(...rows.map((m) => +m.createdAt)))
+          : null,
+      );
     },
-    findAllEvents: () => Promise.resolve([...events]),
-    findEvent: (id: string) =>
-      Promise.resolve(events.find((e) => e.id === id) ?? null),
-    updateEvent: (id: string, data: Record<string, unknown>) =>
-      Promise.resolve(Object.assign(find(events, id), data)),
-    deleteEvent: (id: string) => Promise.resolve(remove(events, id)),
+    findMetric: (profileId: string, id: string) =>
+      Promise.resolve(findIn(metrics, profileId, id)),
+    updateMetric: (
+      profileId: string,
+      id: string,
+      data: Record<string, unknown>,
+    ) =>
+      Promise.resolve().then(() =>
+        Object.assign(find(metrics, profileId, id), data),
+      ),
+    deleteMetric: (profileId: string, id: string) =>
+      Promise.resolve().then(() => remove(metrics, profileId, id)),
+    createEvent: (profileId: string, data: Record<string, unknown>) =>
+      Promise.resolve().then(() =>
+        insert(events, {
+          createdAt: new Date(),
+          ...data,
+          profileId,
+          id: (data.id as string | undefined) ?? `e${nextId++}`,
+        }),
+      ),
+    findAllEvents: (profileId: string) =>
+      Promise.resolve(inProfile(events, profileId)),
+    findEvent: (profileId: string, id: string) =>
+      Promise.resolve(findIn(events, profileId, id)),
+    updateEvent: (
+      profileId: string,
+      id: string,
+      data: Record<string, unknown>,
+    ) =>
+      Promise.resolve().then(() =>
+        Object.assign(find(events, profileId, id), data),
+      ),
+    deleteEvent: (profileId: string, id: string) =>
+      Promise.resolve().then(() => remove(events, profileId, id)),
   };
 }

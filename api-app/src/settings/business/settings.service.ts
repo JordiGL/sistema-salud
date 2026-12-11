@@ -14,9 +14,9 @@ export class SettingsService {
 
   constructor(private readonly repository: SettingsRepository) {}
 
-  /** Umbrales guardados, o los de por defecto si no hay o son inválidos. */
-  async getThresholds(): Promise<ThresholdConfig> {
-    const stored = await this.repository.getValue(THRESHOLDS_KEY);
+  /** Umbrales guardados del perfil, o los de por defecto si no hay o son inválidos. */
+  async getThresholds(profileId: string): Promise<ThresholdConfig> {
+    const stored = await this.repository.getValue(profileId, THRESHOLDS_KEY);
     if (stored === null) return DEFAULT_THRESHOLDS;
     try {
       return parseThresholds(stored);
@@ -29,14 +29,19 @@ export class SettingsService {
   }
 
   /** Fecha del último guardado de los umbrales (null si nunca se han guardado). */
-  async getThresholdsUpdatedAt(): Promise<{ updatedAt: string | null }> {
-    const date = await this.repository.getUpdatedAt(THRESHOLDS_KEY);
+  async getThresholdsUpdatedAt(
+    profileId: string,
+  ): Promise<{ updatedAt: string | null }> {
+    const date = await this.repository.getUpdatedAt(profileId, THRESHOLDS_KEY);
     return { updatedAt: date?.toISOString() ?? null };
   }
 
-  async updateThresholds(input: unknown): Promise<ThresholdConfig> {
+  async updateThresholds(
+    profileId: string,
+    input: unknown,
+  ): Promise<ThresholdConfig> {
     const config = parseThresholds(input);
-    await this.repository.setValue(THRESHOLDS_KEY, config);
+    await this.repository.setValue(profileId, THRESHOLDS_KEY, config);
     return config;
   }
 }

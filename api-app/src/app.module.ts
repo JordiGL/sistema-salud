@@ -3,6 +3,7 @@ import { AuthModule } from './auth/auth.module.js';
 import { DatabaseModule } from './database/database.module.js';
 import { HealthModule } from './health/health.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
+import { ProfilesModule } from './profiles/profiles.module.js';
 import { SettingsModule } from './settings/settings.module.js';
 
 @Global()
@@ -13,6 +14,7 @@ import { SettingsModule } from './settings/settings.module.js';
     HealthModule, // 2. Registra rutas de métricas
     SettingsModule, // 3. Umbrales clínicos
     NotificationsModule, // 4. Notificaciones push
+    ProfilesModule, // 5. Perfiles y acceso de las cuentas
   ],
 })
 export class AppModule {}

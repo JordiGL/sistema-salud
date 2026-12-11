@@ -25,18 +25,20 @@ const sub = (endpoint: string, minLevel: string, locale = 'es') => ({
 describe('NotificationsService.notifyNewMetric', () => {
   const send = vi.mocked(sendNotification);
   let repository: {
-    findAll: ReturnType<typeof vi.fn>;
+    findForProfile: ReturnType<typeof vi.fn>;
     deleteByEndpoint: ReturnType<typeof vi.fn>;
   };
   let service: NotificationsService;
+  let getThresholds: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     vi.stubEnv('VAPID_PUBLIC_KEY', 'pub');
     vi.stubEnv('VAPID_PRIVATE_KEY', 'priv');
     vi.stubEnv('VAPID_SUBJECT', 'mailto:test@example.com');
     send.mockReset().mockResolvedValue({} as never);
+    getThresholds = vi.fn().mockResolvedValue(DEFAULT_THRESHOLDS);
     repository = {
-      findAll: vi
+      findForProfile: vi
         .fn()
         .mockResolvedValue([
           sub('https://push/solo-alertas', 'danger'),
@@ -46,9 +48,7 @@ describe('NotificationsService.notifyNewMetric', () => {
     };
     service = new NotificationsService(
       repository as unknown as PushSubscriptionRepository,
-      {
-        getThresholds: vi.fn().mockResolvedValue(DEFAULT_THRESHOLDS),
-      } as unknown as SettingsService,
+      { getThresholds } as unknown as SettingsService,
     );
   });
 
@@ -60,12 +60,18 @@ describe('NotificationsService.notifyNewMetric', () => {
     createdAt?: string;
   }) => {
     const m = { createdAt: '2026-11-28T10:00:00Z', ...metric };
-    return service.notifyNewMetric(m, () => Promise.resolve([m]));
+    return service.notifyNewMetric('p1', m, () => Promise.resolve([m]));
   };
 
   it('una alerta llega a todos los dispositivos', async () => {
     await notify({ id: 'm1', pulse: 130 });
     expect(send).toHaveBeenCalledTimes(2);
+  });
+
+  it('avisa a quien activó las alertas del perfil, con los umbrales del perfil', async () => {
+    await notify({ id: 'm1', pulse: 130 });
+    expect(repository.findForProfile).toHaveBeenCalledWith('p1', 'alerts');
+    expect(getThresholds).toHaveBeenCalledWith('p1');
   });
 
   it('un aviso solo llega a quien pidió avisos', async () => {
@@ -90,7 +96,7 @@ describe('NotificationsService.notifyNewMetric', () => {
   it('sin claves VAPID no hace nada', async () => {
     vi.stubEnv('VAPID_PRIVATE_KEY', '');
     await notify({ id: 'm1', pulse: 130 });
-    expect(repository.findAll).not.toHaveBeenCalled();
+    expect(repository.findForProfile).not.toHaveBeenCalled();
   });
 
   it('con claves VAPID inválidas falla siempre, no solo la primera vez, y dice el motivo', () => {

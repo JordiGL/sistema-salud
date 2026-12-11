@@ -10,7 +10,8 @@ import {
 } from 'lucide-react';
 
 // API
-import { metricApi, authApi } from '@/lib/api';
+import { metricApi, authApi, setCurrentProfile } from '@/lib/api';
+import type { Profile } from '@/types/profile';
 import { clearSessionData } from '@/lib/clear-session-data';
 import { useOfflineSync } from '@/hooks/useOfflineSync';
 import { WifiOff, CloudUpload, Search } from 'lucide-react';
@@ -41,12 +42,19 @@ function upsertNewestFirst<T extends { id: string }>(list: T[], item: T, dateOf:
 }
 
 interface DashboardProps {
+  /** Perfil cuyos datos se muestran. */
+  profile: Profile;
+  /** Cuenta con la sesión abierta (para la cola sin conexión). */
+  userId: string | null;
   initialMetrics: Metric[];
   initialEvents: HealthEvent[];
   initialThresholds: ThresholdConfig;
 }
 
-export function Dashboard({ initialMetrics, initialEvents, initialThresholds }: DashboardProps) {
+export function Dashboard({ profile, userId, initialMetrics, initialEvents, initialThresholds }: DashboardProps) {
+  // Antes de que ningún hijo llame a la API (sus efectos se ejecutan antes que los de aquí).
+  setCurrentProfile(profile.id, userId);
+
   const t = useTranslations();
   const router = useRouter();
 

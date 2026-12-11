@@ -6,6 +6,16 @@ import {
 } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../database/persistence/prisma.service.js';
 
+/** Datos de un registro nuevo; el perfil se indica aparte. */
+export type NewMetric = Omit<
+  Prisma.HealthMetricUncheckedCreateInput,
+  'profileId'
+>;
+export type NewEvent = Omit<
+  Prisma.HealthEventUncheckedCreateInput,
+  'profileId'
+>;
+
 export interface MetricsFilter {
   startDate?: Date;
   endDate?: Date;
@@ -14,27 +24,36 @@ export interface MetricsFilter {
   limit?: number;
 }
 
+/**
+ * Todas las consultas van filtradas por perfil, también las de un registro por su id:
+ * un id de otro perfil se trata como inexistente (P2025 al editar o borrar).
+ */
 @Injectable()
 export class HealthRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async createMetric(
-    data: Prisma.HealthMetricCreateInput,
+    profileId: string,
+    data: NewMetric,
   ): Promise<HealthMetric> {
-    return this.prisma.healthMetric.create({ data });
+    return this.prisma.healthMetric.create({ data: { ...data, profileId } });
   }
 
-  /** Fecha del registro más reciente, o null si no hay ninguno. */
-  async findLastMetricDate(): Promise<Date | null> {
+  /** Fecha del registro más reciente del perfil, o null si no hay ninguno. */
+  async findLastMetricDate(profileId: string): Promise<Date | null> {
     const last = await this.prisma.healthMetric.findFirst({
+      where: { profileId },
       orderBy: { createdAt: 'desc' },
       select: { createdAt: true },
     });
     return last?.createdAt ?? null;
   }
 
-  async findAllMetrics(filters?: MetricsFilter): Promise<HealthMetric[]> {
-    const whereClause: Prisma.HealthMetricWhereInput = {};
+  async findAllMetrics(
+    profileId: string,
+    filters?: MetricsFilter,
+  ): Promise<HealthMetric[]> {
+    const whereClause: Prisma.HealthMetricWhereInput = { profileId };
 
     // 1. Filtro por Rango de Fechas
     if (filters?.startDate) {
@@ -61,34 +80,38 @@ export class HealthRepository {
     });
   }
 
-  findMetric(id: string): Promise<HealthMetric | null> {
-    return this.prisma.healthMetric.findUnique({ where: { id } });
+  findMetric(profileId: string, id: string): Promise<HealthMetric | null> {
+    return this.prisma.healthMetric.findUnique({ where: { id, profileId } });
   }
 
   async updateMetric(
+    profileId: string,
     id: string,
     data: Prisma.HealthMetricUpdateInput,
   ): Promise<HealthMetric> {
     return this.prisma.healthMetric.update({
-      where: { id },
+      where: { id, profileId },
       data,
     });
   }
 
-  async deleteMetric(id: string): Promise<HealthMetric> {
+  async deleteMetric(profileId: string, id: string): Promise<HealthMetric> {
     return this.prisma.healthMetric.delete({
-      where: { id },
+      where: { id, profileId },
     });
   }
 
   // --- HEALTH EVENTS ---
 
-  async createEvent(data: Prisma.HealthEventCreateInput): Promise<HealthEvent> {
-    return this.prisma.healthEvent.create({ data });
+  async createEvent(profileId: string, data: NewEvent): Promise<HealthEvent> {
+    return this.prisma.healthEvent.create({ data: { ...data, profileId } });
   }
 
-  async findAllEvents(filters?: MetricsFilter): Promise<HealthEvent[]> {
-    const where: Prisma.HealthEventWhereInput = {};
+  async findAllEvents(
+    profileId: string,
+    filters?: MetricsFilter,
+  ): Promise<HealthEvent[]> {
+    const where: Prisma.HealthEventWhereInput = { profileId };
     if (filters?.startDate) {
       where.date = {
         gte: filters.startDate,
@@ -102,20 +125,21 @@ export class HealthRepository {
     });
   }
 
-  findEvent(id: string): Promise<HealthEvent | null> {
-    return this.prisma.healthEvent.findUnique({ where: { id } });
+  findEvent(profileId: string, id: string): Promise<HealthEvent | null> {
+    return this.prisma.healthEvent.findUnique({ where: { id, profileId } });
   }
 
-  async deleteEvent(id: string): Promise<HealthEvent> {
-    return this.prisma.healthEvent.delete({ where: { id } });
+  async deleteEvent(profileId: string, id: string): Promise<HealthEvent> {
+    return this.prisma.healthEvent.delete({ where: { id, profileId } });
   }
 
   async updateEvent(
+    profileId: string,
     id: string,
     data: Prisma.HealthEventUpdateInput,
   ): Promise<HealthEvent> {
     return this.prisma.healthEvent.update({
-      where: { id },
+      where: { id, profileId },
       data,
     });
   }

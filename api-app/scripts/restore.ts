@@ -28,11 +28,22 @@ const text = file.endsWith('.enc')
   ? decryptBackup(readFileSync(file), process.env.BACKUP_PASSWORD ?? '')
   : readFileSync(file, 'utf8');
 const backup = JSON.parse(text);
-if (backup.app !== 'vital.ai' || backup.version !== 1) {
-  console.error('El archivo no es una copia de Vital.ai compatible.');
+if (backup.app !== 'vital.ai' || backup.version !== 2) {
+  // Las copias de versión 1 son de antes de los perfiles: no encajan en las tablas actuales.
+  console.error('El archivo no es una copia de Vital.ai compatible (hace falta la versión 2).');
   process.exit(1);
 }
-const { healthMetrics, healthEvents, users, settings, pushSubscriptions } = backup.tables;
+const {
+  users,
+  profiles,
+  profileMembers,
+  profileAlerts,
+  userModules,
+  healthMetrics,
+  healthEvents,
+  settings,
+  pushSubscriptions,
+} = backup.tables;
 
 console.log(`Copia del ${backup.createdAt}:`);
 for (const [table, rows] of Object.entries(backup.tables)) console.log(`  ${table}: ${(rows as unknown[]).length}`);
@@ -46,19 +57,35 @@ const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DIRECT_URL ?? process.env.DATABASE_URL }),
 });
 
-// skipDuplicates: lo que ya existe se queda como está.
+// skipDuplicates: lo que ya existe se queda como está. En orden: primero lo que otros referencian.
 const results = await prisma.$transaction([
   prisma.user.createMany({ data: users, skipDuplicates: true }),
+  prisma.profile.createMany({ data: profiles, skipDuplicates: true }),
+  prisma.profileMember.createMany({ data: profileMembers, skipDuplicates: true }),
+  prisma.profileAlert.createMany({ data: profileAlerts, skipDuplicates: true }),
+  prisma.userModule.createMany({ data: userModules, skipDuplicates: true }),
   prisma.healthMetric.createMany({ data: healthMetrics, skipDuplicates: true }),
   prisma.healthEvent.createMany({ data: healthEvents, skipDuplicates: true }),
   prisma.setting.createMany({
-    data: settings.map((s: { key: string; value: Prisma.InputJsonValue; updatedAt: string }) => s),
+    data: settings.map(
+      (s: { profileId: string; key: string; value: Prisma.InputJsonValue; updatedAt: string }) => s,
+    ),
     skipDuplicates: true,
   }),
   prisma.pushSubscription.createMany({ data: pushSubscriptions, skipDuplicates: true }),
 ]);
 await prisma.$disconnect();
 
-const names = ['users', 'healthMetrics', 'healthEvents', 'settings', 'pushSubscriptions'];
+const names = [
+  'users',
+  'profiles',
+  'profileMembers',
+  'profileAlerts',
+  'userModules',
+  'healthMetrics',
+  'healthEvents',
+  'settings',
+  'pushSubscriptions',
+];
 console.log('\nAñadidos:');
 results.forEach((r, i) => console.log(`  ${names[i]}: ${r.count}`));

@@ -30,7 +30,7 @@ export class AuthService {
       user?.password ?? DUMMY_HASH,
     );
 
-    if (!user || !isMatch) {
+    if (!user || !isMatch || user.disabledAt) {
       throw new UnauthorizedException('Credenciales incorrectas');
     }
 
@@ -43,19 +43,20 @@ export class AuthService {
    */
   async refresh(email: string): Promise<{ access_token: string }> {
     const user = await this.users.findByEmail(email);
-    if (!user) {
+    if (!user || user.disabledAt) {
       throw new UnauthorizedException('Credenciales incorrectas');
     }
     return this.issueToken(user);
   }
 
   /**
-   * true si el token no se ha anulado: el usuario existe y su versión de sesión es la del
-   * token. Los tokens emitidos antes de existir la versión cuentan como versión 0.
+   * true si el token no se ha anulado: el usuario existe, no está desactivado y su versión
+   * de sesión es la del token. Los tokens emitidos antes de existir la versión cuentan
+   * como versión 0.
    */
   async isSessionCurrent(userId: string, version = 0): Promise<boolean> {
     const user = await this.users.findById(userId);
-    return user !== null && user.sessionVersion === version;
+    return user !== null && !user.disabledAt && user.sessionVersion === version;
   }
 
   /** Cierra la sesión en todos los dispositivos. */

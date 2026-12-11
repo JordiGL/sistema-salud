@@ -4,6 +4,8 @@ import { HealthService } from './health.service.js';
 import type { HealthRepository } from '../persistence/health.repository.js';
 import type { NotificationsService } from '../../notifications/business/notifications.service.js';
 
+const P = 'perfil-1';
+
 describe('HealthService', () => {
   let repository: Record<string, ReturnType<typeof vi.fn>>;
   let notifyNewMetric: ReturnType<typeof vi.fn>;
@@ -11,7 +13,7 @@ describe('HealthService', () => {
 
   beforeEach(() => {
     repository = {
-      createMetric: vi.fn((data: object) =>
+      createMetric: vi.fn((_profileId: string, data: object) =>
         Promise.resolve({ id: 'm1', createdAt: new Date(), ...data }),
       ),
       findAllMetrics: vi.fn().mockResolvedValue([]),
@@ -22,6 +24,7 @@ describe('HealthService', () => {
       findEvent: vi.fn().mockResolvedValue(null),
       findAllEvents: vi.fn().mockResolvedValue([]),
       updateEvent: vi.fn().mockResolvedValue({}),
+      deleteEvent: vi.fn().mockResolvedValue({}),
     };
     notifyNewMetric = vi.fn().mockResolvedValue(undefined);
     service = new HealthService(
@@ -35,36 +38,38 @@ describe('HealthService', () => {
   describe('recordHealthData', () => {
     it('rechaza una tensión con la sistólica menor que la diastólica', async () => {
       await expect(
-        service.recordHealthData({ bloodPressure: '70/120' }),
+        service.recordHealthData(P, { bloodPressure: '70/120' }),
       ).rejects.toThrow(BadRequestException);
       expect(repository.createMetric).not.toHaveBeenCalled();
     });
 
     it('acepta una tensión normal y avisa a las notificaciones antes de responder', async () => {
-      const created = await service.recordHealthData({
+      const created = await service.recordHealthData(P, {
         bloodPressure: '120/80',
         pulse: 70,
       });
       expect(created).toMatchObject({ id: 'm1', bloodPressure: '120/80' });
       expect(notifyNewMetric).toHaveBeenCalledWith(
+        P,
         created,
         expect.any(Function),
       );
     });
 
     it('la carga de todos los registros para las notificaciones usa el repositorio', async () => {
-      await service.recordHealthData({ pulse: 70 });
-      const loadAll = notifyNewMetric.mock.calls[0][1] as () => unknown;
+      await service.recordHealthData(P, { pulse: 70 });
+      const loadAll = notifyNewMetric.mock.calls[0][2] as () => unknown;
       await loadAll();
-      expect(repository.findAllMetrics).toHaveBeenCalledWith();
+      expect(repository.findAllMetrics).toHaveBeenCalledWith(P);
     });
 
     it('guarda la fecha enviada (registros hechos sin conexión)', async () => {
-      await service.recordHealthData({
+      await service.recordHealthData(P, {
         pulse: 70,
         createdAt: '2026-11-20T08:00:00.000Z',
       });
       expect(repository.createMetric).toHaveBeenCalledWith(
+        P,
         expect.objectContaining({ createdAt: '2026-11-20T08:00:00.000Z' }),
       );
     });
@@ -72,8 +77,21 @@ describe('HealthService', () => {
     it('un fallo de las notificaciones no impide guardar (notifyNewMetric nunca lanza)', async () => {
       notifyNewMetric.mockResolvedValue(undefined);
       await expect(
-        service.recordHealthData({ pulse: 200 }),
+        service.recordHealthData(P, { pulse: 200 }),
       ).resolves.toMatchObject({ id: 'm1' });
+    });
+  });
+
+  it('busca y guarda siempre en el perfil indicado', async () => {
+    await service.recordHealthData(P, { pulse: 70, clientId: 'c1' });
+    expect(repository.findMetric).toHaveBeenCalledWith(P, 'c1');
+    await service.removeHealthData(P, 'm1');
+    expect(repository.deleteMetric).toHaveBeenCalledWith(P, 'm1');
+    await service.removeEvent(P, 'e1');
+    expect(repository.deleteEvent).toHaveBeenCalledWith(P, 'e1');
+    await service.getEvents(P, {});
+    expect(repository.findAllEvents).toHaveBeenCalledWith(P, {
+      startDate: undefined,
     });
   });
 
@@ -81,8 +99,8 @@ describe('HealthService', () => {
     const clientId = '3f2b8c1e-9d4a-4c6b-8f1a-2e7d5b9c0a11';
 
     it('guarda el registro con ese identificador', async () => {
-      await service.recordHealthData({ pulse: 70, clientId });
-      expect(repository.createMetric).toHaveBeenCalledWith({
+      await service.recordHealthData(P, { pulse: 70, clientId });
+      expect(repository.createMetric).toHaveBeenCalledWith(P, {
         pulse: 70,
         id: clientId,
       });
@@ -92,7 +110,7 @@ describe('HealthService', () => {
       const saved = { id: clientId, pulse: 70 };
       repository.findMetric.mockResolvedValue(saved);
       await expect(
-        service.recordHealthData({ pulse: 70, clientId }),
+        service.recordHealthData(P, { pulse: 70, clientId }),
       ).resolves.toBe(saved);
       expect(repository.createMetric).not.toHaveBeenCalled();
       expect(notifyNewMetric).not.toHaveBeenCalled();
@@ -102,7 +120,7 @@ describe('HealthService', () => {
       const saved = { id: clientId, type: 'OTHER' };
       repository.findEvent.mockResolvedValue(saved);
       await expect(
-        service.recordEvent({ type: 'OTHER', clientId }),
+        service.recordEvent(P, { type: 'OTHER', clientId }),
       ).resolves.toBe(saved);
       expect(repository.createEvent).not.toHaveBeenCalled();
     });
@@ -115,7 +133,7 @@ describe('HealthService', () => {
     it('rechaza borrar la única medición del registro', async () => {
       repository.findMetric.mockResolvedValue({ id: 'm1', pulse: 70 });
       await expect(
-        service.updateHealthData('m1', nulls('pulse')),
+        service.updateHealthData(P, 'm1', nulls('pulse')),
       ).rejects.toThrow(BadRequestException);
       expect(repository.updateMetric).not.toHaveBeenCalled();
     });
@@ -126,13 +144,13 @@ describe('HealthService', () => {
         pulse: 70,
         weight: 60,
       });
-      await service.updateHealthData('m1', nulls('pulse'));
+      await service.updateHealthData(P, 'm1', nulls('pulse'));
       expect(repository.updateMetric).toHaveBeenCalled();
     });
 
     it('permite cambiar un valor por otro', async () => {
       repository.findMetric.mockResolvedValue({ id: 'm1', pulse: 70 });
-      await service.updateHealthData('m1', {
+      await service.updateHealthData(P, 'm1', {
         ...nulls('pulse'),
         weight: 60,
       });
@@ -148,9 +166,9 @@ describe('HealthService', () => {
     ] as const)('%s filtra desde hace %i días', async (range, days) => {
       vi.useFakeTimers();
       vi.setSystemTime(new Date('2026-12-01T12:00:00Z'));
-      await service.getHistory({ range, context: 'rest' });
+      await service.getHistory(P, { range, context: 'rest' });
       const { startDate, context } = repository.findAllMetrics.mock
-        .calls[0][0] as { startDate: Date; context: string };
+        .calls[0][1] as { startDate: Date; context: string };
       const expected = new Date('2026-12-01T12:00:00Z');
       expected.setDate(expected.getDate() - days);
       expect(startDate).toEqual(expected);
@@ -158,8 +176,8 @@ describe('HealthService', () => {
     });
 
     it('all no pone fecha de inicio', async () => {
-      await service.getHistory({ range: 'all' });
-      expect(repository.findAllMetrics).toHaveBeenCalledWith({
+      await service.getHistory(P, { range: 'all' });
+      expect(repository.findAllMetrics).toHaveBeenCalledWith(P, {
         startDate: undefined,
         context: undefined,
         location: undefined,
@@ -169,17 +187,17 @@ describe('HealthService', () => {
 
   describe('updateHealthData', () => {
     it('convierte la fecha a Date y no la toca si no viene', async () => {
-      await service.updateHealthData('m1', {
+      await service.updateHealthData(P, 'm1', {
         pulse: 80,
         createdAt: '2026-11-20T08:00:00.000Z',
       });
-      expect(repository.updateMetric).toHaveBeenCalledWith('m1', {
+      expect(repository.updateMetric).toHaveBeenCalledWith(P, 'm1', {
         pulse: 80,
         createdAt: new Date('2026-11-20T08:00:00.000Z'),
       });
 
-      await service.updateHealthData('m1', { pulse: 81 });
-      expect(repository.updateMetric).toHaveBeenLastCalledWith('m1', {
+      await service.updateHealthData(P, 'm1', { pulse: 81 });
+      expect(repository.updateMetric).toHaveBeenLastCalledWith(P, 'm1', {
         pulse: 81,
       });
     });
@@ -189,8 +207,8 @@ describe('HealthService', () => {
     it('sin fecha usa la de ahora', async () => {
       vi.useFakeTimers();
       vi.setSystemTime(new Date('2026-12-01T12:00:00Z'));
-      await service.recordEvent({ type: 'CHEMOTHERAPY' });
-      expect(repository.createEvent).toHaveBeenCalledWith({
+      await service.recordEvent(P, { type: 'CHEMOTHERAPY' });
+      expect(repository.createEvent).toHaveBeenCalledWith(P, {
         type: 'CHEMOTHERAPY',
         notes: undefined,
         date: new Date('2026-12-01T12:00:00Z'),
@@ -198,8 +216,9 @@ describe('HealthService', () => {
     });
 
     it('con fecha la convierte a Date', async () => {
-      await service.recordEvent({ type: 'SURGERY', date: '2026-11-01' });
+      await service.recordEvent(P, { type: 'SURGERY', date: '2026-11-01' });
       expect(repository.createEvent).toHaveBeenCalledWith(
+        P,
         expect.objectContaining({ date: new Date('2026-11-01') }),
       );
     });

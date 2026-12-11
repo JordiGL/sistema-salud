@@ -3,7 +3,7 @@ import { API_URL, SESSION_COOKIE, getSessionToken, sessionCookieOptions } from '
 
 // Lo único que el navegador puede pedir a la API. En particular, nunca `auth/*`: la renovación
 // devuelve el token en la respuesta, y la cookie es httpOnly justo para que ningún script lo lea.
-const ALLOWED = new Set(['metrics', 'settings', 'notifications']);
+const ALLOWED = new Set(['profiles', 'notifications']);
 
 // Intermediario entre el navegador y la API: reenvía la petición añadiendo
 // el JWT de la cookie httpOnly como cabecera Authorization.

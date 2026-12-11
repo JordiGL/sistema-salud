@@ -76,46 +76,57 @@ export class HealthService {
     private readonly notifications: NotificationsService,
   ) {}
 
-  async recordHealthData(data: CreateHealthData) {
+  // Todas las operaciones son sobre un perfil (ProfileAccessGuard ya ha comprobado el acceso).
+
+  async recordHealthData(profileId: string, data: CreateHealthData) {
     if (!hasAnyValue(data)) {
       throw new BadRequestException(NO_VALUES);
     }
     assertBloodPressureOrder(data.bloodPressure);
 
     // Reenvío de un registro que ya se guardó: se devuelve, sin duplicar ni volver a avisar.
+    // Si el id ya existe en otro perfil, la base de datos lo rechaza (409).
     const { clientId, ...fields } = data;
-    const existing = clientId && (await this.repository.findMetric(clientId));
+    const existing =
+      clientId && (await this.repository.findMetric(profileId, clientId));
     if (existing) return existing;
 
-    const created = await this.repository.createMetric({
+    const created = await this.repository.createMetric(profileId, {
       ...fields,
       ...(clientId ? { id: clientId } : {}),
     });
     // Aviso a los dispositivos suscritos si el registro está fuera de rango.
     // Se espera antes de responder: en Vercel la función se detiene al responder.
-    await this.notifications.notifyNewMetric(created, () =>
-      this.repository.findAllMetrics(),
+    await this.notifications.notifyNewMetric(profileId, created, () =>
+      this.repository.findAllMetrics(profileId),
     );
     return created;
   }
 
-  async getHistory({ range, context, location }: HistoryFilters) {
-    return this.repository.findAllMetrics({
+  async getHistory(
+    profileId: string,
+    { range, context, location }: HistoryFilters,
+  ) {
+    return this.repository.findAllMetrics(profileId, {
       startDate: rangeStart(range),
       context,
       location,
     });
   }
 
-  async removeHealthData(id: string) {
-    return this.repository.deleteMetric(id);
+  async removeHealthData(profileId: string, id: string) {
+    return this.repository.deleteMetric(profileId, id);
   }
 
-  async updateHealthData(id: string, data: Partial<CreateHealthData>) {
+  async updateHealthData(
+    profileId: string,
+    id: string,
+    data: Partial<CreateHealthData>,
+  ) {
     const { createdAt, ...rest } = data;
     assertBloodPressureOrder(rest.bloodPressure);
-    await this.assertKeepsAValue(id, rest);
-    return this.repository.updateMetric(id, {
+    await this.assertKeepsAValue(profileId, id, rest);
+    return this.repository.updateMetric(profileId, id, {
       ...rest,
       ...(createdAt ? { createdAt: new Date(createdAt) } : {}),
     });
@@ -123,12 +134,13 @@ export class HealthService {
 
   /** Al editar no se puede dejar el registro sin ninguna medición. */
   private async assertKeepsAValue(
+    profileId: string,
     id: string,
     changes: Partial<CreateHealthData>,
   ) {
     // Solo puede quedarse vacío si se está borrando algún valor (null).
     if (!VALUE_FIELDS.some((field) => changes[field] === null)) return;
-    const current = await this.repository.findMetric(id);
+    const current = await this.repository.findMetric(profileId, id);
     // Si no existe, la actualización responderá 404.
     if (!current) return;
     // Un campo que no llega (undefined) conserva el valor guardado.
@@ -143,13 +155,14 @@ export class HealthService {
 
   // --- HEALTH EVENTS ---
 
-  async recordEvent(data: CreateEventData) {
+  async recordEvent(profileId: string, data: CreateEventData) {
     const { clientId } = data;
-    const existing = clientId && (await this.repository.findEvent(clientId));
+    const existing =
+      clientId && (await this.repository.findEvent(profileId, clientId));
     if (existing) return existing;
 
     const eventDate = data.date ? new Date(data.date) : new Date();
-    return this.repository.createEvent({
+    return this.repository.createEvent(profileId, {
       ...(clientId ? { id: clientId } : {}),
       type: data.type,
       notes: data.notes,
@@ -157,17 +170,23 @@ export class HealthService {
     });
   }
 
-  async getEvents({ range }: HistoryFilters) {
-    return this.repository.findAllEvents({ startDate: rangeStart(range) });
+  async getEvents(profileId: string, { range }: HistoryFilters) {
+    return this.repository.findAllEvents(profileId, {
+      startDate: rangeStart(range),
+    });
   }
 
-  async removeEvent(id: string) {
-    return this.repository.deleteEvent(id);
+  async removeEvent(profileId: string, id: string) {
+    return this.repository.deleteEvent(profileId, id);
   }
 
-  async updateEvent(id: string, data: Partial<CreateEventData>) {
+  async updateEvent(
+    profileId: string,
+    id: string,
+    data: Partial<CreateEventData>,
+  ) {
     const { date, ...rest } = data;
-    return this.repository.updateEvent(id, {
+    return this.repository.updateEvent(profileId, id, {
       ...rest,
       ...(date ? { date: new Date(date) } : {}),
     });

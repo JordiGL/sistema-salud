@@ -422,5 +422,9 @@
     "testSent": "Recordatori enviat a {count, plural, one {# dispositiu} other {# dispositius}}",
     "testNoDevices": "Cap dispositiu té les notificacions activades",
     "testError": "No s'ha pogut enviar el recordatori de prova"
+  },
+  "Profiles": {
+    "noneTitle": "Encara no tens cap perfil",
+    "noneText": "Demana a qui t'ha creat el compte que et doni accés a un perfil."
   }
 }
