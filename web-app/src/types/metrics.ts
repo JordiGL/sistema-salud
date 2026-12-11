@@ -15,6 +15,8 @@ export interface CreateMetricDto {
 export interface Metric extends CreateMetricDto {
     id: string;
     createdAt: string;
+    /** Cuenta que lo apuntó (null en los anteriores). */
+    createdById?: string | null;
 }
 
 export interface MetricsFilters {
@@ -27,6 +29,7 @@ export interface HealthEvent {
     id: string;
     date: string;
     createdAt: string;
+    createdById?: string | null;
     type: string;
     notes?: string;
 }

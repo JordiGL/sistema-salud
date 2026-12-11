@@ -108,6 +108,7 @@ describe('HealthService', () => {
       expect(repository.createMetric).toHaveBeenCalledWith(P, {
         pulse: 70,
         id: clientId,
+        createdById: null,
       });
     });
 
@@ -214,6 +215,7 @@ describe('HealthService', () => {
       vi.setSystemTime(new Date('2026-12-01T12:00:00Z'));
       await service.recordEvent(P, { type: 'CHEMOTHERAPY' });
       expect(repository.createEvent).toHaveBeenCalledWith(P, {
+        createdById: null,
         type: 'CHEMOTHERAPY',
         notes: undefined,
         date: new Date('2026-12-01T12:00:00Z'),

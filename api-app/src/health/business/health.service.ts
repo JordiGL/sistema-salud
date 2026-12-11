@@ -95,7 +95,11 @@ export class HealthService {
 
   // Todas las operaciones son sobre un perfil (ProfileAccessGuard ya ha comprobado el acceso).
 
-  async recordHealthData(profileId: string, data: CreateHealthData) {
+  async recordHealthData(
+    profileId: string,
+    data: CreateHealthData,
+    authorId?: string,
+  ) {
     if (!hasAnyValue(data)) {
       throw new BadRequestException(NO_VALUES);
     }
@@ -112,6 +116,8 @@ export class HealthService {
     const created = await this.repository.createMetric(profileId, {
       ...fields,
       ...(clientId ? { id: clientId } : {}),
+      // Siempre la cuenta de la sesión, nunca lo que diga la petición.
+      createdById: authorId ?? null,
     });
     // Aviso a los dispositivos suscritos si el registro está fuera de rango.
     // Se espera antes de responder: en Vercel la función se detiene al responder.
@@ -174,7 +180,11 @@ export class HealthService {
 
   // --- HEALTH EVENTS ---
 
-  async recordEvent(profileId: string, data: CreateEventData) {
+  async recordEvent(
+    profileId: string,
+    data: CreateEventData,
+    authorId?: string,
+  ) {
     const { clientId } = data;
     const existing =
       clientId && (await this.repository.findEvent(profileId, clientId));
@@ -183,6 +193,7 @@ export class HealthService {
     const eventDate = data.date ? new Date(data.date) : new Date();
     return this.repository.createEvent(profileId, {
       ...(clientId ? { id: clientId } : {}),
+      createdById: authorId ?? null,
       type: data.type,
       notes: data.notes,
       date: eventDate,

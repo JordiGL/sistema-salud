@@ -2,6 +2,7 @@
 
 import { AlertOctagon, AlertTriangle, Pencil, Trash2 } from 'lucide-react';
 import { useCanEdit } from '@/components/profiles/profile-context';
+import { isMine, useAuthorName } from '@/components/profiles/authors-context';
 import { useLocale, useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { DELETE_BUTTON, EDIT_BUTTON } from '@/components/ui/row-actions';
@@ -16,7 +17,9 @@ export const STATUS_STRIPE: Record<HealthStatus, string> = {
 };
 
 /** "Mar, 8 dic 2026 · 08:00", con una marca vertical del color del estado o del evento. */
-export function CardDate({ date, color }: { date: Date; color: string }) {
+export function CardDate({ date, color, authorId }: { date: Date; color: string; authorId?: string | null }) {
+  const t = useTranslations('History');
+  const author = useAuthorName(authorId);
   const locale = useLocale();
   const day = date.toLocaleDateString(locale, { timeZone: APP_TIME_ZONE, weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
   const time = date.toLocaleTimeString(locale, { timeZone: APP_TIME_ZONE, hour: '2-digit', minute: '2-digit' });
@@ -24,6 +27,7 @@ export function CardDate({ date, color }: { date: Date; color: string }) {
     <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
       <span aria-hidden className="w-1 h-3.5 rounded-full shrink-0" style={{ backgroundColor: color }} />
       <span className="first-letter:uppercase">{day} · {time}</span>
+      {author && <span className="truncate">· {t('recordedBy', { name: isMine(authorId) ? t('you') : author })}</span>}
     </span>
   );
 }

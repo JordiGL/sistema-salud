@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { TableCell } from '@/components/ui/table';
 import { DELETE_BUTTON, EDIT_BUTTON } from '@/components/ui/row-actions';
 import { APP_TIME_ZONE } from '@/config/time';
+import { isMine, useAuthorName } from '@/components/profiles/authors-context';
 
 /** Piezas comunes de las filas de la tabla del historial. */
 
@@ -13,10 +14,15 @@ export const Empty = ({ faint = false }: { faint?: boolean }) => (
   <span className={faint ? 'text-muted-foreground/10' : 'text-muted-foreground/30'}>-</span>
 );
 
-export function DateCell({ date, timeClassName }: { date: Date; timeClassName: string }) {
+export function DateCell({ date, timeClassName, authorId }: { date: Date; timeClassName: string; authorId?: string | null }) {
   const locale = useLocale();
+  const t = useTranslations('History');
+  const author = useAuthorName(authorId);
   return (
-    <TableCell className="font-medium text-foreground">
+    <TableCell
+      className="font-medium text-foreground"
+      title={author ? t('recordedBy', { name: isMine(authorId) ? t('you') : author }) : undefined}
+    >
       <div className="flex flex-col">
         <span>{date.toLocaleDateString(locale, { timeZone: APP_TIME_ZONE })}</span>
         <span className={`text-xs font-normal ${timeClassName}`}>

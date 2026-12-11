@@ -900,6 +900,31 @@ describe('API por HTTP', () => {
     });
   });
 
+  describe('quién apuntó cada registro', () => {
+    it('el autor es la cuenta de la sesión, no lo que diga la petición', async () => {
+      const metric = await api()
+        .post('/profiles/p1/metrics')
+        .set(auth())
+        .send({ pulse: 70 })
+        .expect(201);
+      expect((metric.body as { createdById: string }).createdById).toBe(
+        USER.id,
+      );
+      const event = await api()
+        .post('/profiles/p1/metrics/events')
+        .set(auth())
+        .send({ type: 'CHEMOTHERAPY' })
+        .expect(201);
+      expect((event.body as { createdById: string }).createdById).toBe(USER.id);
+      // Mandar un autor propio se rechaza.
+      await api()
+        .post('/profiles/p1/metrics')
+        .set(auth())
+        .send({ pulse: 71, createdById: OTHER.id })
+        .expect(400);
+    });
+  });
+
   describe('borrar un perfil', () => {
     it('solo el propietario lo borra y después nadie lo ve', async () => {
       const created = await api()

@@ -15,6 +15,7 @@ import type { Profile } from '@/types/profile';
 import { ModulesProvider, type AppModule } from '@/components/modules-provider';
 import { MeasuresProvider } from '@/components/measures-provider';
 import { ProfileProvider } from '@/components/profiles/profile-context';
+import { AuthorsProvider } from '@/components/profiles/authors-context';
 import { PROFILE_COOKIE, SETTINGS_PARAM } from '@/lib/profile-choice';
 import { onlyMeasures, type Measure } from '@/lib/measures';
 import { clearSessionData } from '@/lib/clear-session-data';
@@ -212,6 +213,7 @@ export function Dashboard({ profile, profiles, openSettingsTab, userId, modules,
     <ModulesProvider modules={modules}>
     <MeasuresProvider measures={measures}>
     <ProfileProvider profile={profile} profiles={profiles}>
+    <AuthorsProvider>
     <ThresholdsProvider initialThresholds={initialThresholds} metrics={metrics}>
     <div className="app-background min-h-screen bg-background font-sans text-foreground flex">
 
@@ -370,6 +372,7 @@ export function Dashboard({ profile, profiles, openSettingsTab, userId, modules,
       </div>
     </div>
     </ThresholdsProvider>
+    </AuthorsProvider>
     </ProfileProvider>
     </MeasuresProvider>
     </ModulesProvider>

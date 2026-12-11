@@ -136,6 +136,6 @@ Ordenadas para que lo que más se nota vaya primero y la única migración vaya 
 4. ✅ **Correos solo para el propietario** (punto 4) y PRIVACIDAD.md.
 5. ✅ **Aviso al desactivar la única propietaria** (punto 6).
 6. ✅ **Borrar un perfil desde la app** (punto 7) y PRIVACIDAD.md.
-7. **Quién apuntó cada registro** (punto 5). Con migración; podría ir junto con la de MEJORAS-11.
+7. ✅ **Quién apuntó cada registro** (punto 5). Con migración; podría ir junto con la de MEJORAS-11.
 
 Las fases 1–6 no necesitan migración.

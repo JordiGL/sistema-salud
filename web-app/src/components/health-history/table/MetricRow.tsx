@@ -46,7 +46,7 @@ export function MetricRow({
 
   return (
     <TableRow className={`hover:bg-hover transition-colors border-l-4 ${rowStyles.border}`}>
-      {isColumnVisible('createdAt') && <DateCell date={new Date(metric.createdAt)} timeClassName="text-muted-foreground" />}
+      {isColumnVisible('createdAt') && <DateCell date={new Date(metric.createdAt)} authorId={metric.createdById} timeClassName="text-muted-foreground" />}
 
       {isColumnVisible('bloodPressure') && (
         <TableCell>

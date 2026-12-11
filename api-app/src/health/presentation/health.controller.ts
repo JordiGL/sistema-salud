@@ -8,12 +8,16 @@ import {
   Body,
   UseGuards,
   Query,
+  Req,
 } from '@nestjs/common';
 import { HealthService } from '../business/health.service.js';
 import { CreateMetricDto } from './dtos/create-metric.dto.js';
 import { CreateEventDto } from './dtos/create-event.dto.js';
 import { AuthGuard } from '../../auth/auth.guard.js';
-import { ProfileAccessGuard } from '../../profiles/profile-access.guard.js';
+import {
+  ProfileAccessGuard,
+  type ProfileRequest,
+} from '../../profiles/profile-access.guard.js';
 
 import {
   GetHistoryDto,
@@ -31,8 +35,13 @@ export class HealthController {
   async addMetric(
     @Param('profileId') profileId: string,
     @Body() createMetricDto: CreateMetricDto,
+    @Req() request: ProfileRequest,
   ) {
-    return this.healthService.recordHealthData(profileId, createMetricDto);
+    return this.healthService.recordHealthData(
+      profileId,
+      createMetricDto,
+      request.user!.sub,
+    );
   }
 
   @Get()
@@ -66,8 +75,13 @@ export class HealthController {
   async addEvent(
     @Param('profileId') profileId: string,
     @Body() createEventDto: CreateEventDto,
+    @Req() request: ProfileRequest,
   ) {
-    return this.healthService.recordEvent(profileId, createEventDto);
+    return this.healthService.recordEvent(
+      profileId,
+      createEventDto,
+      request.user!.sub,
+    );
   }
 
   @Get('events')

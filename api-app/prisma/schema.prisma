@@ -23,6 +23,9 @@ model HealthMetric {
   /// Perfil (persona) al que pertenece la medición.
   profileId          String
   profile            Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  /// Cuenta que apuntó la medición (null: anterior a esta columna, o cuenta borrada).
+  createdById        String?
+  createdBy          User?    @relation("MetricAuthor", fields: [createdById], references: [id], onDelete: SetNull)
 
   // Se listan siempre por perfil, ordenados y filtrados por fecha.
   @@index([profileId, createdAt])
@@ -37,6 +40,9 @@ model HealthEvent {
   notes     String?
   profileId String
   profile   Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  /// Cuenta que apuntó el evento (null: anterior a esta columna, o cuenta borrada).
+  createdById String?
+  createdBy   User?    @relation("EventAuthor", fields: [createdById], references: [id], onDelete: SetNull)
 
   @@index([profileId, date])
   @@map("health_events")
@@ -63,6 +69,8 @@ model User {
   memberships       ProfileMember[]
   pushSubscriptions PushSubscription[]
   disabledModules   UserModule[]
+  metricsAuthored   HealthMetric[] @relation("MetricAuthor")
+  eventsAuthored    HealthEvent[]  @relation("EventAuthor")
 }
 
 /// Persona cuyos datos de salud se registran. Independiente de las cuentas: varias

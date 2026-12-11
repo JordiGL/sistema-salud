@@ -22,7 +22,7 @@ export function EventCard({ event, onRefresh }: { event: HealthEvent; onRefresh:
       <div className="rounded-lg border border-border bg-card shadow-sm overflow-hidden">
         <div className="p-4 flex items-start justify-between gap-2">
           <div className="flex flex-col gap-1.5 min-w-0">
-            <CardDate date={new Date(event.date || event.createdAt)} color={color} />
+            <CardDate date={new Date(event.date || event.createdAt)} authorId={event.createdById} color={color} />
             <span className="inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-1 text-sm font-semibold" style={{ color, backgroundColor: `color-mix(in srgb, ${color}, transparent 88%)` }}>
               <CalendarClock size={14} aria-hidden /> {t(`HealthEvents.types.${event.type}`)}
             </span>

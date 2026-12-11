@@ -36,7 +36,7 @@ export function EventRow({
         } as CSSProperties
       }
     >
-      {isColumnVisible('createdAt') && <DateCell date={new Date(event.date || event.createdAt)} timeClassName="opacity-70" />}
+      {isColumnVisible('createdAt') && <DateCell date={new Date(event.date || event.createdAt)} authorId={event.createdById} timeClassName="opacity-70" />}
       {isColumnVisible('bloodPressure') && (
         <TableCell>
           <span className="text-xs text-muted-foreground bg-muted px-2 py-1 rounded-full font-medium inline-block border border-border">

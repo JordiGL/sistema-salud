@@ -101,7 +101,9 @@
       "note": "Nota",
       "actions": "Acciones",
       "ca125": "CA125"
-    }
+    },
+    "recordedBy": "Apuntado por {name}",
+    "you": "tú"
   },
   "ContextOptions": {
     "exercise": "Post-Ejercicio",
