@@ -482,23 +482,29 @@ test('en el móvil, con varios perfiles, se ve cuál está abierto sin abrir el 
   await expect(header.getByRole('button', { name: 'Perfil abierto' })).toContainText('Principal');
   // Y en el formulario de nuevo registro.
   await expect(page.getByText('· Principal')).toBeVisible();
-  // Al tocarlo se abre el menú con el selector.
+  // Al tocarlo sube la hoja de perfiles; «atrás» la cierra sin cambiar.
+  const sheet = page.getByRole('dialog', { name: 'Elegir perfil' });
   await header.getByRole('button', { name: 'Perfil abierto' }).click();
-  await expect(page.getByRole('dialog').getByRole('combobox', { name: 'Perfil abierto' })).toBeVisible();
-
-  // Elegir el otro perfil cambia de verdad (sin que el menú deshaga el cambio).
-  await page.getByRole('dialog').getByRole('combobox', { name: 'Perfil abierto' }).click();
-  await page.getByRole('option', { name: 'Primo' }).click();
-  await expect(page).toHaveURL(/perfil=(?!p1)/);
-  // El menú se queda abierto, ya con el perfil nuevo.
-  await expect(page.getByRole('dialog', { name: 'Menú Principal' })).toBeVisible();
-  await expect(page.getByRole('dialog').getByRole('combobox', { name: 'Perfil abierto' })).toHaveText(/Primo/);
-  // «Atrás» cierra el menú sin cambiar de perfil...
+  await expect(sheet.getByRole('button', { name: /Principal/ })).toHaveAttribute('aria-current', 'true');
   await page.goBack();
-  await expect(page.getByRole('dialog', { name: 'Menú Principal' })).toBeHidden();
+  await expect(sheet).toBeHidden();
+  await expect(page).toHaveURL(/perfil=p1/);
+
+  // Elegir el otro cierra la hoja y cambia de perfil, sin abrir el menú.
+  await header.getByRole('button', { name: 'Perfil abierto' }).click();
+  await sheet.getByRole('button', { name: /Primo/ }).click();
   await expect(page).toHaveURL(/perfil=(?!p1)/);
   await expect(header.getByRole('button', { name: 'Perfil abierto' })).toContainText('Primo');
-  // ...y otro «atrás» vuelve al perfil anterior.
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  // El menú del móvil es solo para navegar.
+  await header.locator('button').first().click();
+  await expect(page.getByRole('dialog', { name: 'Menú Principal' })).toBeVisible();
+  await expect(page.getByRole('dialog').getByRole('combobox')).toHaveCount(0);
+  await page.goBack();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  // «Atrás» vuelve al perfil anterior.
   await page.goBack();
   await expect(page).toHaveURL(/perfil=p1/);
   await expect(header.getByRole('button', { name: 'Perfil abierto' })).toContainText('Principal');

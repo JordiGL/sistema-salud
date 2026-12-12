@@ -19,14 +19,15 @@ import { abilityFor } from '@/components/profiles/use-ability';
 import { AuthorsProvider } from '@/components/profiles/authors-context';
 import { PROFILE_COOKIE } from '@/lib/profile-choice';
 import { onlyMeasures, type Measure } from '@/lib/measures';
-import { KEEP_MENU_KEY, LAYER_KEY } from '@/lib/close-on-back';
+import { LAYER_KEY } from '@/lib/close-on-back';
+import { ProfileSheet } from '@/components/profiles/ProfileSheet';
 import { NEW_ENTRY_PARAM, SECTION_PARAM, SETTINGS_TAB_PARAM, parseSection, sectionValue } from '@/lib/section';
 
 /** Marca de las entradas del historial que crea la app al cambiar de pantalla. */
 const APP_ENTRY = 'vitalaiScreen';
 import { clearSessionData } from '@/lib/clear-session-data';
 import { useOfflineSync } from '@/hooks/useOfflineSync';
-import { WifiOff, CloudUpload, Search, UserRound, SlidersHorizontal } from 'lucide-react';
+import { WifiOff, CloudUpload, Search, UserRound, ChevronsUpDown, SlidersHorizontal } from 'lucide-react';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import type { Metric, HealthEvent, DataChange } from '@/types/metrics';
 import { ExportButtons } from '@/components/health-history/ExportButtons';
@@ -98,13 +99,9 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
   const metrics = useMemo(() => onlyMeasures(allMetrics, measures), [allMetrics, measures]);
   const [events, setEvents] = useState<HealthEvent[]>(initialEvents);
 
-  // Se cambió de perfil desde el menú del móvil: la pantalla se montó de nuevo y el menú sigue abierto.
-  const [menuOpen, setMenuOpen] = useState(() => typeof window !== 'undefined' && sessionStorage.getItem(KEEP_MENU_KEY) !== null);
-  // Reabierto tras el cambio de perfil: aparece ya abierto, sin volver a deslizarse.
-  const [menuInstant, setMenuInstant] = useState(menuOpen);
-  useEffect(() => {
-    sessionStorage.removeItem(KEEP_MENU_KEY);
-  }, []);
+  const [menuOpen, setMenuOpen] = useState(false);
+  // Móvil: hoja para elegir el perfil.
+  const [profilesOpen, setProfilesOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<DashboardTab>(parseSection(initialSection, measures, modules));
   // Pantalla en la que se estaba antes de abrir Umbrales, para volver al pulsar otra vez.
   const [previousTab, setPreviousTab] = useState<DashboardTab>('history');
@@ -351,36 +348,34 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
             {/* Mobile Trigger (Hidden on Desktop) */}
             <Sidebar
               open={menuOpen}
-              instant={menuInstant}
-              onOpenChange={(open) => {
-                setMenuOpen(open);
-                if (!open) setMenuInstant(false);
-              }}
+              onOpenChange={setMenuOpen}
               activeTab={activeTab}
               setActiveTab={changeTab}
               onLogout={handleLogout}
             />
 
-            <div className="flex-1 flex items-center justify-between">
-              <div className="min-w-0 lg:hidden">
-                <h1 className="font-bold text-lg tracking-tight leading-tight">{getPageTitle()}</h1>
-                {/* Con varios perfiles, de quién son los datos que se ven; al tocarlo, el selector. */}
-                {profiles.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={() => setMenuOpen(true)}
-                    className="flex max-w-full items-center gap-1 text-xs text-muted-foreground"
-                    aria-label={t('Profiles.switch')}
-                  >
-                    <UserRound size={12} className="shrink-0" />
-                    <span className="truncate">{profile.name}</span>
-                  </button>
-                )}
-              </div>
+            <div className="flex min-w-0 flex-1 items-center justify-between gap-3">
+              <h1 className="shrink-0 whitespace-nowrap font-bold text-lg tracking-tight lg:hidden">{getPageTitle()}</h1>
+              {/* Con varios perfiles, de quién son los datos que se ven; al tocarlo se elige. */}
+              {profiles.length > 1 && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setProfilesOpen(true)}
+                  aria-haspopup="dialog"
+                  aria-label={t('Profiles.switch')}
+                  className="ml-auto min-w-24 max-w-[52%] shrink gap-2 px-3 lg:hidden"
+                >
+                  <UserRound className="shrink-0 text-primary" />
+                  <span className="truncate">{profile.name}</span>
+                  <ChevronsUpDown className="shrink-0 text-muted-foreground" />
+                </Button>
+              )}
               <h1 className="font-bold text-xl tracking-tight hidden lg:block px-2">{getPageTitle()}</h1>
             </div>
           </div>
         </header>
+        <ProfileSheet open={profilesOpen} onOpenChange={setProfilesOpen} />
 
         <div className="max-w-7xl mx-auto p-4 md:p-8 space-y-8 w-full">
 

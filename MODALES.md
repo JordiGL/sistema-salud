@@ -28,6 +28,12 @@ Como [ModulesDialog.tsx](web-app/src/components/account/ModulesDialog.tsx):
 `DialogContent` con `max-w-md p-0 gap-0`, cabecera y pie con `p-4` y borde, filas separadas con
 `divide-y` y un `Switch` por fila.
 
+## Elegir entre opciones en el móvil: hoja desde abajo
+
+Como [ProfileSheet.tsx](web-app/src/components/profiles/ProfileSheet.tsx): `Sheet` con
+`side="bottom"`, título arriba, una tarjeta separada por opción (mínimo 64 px), la elegida con borde
+de color y ✓. Margen abajo. Al elegir se cierra. El botón que la abre lleva ⇅ (`ChevronsUpDown`), no ▾.
+
 ## Textos
 
 En `messages/es.json` y `ca.json`, los dos.

@@ -436,7 +436,9 @@
   "Profiles": {
     "noneTitle": "Encara no tens cap perfil",
     "noneText": "Demana a qui t'ha creat el compte que et doni accés a un perfil.",
-    "switch": "Perfil obert"
+    "switch": "Perfil obert",
+    "choose": "Triar perfil",
+    "chooseHint": "De qui són les dades que es veuen."
   },
   "Account": {
     "changePassword": "Contrasenya",

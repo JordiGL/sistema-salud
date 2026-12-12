@@ -436,7 +436,9 @@
   "Profiles": {
     "noneTitle": "Todavía no tienes ningún perfil",
     "noneText": "Pide a quien te ha creado la cuenta que te dé acceso a un perfil.",
-    "switch": "Perfil abierto"
+    "switch": "Perfil abierto",
+    "choose": "Elegir perfil",
+    "chooseHint": "De quién son los datos que se ven."
   },
   "Account": {
     "changePassword": "Contraseña",
