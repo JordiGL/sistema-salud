@@ -27,6 +27,7 @@ const accounts = [
 ];
 
 const passkeys = [];
+let logouts = 0;
 
 const json = (res, status, body) => {
   res.writeHead(status, { 'Content-Type': 'application/json' });
@@ -88,7 +89,12 @@ createServer(async (req, res) => {
     return json(res, 204);
   }
 
-  if (req.method === 'POST' && pathname === '/auth/logout') return json(res, 204);
+  // Cuántas veces se ha cerrado la sesión en todos los dispositivos (lo consulta un test).
+  if (req.method === 'POST' && pathname === '/auth/logout') {
+    logouts++;
+    return json(res, 204);
+  }
+  if (pathname === '/__logouts') return json(res, 200, { count: logouts });
 
   if (req.method === 'GET' && pathname === '/profiles') return json(res, 200, profiles);
   if (req.method === 'POST' && pathname === '/profiles') {

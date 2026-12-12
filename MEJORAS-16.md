@@ -10,7 +10,7 @@ La huella es **opcional**, siempre:
 - Nadie está obligado a activarla. Sin ella, la app funciona igual que ahora.
 - La contraseña **se mantiene** y sirve en todo momento: para el primer acceso, al cambiar de móvil o si el móvil no se entiende con la huella.
 - Si el sensor falla, ni el login ni la pantalla de bloqueo dejan a nadie encerrado: ambos ofrecen la contraseña.
-- Si el dispositivo no tiene sensor, no aparece ningún botón ni ajuste de huella.
+- Si el dispositivo no tiene sensor, no aparece ningún botón para activarla ni para entrar con ella. Solo se ve la lista de dispositivos, si hay alguno, para poder quitarlos (por ejemplo, un móvil perdido, desde el ordenador).
 
 ---
 
@@ -54,7 +54,7 @@ Se añade a `backup.ts` y `restore.ts`.
 - Si falla o se cancela, se queda en la pantalla con la contraseña.
 
 **API.**
-- `POST /auth/passkeys/login/options` → reto. El reto **no se guarda en la base de datos**: va firmado (como el token de sesión) con 5 minutos de validez, y se devuelve con la respuesta. No hace falta otra tabla.
+- `POST /auth/passkeys/login/options` → reto. El reto **no se guarda en la base de datos**: va firmado (como el token de sesión) con 5 minutos de validez, y se devuelve con la respuesta. No hace falta otra tabla. Cada reto vale **una sola vez**: al entrar se apunta la hora en la huella, y un reto pedido antes ya no sirve.
 - `POST /auth/passkeys/login` → comprueba la firma con la clave pública guardada, sube el contador y entrega el token.
 - El mismo **límite de intentos** que el login con contraseña.
 - Una cuenta **desactivada** no entra, como ahora.
@@ -70,7 +70,7 @@ Se añade a `backup.ts` y `restore.ts`.
 - Con el bloqueo activado, la app pide la huella:
   - **al abrirla**, y
   - **al volver a ella** tras estar en segundo plano más del tiempo elegido (ver la decisión 1).
-- Mientras tanto se ve una **pantalla de bloqueo** que tapa los datos: logo, «Desbloquear con huella» y **«Entrar con contraseña»** (cierra la sesión y lleva al login, por si falla el sensor).
+- Mientras tanto se ve una **pantalla de bloqueo** que tapa los datos: logo, «Desbloquear con huella» y **«Entrar con contraseña»** (cierra la sesión y lleva al login, por si falla el sensor; hace falta conexión).
 - Funciona **sin conexión**: es el móvil quien comprueba la huella (ver el punto 4).
 - Si se llega desde una notificación o un enlace, se desbloquea y se sigue a esa dirección.
 - Al cambiar de pestaña dentro de la app no se pide nada; solo al salir de la app.
@@ -78,6 +78,8 @@ Se añade a `backup.ts` y `restore.ts`.
 **Dónde.** Web: `components/lock/AppLock.tsx` (pantalla), `lib/app-lock.ts` (cuándo bloquear: `visibilitychange` y la hora de salida en `sessionStorage`), ajuste en `localStorage`.
 
 **Tests.** Unitario de cuándo toca bloquear (al abrir, al volver antes y después del tiempo). e2e: con el bloqueo, al recargar sale la pantalla y no se ven datos; con el autenticador virtual se desbloquea; «Entrar con contraseña» lleva al login.
+
+Pulido después en [MEJORAS-17](MEJORAS-17.md): la sesión se cierra solo en ese dispositivo, la huella activada es de cada cuenta y, si se quita desde otro sitio, el dispositivo se entera.
 
 ## 4. Límites, dichos claramente
 
@@ -101,7 +103,7 @@ Se añade a `backup.ts` y `restore.ts`.
 - Variables nuevas en la API: `WEBAUTHN_RP_ID` (el dominio de la web, sin `https://`) y `WEBAUTHN_ORIGIN` (la dirección completa de la web). En local, `localhost` y `http://localhost:3001`.
 - `README.md`: las variables y cómo probar con el autenticador virtual.
 - `PRIVACIDAD.md`: la huella no sale del móvil; qué se guarda (clave pública, nombre del dispositivo, fechas); los límites del punto 4.
-- Antes de añadir `@simplewebauthn/server`, comprobar que funciona en Vercel (ver «Dependencias de la API en Vercel» en el README) con un *preview* de la API.
+- `@simplewebauthn/server` es ESM y carga sin `require` (ver «Dependencias de la API en Vercel» en el README). Comprobado en producción.
 
 ---
 
@@ -123,4 +125,4 @@ Ordenadas para poder probar cada paso. La única migración va en la fase 1.
 2. ✅ **Entrar con la huella** (punto 2, API) y borrarlas al desactivar o restablecer (punto 5).
 3. ✅ **Web: activar, lista de dispositivos y botón de entrar** (puntos 1 y 2).
 4. ✅ **Bloqueo al abrir la app** (punto 3).
-5. ✅ **Configuración y documentación** (punto 6), con el *preview* en Vercel.
+5. ✅ **Configuración y documentación** (punto 6). Probado en un móvil real en producción el 12/12/2026 (en un *preview* no puede funcionar: es otro dominio).

@@ -40,11 +40,15 @@ export function shouldLock(state: {
   return hiddenAt !== null && now - hiddenAt >= Number(setting) * 60_000;
 }
 
+/** La cuenta con la sesión abierta (la pone el servidor en `<html data-user>`). */
+export const currentUser = () => document.documentElement.dataset.user ?? null;
+
 export function shouldLockNow(): boolean {
   try {
+    const userId = currentUser();
     const hiddenAt = sessionStorage.getItem(HIDDEN_AT_KEY);
     return shouldLock({
-      hasPasskey: getDevicePasskey() !== null,
+      hasPasskey: userId !== null && getDevicePasskey(userId) !== null,
       setting: getLockSetting(),
       unlocked: sessionStorage.getItem(UNLOCKED_KEY) === '1',
       hiddenAt: hiddenAt === null ? null : Number(hiddenAt),

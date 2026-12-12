@@ -249,10 +249,18 @@ export const authApi = {
       challengeToken: string;
     };
     const response = await startAuthentication({ optionsJSON: options });
-    await authRequest("/api/auth/passkey", { challengeToken, response });
-    return response.id;
+    try {
+      const { userId } = (await authRequest("/api/auth/passkey", { challengeToken, response })) as { userId: string };
+      return { id: response.id, userId };
+    } catch (error) {
+      // Se dice cuál se ha rechazado, para dejar de ofrecerla.
+      if (error instanceof ApiError) throw new ApiError(error.message, error.status, { passkeyId: response.id });
+      throw error;
+    }
   },
   logout: () => authRequest(API_ROUTES.AUTH_LOGOUT),
+  /** Cierra la sesión solo aquí; en los demás dispositivos sigue abierta. */
+  logoutDevice: () => authRequest(API_ROUTES.AUTH_LOGOUT, { scope: "device" }),
   /** Cierra las demás sesiones de la cuenta; esta sigue abierta. */
   changePassword: (currentPassword: string, newPassword: string) =>
     authRequest("/api/auth/password", { currentPassword, newPassword }),

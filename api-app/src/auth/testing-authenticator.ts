@@ -39,13 +39,22 @@ export function testAuthenticator(
 
   return {
     credentialId,
-    /** Respuesta al entrar, firmada con la clave privada. */
-    login(challenge: string, verified = true): AuthenticationResponseJSON {
+    /**
+     * Respuesta al entrar, firmada con la clave privada. `counter`: usos que dice llevar (las
+     * huellas de Google y Apple dejan siempre 0).
+     */
+    login(
+      challenge: string,
+      verified = true,
+      counter = 0,
+    ): AuthenticationResponseJSON {
       const flags = USER_PRESENT | (verified ? USER_VERIFIED : 0);
+      const uses = Buffer.alloc(4);
+      uses.writeUInt32BE(counter);
       const authData = Buffer.concat([
         createHash('sha256').update(rpID).digest(),
         Buffer.from([flags]),
-        Buffer.alloc(4),
+        uses,
       ]);
       const clientData = Buffer.from(
         JSON.stringify({ type: 'webauthn.get', challenge, origin }),

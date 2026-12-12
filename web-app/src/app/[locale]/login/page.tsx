@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Lock, ArrowRight, Fingerprint, Loader2, Mail } from 'lucide-react';
 import { markUnlocked } from '@/lib/app-lock';
-import { getDevicePasskey, hasPlatformSensor, isPasskeyCancelled, setDevicePasskey } from '@/lib/passkeys';
+import { forgetPasskey, hasDevicePasskey, hasPlatformSensor, isPasskeyCancelled, setDevicePasskey } from '@/lib/passkeys';
 import { ApiError, authApi } from '@/lib/api';
 import { clearCachedPages } from '@/lib/clear-session-data';
 import { toast } from 'sonner';
@@ -28,7 +28,7 @@ export default function LoginPage() {
   const router = useRouter();
 
   useEffect(() => {
-    hasPlatformSensor().then((sensor) => setPasskey(sensor && getDevicePasskey() !== null));
+    hasPlatformSensor().then((sensor) => setPasskey(sensor && hasDevicePasskey()));
   }, []);
 
   // Aquí se llega sin sesión (también si ha caducado sola): no deben quedar en el
@@ -50,15 +50,16 @@ export default function LoginPage() {
     setLoading(true);
     setError(null);
     try {
-      setDevicePasskey(await authApi.loginWithPasskey());
+      const { id, userId } = await authApi.loginWithPasskey();
+      setDevicePasskey(userId, id);
       enter();
     } catch (err) {
       // Si se cancela no se dice nada: se queda en la pantalla, con la contraseña.
       if (!isPasskeyCancelled(err)) {
         // La huella ya no vale (quitada o cuenta restablecida): no se vuelve a ofrecer.
         if (err instanceof ApiError && err.status === 401) {
-          setDevicePasskey(null);
-          setPasskey(false);
+          forgetPasskey((err.data as { passkeyId?: string } | undefined)?.passkeyId ?? '');
+          setPasskey(hasDevicePasskey());
         }
         const message = t(
           err instanceof ApiError && err.status === 429 ? 'Toast.loginTooManyAttempts' : 'Passkeys.loginError',

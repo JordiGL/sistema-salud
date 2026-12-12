@@ -550,10 +550,21 @@ test('huella: activarla, entrar con ella y quitarla', async ({ page }) => {
   await expect(lock).toHaveCount(0);
   await expect(page.getByRole('cell', { name: /118.*76/ })).toBeVisible();
 
-  // Si el sensor falla, se entra con la contraseña.
+  // La huella es de cada cuenta: si la activada es de otra, no hay bloqueo.
+  const marks = await page.evaluate(() => localStorage.getItem('vital:passkey')!);
+  await page.evaluate(() => localStorage.setItem('vital:passkey', JSON.stringify({ otra: 'abc' })));
+  await reopen();
+  await expect(page.getByRole('cell', { name: /118.*76/ })).toBeVisible();
+  await expect(lock).toHaveCount(0);
+  await page.evaluate((value) => localStorage.setItem('vital:passkey', value), marks);
+
+  // Si el sensor falla, se entra con la contraseña, sin cerrar la sesión de otros dispositivos.
+  const logouts = async () => (await (await page.request.get('http://localhost:4010/__logouts')).json()).count;
+  const before = await logouts();
   await reopen();
   await lock.getByRole('button', { name: 'Entrar con contraseña' }).click();
   await expect(page).toHaveURL(/\/es\/login$/);
+  expect(await logouts()).toBe(before);
   await login(page);
 
   await page.goto('/es?seccion=ajustes&pestana=cuenta');
@@ -561,4 +572,15 @@ test('huella: activarla, entrar con ella y quitarla', async ({ page }) => {
   await devices.getByRole('button', { name: /Quitar/ }).click();
   await page.getByRole('button', { name: 'Quitar huella' }).click();
   await expect(devices).toHaveCount(0);
+
+  // Quitada desde otro dispositivo: al abrir, este cierra su sesión en vez de desbloquearse.
+  await page.getByRole('button', { name: 'Activar en este dispositivo' }).click();
+  await page.getByLabel('Contraseña', { exact: true }).fill(USER.password);
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await expect(devices.getByText('(este dispositivo)')).toBeVisible();
+  const [passkey] = await (await page.request.get('http://localhost:4010/auth/passkeys')).json();
+  await page.request.delete(`http://localhost:4010/auth/passkeys/${passkey.id}`);
+  await reopen();
+  await expect(page).toHaveURL(/\/es\/login$/);
+  await expect(page.getByRole('button', { name: 'Entrar con huella' })).toHaveCount(0);
 });

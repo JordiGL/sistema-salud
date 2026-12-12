@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { markHidden, markUnlocked, setLockSetting, shouldLock, shouldLockNow } from './app-lock';
 import { LOCK_SCRIPT } from './app-lock-script';
-import { setDevicePasskey } from './passkeys';
+import { forgetPasskey, getDevicePasskey, hasDevicePasskey, setDevicePasskey } from './passkeys';
 
 const base = { hasPasskey: true, setting: '1', unlocked: true, hiddenAt: null, now: 1_000_000 } as const;
 
@@ -40,6 +40,7 @@ describe('script de antes de pintar', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     delete document.documentElement.dataset.locked;
+    delete document.documentElement.dataset.user;
   });
 
   const run = () => {
@@ -53,8 +54,9 @@ describe('script de antes de pintar', () => {
       expect(shouldLockNow()).toBe(expected);
       expect(run()).toBe(expected);
     };
+    document.documentElement.dataset.user = 'ana';
     check(false);
-    setDevicePasskey('abc');
+    setDevicePasskey('ana', 'abc');
     check(true);
     markUnlocked();
     check(false);
@@ -65,5 +67,33 @@ describe('script de antes de pintar', () => {
     setLockSetting('off');
     sessionStorage.clear();
     check(false);
+  });
+
+  it('en un dispositivo compartido solo bloquea a la cuenta que la tiene activada', () => {
+    setDevicePasskey('ana', 'abc');
+    for (const [user, expected] of [['ana', true], ['luis', false], [undefined, false]] as const) {
+      if (user) document.documentElement.dataset.user = user;
+      else delete document.documentElement.dataset.user;
+      expect(shouldLockNow()).toBe(expected);
+      expect(run()).toBe(expected);
+    }
+  });
+
+  it('la marca antigua (sin cuenta) pasa a la primera cuenta que la usa', () => {
+    localStorage.setItem('vital:passkey', 'abc');
+    document.documentElement.dataset.user = 'ana';
+    expect(run()).toBe(true);
+    expect(getDevicePasskey('ana')).toBe('abc');
+    expect(getDevicePasskey('luis')).toBeNull();
+  });
+
+  it('una huella rechazada deja de ofrecerse, sin tocar las de otras cuentas', () => {
+    setDevicePasskey('ana', 'abc');
+    setDevicePasskey('luis', 'xyz');
+    forgetPasskey('abc');
+    expect(getDevicePasskey('ana')).toBeNull();
+    expect(getDevicePasskey('luis')).toBe('xyz');
+    forgetPasskey('xyz');
+    expect(hasDevicePasskey()).toBe(false);
   });
 });

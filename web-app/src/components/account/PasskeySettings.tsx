@@ -8,6 +8,7 @@ import { ApiError, passkeysApi, type Passkey } from '@/lib/api';
 import { APP_TIME_ZONE } from '@/config/time';
 import {
   SYNCED_PASSKEY,
+  announceRemoved,
   deviceName,
   getDevicePasskey,
   hasPlatformSensor,
@@ -27,7 +28,7 @@ import { Switch } from '@/components/ui/switch';
  * Ajustes → Cuenta: activar la huella en este dispositivo (opcional) y quitar los
  * dispositivos que la tienen. Sin sensor y sin dispositivos, la sección no sale.
  */
-export function PasskeySettings() {
+export function PasskeySettings({ userId }: { userId: string }) {
   const t = useTranslations('Passkeys');
   const locale = useLocale();
   const [passkeys, setPasskeys] = useState<Passkey[] | null>(null);
@@ -44,12 +45,12 @@ export function PasskeySettings() {
     passkeysApi
       .list()
       .then((list) => {
-        setDeviceId(getDevicePasskey());
+        setDeviceId(getDevicePasskey(userId));
         setLock(getLockSetting());
         setPasskeys(list);
       })
       .catch(() => setPasskeys(null));
-  }, []);
+  }, [userId]);
 
   if (!passkeys || (!sensor && passkeys.length === 0)) return null;
 
@@ -68,7 +69,7 @@ export function PasskeySettings() {
       const { id, passkeys: list } = await passkeysApi.register(password, deviceName(navigator.userAgent));
       // Acaba de poner la huella: el bloqueo no salta hasta la próxima vez.
       markUnlocked();
-      setDevicePasskey(id);
+      setDevicePasskey(userId, id);
       setDeviceId(id);
       setPasskeys(list);
       closeActivation();
@@ -77,7 +78,7 @@ export function PasskeySettings() {
       if (isPasskeyCancelled(err)) return;
       // Ya la tiene: se apunta, para ofrecerla al entrar.
       if ((err as Error).name === 'InvalidStateError') {
-        setDevicePasskey(SYNCED_PASSKEY);
+        setDevicePasskey(userId, SYNCED_PASSKEY);
         setDeviceId(SYNCED_PASSKEY);
         closeActivation();
       }
@@ -110,8 +111,9 @@ export function PasskeySettings() {
     if (!passkey) return;
     try {
       await passkeysApi.remove(passkey.id);
+      announceRemoved(passkey.id);
       if (passkey.id === deviceId) {
-        setDevicePasskey(null);
+        setDevicePasskey(userId, null);
         setDeviceId(null);
       }
       setPasskeys((list) => list?.filter((p) => p.id !== passkey.id) ?? null);

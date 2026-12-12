@@ -4,10 +4,16 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { usePathname } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { Fingerprint, Loader2, Lock } from 'lucide-react';
-import { authApi } from '@/lib/api';
-import { isLocked, markHidden, markUnlocked, setLocked, shouldLockNow, subscribeLock } from '@/lib/app-lock';
+import { authApi, passkeysApi, type Passkey } from '@/lib/api';
+import { currentUser, isLocked, markHidden, markUnlocked, setLocked, shouldLockNow, subscribeLock } from '@/lib/app-lock';
 import { clearCachedPages } from '@/lib/clear-session-data';
-import { isPasskeyCancelled, verifyOnDevice } from '@/lib/passkeys';
+import {
+  getDevicePasskey,
+  isPasskeyCancelled,
+  isPasskeyRemoved,
+  setDevicePasskey,
+  verifyOnDevice,
+} from '@/lib/passkeys';
 import { Button } from '@/components/ui/button';
 
 /** Pantalla de bloqueo: pide la huella al abrir la app y al volver a ella. */
@@ -25,9 +31,38 @@ export function AppLock() {
       setLocked(false);
       return;
     }
+    // Con conexión, se mira si la huella de este dispositivo se ha quitado desde otro. Si es
+    // así y la app está bloqueada, no se desbloquea sola (podría ser un móvil perdido): se
+    // cierra la sesión aquí y hay que entrar con la contraseña.
+    const syncPasskey = async () => {
+      const userId = currentUser();
+      const mark = userId && getDevicePasskey(userId);
+      if (!userId || !mark || !navigator.onLine) return;
+      let passkeys: Passkey[];
+      try {
+        passkeys = await passkeysApi.list();
+      } catch {
+        return;
+      }
+      if (!isPasskeyRemoved(mark, passkeys)) return;
+      if (!isLocked()) {
+        setDevicePasskey(userId, null);
+        return;
+      }
+      try {
+        await authApi.logoutDevice();
+      } catch {
+        return;
+      }
+      setDevicePasskey(userId, null);
+      await clearCachedPages();
+      window.location.replace(`/${locale}/login`);
+    };
     const check = () => {
-      if (shouldLockNow()) setLocked(true);
-      else if (!isLocked()) markUnlocked();
+      if (shouldLockNow()) {
+        setLocked(true);
+        syncPasskey();
+      } else if (!isLocked()) markUnlocked();
     };
     const onVisibility = () => {
       if (isLocked()) return;
@@ -35,9 +70,11 @@ export function AppLock() {
       else check();
     };
     check();
+    // Al abrir sin bloqueo también se comprueba (check() ya lo hace si bloquea).
+    if (!isLocked()) syncPasskey();
     document.addEventListener('visibilitychange', onVisibility);
     return () => document.removeEventListener('visibilitychange', onVisibility);
-  }, [onLogin]);
+  }, [onLogin, locale]);
 
   if (!locked || onLogin) return null;
 
@@ -45,7 +82,7 @@ export function AppLock() {
     setBusy(true);
     setError(null);
     try {
-      await verifyOnDevice();
+      await verifyOnDevice(currentUser() ?? '');
       markUnlocked();
       setLocked(false);
     } catch (err) {
@@ -55,13 +92,13 @@ export function AppLock() {
     }
   };
 
-  // La salida si el sensor falla: cerrar la sesión y entrar con la contraseña. Los registros
-  // pendientes de enviar no se borran.
+  // La salida si el sensor falla: cerrar la sesión de este dispositivo y entrar con la
+  // contraseña. Los registros pendientes de enviar no se borran.
   const usePassword = async () => {
     setBusy(true);
     setError(null);
     try {
-      await authApi.logout();
+      await authApi.logoutDevice();
     } catch {
       setError(t('offline'));
       setBusy(false);

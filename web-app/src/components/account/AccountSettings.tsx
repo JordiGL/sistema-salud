@@ -35,7 +35,7 @@ export function AccountSettings() {
           </Link>
         </Button>
       </div>
-      {me && <PasskeySettings />}
+      {me && <PasskeySettings userId={me.id} />}
       {me && defineAbility(me, null).can('read', 'Account') && (
         <div className="p-5">
           <AdminAccounts myId={me.id} />

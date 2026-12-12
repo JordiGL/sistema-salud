@@ -20,6 +20,7 @@ import { SplashScreen } from "@/components/splash-screen";
 import { ServiceWorkerRegister } from "@/components/service-worker";
 import { AppLock } from "@/components/lock/AppLock";
 import { LOCK_SCRIPT } from "@/lib/app-lock-script";
+import { getSessionUserId } from "@/lib/session";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -77,9 +78,11 @@ export default async function RootLayout({
   const background = toBackground(cookieStore.get("background")?.value);
   const accent = toAccent(cookieStore.get("accent")?.value);
   const tone = toTone(cookieStore.get("tone")?.value);
+  // La huella activada en el dispositivo es de cada cuenta: el bloqueo necesita saber cuál es.
+  const userId = (await getSessionUserId()) ?? undefined;
 
   return (
-    <html lang={locale} className={theme === "system" ? undefined : theme} data-background={background} data-accent={accent} data-tone={tone} suppressHydrationWarning>
+    <html lang={locale} className={theme === "system" ? undefined : theme} data-background={background} data-accent={accent} data-tone={tone} data-user={userId} suppressHydrationWarning>
       <body className={inter.className}>
         {/* Antes que nada: con el bloqueo activado, los datos no llegan a verse. */}
         <script dangerouslySetInnerHTML={{ __html: LOCK_SCRIPT }} />

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { deviceName } from './passkeys';
+import { SYNCED_PASSKEY, deviceName, isPasskeyRemoved } from './passkeys';
 
 describe('deviceName', () => {
   it.each([
@@ -9,5 +9,16 @@ describe('deviceName', () => {
     ['algo raro', '?'],
   ])('%s', (userAgent, name) => {
     expect(deviceName(userAgent)).toBe(name);
+  });
+});
+
+describe('isPasskeyRemoved', () => {
+  it.each([
+    ['sigue en la cuenta', 'a', ['a', 'b'], false],
+    ['se ha quitado', 'a', ['b'], true],
+    ['sincronizada y queda alguna', SYNCED_PASSKEY, ['b'], false],
+    ['sincronizada y no queda ninguna', SYNCED_PASSKEY, [], true],
+  ])('%s', (_name, mark, ids, removed) => {
+    expect(isPasskeyRemoved(mark, ids.map((id) => ({ id })))).toBe(removed);
   });
 });

@@ -119,6 +119,21 @@ describe('huellas por HTTP', () => {
     await login(start.challengeToken, response).expect(401);
   });
 
+  it('el contador de usos sube, y si baja no se entra (clave clonada)', async () => {
+    const sensor = await activate('una');
+    const enter = async (counter: number) => {
+      const start = await loginOptions();
+      const response = sensor.login(start.options.challenge, true, counter);
+      return (await login(start.challengeToken, response)).status;
+    };
+    expect(await enter(1)).toBe(200);
+    expect(await enter(2)).toBe(200);
+    // Solo vale si se ha guardado el 2.
+    expect(await enter(2)).toBe(401);
+    expect(await enter(1)).toBe(401);
+    expect(await enter(3)).toBe(200);
+  });
+
   it('no se entra sin huella comprobada, con otra clave ni con un reto ajeno', async () => {
     const sensor = await activate('una');
     const start = await loginOptions();

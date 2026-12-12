@@ -1,6 +1,7 @@
 import 'server-only';
 import { NextResponse } from 'next/server';
 import { SESSION_COOKIE, getTokenExpiry, sessionCookieOptions } from './session';
+import { getTokenSubject } from './session-token';
 import { createRateLimiter } from './rate-limit';
 
 // Común a las dos formas de entrar (contraseña y huella).
@@ -35,7 +36,8 @@ export function apiHeaders(req: Request): Record<string, string> {
 export function sessionResponse(token: string) {
   const exp = getTokenExpiry(token);
   const maxAge = exp ? Math.max(0, exp - Math.floor(Date.now() / 1000)) : undefined;
-  const response = NextResponse.json({ ok: true });
+  // userId: la web apunta de qué cuenta es la huella usada en el dispositivo.
+  const response = NextResponse.json({ ok: true, userId: getTokenSubject(token) });
   response.cookies.set(SESSION_COOKIE, token, sessionCookieOptions(maxAge));
   return response;
 }

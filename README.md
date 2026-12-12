@@ -100,11 +100,13 @@ La web solo oculta botones: quien decide de verdad es la API.
 
 Opcional. Usa *passkeys* (WebAuthn, con [SimpleWebAuthn](https://simplewebauthn.dev)): huella, cara o PIN del dispositivo. La contraseña sirve siempre.
 
-- Se activa en **Ajustes → Cuenta**, en cada dispositivo. Después el login ofrece «Entrar con huella» y la app la pide al abrirse (se puede quitar en Ajustes).
+- Se activa en **Ajustes → Cuenta**, en cada dispositivo y por cada cuenta. Después el login ofrece «Entrar con huella» y la app la pide al abrirse (se puede quitar en Ajustes).
+- En el bloqueo, «Entrar con contraseña» cierra la sesión solo en ese dispositivo.
+- Si se quita una huella desde otro dispositivo, el que la tenía lo detecta al abrir con conexión y, si estaba bloqueado, pide la contraseña.
 - Va ligada al dominio de `WEBAUTHN_RP_ID`: no funciona en los *previews* de Vercel y, si cambia la dirección de la web, hay que activarla de nuevo.
 - En local: `http://localhost:3001` (no la IP del equipo), con Windows Hello o equivalente.
 - Tests: la API usa un sensor de mentira (`src/auth/testing-authenticator.ts`); los de extremo a extremo, el autenticador virtual de Chromium.
-- El script local de emergencia para cambiar una contraseña no borra las huellas; restablecerla desde la administración, sí.
+- Restablecer una contraseña desde la administración (o con el script local de emergencia) borra las huellas de la cuenta y cierra sus sesiones.
 
 ## Despliegue
 
