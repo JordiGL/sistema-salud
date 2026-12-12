@@ -1,5 +1,6 @@
 'use client';
 
+import { SETTINGS_TAB_PARAM, parseSettingsTab, settingsTabValue, type SettingsTabId } from '@/lib/section';
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Bell, Palette, SlidersHorizontal, UserRound, Users } from 'lucide-react';
@@ -12,7 +13,7 @@ import { AccountSettings } from '@/components/account/AccountSettings';
 import { FamilySettings } from '@/components/family/FamilySettings';
 import { useHasModule } from '@/components/modules-provider';
 
-type SettingsTab = 'thresholds' | 'notifications' | 'family' | 'appearance' | 'account';
+type SettingsTab = SettingsTabId;
 
 const ALL_TABS: { id: SettingsTab; icon: typeof Bell }[] = [
   { id: 'thresholds', icon: SlidersHorizontal },
@@ -36,10 +37,18 @@ export function SettingsScreen({ onDirtyChange, initialTab }: { onDirtyChange?: 
   const TABS = ALL_TABS.filter(
     ({ id }) => (id !== 'thresholds' || (hasThresholds && canEdit)) && (id !== 'notifications' || hasAlerts),
   );
-  const [tab, setTab] = useState<SettingsTab>(TABS.find(({ id }) => id === initialTab)?.id ?? TABS[0].id);
+  const [tab, setTab] = useState<SettingsTab>(TABS.find(({ id }) => id === parseSettingsTab(initialTab))?.id ?? TABS[0].id);
+
+  // La pestaña va en la dirección (se sustituye la entrada: «atrás» sale de Ajustes, no recorre pestañas).
+  const changeTab = (next: SettingsTab) => {
+    setTab(next);
+    const url = new URL(window.location.href);
+    url.searchParams.set(SETTINGS_TAB_PARAM, settingsTabValue(next));
+    window.history.replaceState(window.history.state, '', url.pathname + url.search);
+  };
 
   return (
-    <Tabs value={tab} onValueChange={(v) => setTab(v as SettingsTab)} className="bg-card border border-border rounded-2xl shadow-sm divide-y divide-border overflow-hidden animate-in fade-in duration-500">
+    <Tabs value={tab} onValueChange={(v) => changeTab(v as SettingsTab)} className="bg-card border border-border rounded-2xl shadow-sm divide-y divide-border overflow-hidden animate-in fade-in duration-500">
       <div className="p-3">
         <TabsList style={{ gridTemplateColumns: `repeat(${TABS.length}, minmax(0, 1fr))` }} className="grid h-auto w-full p-1 bg-muted border border-border rounded-xl sm:inline-flex sm:w-auto">
           {TABS.map(({ id, icon: Icon }) => (

@@ -71,6 +71,121 @@ test('la pantalla abierta va en la dirección: recargar y «atrás» la respetan
   await expect(page.getByRole('cell', { name: /118.*76/ })).toBeVisible();
 });
 
+test('el historial no se llena de entradas repetidas', async ({ page }) => {
+  await login(page);
+  const pulso = page.getByRole('button', { name: 'Pulso', exact: true }).first();
+  await pulso.click();
+  await pulso.click();
+  await expect(page).toHaveURL(/seccion=pulso/);
+  // Pulsar la misma pantalla no añadió nada: un «atrás» vuelve a Registros.
+  await page.goBack();
+  await expect(page).not.toHaveURL(/seccion=/);
+
+  // Abrir y cerrar Ajustes con su botón deja el historial como estaba.
+  await page.getByRole('button', { name: 'Ajustes' }).click();
+  await expect(page).toHaveURL(/seccion=ajustes/);
+  await page.getByRole('button', { name: 'Ajustes' }).click();
+  await expect(page).not.toHaveURL(/seccion=/);
+  await expect(page.getByRole('cell', { name: /118.*76/ })).toBeVisible();
+
+  // Ajustes abierto por un enlace directo: cerrarlo sustituye la entrada, sin salir de la app.
+  await page.goto('/es?seccion=ajustes');
+  await page.getByRole('button', { name: 'Ajustes' }).click();
+  await expect(page).not.toHaveURL(/seccion=/);
+  await expect(page.getByRole('cell', { name: /118.*76/ })).toBeVisible();
+});
+
+test('la pestaña de Ajustes va en la dirección', async ({ page }) => {
+  await login(page);
+  await page.getByRole('button', { name: 'Ajustes' }).click();
+  await page.getByRole('tab', { name: 'Perfiles' }).click();
+  await expect(page).toHaveURL(/seccion=ajustes&pestana=perfiles/);
+
+  // Recargar se queda en la pestaña; cambiar de pestaña no añade entradas al historial.
+  await page.reload();
+  await expect(page.getByRole('tab', { name: 'Perfiles' })).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('tab', { name: 'Apariencia' }).click();
+  await page.goBack();
+  await expect(page).not.toHaveURL(/seccion=/);
+
+  // Un enlace antiguo (?ajustes=account) pasa a la dirección actual.
+  await page.goto('/es?ajustes=account');
+  await expect(page).toHaveURL(/seccion=ajustes&pestana=cuenta/);
+  await expect(page.getByRole('tab', { name: 'Cuenta' })).toHaveAttribute('aria-selected', 'true');
+  // Una pestaña desconocida abre la primera.
+  await page.goto('/es?seccion=ajustes&pestana=nada');
+  await expect(page.getByLabel('Pulso · Aviso · Si es mayor que')).toHaveValue('100');
+});
+
+test('«atrás» cierra primero el menú y las ventanas, sin cambiar de pantalla', async ({ page }) => {
+  await login(page);
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto('/es');
+  const menu = page.getByRole('dialog', { name: 'Menú Principal' });
+
+  await page.getByRole('button', { name: 'Alternar Menú' }).click();
+  await expect(menu).toBeVisible();
+  await page.goBack();
+  await expect(menu).toBeHidden();
+  await expect(page).not.toHaveURL(/seccion=/);
+
+  // Elegir una pantalla desde el menú no deja entradas de más: un «atrás» vuelve a Registros.
+  await page.getByRole('button', { name: 'Alternar Menú' }).click();
+  await menu.getByRole('button', { name: 'Pulso', exact: true }).click();
+  await expect(page).toHaveURL(/seccion=pulso/);
+  await expect(menu).toBeHidden();
+  await page.goBack();
+  await expect(page).not.toHaveURL(/seccion=/);
+
+  // Cerrarlo de otra forma (Escape, tocar fuera) tampoco las deja.
+  await page.getByRole('button', { name: 'Alternar Menú' }).click();
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+  // La entrada del menú se quitó: la actual es de la pantalla, no del menú.
+  await expect.poll(() => page.evaluate(() => history.state?.vitalaiLayer ?? null)).toBeNull();
+});
+
+test('salir de Ajustes con «atrás» y umbrales sin guardar pregunta antes', async ({ page }) => {
+  await login(page);
+  await page.getByRole('button', { name: 'Ajustes' }).click();
+  const high = page.getByLabel('Pulso · Aviso · Si es mayor que');
+  await high.fill('105');
+
+  await page.goBack();
+  const ask = page.getByRole('dialog', { name: '¿Salir sin guardar?' });
+  await expect(ask).toBeVisible();
+  await expect(page).toHaveURL(/seccion=ajustes/);
+  await ask.getByRole('button', { name: 'Seguir editando' }).click();
+  await expect(high).toHaveValue('105');
+
+  await page.goBack();
+  await page.getByRole('dialog', { name: '¿Salir sin guardar?' }).getByRole('button', { name: 'Salir sin guardar' }).click();
+  await expect(page).not.toHaveURL(/seccion=/);
+  await expect(page.getByRole('cell', { name: /118.*76/ })).toBeVisible();
+});
+
+test('sin conexión, recargar en una gráfica abre la app en esa gráfica', async ({ page, context }) => {
+  await login(page);
+  // El service worker toma el control y guarda la página.
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+
+  await page.getByRole('button', { name: 'Pulso', exact: true }).first().click();
+  await expect(page).toHaveURL(/seccion=pulso/);
+  await expect(page.locator('.recharts-line-curve')).toBeVisible();
+
+  // Esa dirección nunca se pidió al servidor (solo cambió con pushState): no está guardada.
+  await context.setOffline(true);
+  try {
+    await page.reload();
+    await expect(page).toHaveURL(/seccion=pulso/);
+    await expect(page.locator('.recharts-line-curve')).toBeVisible();
+  } finally {
+    await context.setOffline(false);
+  }
+});
+
 test('la pantalla de ajustes se abre y se cierra desde la barra lateral', async ({ page }) => {
   await login(page);
   await page.getByRole('button', { name: 'Ajustes' }).click();
@@ -92,7 +207,7 @@ test('al cambiar de idioma desde Ajustes se sigue en Ajustes', async ({ page }) 
   await page.getByRole('button', { name: 'Català' }).click();
 
   // Solo cambian los textos: misma pantalla y pestaña, dirección en /ca (con su pantalla).
-  await expect(page).toHaveURL(/\/ca\?seccion=ajustes$/);
+  await expect(page).toHaveURL(/\/ca\?seccion=ajustes&pestana=apariencia$/);
   await expect(page.locator('html')).toHaveAttribute('lang', 'ca');
   await expect(page.getByRole('tab', { name: 'Aparença' })).toHaveAttribute('aria-selected', 'true');
   // El splash ya se vio al entrar: no vuelve a salir al cambiar de idioma.
@@ -160,7 +275,7 @@ test('la administradora crea una cuenta y ve su contraseña temporal una sola ve
   await page.getByRole('link', { name: 'Cambiar contraseña' }).click();
   await page.getByRole('button', { name: 'Volver' }).click();
   await expect(page.getByRole('heading', { name: 'Cuentas' })).toBeVisible();
-  await expect(page).not.toHaveURL(/ajustes=/);
+  await expect(page).toHaveURL(/seccion=ajustes&pestana=cuenta/);
 
   await page.getByLabel('Correo', { exact: true }).fill('Abuela@Example.com');
   await page.getByLabel('Nombre (opcional)').fill('Abuela');
@@ -313,6 +428,45 @@ test('con varios perfiles se elige cuál se ve y el informe lleva su nombre', as
   await expect(page.getByRole('cell', { name: /118.*76/ }).first()).toBeVisible();
 });
 
+test('el título de la pestaña dice la pantalla y cambiar de perfil la mantiene', async ({ page }) => {
+  await login(page);
+  await expect(page).toHaveTitle(/^Registros( · .+)? · Vital\.ai$/);
+  await page.getByRole('button', { name: 'Ajustes' }).click();
+  await page.getByRole('tab', { name: 'Perfiles' }).click();
+  await page.getByLabel('Nuevo perfil').fill('Sobrino');
+  await page.getByRole('button', { name: 'Crear perfil' }).click();
+  await expect(page.getByRole('listitem').filter({ hasText: 'Sobrino' })).toBeVisible();
+
+  // Con varios perfiles el título lleva el nombre del abierto.
+  await page.goto('/es?perfil=p1&seccion=pulso');
+  await expect(page).toHaveTitle('Pulso (BPM) · Principal · Vital.ai');
+
+  // Cambiar de perfil mantiene la gráfica.
+  await page.getByRole('combobox', { name: 'Perfil abierto' }).click();
+  await page.getByRole('option', { name: 'Sobrino' }).click();
+  await expect(page).toHaveURL(/perfil=(?!p1)[^&]+&seccion=pulso/);
+  await expect(page).toHaveTitle('Pulso (BPM) · Sobrino · Vital.ai');
+
+  // Una pantalla que no existe se corrige en la dirección.
+  await page.goto('/es?perfil=p1&seccion=nada');
+  await expect(page).not.toHaveURL(/seccion=/);
+  await expect(page).toHaveTitle('Registros · Principal · Vital.ai');
+
+  await page.goto('/es?perfil=p1');
+});
+
+test('?nuevo=1 abre el formulario de nuevo registro una sola vez', async ({ page }) => {
+  await login(page);
+  // Cerrado por defecto.
+  await expect(page.getByPlaceholder('120/80')).toBeHidden();
+  await page.goto('/es?perfil=p1&nuevo=1');
+  await expect(page.getByPlaceholder('120/80')).toBeVisible();
+  // El parámetro se quita: recargar no lo vuelve a abrir.
+  await expect(page).not.toHaveURL(/nuevo=/);
+  await page.reload();
+  await expect(page.getByPlaceholder('120/80')).toBeHidden();
+});
+
 test('en el móvil, con varios perfiles, se ve cuál está abierto sin abrir el menú', async ({ page }) => {
   await login(page);
   // Un segundo perfil (con uno solo no se muestra el nombre).
@@ -331,4 +485,15 @@ test('en el móvil, con varios perfiles, se ve cuál está abierto sin abrir el 
   // Al tocarlo se abre el menú con el selector.
   await header.getByRole('button', { name: 'Perfil abierto' }).click();
   await expect(page.getByRole('dialog').getByRole('combobox', { name: 'Perfil abierto' })).toBeVisible();
+
+  // Elegir el otro perfil cambia de verdad (el menú se cierra sin deshacer el cambio).
+  await page.getByRole('dialog').getByRole('combobox', { name: 'Perfil abierto' }).click();
+  await page.getByRole('option', { name: 'Primo' }).click();
+  await expect(page).toHaveURL(/perfil=(?!p1)/);
+  await expect(header.getByRole('button', { name: 'Perfil abierto' })).toContainText('Primo');
+  await expect(page.getByRole('dialog')).toBeHidden();
+  // Y «atrás» vuelve al perfil anterior.
+  await page.goBack();
+  await expect(page).toHaveURL(/perfil=p1/);
+  await expect(header.getByRole('button', { name: 'Perfil abierto' })).toContainText('Principal');
 });

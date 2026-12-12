@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { ArrowLeft, KeyRound } from 'lucide-react';
 import { authApi } from '@/lib/api';
 import { clearSessionData } from '@/lib/clear-session-data';
-import { SETTINGS_PARAM } from '@/lib/profile-choice';
+import { SECTION_PARAM, SETTINGS_TAB_PARAM, sectionValue, settingsTabValue } from '@/lib/section';
 import { Button } from '@/components/ui/button';
 import { ChangePasswordForm } from './ChangePasswordForm';
 
@@ -20,7 +20,7 @@ export function PasswordChangePage({ required }: { required: boolean }) {
   const router = useRouter();
   // Se llega desde Ajustes → Cuenta: a ahí se vuelve.
   const home = `/${locale}`;
-  const settings = `${home}?${SETTINGS_PARAM}=account`;
+  const settings = `${home}?${SECTION_PARAM}=${sectionValue('settings')}&${SETTINGS_TAB_PARAM}=${settingsTabValue('account')}`;
 
   async function logout() {
     await authApi.logout().catch(() => undefined);

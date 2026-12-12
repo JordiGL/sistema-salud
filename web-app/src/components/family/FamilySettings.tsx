@@ -15,6 +15,7 @@ import { MembersDialog } from './MembersDialog';
 import { RenameDialog } from './RenameDialog';
 import { MeasuresDialog } from './MeasuresDialog';
 import { DeleteProfileDialog } from './DeleteProfileDialog';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { useCurrentProfile } from '@/components/profiles/profile-context';
 import { PROFILE_PARAM } from '@/lib/profile-choice';
 
@@ -31,6 +32,7 @@ export function FamilySettings() {
   const [renaming, setRenaming] = useState<Profile | null>(null);
   const [measuresOf, setMeasuresOf] = useState<Profile | null>(null);
   const [deleting, setDeleting] = useState<Profile | null>(null);
+  const [leaving, setLeaving] = useState<Profile | null>(null);
 
   const load = useCallback(() => {
     profilesApi.list().then(setProfiles).catch(() => toast.error(t('error')));
@@ -73,8 +75,9 @@ export function FamilySettings() {
   }
 
   async function leave(profile: Profile) {
+    setLeaving(null);
     const userId = getCurrentContext().userId;
-    if (!userId || !window.confirm(t('leaveConfirm', { name: profile.name }))) return;
+    if (!userId) return;
     try {
       await profilesApi.removeMember(profile.id, userId);
       reload();
@@ -130,7 +133,7 @@ export function FamilySettings() {
                     <Pencil />
                   </IconAction>
                 )}
-                <IconAction label={t('leave')} destructive onClick={() => leave(profile)}>
+                <IconAction label={t('leave')} destructive onClick={() => setLeaving(profile)}>
                   <LogOut />
                 </IconAction>
                 {profile.role === 'owner' && (
@@ -145,6 +148,17 @@ export function FamilySettings() {
       )}
 
       <MembersDialog profile={membersOf} onClose={() => setMembersOf(null)} />
+      <ConfirmDialog
+        open={leaving !== null}
+        icon={<LogOut size={22} />}
+        title={t('leaveTitle', { name: leaving?.name ?? '' })}
+        description={t('leaveConfirm')}
+        confirmLabel={t('leaveAction')}
+        cancelLabel={t('cancel')}
+        destructive
+        onConfirm={() => leaving && leave(leaving)}
+        onCancel={() => setLeaving(null)}
+      />
       <DeleteProfileDialog
         profile={deleting}
         onClose={() => setDeleting(null)}

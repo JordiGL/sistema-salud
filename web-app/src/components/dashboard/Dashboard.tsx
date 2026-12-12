@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -16,12 +16,17 @@ import { ModulesProvider, type AppModule } from '@/components/modules-provider';
 import { MeasuresProvider } from '@/components/measures-provider';
 import { ProfileProvider } from '@/components/profiles/profile-context';
 import { AuthorsProvider } from '@/components/profiles/authors-context';
-import { PROFILE_COOKIE, SETTINGS_PARAM } from '@/lib/profile-choice';
+import { PROFILE_COOKIE } from '@/lib/profile-choice';
 import { onlyMeasures, type Measure } from '@/lib/measures';
-import { SECTION_PARAM, parseSection, sectionValue } from '@/lib/section';
+import { LAYER_KEY } from '@/lib/close-on-back';
+import { NEW_ENTRY_PARAM, SECTION_PARAM, SETTINGS_TAB_PARAM, parseSection, sectionValue } from '@/lib/section';
+
+/** Marca de las entradas del historial que crea la app al cambiar de pantalla. */
+const APP_ENTRY = 'vitalaiScreen';
 import { clearSessionData } from '@/lib/clear-session-data';
 import { useOfflineSync } from '@/hooks/useOfflineSync';
-import { WifiOff, CloudUpload, Search, UserRound } from 'lucide-react';
+import { WifiOff, CloudUpload, Search, UserRound, SlidersHorizontal } from 'lucide-react';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import type { Metric, HealthEvent, DataChange } from '@/types/metrics';
 import { ExportButtons } from '@/components/health-history/ExportButtons';
 import { useViewMode } from '@/hooks/useViewMode';
@@ -58,6 +63,10 @@ interface DashboardProps {
   /** Cuenta con la sesión abierta (para la cola sin conexión). */
   userId: string | null;
   /** Módulos activos de la cuenta. */
+  /** La dirección pide el formulario de nuevo registro (`?nuevo=1`). */
+  openNewEntry?: boolean;
+  /** Pestaña de Ajustes de la dirección (`?pestana=`). */
+  settingsTab?: string;
   /** Pantalla de la dirección (`?seccion=`); sin ella o desconocida, Registros. */
   initialSection?: string;
   modules: readonly AppModule[];
@@ -68,20 +77,10 @@ interface DashboardProps {
   initialThresholds: ThresholdConfig;
 }
 
-export function Dashboard({ profile, profiles, openSettingsTab, initialSection, userId, modules, measures, initialMetrics, initialEvents, initialThresholds }: DashboardProps) {
+export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initialSection, userId, modules, measures, initialMetrics, initialEvents, initialThresholds }: DashboardProps) {
   // Antes de que ningún hijo llame a la API (sus efectos se ejecutan antes que los de aquí).
   setCurrentProfile(profile.id, userId);
   const canEdit = profile.role !== 'viewer';
-
-  // El parámetro de la pestaña de Ajustes ya cumplió: fuera de la dirección, para que recargar
-  // no vuelva a ella. La pantalla (Ajustes) queda en `?seccion=`.
-  useEffect(() => {
-    if (!openSettingsTab) return;
-    const url = new URL(window.location.href);
-    url.searchParams.delete(SETTINGS_PARAM);
-    url.searchParams.set(SECTION_PARAM, sectionValue('settings')!);
-    window.history.replaceState(null, '', url.pathname + url.search);
-  }, [openSettingsTab]);
 
   // Se recuerda en el dispositivo el último perfil abierto (solo su id).
   useEffect(() => {
@@ -98,44 +97,93 @@ export function Dashboard({ profile, profiles, openSettingsTab, initialSection, 
   const [events, setEvents] = useState<HealthEvent[]>(initialEvents);
 
   const [menuOpen, setMenuOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<DashboardTab>(openSettingsTab ? 'settings' : parseSection(initialSection, measures, modules));
+  const [activeTab, setActiveTab] = useState<DashboardTab>(parseSection(initialSection, measures, modules));
   // Pantalla en la que se estaba antes de abrir Umbrales, para volver al pulsar otra vez.
   const [previousTab, setPreviousTab] = useState<DashboardTab>('history');
 
   // Cambios sin guardar en Umbrales: se pide confirmación antes de salir de esa pantalla.
   const [thresholdsDirty, setThresholdsDirty] = useState(false);
 
-  const changeTab = (tab: DashboardTab) => {
-    if (activeTab === 'settings' && thresholdsDirty) {
-      if (!window.confirm(t('Thresholds.unsavedConfirm'))) return;
-    }
-    if (tab === 'settings' && activeTab === 'settings') {
-      showTab(previousTab);
+  // Salir de Ajustes con umbrales sin guardar: se pregunta antes (con los botones o con «atrás»).
+  const [leaving, setLeaving] = useState<{ tab: DashboardTab; back: boolean } | null>(null);
+  const latest = useRef({ activeTab, thresholdsDirty });
+  useEffect(() => {
+    latest.current = { activeTab, thresholdsDirty };
+  });
+  // Los «popstate» que provoca la propia pantalla al deshacer un «atrás».
+  const ignorePop = useRef(0);
+
+  const confirmLeave = () => {
+    if (!leaving) return;
+    const { tab, back } = leaving;
+    setLeaving(null);
+    setThresholdsDirty(false);
+    latest.current.thresholdsDirty = false;
+    if (back) window.history.back();
+    else changeTab(tab, true);
+  };
+
+  const changeTab = (tab: DashboardTab, discardChanges = false) => {
+    if (activeTab === 'settings' && thresholdsDirty && !discardChanges && tab !== 'settings') {
+      setLeaving({ tab, back: false });
       return;
     }
+    if (tab === 'settings' && activeTab === 'settings') {
+      if (thresholdsDirty && !discardChanges) {
+        setLeaving({ tab: previousTab, back: false });
+        return;
+      }
+      // Cerrar Ajustes: si se llegó desde otra pantalla de la app, «atrás» (así no queda una
+      // entrada de Ajustes por delante); si se llegó por un enlace directo, se sustituye.
+      if (window.history.state?.[APP_ENTRY]) window.history.back();
+      else showTab(previousTab, true);
+      return;
+    }
+    // Pulsar la pantalla en la que ya se está no añade nada al historial.
+    if (tab === activeTab) return;
     if (tab === 'settings') setPreviousTab(activeTab);
     showTab(tab);
   };
 
   // La pantalla abierta va en la dirección: recargar, copiar el enlace y «atrás» funcionan.
-  const showTab = (tab: DashboardTab) => {
+  const showTab = (tab: DashboardTab, replace = false) => {
     setActiveTab(tab);
     const url = new URL(window.location.href);
     const value = sectionValue(tab);
     if (value) url.searchParams.set(SECTION_PARAM, value);
     else url.searchParams.delete(SECTION_PARAM);
-    url.searchParams.delete(SETTINGS_PARAM);
-    window.history.pushState(null, '', url.pathname + url.search);
+    // La pestaña de Ajustes solo vale dentro de Ajustes.
+    url.searchParams.delete(SETTINGS_TAB_PARAM);
+    const target = url.pathname + url.search;
+    // Con el menú abierto, su entrada pasa a ser la de la pantalla nueva (ver close-on-back.ts).
+    if (replace) window.history.replaceState(null, '', target);
+    else if (window.history.state?.[LAYER_KEY]) window.history.replaceState({ [APP_ENTRY]: true }, '', target);
+    else window.history.pushState({ [APP_ENTRY]: true }, '', target);
   };
 
-  // «Atrás» y «adelante» del navegador: se abre la pantalla de la dirección.
+  // «Atrás» y «adelante» del navegador: se abre la pantalla de la dirección. También al
+  // arrancar: sin conexión la página llega guardada sin pantalla y la dirección manda.
   useEffect(() => {
-    const onPop = () => {
+    const fromUrl = () => {
+      if (ignorePop.current > 0) {
+        ignorePop.current -= 1;
+        return;
+      }
       const value = new URL(window.location.href).searchParams.get(SECTION_PARAM);
-      setActiveTab(parseSection(value, measures, modules));
+      const target = parseSection(value, measures, modules);
+      const { activeTab: current, thresholdsDirty: dirty } = latest.current;
+      if (current === 'settings' && dirty && target !== 'settings') {
+        // «Atrás» no se puede impedir: se deshace y se pregunta.
+        ignorePop.current += 1;
+        window.history.forward();
+        setLeaving({ tab: target, back: true });
+        return;
+      }
+      setActiveTab(target);
     };
-    window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
+    fromUrl();
+    window.addEventListener('popstate', fromUrl);
+    return () => window.removeEventListener('popstate', fromUrl);
   }, [measures, modules]);
   // Tarjetas o tabla: se recuerda en el dispositivo (en móvil empieza con tarjetas).
   const [viewMode, setViewMode] = useViewMode();
@@ -235,6 +283,40 @@ export function Dashboard({ profile, profiles, openSettingsTab, initialSection, 
     }
   };
 
+  // El título de la pestaña del navegador dice dónde se está (y de quién, con varios perfiles).
+  // Next vuelve a poner el título general tras un cambio de ruta (sin volver a pintar esto):
+  // se vigila y se restablece.
+  const pageTitle = [getPageTitle(), profiles.length > 1 ? profile.name : null, 'Vital.ai'].filter(Boolean).join(' · ');
+  useEffect(() => {
+    const apply = () => {
+      if (document.title !== pageTitle) document.title = pageTitle;
+    };
+    apply();
+    const observer = new MutationObserver(apply);
+    observer.observe(document.head, { childList: true, subtree: true, characterData: true });
+    return () => observer.disconnect();
+  }, [pageTitle]);
+
+  // `?nuevo=1` ya cumplió: fuera de la dirección, para que recargar no vuelva a abrirlo.
+  useEffect(() => {
+    if (!openNewEntry) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete(NEW_ENTRY_PARAM);
+    window.history.replaceState(window.history.state, '', url.pathname + url.search);
+  }, [openNewEntry]);
+
+  // Si la pantalla de la dirección no existe para este perfil o cuenta (otra medida, otro módulo),
+  // se abre Registros y la dirección se corrige, sin añadir entrada al historial.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const asked = url.searchParams.get(SECTION_PARAM);
+    if (asked && sectionValue(parseSection(asked, measures, modules)) !== asked) {
+      url.searchParams.delete(SECTION_PARAM);
+      url.searchParams.delete(SETTINGS_TAB_PARAM);
+      window.history.replaceState(window.history.state, '', url.pathname + url.search);
+    }
+  }, [measures, modules]);
+
   return (
     <ModulesProvider modules={modules}>
     <MeasuresProvider measures={measures}>
@@ -308,7 +390,7 @@ export function Dashboard({ profile, profiles, openSettingsTab, initialSection, 
           {/* Un lector no añade registros. */}
           {canEdit && (
             <div className="mb-8" hidden={activeTab !== 'history'}>
-              <HealthDataForm onSuccess={refreshData} />
+              <HealthDataForm onSuccess={refreshData} initialOpen={openNewEntry} />
             </div>
           )}
 
@@ -388,7 +470,7 @@ export function Dashboard({ profile, profiles, openSettingsTab, initialSection, 
                 </div>
               </div>
 
-            {activeTab === 'settings' && <SettingsScreen onDirtyChange={setThresholdsDirty} initialTab={openSettingsTab} />}
+            {activeTab === 'settings' && <SettingsScreen onDirtyChange={setThresholdsDirty} initialTab={settingsTab} />}
 
             {activeTab !== 'history' && activeTab !== 'settings' && (
               <MetricChart key={activeTab} config={CHART_CONFIGS[activeTab]} data={metrics} events={events} />
@@ -397,6 +479,18 @@ export function Dashboard({ profile, profiles, openSettingsTab, initialSection, 
         </div>
       </div>
     </div>
+    <ConfirmDialog
+      open={leaving !== null}
+      closeOnBack={false}
+      icon={<SlidersHorizontal size={22} />}
+      title={t('Thresholds.unsavedTitle')}
+      description={t('Thresholds.unsavedConfirm')}
+      confirmLabel={t('Thresholds.unsavedLeave')}
+      cancelLabel={t('Thresholds.unsavedStay')}
+      destructive
+      onConfirm={confirmLeave}
+      onCancel={() => setLeaving(null)}
+    />
     </ThresholdsProvider>
     </AuthorsProvider>
     </ProfileProvider>

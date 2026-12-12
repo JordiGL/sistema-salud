@@ -14,14 +14,16 @@ type EntryTab = 'metrics' | 'events';
 
 interface HealthDataFormProps {
   onSuccess: (change?: DataChange) => void;
+  /** Empieza desplegado (enlace `?nuevo=1`, recordatorio, acceso directo). */
+  initialOpen?: boolean;
 }
 
 /** Panel plegable para añadir registros o eventos. */
-export function HealthDataForm({ onSuccess }: HealthDataFormProps) {
+export function HealthDataForm({ onSuccess, initialOpen = false }: HealthDataFormProps) {
   const profile = useCurrentProfile();
   const profiles = useProfiles();
   const t = useTranslations();
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(initialOpen);
   const [activeTab, setActiveTab] = useState<EntryTab>('metrics');
 
   const openTab = (tab: EntryTab) => {

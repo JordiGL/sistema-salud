@@ -137,7 +137,8 @@ export function buildReminderMessage(
   return {
     title: `${text.title} · ${profile.name ?? 'Vital.ai'}`,
     body: everyDays === 1 ? text.today : text.days(everyDays),
-    url: profileUrl(locale, profile),
+    // Abre ya el formulario de nuevo registro: es para lo que se recuerda.
+    url: `${profileUrl(locale, profile)}&nuevo=1`,
     // Uno por perfil: el de un perfil no sustituye al de otro en el móvil.
     tag: `reminder-${profile.id}`,
   };

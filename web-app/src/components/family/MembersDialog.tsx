@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { IconAction } from '@/components/ui/icon-action';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import {
   Dialog,
   DialogContent,
@@ -84,8 +85,10 @@ export function MembersDialog({ profile, onClose }: { profile: Profile | null; o
     if (profile && (await run(() => profilesApi.addMember(profile.id, email, role)))) setEmail('');
   }
 
+  const [removing, setRemoving] = useState<ProfileMember | null>(null);
   const remove = (member: ProfileMember) => {
-    if (!profile || !window.confirm(t('removeConfirm', { name: member.name ?? member.email ?? '' }))) return;
+    setRemoving(null);
+    if (!profile) return;
     run(() => profilesApi.removeMember(profile.id, member.userId));
   };
 
@@ -132,7 +135,7 @@ export function MembersDialog({ profile, onClose }: { profile: Profile | null; o
                             ))}
                           </select>
                           {!isMe && (
-                            <IconAction label={t('remove')} destructive onClick={() => remove(member)}>
+                            <IconAction label={t('remove')} destructive onClick={() => setRemoving(member)}>
                               <UserMinus />
                             </IconAction>
                           )}
@@ -187,6 +190,17 @@ export function MembersDialog({ profile, onClose }: { profile: Profile | null; o
           </>
         )}
       </DialogContent>
+      <ConfirmDialog
+        open={removing !== null}
+        icon={<UserMinus size={22} />}
+        title={t('removeTitle', { name: removing ? (removing.name ?? removing.email ?? '') : '' })}
+        description={t('removeConfirm')}
+        confirmLabel={t('removeAction')}
+        cancelLabel={t('cancel')}
+        destructive
+        onConfirm={() => removing && remove(removing)}
+        onCancel={() => setRemoving(null)}
+      />
     </Dialog>
   );
 }

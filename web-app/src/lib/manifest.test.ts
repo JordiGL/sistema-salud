@@ -12,6 +12,14 @@ describe('buildManifest', () => {
     expect(buildManifest(null).start_url).toBe('/es');
   });
 
+  it('tiene accesos directos a nuevo registro y a las gráficas, en el idioma', () => {
+    expect(buildManifest('es').shortcuts).toMatchObject([
+      { name: 'Nuevo registro', url: '/es?nuevo=1' },
+      { name: 'Gráficas', url: '/es?seccion=tension' },
+    ]);
+    expect(buildManifest('ca').shortcuts?.[0]).toMatchObject({ name: 'Nou registre', url: '/ca?nuevo=1' });
+  });
+
   it('incluye iconos PNG de 192 y 512 y uno adaptable', () => {
     const icons = buildManifest('es').icons ?? [];
     expect(icons.map((i) => i.sizes)).toEqual(expect.arrayContaining(['192x192', '512x512']));

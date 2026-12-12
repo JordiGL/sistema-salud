@@ -24,6 +24,7 @@ export function ConfirmDialog({
   cancelLabel,
   destructive = false,
   confirmDisabled = false,
+  closeOnBack = true,
   onConfirm,
   onCancel,
 }: {
@@ -36,11 +37,13 @@ export function ConfirmDialog({
   cancelLabel: string;
   destructive?: boolean;
   confirmDisabled?: boolean;
+  /** «Atrás» la cierra (false si quien la abre gestiona el historial). */
+  closeOnBack?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 }) {
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onCancel()}>
+    <Dialog open={open} closeOnBack={closeOnBack} onOpenChange={(next) => !next && onCancel()}>
       <DialogContent className="max-w-md gap-0 overflow-hidden p-0">
         <DialogHeader className="flex-row items-start gap-4 p-6 pb-4 pr-12 text-left space-y-0">
           {icon && (

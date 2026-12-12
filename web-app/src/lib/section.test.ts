@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { MEASURES } from '@/lib/measures';
 import { MODULES } from '@/components/modules-provider';
-import { parseSection, sectionValue } from './section';
+import { parseSection, parseSettingsTab, sectionValue, settingsTabValue } from './section';
 
 describe('pantalla en la dirección', () => {
   it('cada pantalla vuelve a sí misma', () => {
@@ -25,5 +25,20 @@ describe('pantalla en la dirección', () => {
     expect(parseSection('peso', MEASURES, sinGraficas)).toBe('history');
     expect(parseSection('tension', MEASURES, sinGraficas)).toBe('history');
     expect(parseSection('ajustes', MEASURES, sinGraficas)).toBe('settings');
+  });
+});
+
+describe('pestaña de Ajustes en la dirección', () => {
+  it('cada pestaña vuelve a sí misma, con su nombre en español', () => {
+    for (const tab of ['thresholds', 'notifications', 'family', 'appearance', 'account'] as const) {
+      expect(parseSettingsTab(settingsTabValue(tab))).toBe(tab);
+    }
+    expect(settingsTabValue('family')).toBe('perfiles');
+  });
+
+  it('acepta los nombres del antiguo ?ajustes= y descarta lo desconocido', () => {
+    expect(parseSettingsTab('account')).toBe('account');
+    expect(parseSettingsTab('nada')).toBeUndefined();
+    expect(parseSettingsTab(undefined)).toBeUndefined();
   });
 });

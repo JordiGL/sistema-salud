@@ -284,7 +284,7 @@
     "weightLossText": "Pérdida respecto al peso máximo de los últimos",
     "lastUpdated": "Última modificación: {date}",
     "neverUpdated": "Valores por defecto (sin modificar)",
-    "unsavedConfirm": "Hay cambios sin guardar en los umbrales. ¿Salir sin guardar?",
+    "unsavedConfirm": "Hay cambios sin guardar en los umbrales. Si sales ahora, se perderán.",
     "errors": {
       "invalid": "Los umbrales no tienen un formato válido.",
       "notNumber": "{metric}: los límites deben ser números positivos o estar vacíos.",
@@ -293,7 +293,10 @@
       "dangerMinAboveWarning": "{metric}: el mínimo de alerta debe ser menor o igual que el de aviso.",
       "weightDangerBelowWarning": "{metric}: el % de alerta debe ser mayor o igual que el de aviso.",
       "periodDays": "{metric}: los días deben ser un número entero entre 1 y 365."
-    }
+    },
+    "unsavedTitle": "¿Salir sin guardar?",
+    "unsavedLeave": "Salir sin guardar",
+    "unsavedStay": "Seguir editando"
   },
   "HistoryFilters": {
     "search": "Buscar en las notas",
@@ -322,7 +325,9 @@
     "allEventTypes": "Todos los eventos"
   },
   "App": {
-    "description": "Seguimiento de tensión, pulso, oxígeno, peso y CA125, con avisos según tus umbrales."
+    "description": "Seguimiento de tensión, pulso, oxígeno, peso y CA125, con avisos según tus umbrales.",
+    "shortcutNew": "Nuevo registro",
+    "shortcutCharts": "Gráficas"
   },
   "Notifications": {
     "title": "Notificaciones",
@@ -533,7 +538,7 @@
     "rename": "Cambiar el nombre",
     "name": "Nombre",
     "leave": "Dejar el perfil",
-    "leaveConfirm": "¿Dejar el perfil {name}? Dejarás de ver sus datos. Sus datos no se borran.",
+    "leaveConfirm": "Dejarás de ver sus datos. Sus datos no se borran.",
     "roles": {
       "owner": "Propietario",
       "editor": "Editor",
@@ -544,7 +549,7 @@
     "role": "Permiso",
     "you": "tú",
     "remove": "Quitar el acceso",
-    "removeConfirm": "¿Quitar el acceso de {name}? Dejará de ver los datos de este perfil.",
+    "removeConfirm": "Dejará de ver los datos de este perfil.",
     "addPerson": "Dar acceso a alguien",
     "emailPlaceholder": "Correo de su cuenta",
     "add": "Dar acceso",
@@ -576,7 +581,11 @@
     "deleteType": "Escribe «{name}» para confirmar",
     "deleteConfirm": "Borrar el perfil",
     "deleting": "Borrando…",
-    "deleted": "Perfil borrado"
+    "deleted": "Perfil borrado",
+    "leaveTitle": "¿Dejar el perfil {name}?",
+    "leaveAction": "Dejar el perfil",
+    "removeTitle": "¿Quitar el acceso de {name}?",
+    "removeAction": "Quitar el acceso"
   },
   "ProfileAlerts": {
     "title": "Avisos de cada perfil",

@@ -191,7 +191,7 @@ describe('buildReminderMessage', () => {
     const b = buildReminderMessage(2, 'es', { id: 'b' });
     expect(a).toMatchObject({
       title: 'Recordatorio · Abuela',
-      url: '/es?perfil=a',
+      url: '/es?perfil=a&nuevo=1',
       tag: 'reminder-a',
     });
     expect(b.title).toBe('Recordatorio · Vital.ai');

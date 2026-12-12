@@ -284,7 +284,7 @@
     "weightLossText": "Pèrdua respecte al pes màxim dels últims",
     "lastUpdated": "Última modificació: {date}",
     "neverUpdated": "Valors per defecte (sense modificar)",
-    "unsavedConfirm": "Hi ha canvis sense desar als llindars. Vols sortir sense desar?",
+    "unsavedConfirm": "Hi ha canvis sense desar als llindars. Si surts ara, es perdran.",
     "errors": {
       "invalid": "Els llindars no tenen un format vàlid.",
       "notNumber": "{metric}: els límits han de ser números positius o estar buits.",
@@ -293,7 +293,10 @@
       "dangerMinAboveWarning": "{metric}: el mínim d'alerta ha de ser més petit o igual que el d'avís.",
       "weightDangerBelowWarning": "{metric}: el % d'alerta ha de ser més gran o igual que el d'avís.",
       "periodDays": "{metric}: els dies han de ser un nombre enter entre 1 i 365."
-    }
+    },
+    "unsavedTitle": "Vols sortir sense desar?",
+    "unsavedLeave": "Surt sense desar",
+    "unsavedStay": "Continua editant"
   },
   "HistoryFilters": {
     "search": "Cerca a les notes",
@@ -322,7 +325,9 @@
     "allEventTypes": "Tots els esdeveniments"
   },
   "App": {
-    "description": "Seguiment de tensió, pols, oxigen, pes i CA125, amb avisos segons els teus llindars."
+    "description": "Seguiment de tensió, pols, oxigen, pes i CA125, amb avisos segons els teus llindars.",
+    "shortcutNew": "Nou registre",
+    "shortcutCharts": "Gràfiques"
   },
   "Notifications": {
     "title": "Notificacions",
@@ -533,7 +538,7 @@
     "rename": "Canviar el nom",
     "name": "Nom",
     "leave": "Deixar el perfil",
-    "leaveConfirm": "Deixar el perfil {name}? Deixaràs de veure les seves dades. Les dades no s'esborren.",
+    "leaveConfirm": "Deixaràs de veure'n les dades. Les dades no s'esborren.",
     "roles": {
       "owner": "Propietari",
       "editor": "Editor",
@@ -544,7 +549,7 @@
     "role": "Permís",
     "you": "tu",
     "remove": "Treure l'accés",
-    "removeConfirm": "Treure l'accés de {name}? Deixarà de veure les dades d'aquest perfil.",
+    "removeConfirm": "Deixarà de veure les dades d'aquest perfil.",
     "addPerson": "Donar accés a algú",
     "emailPlaceholder": "Correu del seu compte",
     "add": "Donar accés",
@@ -576,7 +581,11 @@
     "deleteType": "Escriu «{name}» per confirmar",
     "deleteConfirm": "Esborra el perfil",
     "deleting": "Esborrant…",
-    "deleted": "Perfil esborrat"
+    "deleted": "Perfil esborrat",
+    "leaveTitle": "Vols deixar el perfil {name}?",
+    "leaveAction": "Deixa el perfil",
+    "removeTitle": "Vols treure l'accés de {name}?",
+    "removeAction": "Treu l'accés"
   },
   "ProfileAlerts": {
     "title": "Avisos de cada perfil",

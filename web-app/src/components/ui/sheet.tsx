@@ -6,8 +6,13 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { X } from "lucide-react"
 
 import { cn } from "@/lib/utils"
+import { useCloseOnBack } from "@/lib/close-on-back"
 
-const Sheet = SheetPrimitive.Root
+/** Panel lateral: «atrás» lo cierra. */
+function Sheet(props: React.ComponentProps<typeof SheetPrimitive.Root>) {
+  useCloseOnBack(props.open === true, () => props.onOpenChange?.(false))
+  return <SheetPrimitive.Root {...props} />
+}
 
 const SheetTrigger = SheetPrimitive.Trigger
 

@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation';
 import { getSessionToken } from '@/lib/session';
 import { loadProfileData } from '@/lib/server-api';
 import { PROFILE_PARAM, SETTINGS_PARAM, requestedProfile } from '@/lib/profile-choice';
-import { SECTION_PARAM } from '@/lib/section';
+import { NEW_ENTRY_PARAM, SECTION_PARAM, SETTINGS_TAB_PARAM, parseSettingsTab, settingsTabValue } from '@/lib/section';
 import { Dashboard } from '@/components/dashboard/Dashboard';
 import { NoProfile } from '@/components/profiles/NoProfile';
 
@@ -17,8 +17,20 @@ export default async function Home({ params, searchParams }: {
   if (!(await getSessionToken())) redirect(`/${locale}/login`);
 
   const requested = requestedProfile(query);
-  const settingsParam = query[SETTINGS_PARAM];
-  const settingsTab = typeof settingsParam === 'string' ? settingsParam : undefined;
+  const one = (name: string) => (typeof query[name] === 'string' ? (query[name] as string) : undefined);
+
+  // Enlace antiguo (?ajustes=account): se pasa a la dirección actual.
+  const legacyTab = one(SETTINGS_PARAM);
+  if (legacyTab !== undefined) {
+    const next = new URLSearchParams();
+    if (requested) next.set(PROFILE_PARAM, requested);
+    next.set(SECTION_PARAM, 'ajustes');
+    const tab = parseSettingsTab(legacyTab);
+    if (tab) next.set(SETTINGS_TAB_PARAM, settingsTabValue(tab));
+    redirect(`/${locale}?${next.toString()}`);
+  }
+  const settingsTab = one(SETTINGS_TAB_PARAM);
+  const openNew = one(NEW_ENTRY_PARAM);
   const sectionParam = query[SECTION_PARAM];
   const section = typeof sectionParam === 'string' ? sectionParam : undefined;
   const data = await loadProfileData(locale, requested);
@@ -28,8 +40,9 @@ export default async function Home({ params, searchParams }: {
   if (data.profiles.length > 1 && requested !== data.profile.id) {
     const next = new URLSearchParams({ [PROFILE_PARAM]: data.profile.id });
     // Sin perder a dónde iba (por ejemplo, a una pestaña de Ajustes).
-    if (settingsTab) next.set(SETTINGS_PARAM, settingsTab);
     if (section) next.set(SECTION_PARAM, section);
+    if (settingsTab) next.set(SETTINGS_TAB_PARAM, settingsTab);
+    if (openNew) next.set(NEW_ENTRY_PARAM, openNew);
     redirect(`/${locale}?${next.toString()}`);
   }
 
@@ -37,7 +50,8 @@ export default async function Home({ params, searchParams }: {
     <main>
       <Dashboard
         key={data.profile.id}
-        openSettingsTab={settingsTab}
+        settingsTab={settingsTab}
+        openNewEntry={openNew !== undefined}
         initialSection={section}
         userId={data.userId}
         modules={data.modules}

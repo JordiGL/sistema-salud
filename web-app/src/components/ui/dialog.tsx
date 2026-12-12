@@ -5,8 +5,16 @@ import * as DialogPrimitive from "@radix-ui/react-dialog"
 import { X } from "lucide-react"
 
 import { cn } from "@/lib/utils"
+import { useCloseOnBack } from "@/lib/close-on-back"
 
-const Dialog = DialogPrimitive.Root
+/** Ventana: «atrás» la cierra (closeOnBack={false} para quien gestione el historial él mismo). */
+function Dialog({
+  closeOnBack = true,
+  ...props
+}: React.ComponentProps<typeof DialogPrimitive.Root> & { closeOnBack?: boolean }) {
+  useCloseOnBack(props.open === true, () => props.onOpenChange?.(false), closeOnBack)
+  return <DialogPrimitive.Root {...props} />
+}
 
 const DialogTrigger = DialogPrimitive.Trigger
 

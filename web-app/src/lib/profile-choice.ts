@@ -17,8 +17,8 @@ export function chooseProfile<T extends { id: string }>(
 }
 
 /**
- * Parámetro para abrir la app ya en Ajustes, en una pestaña (`/es?ajustes=cuenta`): por
- * ejemplo, al volver de la página de cambiar la contraseña.
+ * Parámetro antiguo para abrir Ajustes en una pestaña (`/es?ajustes=account`). Ya no se
+ * genera (ahora es `?seccion=ajustes&pestana=cuenta`); se acepta por los enlaces guardados.
  */
 export const SETTINGS_PARAM = 'ajustes';
 

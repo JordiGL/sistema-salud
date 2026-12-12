@@ -35,3 +35,30 @@ export function parseSection(
   }
   return tab;
 }
+
+/** Parámetro para abrir ya el formulario de nuevo registro (`/es?nuevo=1`), si la cuenta puede editar. */
+export const NEW_ENTRY_PARAM = 'nuevo';
+
+/** Parámetro con la pestaña de Ajustes (`/es?seccion=ajustes&pestana=cuenta`). */
+export const SETTINGS_TAB_PARAM = 'pestana';
+
+const SETTINGS_TAB_VALUE = {
+  thresholds: 'umbrales',
+  notifications: 'notificaciones',
+  family: 'perfiles',
+  appearance: 'apariencia',
+  account: 'cuenta',
+} as const;
+export type SettingsTabId = keyof typeof SETTINGS_TAB_VALUE;
+
+export const settingsTabValue = (tab: SettingsTabId): string => SETTINGS_TAB_VALUE[tab];
+
+/**
+ * Pestaña de Ajustes que pide la dirección. Acepta también los nombres internos
+ * (`account`, `family`…) del antiguo `?ajustes=`, que ya no se genera pero puede estar en
+ * enlaces guardados. Undefined si no existe: se abre la primera pestaña disponible.
+ */
+export function parseSettingsTab(value: string | null | undefined): SettingsTabId | undefined {
+  const tabs = Object.keys(SETTINGS_TAB_VALUE) as SettingsTabId[];
+  return tabs.find((tab) => tab === value || SETTINGS_TAB_VALUE[tab] === value);
+}

@@ -1,9 +1,12 @@
 // Service worker de Vital.ai: permite abrir la app sin conexión.
 // - Archivos estáticos de Next (/_next/static): primero caché (llevan hash, no cambian).
-// - Páginas: primero red; sin conexión se usa la última versión guardada.
+// - Páginas: primero red; sin conexión se usa la última versión guardada. La pantalla en la
+//   que se está (?seccion=) no cuenta: es la misma página, y la app la lee de la dirección.
 // - Las llamadas a /api nunca se guardan en caché.
 // - Cada despliegue trae ficheros nuevos: los guardados hace más de 30 días se borran,
 //   para que la caché no crezca sin fin (si aún se usan, se vuelven a descargar).
+
+importScripts('/sw-paths.js');
 
 const CACHE = 'vitalai-v1';
 const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
@@ -63,10 +66,15 @@ async function networkFirst(request) {
   const cache = await caches.open(CACHE);
   try {
     const response = await fetch(request);
-    if (response.ok) cache.put(request, response.clone());
+    if (response.ok) {
+      cache.put(request, response.clone());
+      // También sin la pantalla: sirve para cualquiera de ellas sin conexión.
+      const key = pageKey(request.url);
+      if (key !== request.url) cache.put(key, response.clone());
+    }
     return response;
   } catch (error) {
-    const cached = await cache.match(request);
+    const cached = (await cache.match(request)) ?? (await cache.match(pageKey(request.url)));
     if (cached) return cached;
     throw error;
   }

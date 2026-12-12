@@ -34,6 +34,8 @@ const DYNAMIC_PREFIXES = [
   'Notifications.needs-install',
   'Notifications.denied',
   'Notifications.testError',
+  // Accesos directos del manifiesto: MESSAGES[locale].App.shortcutNew.
+  'App.shortcut',
 ];
 
 const sourceCode = (() => {
