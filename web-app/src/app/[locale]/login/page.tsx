@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Lock, ArrowRight, Loader2, Mail } from 'lucide-react';
+import { Lock, ArrowRight, Fingerprint, Loader2, Mail } from 'lucide-react';
+import { markUnlocked } from '@/lib/app-lock';
+import { getDevicePasskey, hasPlatformSensor, isPasskeyCancelled, setDevicePasskey } from '@/lib/passkeys';
 import { ApiError, authApi } from '@/lib/api';
 import { clearCachedPages } from '@/lib/clear-session-data';
 import { toast } from 'sonner';
@@ -20,13 +22,54 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Solo se ofrece la huella donde ya se ha activado: sin ninguna guardada, el sistema
+  // pediría una llave USB.
+  const [passkey, setPasskey] = useState(false);
   const router = useRouter();
+
+  useEffect(() => {
+    hasPlatformSensor().then((sensor) => setPasskey(sensor && getDevicePasskey() !== null));
+  }, []);
 
   // Aquí se llega sin sesión (también si ha caducado sola): no deben quedar en el
   // dispositivo páginas con datos. Sin conexión no se toca nada.
   useEffect(() => {
     if (navigator.onLine) clearCachedPages();
   }, []);
+
+  const enter = () => {
+    // Recién identificado: no hay que desbloquear.
+    markUnlocked();
+    toast.success(t('Toast.loginSuccess'));
+    // replace: el login no queda en el historial, así "atrás" no vuelve a él.
+    router.replace(`/${locale}`);
+    router.refresh();
+  };
+
+  const handlePasskey = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      setDevicePasskey(await authApi.loginWithPasskey());
+      enter();
+    } catch (err) {
+      // Si se cancela no se dice nada: se queda en la pantalla, con la contraseña.
+      if (!isPasskeyCancelled(err)) {
+        // La huella ya no vale (quitada o cuenta restablecida): no se vuelve a ofrecer.
+        if (err instanceof ApiError && err.status === 401) {
+          setDevicePasskey(null);
+          setPasskey(false);
+        }
+        const message = t(
+          err instanceof ApiError && err.status === 429 ? 'Toast.loginTooManyAttempts' : 'Passkeys.loginError',
+        );
+        setError(message);
+        toast.error(message);
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -37,12 +80,7 @@ export default function LoginPage() {
       // La web guarda el token en una cookie httpOnly.
       await authApi.login({ username, password });
 
-      toast.success(t('Toast.loginSuccess'));
-
-      // replace: el login no queda en el historial, así "atrás" no vuelve a él.
-      router.replace(`/${locale}`);
-      router.refresh();
-
+      enter();
     } catch (err) {
       // 429: demasiados intentos seguidos.
       const key =
@@ -142,6 +180,18 @@ export default function LoginPage() {
             {loading ? <Loader2 className="animate-spin" /> : <>{t('Login.button')} <ArrowRight size={18} /></>}
           </Button>
         </form>
+
+        {passkey && (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={loading}
+            onClick={handlePasskey}
+            className="w-full h-auto py-3 mt-3 rounded-xl font-bold"
+          >
+            <Fingerprint size={18} /> {t('Passkeys.login')}
+          </Button>
+        )}
       </div>
       </main>
     </div>

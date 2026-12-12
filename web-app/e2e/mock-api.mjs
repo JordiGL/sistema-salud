@@ -23,8 +23,10 @@ const ALL_MEASURES = ['bloodPressure', 'pulse', 'spo2', 'ca125', 'weight'];
 const measures = {};
 const ALL_MODULES = ['alerts', 'exports', 'report', 'thresholds', 'charts', 'devices'];
 const accounts = [
-  { id: 'test', email: USER.email, name: null, isAdmin: true, disabled: false, mustChangePassword: false, lastLoginAt: new Date().toISOString(), createdAt: new Date().toISOString(), modules: ALL_MODULES },
+  { id: 'test', email: USER.email, name: null, isAdmin: true, disabled: false, mustChangePassword: false, lastLoginAt: new Date().toISOString(), createdAt: new Date().toISOString(), modules: ALL_MODULES, passkeys: 0 },
 ];
+
+const passkeys = [];
 
 const json = (res, status, body) => {
   res.writeHead(status, { 'Content-Type': 'application/json' });
@@ -49,6 +51,44 @@ createServer(async (req, res) => {
       ? json(res, 200, { access_token: TOKEN })
       : json(res, 401, { message: 'Credenciales incorrectas' });
   }
+
+  // Huellas: sin comprobar firmas (eso lo prueban los tests de la API).
+  if (req.method === 'POST' && pathname === '/auth/passkeys/login/options') {
+    return json(res, 200, { challengeToken: 'reto', options: { challenge: b64('entrar'), rpId: 'localhost', userVerification: 'required' } });
+  }
+  if (req.method === 'POST' && pathname === '/auth/passkeys/login') {
+    const { response } = await readBody(req);
+    return passkeys.some((p) => p.id === response.id)
+      ? json(res, 200, { access_token: TOKEN })
+      : json(res, 401, { message: 'PASSKEY_REJECTED' });
+  }
+  if (req.method === 'GET' && pathname === '/auth/passkeys') return json(res, 200, passkeys);
+  if (req.method === 'POST' && pathname === '/auth/passkeys/register/options') {
+    const { password } = await readBody(req);
+    if (password !== USER.password) return json(res, 400, { message: 'WRONG_PASSWORD' });
+    return json(res, 200, {
+      challengeToken: 'reto',
+      options: {
+        challenge: b64('registrar'),
+        rp: { id: 'localhost', name: 'Vital.ai' },
+        user: { id: b64('test'), name: USER.email, displayName: USER.email },
+        pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
+        authenticatorSelection: { authenticatorAttachment: 'platform', residentKey: 'required', userVerification: 'required' },
+      },
+    });
+  }
+  if (req.method === 'POST' && pathname === '/auth/passkeys/register') {
+    const { response, deviceName } = await readBody(req);
+    passkeys.push({ id: response.id, deviceName, createdAt: new Date().toISOString(), lastUsedAt: null });
+    return json(res, 201, passkeys);
+  }
+  if (req.method === 'DELETE' && pathname.startsWith('/auth/passkeys/')) {
+    const index = passkeys.findIndex((p) => p.id === pathname.split('/').pop());
+    if (index >= 0) passkeys.splice(index, 1);
+    return json(res, 204);
+  }
+
+  if (req.method === 'POST' && pathname === '/auth/logout') return json(res, 204);
 
   if (req.method === 'GET' && pathname === '/profiles') return json(res, 200, profiles);
   if (req.method === 'POST' && pathname === '/profiles') {
@@ -155,7 +195,7 @@ createServer(async (req, res) => {
   if (req.method === 'POST' && pathname === '/admin/users') {
     const { email, name } = await readBody(req);
     if (accounts.some(a => a.email === email.toLowerCase())) return json(res, 409, { message: 'EMAIL_IN_USE' });
-    const account = { id: `u${nextId++}`, email: email.toLowerCase(), name: name ?? null, isAdmin: false, disabled: false, mustChangePassword: true, lastLoginAt: null, createdAt: new Date().toISOString(), modules: [...ALL_MODULES], soleOwnerProfiles: 2 };
+    const account = { id: `u${nextId++}`, email: email.toLowerCase(), name: name ?? null, isAdmin: false, disabled: false, mustChangePassword: true, lastLoginAt: null, createdAt: new Date().toISOString(), modules: [...ALL_MODULES], soleOwnerProfiles: 2, passkeys: 0 };
     accounts.push(account);
     return json(res, 201, { account, temporaryPassword: 'abcd-efgh-jkmn' });
   }

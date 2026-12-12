@@ -34,6 +34,7 @@ const TABLES = {
   healthEvents: 'health_events',
   settings: 'Setting',
   pushSubscriptions: 'push_subscriptions',
+  passkeys: 'passkeys',
 } as const;
 
 const existing = new Set(

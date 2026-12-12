@@ -1,0 +1,33 @@
+# Cómo hacer un modal
+
+Consultar **siempre** antes de crear o cambiar una ventana. Todas deben verse igual.
+
+## Confirmar algo o pedir un dato: `ConfirmDialog`
+
+[confirm-dialog.tsx](web-app/src/components/ui/confirm-dialog.tsx). **No montar un `Dialog` a mano** para esto.
+
+| Parte | Regla |
+|---|---|
+| Icono | Siempre, `size={22}`, en `icon` (el componente pone el círculo) |
+| Título | Qué se va a hacer; si es una pregunta, con el nombre de lo afectado |
+| `description` | Una o dos frases con la consecuencia |
+| Cuerpo (`children`) | Detalle o campos |
+| Botones | «Cancelar» y un verbo concreto («Quitar huella», no «Aceptar») |
+| `destructive` | Solo si se borra o se quita algo |
+
+- **Con campos:** `asForm`, y `autoFocus` en el primer campo. Enter confirma.
+- **Mientras trabaja:** `confirmDisabled` y el icono cambia a `Loader2` girando.
+- No repetir en la etiqueta de un campo lo que ya dice la descripción: etiqueta `sr-only` y `placeholder`.
+- Se cierra con Escape, con la X y con «atrás» (ya viene hecho).
+
+Ejemplo: activar la huella en [PasskeySettings.tsx](web-app/src/components/account/PasskeySettings.tsx).
+
+## Lista de opciones que se guardan al momento
+
+Como [ModulesDialog.tsx](web-app/src/components/account/ModulesDialog.tsx):
+`DialogContent` con `max-w-md p-0 gap-0`, cabecera y pie con `p-4` y borde, filas separadas con
+`divide-y` y un `Switch` por fila.
+
+## Textos
+
+En `messages/es.json` y `ca.json`, los dos.

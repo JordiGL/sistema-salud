@@ -71,6 +71,26 @@ model User {
   disabledModules   UserModule[]
   metricsAuthored   HealthMetric[] @relation("MetricAuthor")
   eventsAuthored    HealthEvent[]  @relation("EventAuthor")
+  passkeys          Passkey[]
+}
+
+/// Huella o cara registrada en un dispositivo (WebAuthn). Solo la clave pública.
+model Passkey {
+  /// Identificador de la credencial que da el dispositivo (base64url).
+  id         String    @id
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Clave pública en base64url (texto, para que la copia de seguridad en JSON la conserve).
+  publicKey  String
+  /// Contador de usos del autenticador (muchos dejan siempre 0).
+  counter    Int       @default(0)
+  transports String[]
+  deviceName String
+  createdAt  DateTime  @default(now())
+  lastUsedAt DateTime?
+
+  @@index([userId])
+  @@map("passkeys")
 }
 
 /// Persona cuyos datos de salud se registran. Independiente de las cuentas: varias

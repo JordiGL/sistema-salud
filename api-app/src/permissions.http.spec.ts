@@ -19,6 +19,8 @@ import { memorySettingsRepository } from './settings/persistence/memory-settings
 import { PushSubscriptionRepository } from './notifications/persistence/push-subscription.repository.js';
 import { memoryPushSubscriptionRepository } from './notifications/persistence/memory-push-subscription.repository.js';
 import { LoginRateLimiter } from './auth/business/login-rate-limiter.js';
+import { PasskeyRepository } from './auth/persistence/passkey.repository.js';
+import { memoryPasskeyRepository } from './auth/persistence/memory-passkey.repository.js';
 
 const account = (id: string) => ({
   id,
@@ -66,6 +68,8 @@ describe('permisos por ruta', () => {
           Object.fromEntries(NAMES.map((n) => [n, account(n)])),
         ),
       )
+      .overrideProvider(PasskeyRepository)
+      .useValue(memoryPasskeyRepository())
       .overrideProvider(SettingsRepository)
       .useValue(memorySettingsRepository())
       .overrideProvider(PushSubscriptionRepository)

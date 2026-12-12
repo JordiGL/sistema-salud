@@ -18,6 +18,8 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { SYSTEM_THEME_SCRIPT, THEME_COLORS, toThemePreference } from "@/config/theme";
 import { SplashScreen } from "@/components/splash-screen";
 import { ServiceWorkerRegister } from "@/components/service-worker";
+import { AppLock } from "@/components/lock/AppLock";
+import { LOCK_SCRIPT } from "@/lib/app-lock-script";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -79,6 +81,8 @@ export default async function RootLayout({
   return (
     <html lang={locale} className={theme === "system" ? undefined : theme} data-background={background} data-accent={accent} data-tone={tone} suppressHydrationWarning>
       <body className={inter.className}>
+        {/* Antes que nada: con el bloqueo activado, los datos no llegan a verse. */}
+        <script dangerouslySetInnerHTML={{ __html: LOCK_SCRIPT }} />
         {theme === "system" && <script dangerouslySetInnerHTML={{ __html: SYSTEM_THEME_SCRIPT }} />}
         {/* El splash solo se ve la primera vez en cada sesión: este script lo oculta
             antes de pintar si ya se vio (p. ej. al recargar o cambiar de idioma). */}
@@ -94,6 +98,7 @@ export default async function RootLayout({
             <SplashScreen />
             <ServiceWorkerRegister />
             {children}
+            <AppLock />
             <AppToaster />
           </ThemeProvider>
         </LocaleProvider>

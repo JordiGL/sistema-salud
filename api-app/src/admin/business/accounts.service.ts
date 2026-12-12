@@ -7,6 +7,7 @@ import {
 import { subject } from '@casl/ability';
 import { defineAbility } from '../../permissions/abilities.js';
 import { UserRepository } from '../../auth/persistence/user.repository.js';
+import { PasskeyRepository } from '../../auth/persistence/passkey.repository.js';
 import {
   generateTemporaryPassword,
   hashPassword,
@@ -32,6 +33,8 @@ export interface AccountSummary {
   modules: AppModule[];
   /** Perfiles de los que es la única propietaria activa (solo el número). */
   soleOwnerProfiles: number;
+  /** Dispositivos con huella (solo el número). */
+  passkeys: number;
 }
 
 const summary = (
@@ -47,6 +50,7 @@ const summary = (
   },
   disabledModules: readonly string[] = [],
   soleOwnerProfiles = 0,
+  passkeys = 0,
 ): AccountSummary => ({
   id: user.id,
   email: user.email,
@@ -58,6 +62,7 @@ const summary = (
   createdAt: user.createdAt,
   modules: enabledModules(user.isAdmin, disabledModules),
   soleOwnerProfiles,
+  passkeys,
 });
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -68,16 +73,25 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  */
 @Injectable()
 export class AccountsService {
-  constructor(private readonly users: UserRepository) {}
+  constructor(
+    private readonly users: UserRepository,
+    private readonly passkeys: PasskeyRepository,
+  ) {}
 
   async list(): Promise<AccountSummary[]> {
-    const [users, disabled, sole] = await Promise.all([
+    const [users, disabled, sole, passkeys] = await Promise.all([
       this.users.findAll(),
       this.users.findDisabledModules(),
       this.users.soleOwnerCounts(),
+      this.passkeys.countByUser(),
     ]);
     return users.map((user) =>
-      summary(user, disabled.get(user.id), sole.get(user.id) ?? 0),
+      summary(
+        user,
+        disabled.get(user.id),
+        sole.get(user.id) ?? 0,
+        passkeys.get(user.id) ?? 0,
+      ),
     );
   }
 
@@ -101,10 +115,15 @@ export class AccountsService {
     return { account: summary(user), temporaryPassword };
   }
 
-  /** Nueva contraseña temporal; las sesiones abiertas de esa cuenta se cierran. */
+  /**
+   * Nueva contraseña temporal; las sesiones abiertas de esa cuenta se cierran y sus
+   * huellas se borran (móvil perdido o acceso sospechoso).
+   */
   async resetPassword(id: string): Promise<{ temporaryPassword: string }> {
     await this.find(id);
     const temporaryPassword = generateTemporaryPassword();
+    // Antes del cambio: si fallara, se repite y no queda ninguna huella olvidada.
+    await this.passkeys.deleteAll(id);
     await this.users.update(
       id,
       {
@@ -137,6 +156,7 @@ export class AccountsService {
       throw new BadRequestException('CANNOT_CHANGE_SELF');
     }
     const disabling = changes.disabled === true && user.disabledAt === null;
+    if (changes.disabled === true) await this.passkeys.deleteAll(id);
     const updated = await this.users.update(
       id,
       {
@@ -173,11 +193,17 @@ export class AccountsService {
   private async withModules(
     user: Parameters<typeof summary>[0],
   ): Promise<AccountSummary> {
-    const [disabled, sole] = await Promise.all([
+    const [disabled, sole, passkeys] = await Promise.all([
       this.users.findDisabledModules(user.id),
       this.users.soleOwnerCounts(),
+      this.passkeys.countByUser(),
     ]);
-    return summary(user, disabled.get(user.id), sole.get(user.id) ?? 0);
+    return summary(
+      user,
+      disabled.get(user.id),
+      sole.get(user.id) ?? 0,
+      passkeys.get(user.id) ?? 0,
+    );
   }
 
   private async find(id: string) {

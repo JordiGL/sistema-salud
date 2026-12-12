@@ -59,6 +59,14 @@ export class AuthService {
       throw new UnauthorizedException(TEMP_PASSWORD_EXPIRED);
     }
 
+    return this.startSession(user, now);
+  }
+
+  /** Abre una sesión de una cuenta ya comprobada (con contraseña o con huella). */
+  async startSession(
+    user: Pick<SessionUser, 'id' | 'email' | 'sessionVersion'>,
+    now = new Date(),
+  ): Promise<{ access_token: string }> {
     await this.users.update(user.id, { lastLoginAt: now });
     return this.issueToken(user);
   }

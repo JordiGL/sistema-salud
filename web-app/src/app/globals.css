@@ -252,3 +252,13 @@ input:-webkit-autofill:focus {
       print-color-adjust: exact;
    }
 }
+
+/* Bloqueo con huella: solo se ve su pantalla (también tapa ventanas y avisos). */
+html[data-locked] body {
+  visibility: hidden;
+}
+
+html[data-locked] [data-lock-screen] {
+  visibility: visible;
+  pointer-events: auto;
+}

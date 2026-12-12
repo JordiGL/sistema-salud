@@ -57,6 +57,17 @@ El administrador gestiona **las cuentas**, no los datos de salud:
 
 Todo lo anterior lo garantizan la web y la API. **Quien tenga acceso directo a la base de datos (Supabase) o a las copias de seguridad puede verlo todo**: hoy, la persona que mantiene la app. No es algo que permita la app, sino el acceso técnico al servidor. Por eso las copias van cifradas y las claves de la base de datos no se comparten.
 
+## La huella
+
+Entrar con huella es **opcional**.
+
+- **La huella o la cara no salen del dispositivo** ni la app las ve: las comprueba el sistema del móvil o del ordenador, que responde firmando con una clave que tampoco sale de él (o de tu llavero de Apple o Google, si sincronizas).
+- **Se guarda** por cada dispositivo: la clave **pública** (no sirve para entrar), su identificador, un nombre como «Android · Chrome», la fecha de alta y la del último uso. Va en las copias de seguridad y se borra con la cuenta.
+- **Activarla pide la contraseña.** Cada cuenta ve y quita sus dispositivos; el administrador solo ve cuántos tiene cada una.
+- **Desactivar una cuenta o restablecer su contraseña** desde la administración borra sus huellas. Cerrar sesión o cambiar la propia contraseña, no.
+- **El bloqueo al abrir la app es una pantalla, no un cifrado**: protege de quien coja el dispositivo desbloqueado. Los datos guardados para usar sin conexión siguen en él; la primera protección es el bloqueo del propio móvil.
+- **Cualquier huella registrada en el dispositivo sirve**, también la de otra persona si la tiene dada de alta en él.
+
 ## Medidas aplicadas
 
 Aunque el RGPD no se aplique por la exclusión doméstica, la app sigue las medidas que pediría para datos de salud (art. 32: seguridad adecuada al riesgo):

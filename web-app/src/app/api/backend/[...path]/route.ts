@@ -5,6 +5,18 @@ import { API_URL, SESSION_COOKIE, getSessionToken, sessionCookieOptions } from '
 // devuelve el token en la respuesta, y la cookie es httpOnly justo para que ningún script lo lea.
 const ALLOWED = new Set(['profiles', 'notifications', 'admin', 'me']);
 
+/**
+ * De `auth/*` solo la gestión de las huellas propias. Nunca `auth/passkeys/login`, que
+ * devuelve un token: entrar va por /api/auth/passkey.
+ */
+function isPasskeyManagement(method: string, path: string[]) {
+  const [first, second, third, fourth, ...rest] = path;
+  if (first !== 'auth' || second !== 'passkeys' || rest.length) return false;
+  if (third === undefined) return method === 'GET';
+  if (third === 'register') return fourth === undefined || fourth === 'options';
+  return method === 'DELETE' && fourth === undefined;
+}
+
 // Intermediario entre el navegador y la API: reenvía la petición añadiendo
 // el JWT de la cookie httpOnly como cabecera Authorization.
 async function forward(req: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
@@ -20,7 +32,8 @@ async function forward(req: NextRequest, { params }: { params: Promise<{ path: s
   // Lista exacta (la API no distingue mayúsculas) y sin '..', que saltaría a otra ruta.
   // De `me` solo la cuenta: el cambio de contraseña devuelve un token y va por /api/auth/password.
   const blocked = path[0] === 'me' && path.length > 1;
-  if (!ALLOWED.has(path[0]) || blocked || path.some((segment) => segment === '.' || segment === '..')) {
+  const allowed = ALLOWED.has(path[0]) || isPasskeyManagement(req.method, path);
+  if (!allowed || blocked || path.some((segment) => segment === '.' || segment === '..')) {
     return NextResponse.json({ message: 'No encontrado' }, { status: 404 });
   }
   const target = `${API_URL}/${path.map(encodeURIComponent).join('/')}${req.nextUrl.search}`;

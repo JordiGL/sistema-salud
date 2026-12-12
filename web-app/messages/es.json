@@ -519,12 +519,13 @@
     "resetTitle": "¿Restablecer la contraseña de {email}?",
     "resetText": "Se creará una contraseña temporal nueva y la actual dejará de valer.",
     "resetNote1": "La contraseña temporal solo se muestra una vez: tendrás que dársela a esa persona.",
-    "resetNote2": "Se cerrarán sus sesiones y tendrá que cambiarla al entrar.",
+    "resetNote2": "Se cerrarán sus sesiones y tendrá que cambiarla al entrar. Sus huellas se borran.",
     "disableTitle": "¿Desactivar la cuenta de {email}?",
     "disableText": "No podrá entrar en la app mientras esté desactivada.",
-    "disableNote1": "Se cerrarán sus sesiones al momento.",
+    "disableNote1": "Se cerrarán sus sesiones al momento. Sus huellas se borran.",
     "disableNote2": "Sus perfiles y datos no se borran; puedes reactivarla cuando quieras.",
-    "disableSoleOwner": "Es la única propietaria de {count, plural, one {# perfil} other {# perfiles}}. Mientras esté desactivada, nadie podrá gestionar quién tiene acceso a {count, plural, one {él} other {ellos}}."
+    "disableSoleOwner": "Es la única propietaria de {count, plural, one {# perfil} other {# perfiles}}. Mientras esté desactivada, nadie podrá gestionar quién tiene acceso a {count, plural, one {él} other {ellos}}.",
+    "passkeys": "{count, plural, one {# dispositivo} other {# dispositivos}} con huella"
   },
   "Family": {
     "title": "Perfiles",
@@ -595,5 +596,44 @@
     "alertsOf": "Alertas de {name}",
     "remindersOf": "Recordatorio de {name}",
     "error": "No se han podido cambiar los avisos."
+  },
+  "Passkeys": {
+    "title": "Entrar con huella",
+    "hint": "Opcional. Usa la huella o la cara de este dispositivo en lugar de la contraseña.",
+    "activeHere": "Activada en este dispositivo.",
+    "activate": "Activar en este dispositivo",
+    "password": "Contraseña",
+    "continue": "Continuar",
+    "cancel": "Cancelar",
+    "login": "Entrar con huella",
+    "loginError": "No se ha podido entrar con la huella. Usa tu contraseña.",
+    "activated": "Huella activada.",
+    "wrongPassword": "La contraseña no es correcta.",
+    "tooMany": "Demasiados intentos. Espera un minuto.",
+    "already": "Este dispositivo ya tiene la huella activada.",
+    "notConfigured": "La huella no está disponible en este momento.",
+    "error": "No se ha podido completar.",
+    "devices": "Dispositivos con huella",
+    "thisDevice": "este dispositivo",
+    "added": "Alta: {date}",
+    "lastUsed": "Último uso: {date}",
+    "neverUsed": "Sin usar todavía",
+    "remove": "Quitar {device}",
+    "removeTitle": "¿Quitar la huella de {device}?",
+    "removeText": "En ese dispositivo habrá que entrar con la contraseña.",
+    "removeConfirm": "Quitar huella",
+    "removed": "Huella quitada.",
+    "confirmText": "Escribe tu contraseña y después confirma con la huella o la cara.",
+    "lock": "Pedir la huella al abrir la app",
+    "lockHint": "Solo en este dispositivo.",
+    "lockAfter": "Volver a pedirla",
+    "lockMinutes": "{minutes, plural, =0 {Al instante} one {Tras # minuto} other {Tras # minutos}}"
+  },
+  "Lock": {
+    "title": "Vital.ai está bloqueada",
+    "unlock": "Desbloquear con huella",
+    "password": "Entrar con contraseña",
+    "error": "No se ha podido comprobar la huella. Entra con tu contraseña.",
+    "offline": "Para entrar con contraseña hace falta conexión."
   }
 }

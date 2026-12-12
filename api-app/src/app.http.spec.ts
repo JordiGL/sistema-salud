@@ -21,6 +21,8 @@ import { memorySettingsRepository } from './settings/persistence/memory-settings
 import { PushSubscriptionRepository } from './notifications/persistence/push-subscription.repository.js';
 import { memoryPushSubscriptionRepository } from './notifications/persistence/memory-push-subscription.repository.js';
 import { LoginRateLimiter } from './auth/business/login-rate-limiter.js';
+import { PasskeyRepository } from './auth/persistence/passkey.repository.js';
+import { memoryPasskeyRepository } from './auth/persistence/memory-passkey.repository.js';
 
 // USER es la administradora.
 const USER = { id: 'u1', email: 'test@example.com', password: 'secreto' };
@@ -68,6 +70,8 @@ describe('API por HTTP', () => {
           [OTHER.id]: { email: OTHER.email },
         }),
       )
+      .overrideProvider(PasskeyRepository)
+      .useValue(memoryPasskeyRepository())
       .overrideProvider(SettingsRepository)
       .useValue(memorySettingsRepository())
       .overrideProvider(PushSubscriptionRepository)
@@ -512,6 +516,7 @@ describe('API por HTTP', () => {
             'lastLoginAt',
             'modules',
             'mustChangePassword',
+            'passkeys',
             'soleOwnerProfiles',
             'name',
           ].sort(),

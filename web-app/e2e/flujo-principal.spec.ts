@@ -6,7 +6,7 @@ async function login(page: Page) {
   await page.goto('/es/login');
   await page.getByLabel('Correo electrónico...').fill(USER.email);
   await page.getByLabel(/contraseña/i).fill(USER.password);
-  await page.getByRole('button', { name: /Entrar/ }).click();
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(page).toHaveURL(/\/es(\?perfil=[^&]+)?$/);
 }
 
@@ -22,7 +22,7 @@ test('credenciales incorrectas muestran un error', async ({ page }) => {
   await page.goto('/es/login');
   await page.getByLabel('Correo electrónico...').fill(USER.email);
   await page.getByLabel(/contraseña/i).fill('incorrecta');
-  await page.getByRole('button', { name: /Entrar/ }).click();
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(page.getByRole('alert')).toBeVisible();
   await expect(page).toHaveURL(/\/es\/login$/);
 });
@@ -502,4 +502,63 @@ test('en el móvil, con varios perfiles, se ve cuál está abierto sin abrir el 
   await page.goBack();
   await expect(page).toHaveURL(/perfil=p1/);
   await expect(header.getByRole('button', { name: 'Perfil abierto' })).toContainText('Principal');
+});
+
+test('huella: activarla, entrar con ella y quitarla', async ({ page }) => {
+  // Sensor de huella virtual de Chromium.
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('WebAuthn.enable');
+  await cdp.send('WebAuthn.addVirtualAuthenticator', {
+    options: {
+      protocol: 'ctap2',
+      transport: 'internal',
+      hasResidentKey: true,
+      hasUserVerification: true,
+      isUserVerified: true,
+      automaticPresenceSimulation: true,
+    },
+  });
+  // Sin haberla activado en este dispositivo, el login no la ofrece.
+  await page.goto('/es/login');
+  await expect(page.getByRole('button', { name: 'Entrar', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Entrar con huella' })).toHaveCount(0);
+
+  await login(page);
+  await page.goto('/es?seccion=ajustes&pestana=cuenta');
+  await page.getByRole('button', { name: 'Activar en este dispositivo' }).click();
+  await page.getByLabel('Contraseña', { exact: true }).fill(USER.password);
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  const devices = page.getByRole('list', { name: 'Dispositivos con huella' });
+  await expect(devices.getByText('(este dispositivo)')).toBeVisible();
+
+  // Sin sesión, se entra sin escribir nada.
+  await page.context().clearCookies();
+  await page.goto('/es/login');
+  await page.getByRole('button', { name: 'Entrar con huella' }).click();
+  await expect(page).toHaveURL(/\/es(\?perfil=[^&]+)?$/);
+
+  // Al abrir la app (pestaña nueva: nada desbloqueado) se pide la huella y no se ve nada.
+  const reopen = async () => {
+    await page.evaluate(() => sessionStorage.removeItem('vital:unlocked'));
+    await page.goto('/es');
+  };
+  await reopen();
+  const lock = page.getByRole('dialog', { name: 'Vital.ai está bloqueada' });
+  await expect(lock).toBeVisible();
+  await expect(page.getByRole('cell', { name: /118.*76/ })).toBeHidden();
+  await lock.getByRole('button', { name: 'Desbloquear con huella' }).click();
+  await expect(lock).toHaveCount(0);
+  await expect(page.getByRole('cell', { name: /118.*76/ })).toBeVisible();
+
+  // Si el sensor falla, se entra con la contraseña.
+  await reopen();
+  await lock.getByRole('button', { name: 'Entrar con contraseña' }).click();
+  await expect(page).toHaveURL(/\/es\/login$/);
+  await login(page);
+
+  await page.goto('/es?seccion=ajustes&pestana=cuenta');
+  await expect(page.getByRole('switch', { name: 'Pedir la huella al abrir la app' })).toBeChecked();
+  await devices.getByRole('button', { name: /Quitar/ }).click();
+  await page.getByRole('button', { name: 'Quitar huella' }).click();
+  await expect(devices).toHaveCount(0);
 });

@@ -1,4 +1,10 @@
 import { API_ROUTES } from "./constants";
+import {
+  startAuthentication,
+  startRegistration,
+  type PublicKeyCredentialCreationOptionsJSON,
+  type PublicKeyCredentialRequestOptionsJSON,
+} from "@simplewebauthn/browser";
 import type { Profile, ProfileRole } from "@/types/profile";
 import type { AppModule } from "@/components/modules-provider";
 import type { Measure } from "@/lib/measures";
@@ -193,6 +199,32 @@ export const metricApi = {
 };
 
 
+/** Dispositivo con huella de la propia cuenta. */
+export interface Passkey {
+  id: string;
+  deviceName: string;
+  createdAt: string;
+  lastUsedAt: string | null;
+}
+
+export const passkeysApi = {
+  list: () => httpClient<Passkey[]>("/auth/passkeys", { cache: "no-store" }),
+  /** Pide la huella y la registra; devuelve el identificador y la lista actualizada. */
+  register: async (password: string, deviceName: string) => {
+    const { options, challengeToken } = await httpClient<{
+      options: PublicKeyCredentialCreationOptionsJSON;
+      challengeToken: string;
+    }>("/auth/passkeys/register/options", { method: "POST", body: JSON.stringify({ password }) });
+    const response = await startRegistration({ optionsJSON: options });
+    const passkeys = await httpClient<Passkey[]>("/auth/passkeys/register", {
+      method: "POST",
+      body: JSON.stringify({ challengeToken, response, deviceName }),
+    });
+    return { id: response.id, passkeys };
+  },
+  remove: (id: string) => httpClient<null>(`/auth/passkeys/${encodeURIComponent(id)}`, { method: "DELETE" }),
+};
+
 // Login y logout los gestiona la propia web (rutas /api/auth/*), que guarda el token en una cookie httpOnly.
 async function authRequest(path: string, body?: unknown) {
   const response = await fetch(path, {
@@ -204,11 +236,22 @@ async function authRequest(path: string, body?: unknown) {
     const error = await response.json().catch(() => ({}));
     throw new ApiError(error.message || "Error", response.status, error);
   }
+  return response.json().catch(() => null);
 }
 
 export const authApi = {
   login: (credentials: { username: string; password: string }) =>
     authRequest(API_ROUTES.AUTH_LOGIN, credentials),
+  /** Entra con la huella, sin escribir el correo. */
+  loginWithPasskey: async () => {
+    const { options, challengeToken } = (await authRequest("/api/auth/passkey/options")) as {
+      options: PublicKeyCredentialRequestOptionsJSON;
+      challengeToken: string;
+    };
+    const response = await startAuthentication({ optionsJSON: options });
+    await authRequest("/api/auth/passkey", { challengeToken, response });
+    return response.id;
+  },
   logout: () => authRequest(API_ROUTES.AUTH_LOGOUT),
   /** Cierra las demás sesiones de la cuenta; esta sigue abierta. */
   changePassword: (currentPassword: string, newPassword: string) =>
@@ -243,6 +286,8 @@ export interface Account {
   modules: AppModule[];
   /** Perfiles de los que es la única propietaria activa (solo el número). */
   soleOwnerProfiles: number;
+  /** Dispositivos con huella. */
+  passkeys: number;
 }
 
 export const adminApi = {

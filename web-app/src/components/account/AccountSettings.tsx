@@ -7,6 +7,7 @@ import { KeyRound } from 'lucide-react';
 import { meApi, type Me } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { AdminAccounts } from './AdminAccounts';
+import { PasskeySettings } from './PasskeySettings';
 import { defineAbility } from '@/lib/permissions/abilities';
 
 /** Ajustes → Cuenta: la propia cuenta, ir a cambiar la contraseña y, si es administradora, las cuentas. */
@@ -34,6 +35,7 @@ export function AccountSettings() {
           </Link>
         </Button>
       </div>
+      {me && <PasskeySettings />}
       {me && defineAbility(me, null).can('read', 'Account') && (
         <div className="p-5">
           <AdminAccounts myId={me.id} />

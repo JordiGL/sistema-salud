@@ -519,12 +519,13 @@
     "resetTitle": "Vols restablir la contrasenya de {email}?",
     "resetText": "Es crearà una contrasenya temporal nova i l'actual deixarà de valer.",
     "resetNote1": "La contrasenya temporal només es mostra una vegada: l'hauràs de donar a aquesta persona.",
-    "resetNote2": "Es tancaran les seves sessions i l'haurà de canviar en entrar.",
+    "resetNote2": "Es tancaran les seves sessions i l'haurà de canviar en entrar. Les seves empremtes s’esborren.",
     "disableTitle": "Vols desactivar el compte de {email}?",
     "disableText": "No podrà entrar a l'app mentre estigui desactivat.",
-    "disableNote1": "Es tancaran les seves sessions a l'instant.",
+    "disableNote1": "Es tancaran les seves sessions a l'instant. Les seves empremtes s’esborren.",
     "disableNote2": "Els seus perfils i dades no s'esborren; el pots reactivar quan vulguis.",
-    "disableSoleOwner": "És l'única propietària de {count, plural, one {# perfil} other {# perfils}}. Mentre estigui desactivada, ningú podrà gestionar qui hi té accés."
+    "disableSoleOwner": "És l'única propietària de {count, plural, one {# perfil} other {# perfils}}. Mentre estigui desactivada, ningú podrà gestionar qui hi té accés.",
+    "passkeys": "{count, plural, one {# dispositiu} other {# dispositius}} amb empremta"
   },
   "Family": {
     "title": "Perfils",
@@ -595,5 +596,44 @@
     "alertsOf": "Alertes de {name}",
     "remindersOf": "Recordatori de {name}",
     "error": "No s'han pogut canviar els avisos."
+  },
+  "Passkeys": {
+    "title": "Entrar amb empremta",
+    "hint": "Opcional. Fes servir l’empremta o la cara d’aquest dispositiu en lloc de la contrasenya.",
+    "activeHere": "Activada en aquest dispositiu.",
+    "activate": "Activar en aquest dispositiu",
+    "password": "Contrasenya",
+    "continue": "Continuar",
+    "cancel": "Cancel·lar",
+    "login": "Entrar amb empremta",
+    "loginError": "No s’ha pogut entrar amb l’empremta. Fes servir la contrasenya.",
+    "activated": "Empremta activada.",
+    "wrongPassword": "La contrasenya no és correcta.",
+    "tooMany": "Massa intents. Espera un minut.",
+    "already": "Aquest dispositiu ja té l’empremta activada.",
+    "notConfigured": "L’empremta no està disponible ara mateix.",
+    "error": "No s’ha pogut completar.",
+    "devices": "Dispositius amb empremta",
+    "thisDevice": "aquest dispositiu",
+    "added": "Alta: {date}",
+    "lastUsed": "Últim ús: {date}",
+    "neverUsed": "Encara no s’ha fet servir",
+    "remove": "Treure {device}",
+    "removeTitle": "Treure l’empremta de {device}?",
+    "removeText": "En aquest dispositiu caldrà entrar amb la contrasenya.",
+    "removeConfirm": "Treure empremta",
+    "removed": "Empremta treta.",
+    "confirmText": "Escriu la teva contrasenya i després confirma amb l’empremta o la cara.",
+    "lock": "Demanar l’empremta en obrir l’app",
+    "lockHint": "Només en aquest dispositiu.",
+    "lockAfter": "Tornar-la a demanar",
+    "lockMinutes": "{minutes, plural, =0 {A l’instant} one {Al cap de # minut} other {Al cap de # minuts}}"
+  },
+  "Lock": {
+    "title": "Vital.ai està bloquejada",
+    "unlock": "Desbloquejar amb empremta",
+    "password": "Entrar amb contrasenya",
+    "error": "No s’ha pogut comprovar l’empremta. Entra amb la teva contrasenya.",
+    "offline": "Per entrar amb contrasenya cal connexió."
   }
 }

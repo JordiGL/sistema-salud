@@ -1,0 +1,90 @@
+'use client';
+
+// Bloqueo al abrir la app (MEJORAS-16, punto 3). Es de cada dispositivo y solo existe donde se
+// ha activado la huella. Es una pantalla que tapa los datos, no un cifrado.
+import { getDevicePasskey } from './passkeys';
+import { HIDDEN_AT_KEY, LOCK_KEY, UNLOCKED_KEY } from './app-lock-script';
+
+/** 'off', o minutos en segundo plano antes de volver a pedir la huella. */
+export const LOCK_SETTINGS = ['off', '0', '1', '5'] as const;
+export type LockSetting = (typeof LOCK_SETTINGS)[number];
+export const DEFAULT_LOCK: LockSetting = '1';
+
+export function getLockSetting(): LockSetting {
+  try {
+    const value = localStorage.getItem(LOCK_KEY) as LockSetting;
+    return LOCK_SETTINGS.includes(value) ? value : DEFAULT_LOCK;
+  } catch {
+    return DEFAULT_LOCK;
+  }
+}
+
+export function setLockSetting(value: LockSetting) {
+  try {
+    localStorage.setItem(LOCK_KEY, value);
+  } catch {
+    // Sin almacenamiento: se queda el de por defecto.
+  }
+}
+
+export function shouldLock(state: {
+  hasPasskey: boolean;
+  setting: LockSetting;
+  unlocked: boolean;
+  hiddenAt: number | null;
+  now: number;
+}): boolean {
+  const { hasPasskey, setting, unlocked, hiddenAt, now } = state;
+  if (!hasPasskey || setting === 'off') return false;
+  if (!unlocked) return true;
+  return hiddenAt !== null && now - hiddenAt >= Number(setting) * 60_000;
+}
+
+export function shouldLockNow(): boolean {
+  try {
+    const hiddenAt = sessionStorage.getItem(HIDDEN_AT_KEY);
+    return shouldLock({
+      hasPasskey: getDevicePasskey() !== null,
+      setting: getLockSetting(),
+      unlocked: sessionStorage.getItem(UNLOCKED_KEY) === '1',
+      hiddenAt: hiddenAt === null ? null : Number(hiddenAt),
+      now: Date.now(),
+    });
+  } catch {
+    // Sin almacenamiento no hay forma de recordar nada: no se bloquea.
+    return false;
+  }
+}
+
+/** Se acaba de entrar o desbloquear en esta pestaña. */
+export function markUnlocked() {
+  try {
+    sessionStorage.setItem(UNLOCKED_KEY, '1');
+    sessionStorage.removeItem(HIDDEN_AT_KEY);
+  } catch {}
+}
+
+export function markHidden(now = Date.now()) {
+  try {
+    sessionStorage.setItem(HIDDEN_AT_KEY, String(now));
+  } catch {}
+}
+
+// El estado «bloqueada» es el atributo data-locked de <html>: lo pone también el script que
+// corre antes de pintar, así los datos no llegan a verse.
+const listeners = new Set<() => void>();
+
+export const isLocked = () => document.documentElement.dataset.locked === '1';
+
+export function setLocked(locked: boolean) {
+  if (locked) document.documentElement.dataset.locked = '1';
+  else delete document.documentElement.dataset.locked;
+  listeners.forEach((listener) => listener());
+}
+
+export function subscribeLock(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}

@@ -174,6 +174,7 @@ export function AdminAccounts({ myId }: { myId: string }) {
                     )}
                     {account.disabled && <span className="text-metric-alert">{t('disabled')}</span>}
                     {account.mustChangePassword && <span>{t('pending')}</span>}
+                    {account.passkeys > 0 && <span>{t('passkeys', { count: account.passkeys })}</span>}
                     <span>
                       {account.lastLoginAt ? t('lastLogin', {
                             date: new Date(account.lastLoginAt).toLocaleString(locale, {

@@ -43,6 +43,8 @@ const {
   healthEvents,
   settings,
   pushSubscriptions,
+  // Las copias anteriores a las huellas no la tienen.
+  passkeys = [],
 } = backup.tables;
 
 console.log(`Copia del ${backup.createdAt}:`);
@@ -73,6 +75,7 @@ const results = await prisma.$transaction([
     skipDuplicates: true,
   }),
   prisma.pushSubscription.createMany({ data: pushSubscriptions, skipDuplicates: true }),
+  prisma.passkey.createMany({ data: passkeys, skipDuplicates: true }),
 ]);
 await prisma.$disconnect();
 
@@ -86,6 +89,7 @@ const names = [
   'healthEvents',
   'settings',
   'pushSubscriptions',
+  'passkeys',
 ];
 console.log('\nAñadidos:');
 results.forEach((r, i) => console.log(`  ${names[i]}: ${r.count}`));

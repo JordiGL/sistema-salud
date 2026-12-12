@@ -9,9 +9,14 @@ import { LoginAttemptRepository } from './persistence/login-attempt.repository.j
 import { LoginRateLimitGuard } from './presentation/login-rate-limit.guard.js';
 import { LoginRateLimiter } from './business/login-rate-limiter.js';
 import { ModuleGuard } from './module.guard.js';
+import { PasskeyController } from './presentation/passkey.controller.js';
+import { PasskeyService } from './business/passkey.service.js';
+import { PasskeyRepository } from './persistence/passkey.repository.js';
+import { PasskeyLoginController } from './presentation/passkey-login.controller.js';
 
 @Module({
   imports: [
+    ConfigModule,
     JwtModule.registerAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
@@ -24,7 +29,12 @@ import { ModuleGuard } from './module.guard.js';
       }),
     }),
   ],
-  controllers: [AuthController, MeController],
+  controllers: [
+    AuthController,
+    MeController,
+    PasskeyController,
+    PasskeyLoginController,
+  ],
   providers: [
     AuthService,
     UserRepository,
@@ -32,8 +42,16 @@ import { ModuleGuard } from './module.guard.js';
     LoginRateLimiter,
     LoginRateLimitGuard,
     ModuleGuard,
+    PasskeyService,
+    PasskeyRepository,
   ],
-  // UserRepository: para la gestión de cuentas (módulo admin).
-  exports: [JwtModule, AuthService, UserRepository, ModuleGuard],
+  // UserRepository y PasskeyRepository: para la gestión de cuentas (módulo admin).
+  exports: [
+    JwtModule,
+    AuthService,
+    UserRepository,
+    PasskeyRepository,
+    ModuleGuard,
+  ],
 })
 export class AuthModule {}

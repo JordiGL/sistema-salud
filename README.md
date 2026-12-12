@@ -2,6 +2,8 @@
 
 Aplicación para registrar y seguir mediciones de salud: tensión, pulso, oxígeno (SpO₂), peso y CA125, además de eventos como sesiones de quimioterapia o visitas médicas. Colorea cada valor según unos umbrales configurables (aviso / alerta), dibuja gráficas, funciona sin conexión, se puede instalar como app y puede enviar notificaciones push cuando se registra un valor en alerta.
 
+En el móvil o el ordenador se puede [entrar con la huella](#entrar-con-huella) (opcional).
+
 Está en castellano y catalán. Los datos de salud son privados: sin sesión solo se ve la pantalla de login, y la API rechaza cualquier lectura sin sesión. Ver [PRIVACIDAD.md](PRIVACIDAD.md).
 
 ## Arquitectura
@@ -46,6 +48,7 @@ Variables en `api-app/.env`:
 | `JWT_EXPIRES_IN` | Duración de la sesión (por defecto `1d`). |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Notificaciones push. Sin ellas, las notificaciones quedan desactivadas. Se generan con `npx web-push generate-vapid-keys`; `VAPID_SUBJECT` es la URL de la web o un `mailto:`. |
 | `CLIENT_IP_SECRET` | Clave compartida con la web (la misma variable en los dos proyectos). Con ella, la API cuenta los intentos de login por la IP real del usuario, que la web le envía; sin ella cuenta por la IP del servidor de la web (todos los usuarios juntos). Cualquier cadena larga aleatoria. |
+| `WEBAUTHN_ORIGIN`, `WEBAUTHN_RP_ID` | [Entrar con huella](#entrar-con-huella): la dirección de la web (`https://…`, sin barra final) y su dominio (sin `https://`). En local no hacen falta (valen `http://localhost:3001` y `localhost`); en producción, sin ellas la huella queda desactivada. |
 | `CRON_SECRET` | Clave que exige `POST /notifications/reminders/run` (la lanza la base de datos; ver [Recordatorios](#recordatorios)). Sin ella, los recordatorios quedan desactivados. Una cadena larga aleatoria, p. ej. `openssl rand -hex 32`. |
 
 ### Web (`web-app`, puerto 3001)
@@ -92,6 +95,16 @@ Para añadir o cambiar un permiso:
 4. Actualizar la tabla de [PRIVACIDAD.md](PRIVACIDAD.md).
 
 La web solo oculta botones: quien decide de verdad es la API.
+
+## Entrar con huella
+
+Opcional. Usa *passkeys* (WebAuthn, con [SimpleWebAuthn](https://simplewebauthn.dev)): huella, cara o PIN del dispositivo. La contraseña sirve siempre.
+
+- Se activa en **Ajustes → Cuenta**, en cada dispositivo. Después el login ofrece «Entrar con huella» y la app la pide al abrirse (se puede quitar en Ajustes).
+- Va ligada al dominio de `WEBAUTHN_RP_ID`: no funciona en los *previews* de Vercel y, si cambia la dirección de la web, hay que activarla de nuevo.
+- En local: `http://localhost:3001` (no la IP del equipo), con Windows Hello o equivalente.
+- Tests: la API usa un sensor de mentira (`src/auth/testing-authenticator.ts`); los de extremo a extremo, el autenticador virtual de Chromium.
+- El script local de emergencia para cambiar una contraseña no borra las huellas; restablecerla desde la administración, sí.
 
 ## Despliegue
 
