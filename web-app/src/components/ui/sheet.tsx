@@ -56,17 +56,20 @@ const sheetVariants = cva(
 
 interface SheetContentProps
     extends React.ComponentPropsWithoutRef<typeof SheetPrimitive.Content>,
-    VariantProps<typeof sheetVariants> { }
+    VariantProps<typeof sheetVariants> {
+    /** Aparece ya abierto, sin animación (al volver a montar la pantalla con el panel abierto). */
+    instant?: boolean
+}
 
 const SheetContent = React.forwardRef<
     React.ElementRef<typeof SheetPrimitive.Content>,
     SheetContentProps
->(({ side = "right", className, children, ...props }, ref) => (
+>(({ side = "right", className, children, instant = false, ...props }, ref) => (
     <SheetPortal>
-        <SheetOverlay />
+        <SheetOverlay className={instant ? "data-[state=open]:animate-none" : undefined} />
         <SheetPrimitive.Content
             ref={ref}
-            className={cn(sheetVariants({ side }), className)}
+            className={cn(sheetVariants({ side }), instant && "data-[state=open]:animate-none", className)}
             {...props}
         >
             {children}

@@ -18,7 +18,7 @@ import { ProfileProvider } from '@/components/profiles/profile-context';
 import { AuthorsProvider } from '@/components/profiles/authors-context';
 import { PROFILE_COOKIE } from '@/lib/profile-choice';
 import { onlyMeasures, type Measure } from '@/lib/measures';
-import { LAYER_KEY } from '@/lib/close-on-back';
+import { KEEP_MENU_KEY, LAYER_KEY } from '@/lib/close-on-back';
 import { NEW_ENTRY_PARAM, SECTION_PARAM, SETTINGS_TAB_PARAM, parseSection, sectionValue } from '@/lib/section';
 
 /** Marca de las entradas del historial que crea la app al cambiar de pantalla. */
@@ -96,7 +96,13 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
   const metrics = useMemo(() => onlyMeasures(allMetrics, measures), [allMetrics, measures]);
   const [events, setEvents] = useState<HealthEvent[]>(initialEvents);
 
-  const [menuOpen, setMenuOpen] = useState(false);
+  // Se cambió de perfil desde el menú del móvil: la pantalla se montó de nuevo y el menú sigue abierto.
+  const [menuOpen, setMenuOpen] = useState(() => typeof window !== 'undefined' && sessionStorage.getItem(KEEP_MENU_KEY) !== null);
+  // Reabierto tras el cambio de perfil: aparece ya abierto, sin volver a deslizarse.
+  const [menuInstant, setMenuInstant] = useState(menuOpen);
+  useEffect(() => {
+    sessionStorage.removeItem(KEEP_MENU_KEY);
+  }, []);
   const [activeTab, setActiveTab] = useState<DashboardTab>(parseSection(initialSection, measures, modules));
   // Pantalla en la que se estaba antes de abrir Umbrales, para volver al pulsar otra vez.
   const [previousTab, setPreviousTab] = useState<DashboardTab>('history');
@@ -343,7 +349,11 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
             {/* Mobile Trigger (Hidden on Desktop) */}
             <Sidebar
               open={menuOpen}
-              onOpenChange={setMenuOpen}
+              instant={menuInstant}
+              onOpenChange={(open) => {
+                setMenuOpen(open);
+                if (!open) setMenuInstant(false);
+              }}
               activeTab={activeTab}
               setActiveTab={changeTab}
               onLogout={handleLogout}

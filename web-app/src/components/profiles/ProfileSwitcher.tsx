@@ -5,12 +5,12 @@ import { useLocale, useTranslations } from 'next-intl';
 import { UserRound } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PROFILE_PARAM } from '@/lib/profile-choice';
-import { LAYER_KEY } from '@/lib/close-on-back';
+import { KEEP_MENU_KEY, LAYER_KEY } from '@/lib/close-on-back';
 import { SECTION_PARAM, SETTINGS_TAB_PARAM } from '@/lib/section';
 import { useCurrentProfile, useProfiles } from './profile-context';
 
 /** Selector del perfil abierto; solo si la cuenta tiene más de uno. */
-export function ProfileSwitcher({ onSwitch }: { onSwitch?: () => void }) {
+export function ProfileSwitcher() {
   const t = useTranslations('Profiles');
   const locale = useLocale();
   const router = useRouter();
@@ -28,17 +28,17 @@ export function ProfileSwitcher({ onSwitch }: { onSwitch?: () => void }) {
       if (value) next.set(param, value);
     }
     const url = `/${locale}?${next.toString()}`;
-    // Desde el menú del móvil: la entrada del menú pasa a ser la del perfil nuevo. Hay que
-    // quitarle la marca antes de cerrarlo, o al cerrarse haría un «atrás» y cancelaría el cambio.
+    // Desde el menú del móvil: la entrada del menú pasa a ser la del perfil nuevo (se le quita
+    // la marca, o al desmontarse el menú haría un «atrás» y cancelaría el cambio). La pantalla
+    // se vuelve a montar con el perfil nuevo: el menú se queda abierto y se reabre.
     if (window.history.state?.[LAYER_KEY]) {
       const state = { ...window.history.state };
       delete state[LAYER_KEY];
       window.history.replaceState(state, '');
-      onSwitch?.();
+      sessionStorage.setItem(KEEP_MENU_KEY, '1');
       router.replace(url);
       return;
     }
-    onSwitch?.();
     router.push(url);
   };
 

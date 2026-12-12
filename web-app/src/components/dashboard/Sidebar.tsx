@@ -111,7 +111,7 @@ export function SidebarContent({ activeTab, setActiveTab, onLogout, onClose }: S
             <div className="flex-1 overflow-y-auto py-8 px-6 space-y-8">
 
                 {/* Perfil abierto (con más de uno) */}
-                <ProfileSwitcher onSwitch={onClose} />
+                <ProfileSwitcher />
 
                 {/* Main Nav */}
                 <div className="space-y-2">
@@ -161,7 +161,7 @@ export function SidebarContent({ activeTab, setActiveTab, onLogout, onClose }: S
     );
 }
 
-export function Sidebar({ open, onOpenChange, ...props }: SidebarProps & { open: boolean; onOpenChange: (open: boolean) => void }) {
+export function Sidebar({ open, onOpenChange, instant, ...props }: SidebarProps & { open: boolean; onOpenChange: (open: boolean) => void; instant?: boolean }) {
     const t = useTranslations();
     const setOpen = onOpenChange;
 
@@ -174,7 +174,7 @@ export function Sidebar({ open, onOpenChange, ...props }: SidebarProps & { open:
                 </Button>
             </SheetTrigger>
 
-            <SheetContent side="left" className="w-[300px] sm:w-[350px] p-0 border-r border-border">
+            <SheetContent side="left" instant={instant} className="w-[300px] sm:w-[350px] p-0 border-r border-border">
                 <SheetTitle className="sr-only">{t('Sidebar.mainMenu')}</SheetTitle>
                 <SheetDescription className="sr-only">{t('Sidebar.menuDescription')}</SheetDescription>
                 <SidebarContent {...props} onClose={() => setOpen(false)} />

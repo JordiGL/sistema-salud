@@ -10,6 +10,9 @@ import { useEffect, useRef } from 'react';
  */
 export const LAYER_KEY = 'vitalaiLayer';
 
+/** Marca en sessionStorage: tras cambiar de perfil desde el menú del móvil, el menú se vuelve a abrir. */
+export const KEEP_MENU_KEY = 'vitalai-menu-open';
+
 interface Layer {
   id: number;
   close: () => void;

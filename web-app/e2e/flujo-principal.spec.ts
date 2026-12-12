@@ -486,13 +486,19 @@ test('en el móvil, con varios perfiles, se ve cuál está abierto sin abrir el 
   await header.getByRole('button', { name: 'Perfil abierto' }).click();
   await expect(page.getByRole('dialog').getByRole('combobox', { name: 'Perfil abierto' })).toBeVisible();
 
-  // Elegir el otro perfil cambia de verdad (el menú se cierra sin deshacer el cambio).
+  // Elegir el otro perfil cambia de verdad (sin que el menú deshaga el cambio).
   await page.getByRole('dialog').getByRole('combobox', { name: 'Perfil abierto' }).click();
   await page.getByRole('option', { name: 'Primo' }).click();
   await expect(page).toHaveURL(/perfil=(?!p1)/);
+  // El menú se queda abierto, ya con el perfil nuevo.
+  await expect(page.getByRole('dialog', { name: 'Menú Principal' })).toBeVisible();
+  await expect(page.getByRole('dialog').getByRole('combobox', { name: 'Perfil abierto' })).toHaveText(/Primo/);
+  // «Atrás» cierra el menú sin cambiar de perfil...
+  await page.goBack();
+  await expect(page.getByRole('dialog', { name: 'Menú Principal' })).toBeHidden();
+  await expect(page).toHaveURL(/perfil=(?!p1)/);
   await expect(header.getByRole('button', { name: 'Perfil abierto' })).toContainText('Primo');
-  await expect(page.getByRole('dialog')).toBeHidden();
-  // Y «atrás» vuelve al perfil anterior.
+  // ...y otro «atrás» vuelve al perfil anterior.
   await page.goBack();
   await expect(page).toHaveURL(/perfil=p1/);
   await expect(header.getByRole('button', { name: 'Perfil abierto' })).toContainText('Principal');
