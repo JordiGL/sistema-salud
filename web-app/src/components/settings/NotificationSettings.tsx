@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { notificationsApi } from '@/lib/api';
 import { ReminderSettings } from './ReminderSettings';
 import { ProfileAlertsSettings } from './ProfileAlertsSettings';
-import { useCanEdit } from '@/components/profiles/profile-context';
+import { useAbility } from '@/components/profiles/use-ability';
 import { disablePush, enablePush, getPushState, updatePush, type PushLevel, type PushState } from '@/lib/push';
 
 // El nivel elegido se recuerda en el dispositivo (la API lo guarda, pero no lo devuelve).
@@ -25,7 +25,7 @@ export function NotificationSettings() {
   const [subscription, setSubscription] = useState<PushSubscription | null>(null);
   const [level, setLevel] = useState<PushLevel>(readLevel);
   const [busy, setBusy] = useState(false);
-  const canEdit = useCanEdit();
+  const canEdit = useAbility().can('update', 'Reminder');
 
   useEffect(() => {
     getPushState()

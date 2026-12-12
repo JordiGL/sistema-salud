@@ -16,7 +16,7 @@ import { EventRow } from './table/EventRow';
 import { MetricRow } from './table/MetricRow';
 import type { DataChange } from '@/types/metrics';
 import { useMeasures } from '@/components/measures-provider';
-import { useCanEdit } from '@/components/profiles/profile-context';
+import { useAbility } from '@/components/profiles/use-ability';
 import { isMeasure } from '@/lib/measures';
 
 type HistoryItem = Metric | HealthEvent;
@@ -79,7 +79,7 @@ export function HistoryTableView({ data, readOnly = false, onRefresh, embedded =
     return !visibleColumns || visibleColumns.includes(key);
   };
   // Un lector solo ve.
-  const canEdit = useCanEdit();
+  const canEdit = useAbility().can('update', 'Metric');
   const showActions = !readOnly && canEdit && isColumnVisible('actions');
 
   const handleSort = (key: SortKey) => {

@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { SettingsRepository } from '../persistence/settings.repository.js';
 import {
   DEFAULT_THRESHOLDS,
@@ -41,13 +41,8 @@ export class SettingsService {
     }
   }
 
-  /** Las elige el propietario. Desactivar una no borra sus mediciones. */
-  async updateMeasures(
-    profileId: string,
-    isOwner: boolean,
-    input: unknown,
-  ): Promise<Measure[]> {
-    if (!isOwner) throw new ForbiddenException('OWNER_ONLY');
+  /** Las elige el propietario (lo comprueba AbilityGuard). Desactivar una no borra sus mediciones. */
+  async updateMeasures(profileId: string, input: unknown): Promise<Measure[]> {
     const measures = parseMeasures(input);
     await this.repository.setValue(profileId, MEASURES_KEY, measures);
     return measures;

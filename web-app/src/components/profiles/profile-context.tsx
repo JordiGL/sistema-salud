@@ -19,8 +19,3 @@ export function ProfileProvider({ profile, profiles, children }: ProfileContextV
 
 export const useCurrentProfile = () => useContext(ProfileContext).profile;
 export const useProfiles = () => useContext(ProfileContext).profiles;
-
-/** Un lector solo ve: sin añadir, editar ni borrar. */
-export function useCanEdit(): boolean {
-  return useContext(ProfileContext).profile?.role !== 'viewer';
-}

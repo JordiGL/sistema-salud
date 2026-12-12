@@ -1,7 +1,7 @@
 'use client';
 
 import { AlertOctagon, AlertTriangle, Pencil, Trash2 } from 'lucide-react';
-import { useCanEdit } from '@/components/profiles/profile-context';
+import { useAbility } from '@/components/profiles/use-ability';
 import { isMine, useAuthorName } from '@/components/profiles/authors-context';
 import { useLocale, useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
@@ -48,7 +48,7 @@ export function StatusChip({ status }: { status: HealthStatus }) {
 export function CardActions({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => void }) {
   const t = useTranslations();
   // Un lector solo ve.
-  const canEdit = useCanEdit();
+  const canEdit = useAbility().can('update', 'Metric');
   if (!canEdit) return null;
   return (
     <div className="flex gap-0.5 -mr-1.5 -mt-1">

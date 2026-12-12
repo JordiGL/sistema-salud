@@ -77,6 +77,22 @@ El service worker solo se registra en modo producción. Para probar la instalaci
 
 La CI de GitHub Actions (`.github/workflows/ci.yml`) ejecuta todo esto en cada push y en cada PR, además de `npm audit` de las dependencias de producción. Dependabot propone actualizaciones cada semana.
 
+## Permisos y módulos
+
+Son dos cosas separadas; una petición tiene que pasar las dos.
+
+- **Permisos** (quién puede hacer qué según su papel en un perfil, o ser administrador): con [CASL](https://casl.js.org). Todas las reglas están en [`api-app/src/permissions/abilities.ts`](api-app/src/permissions/abilities.ts).
+- **Módulos** (qué partes de la app tiene activadas cada cuenta): `ModuleGuard` y `@RequireModule` en la API, `useHasModule` en la web.
+
+Para añadir o cambiar un permiso:
+
+1. La regla, en `abilities.ts` (es el único sitio), y su fila en la tabla de `abilities.spec.ts`.
+2. En la API, cada ruta declara lo que hace: `@CheckAbility('update', 'Profile')`, con `AbilityGuard`. Sin declararlo no deja pasar a nadie. Añadir la ruta a `permissions.http.spec.ts`.
+3. En la web: `npm run sync:permissions` (copia las reglas; un test falla si las copias difieren) y preguntar con `useAbility()` o `abilityFor(role)`.
+4. Actualizar la tabla de [PRIVACIDAD.md](PRIVACIDAD.md).
+
+La web solo oculta botones: quien decide de verdad es la API.
+
 ## Despliegue
 
 Los dos proyectos se despliegan en **Vercel** desde GitHub: cada push a `dev` crea un *preview* y cada push a `main` despliega producción. En Vercel hay que configurar las mismas variables de entorno que en local (en la web, `API_URL` apunta a la API de producción).

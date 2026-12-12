@@ -15,9 +15,10 @@ import { CreateMetricDto } from './dtos/create-metric.dto.js';
 import { CreateEventDto } from './dtos/create-event.dto.js';
 import { AuthGuard } from '../../auth/auth.guard.js';
 import {
-  ProfileAccessGuard,
+  AbilityGuard,
+  CheckAbility,
   type ProfileRequest,
-} from '../../profiles/profile-access.guard.js';
+} from '../../permissions/ability.guard.js';
 
 import {
   GetHistoryDto,
@@ -27,10 +28,11 @@ import {
 
 // Datos de salud de un perfil: todas las rutas exigen sesión y acceso al perfil.
 @Controller('profiles/:profileId/metrics')
-@UseGuards(AuthGuard, ProfileAccessGuard)
+@UseGuards(AuthGuard, AbilityGuard)
 export class HealthController {
   constructor(private readonly healthService: HealthService) {}
 
+  @CheckAbility('create', 'Metric')
   @Post()
   async addMetric(
     @Param('profileId') profileId: string,
@@ -44,6 +46,7 @@ export class HealthController {
     );
   }
 
+  @CheckAbility('read', 'Metric')
   @Get()
   async getAllMetrics(
     @Param('profileId') profileId: string,
@@ -52,6 +55,7 @@ export class HealthController {
     return this.healthService.getHistory(profileId, filters);
   }
 
+  @CheckAbility('delete', 'Metric')
   @Delete(':id')
   async deleteMetric(
     @Param('profileId') profileId: string,
@@ -60,6 +64,7 @@ export class HealthController {
     return this.healthService.removeHealthData(profileId, id);
   }
 
+  @CheckAbility('update', 'Metric')
   @Patch(':id')
   async updateMetric(
     @Param('profileId') profileId: string,
@@ -71,6 +76,7 @@ export class HealthController {
 
   // --- HEALTH EVENTS ---
 
+  @CheckAbility('create', 'Event')
   @Post('events')
   async addEvent(
     @Param('profileId') profileId: string,
@@ -84,6 +90,7 @@ export class HealthController {
     );
   }
 
+  @CheckAbility('read', 'Event')
   @Get('events')
   async getEvents(
     @Param('profileId') profileId: string,
@@ -92,6 +99,7 @@ export class HealthController {
     return this.healthService.getEvents(profileId, filters);
   }
 
+  @CheckAbility('delete', 'Event')
   @Delete('events/:id')
   async deleteEvent(
     @Param('profileId') profileId: string,
@@ -100,6 +108,7 @@ export class HealthController {
     return this.healthService.removeEvent(profileId, id);
   }
 
+  @CheckAbility('update', 'Event')
   @Patch('events/:id')
   async updateEvent(
     @Param('profileId') profileId: string,

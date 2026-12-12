@@ -1,11 +1,6 @@
-/** Permisos sobre un perfil. */
+/** Permisos sobre un perfil; qué puede hacer cada uno está en permissions/abilities.ts. */
 export const PROFILE_ROLES = ['owner', 'editor', 'viewer'] as const;
 export type ProfileRole = (typeof PROFILE_ROLES)[number];
-
-/** El lector solo puede consultar; el dueño y el editor pueden cambiar datos. */
-export function canWrite(role: ProfileRole): boolean {
-  return role !== 'viewer';
-}
 
 export function toRole(value: string): ProfileRole | null {
   return (PROFILE_ROLES as readonly string[]).includes(value)

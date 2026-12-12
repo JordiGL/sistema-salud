@@ -15,10 +15,10 @@ import {
 import { IsBoolean, IsIn, IsString, MaxLength } from 'class-validator';
 import { AuthGuard } from '../../auth/auth.guard.js';
 import {
-  ProfileAccessGuard,
-  ViewerCanWrite,
+  AbilityGuard,
+  CheckAbility,
   type ProfileRequest,
-} from '../profile-access.guard.js';
+} from '../../permissions/ability.guard.js';
 import { ProfilesService } from '../business/profiles.service.js';
 import { PROFILE_ROLES } from '../business/roles.js';
 import { ModuleGuard, RequireModule } from '../../auth/module.guard.js';
@@ -51,7 +51,7 @@ class RoleDto {
   role: string;
 }
 
-/** Cuenta y permiso de la petición (los pone AuthGuard y ProfileAccessGuard). */
+/** Cuenta y permiso de la petición (los pone AuthGuard y AbilityGuard). */
 const actor = (request: ProfileRequest) => ({
   id: request.user!.sub,
   role: request.profile!.role,
@@ -74,41 +74,37 @@ export class ProfilesController {
     return this.profiles.create(request.user!.sub, body.name);
   }
 
+  @CheckAbility('update', 'Profile')
   @Patch(':profileId')
-  @UseGuards(ProfileAccessGuard)
-  rename(
-    @Param('profileId') profileId: string,
-    @Req() request: ProfileRequest,
-    @Body() body: ProfileNameDto,
-  ) {
-    return this.profiles.rename(actor(request).role, profileId, body.name);
+  @UseGuards(AbilityGuard)
+  rename(@Param('profileId') profileId: string, @Body() body: ProfileNameDto) {
+    return this.profiles.rename(profileId, body.name);
   }
 
   /** Qué se borraría con el perfil: mediciones, eventos y quién perdería el acceso. */
+  @CheckAbility('delete', 'Profile')
   @Get(':profileId/deletion')
-  @UseGuards(ProfileAccessGuard)
+  @UseGuards(AbilityGuard)
   deletion(
     @Param('profileId') profileId: string,
     @Req() request: ProfileRequest,
   ) {
-    const { id, role } = actor(request);
-    return this.profiles.deletionSummary(id, role, profileId);
+    return this.profiles.deletionSummary(actor(request).id, profileId);
   }
 
   /** El propietario borra el perfil con todos sus datos. */
+  @CheckAbility('delete', 'Profile')
   @Delete(':profileId')
-  @UseGuards(ProfileAccessGuard)
+  @UseGuards(AbilityGuard)
   @HttpCode(HttpStatus.NO_CONTENT)
-  remove(
-    @Param('profileId') profileId: string,
-    @Req() request: ProfileRequest,
-  ) {
-    return this.profiles.deleteProfile(actor(request).role, profileId);
+  remove(@Param('profileId') profileId: string) {
+    return this.profiles.deleteProfile(profileId);
   }
 
   /** Quién tiene acceso al perfil (lo ve cualquiera con acceso). */
+  @CheckAbility('read', 'Member')
   @Get(':profileId/members')
-  @UseGuards(ProfileAccessGuard)
+  @UseGuards(AbilityGuard)
   members(
     @Param('profileId') profileId: string,
     @Req() request: ProfileRequest,
@@ -117,54 +113,41 @@ export class ProfilesController {
     return this.profiles.listMembers(profileId, id, role);
   }
 
+  @CheckAbility('create', 'Member')
   @Post(':profileId/members')
-  @UseGuards(ProfileAccessGuard)
-  addMember(
-    @Param('profileId') profileId: string,
-    @Req() request: ProfileRequest,
-    @Body() body: AddMemberDto,
-  ) {
-    return this.profiles.addMember(
-      actor(request).role,
-      profileId,
-      body.email,
-      body.role,
-    );
+  @UseGuards(AbilityGuard)
+  addMember(@Param('profileId') profileId: string, @Body() body: AddMemberDto) {
+    return this.profiles.addMember(profileId, body.email, body.role);
   }
 
+  @CheckAbility('update', 'Member')
   @Patch(':profileId/members/:userId')
-  @UseGuards(ProfileAccessGuard)
+  @UseGuards(AbilityGuard)
   changeRole(
     @Param('profileId') profileId: string,
     @Param('userId') userId: string,
-    @Req() request: ProfileRequest,
     @Body() body: RoleDto,
   ) {
-    return this.profiles.changeRole(
-      actor(request).role,
-      profileId,
-      userId,
-      body.role,
-    );
+    return this.profiles.changeRole(profileId, userId, body.role);
   }
 
   /** El propietario quita un acceso; cualquiera puede quitarse a sí mismo (dejar el perfil). */
+  @CheckAbility('delete', 'Member')
   @Delete(':profileId/members/:userId')
-  @UseGuards(ProfileAccessGuard)
-  @ViewerCanWrite()
+  @UseGuards(AbilityGuard)
   @HttpCode(HttpStatus.NO_CONTENT)
   removeMember(
     @Param('profileId') profileId: string,
     @Param('userId') userId: string,
     @Req() request: ProfileRequest,
   ) {
-    const { id, role } = actor(request);
-    return this.profiles.removeMember(id, role, profileId, userId);
+    return this.profiles.removeMember(request.ability!, profileId, userId);
   }
 
   /** Avisos de este perfil que recibe la cuenta en sus dispositivos. */
+  @CheckAbility('read', 'ProfileAlerts')
   @Get(':profileId/alerts')
-  @UseGuards(ProfileAccessGuard)
+  @UseGuards(AbilityGuard)
   getAlerts(
     @Param('profileId') profileId: string,
     @Req() request: ProfileRequest,
@@ -172,10 +155,10 @@ export class ProfilesController {
     return this.profiles.getAlerts(profileId, request.user!.sub);
   }
 
+  @CheckAbility('update', 'ProfileAlerts')
   @Put(':profileId/alerts')
-  @UseGuards(ProfileAccessGuard, ModuleGuard)
+  @UseGuards(AbilityGuard, ModuleGuard)
   @RequireModule('alerts')
-  @ViewerCanWrite()
   updateAlerts(
     @Param('profileId') profileId: string,
     @Req() request: ProfileRequest,

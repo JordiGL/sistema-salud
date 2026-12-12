@@ -1,3 +1,5 @@
+import { subject } from '@casl/ability';
+import { defineAbility, type AppAbility } from '../../permissions/abilities.js';
 import {
   BadRequestException,
   ConflictException,
@@ -63,20 +65,14 @@ export class ProfilesService {
     return this.repository.create(cleanName(name), userId);
   }
 
-  async rename(actorRole: ProfileRole, profileId: string, name: string) {
-    assertOwner(actorRole);
+  async rename(profileId: string, name: string) {
     const clean = cleanName(name);
     await this.repository.rename(profileId, clean);
     return { id: profileId, name: clean };
   }
 
   /** Qué se perdería al borrar el perfil (solo el propietario). */
-  async deletionSummary(
-    actorId: string,
-    actorRole: ProfileRole,
-    profileId: string,
-  ) {
-    assertOwner(actorRole);
+  async deletionSummary(actorId: string, profileId: string) {
     const [data, members] = await Promise.all([
       this.repository.countData(profileId),
       this.repository.findMembers(profileId),
@@ -91,8 +87,7 @@ export class ProfilesService {
   }
 
   /** Borra el perfil con todos sus datos. No se puede deshacer. */
-  async deleteProfile(actorRole: ProfileRole, profileId: string) {
-    assertOwner(actorRole);
+  async deleteProfile(profileId: string) {
     await this.repository.delete(profileId);
   }
 
@@ -107,7 +102,9 @@ export class ProfilesService {
     actorRole: ProfileRole,
   ) {
     const members = await this.repository.findMembers(profileId);
-    if (actorRole === 'owner') return members;
+    // Quien gestiona los accesos ve los correos completos.
+    const actor = defineAbility({ id: actorId, isAdmin: false }, actorRole);
+    if (actor.can('update', 'Member')) return members;
     return members.map((member) => ({
       ...member,
       email:
@@ -120,13 +117,7 @@ export class ProfilesService {
   }
 
   /** Da acceso a una cuenta que ya existe, por su correo. Las cuentas las crea el administrador. */
-  async addMember(
-    actorRole: ProfileRole,
-    profileId: string,
-    email: string,
-    role: string,
-  ) {
-    assertOwner(actorRole);
+  async addMember(profileId: string, email: string, role: string) {
     const newRole = parseRole(role);
     const user = await this.users.findByEmail(email);
     if (!user) throw new NotFoundException('ACCOUNT_NOT_FOUND');
@@ -138,13 +129,7 @@ export class ProfilesService {
     return this.repository.findMembers(profileId);
   }
 
-  async changeRole(
-    actorRole: ProfileRole,
-    profileId: string,
-    userId: string,
-    role: string,
-  ) {
-    assertOwner(actorRole);
+  async changeRole(profileId: string, userId: string, role: string) {
     const newRole = parseRole(role);
     const current = await this.memberRole(profileId, userId);
     if (current === 'owner' && newRole !== 'owner') {
@@ -156,13 +141,11 @@ export class ProfilesService {
   }
 
   /** El propietario quita a alguien, o cualquiera se quita a sí mismo (dejar el perfil). */
-  async removeMember(
-    actorId: string,
-    actorRole: ProfileRole,
-    profileId: string,
-    userId: string,
-  ) {
-    if (userId !== actorId) assertOwner(actorRole);
+  async removeMember(ability: AppAbility, profileId: string, userId: string) {
+    // La ruta deja pasar a cualquiera del perfil; a quién puede quitar se decide aquí.
+    if (!ability.can('delete', subject('Member', { userId }))) {
+      throw new ForbiddenException('OWNER_ONLY');
+    }
     if ((await this.memberRole(profileId, userId)) === 'owner') {
       await this.assertAnotherOwner(profileId);
     }
@@ -195,10 +178,6 @@ export class ProfilesService {
     );
     if (owners.length < 2) throw new BadRequestException('LAST_OWNER');
   }
-}
-
-function assertOwner(role: ProfileRole) {
-  if (role !== 'owner') throw new ForbiddenException('OWNER_ONLY');
 }
 
 function parseRole(role: string): ProfileRole {

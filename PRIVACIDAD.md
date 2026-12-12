@@ -20,9 +20,20 @@ Si los datos son de un **familiar**, conviene que esa persona sepa que se regist
 La app separa **cuentas** (quién entra, con correo y contraseña) y **perfiles** (la persona cuyos datos se apuntan). Un perfil no tiene correo: se pueden llevar los datos de alguien que no usa la app.
 
 - **Solo ven un perfil las cuentas que están en su lista de «Personas con acceso»**, con uno de estos permisos:
-  - **Propietario**: lo ve y lo edita todo, decide quién tiene acceso, cambia el nombre y elige las medidas.
-  - **Editor**: ve, añade, edita y borra mediciones y eventos, y cambia umbrales y recordatorio.
-  - **Lector**: solo ve, descarga y hace informes.
+
+| En un perfil | Lector | Editor | Propietario |
+|---|:---:|:---:|:---:|
+| Ver mediciones, eventos, umbrales y medidas | ✅ | ✅ | ✅ |
+| Descargar y hacer informes ¹ | ✅ | ✅ | ✅ |
+| Elegir sus propios avisos y probar el recordatorio ¹ | ✅ | ✅ | ✅ |
+| Dejar el perfil | ✅ | ✅ | ✅ |
+| Añadir, cambiar y borrar mediciones y eventos | ❌ | ✅ | ✅ |
+| Cambiar umbrales ¹ y recordatorio ¹ | ❌ | ✅ | ✅ |
+| Elegir las medidas que se llevan | ❌ | ❌ | ✅ |
+| Cambiar el nombre o borrar el perfil | ❌ | ❌ | ✅ |
+| Dar, cambiar y quitar accesos | ❌ | ❌ | ✅ |
+
+¹ Además, la cuenta tiene que tener activada esa parte de la app (módulo).
 - **Solo el propietario da acceso**, y solo a cuentas que ya existen. Siempre queda al menos un propietario.
 - **Si una cuenta pide un perfil al que no tiene acceso, la API responde que no existe** (404): ni siquiera se sabe que está ahí. Cada consulta filtra por perfil, también al editar o borrar, y hay tests que comprueban que una cuenta no puede leer, cambiar ni borrar nada de un perfil ajeno.
 - **Correos**: en «Personas con acceso» solo el propietario ve el correo completo de todos (lo necesita para dar acceso). Editores y lectores ven el nombre de las demás cuentas o, si no tienen nombre, su correo con la mitad oculta (`a•••@gmail.com`); su propio correo, siempre.

@@ -26,10 +26,10 @@ import { RemindersService } from '../business/reminders.service.js';
 import { CronSecretGuard } from './cron-secret.guard.js';
 import { ModuleGuard, RequireModule } from '../../auth/module.guard.js';
 import {
-  ProfileAccessGuard,
-  ViewerCanWrite,
+  AbilityGuard,
+  CheckAbility,
   type ProfileRequest,
-} from '../../profiles/profile-access.guard.js';
+} from '../../permissions/ability.guard.js';
 
 class SubscriptionKeysDto {
   @IsString()
@@ -127,24 +127,26 @@ export class NotificationsController {
 
 /** Recordatorio de un perfil: exige sesión y acceso al perfil (el lector solo lo consulta). */
 @Controller('profiles/:profileId/reminder')
-@UseGuards(AuthGuard, ProfileAccessGuard, ModuleGuard)
+@UseGuards(AuthGuard, AbilityGuard, ModuleGuard)
 @RequireModule('alerts')
 export class ProfileReminderController {
   constructor(private readonly reminders: RemindersService) {}
 
+  @CheckAbility('read', 'Reminder')
   @Get()
   getReminder(@Param('profileId') profileId: string) {
     return this.reminders.getConfig(profileId);
   }
 
+  @CheckAbility('update', 'Reminder')
   @Put()
   updateReminder(@Param('profileId') profileId: string, @Body() body: unknown) {
     return this.reminders.updateConfig(profileId, body);
   }
 
   /** Prueba: envía el recordatorio ya a los dispositivos de la cuenta, sin afectar al aviso del día. */
+  @CheckAbility('test', 'Reminder')
   @Post('test')
-  @ViewerCanWrite()
   @HttpCode(HttpStatus.OK)
   testReminder(
     @Param('profileId') profileId: string,

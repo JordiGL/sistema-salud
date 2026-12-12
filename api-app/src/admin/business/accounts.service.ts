@@ -4,6 +4,8 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { subject } from '@casl/ability';
+import { defineAbility } from '../../permissions/abilities.js';
 import { UserRepository } from '../../auth/persistence/user.repository.js';
 import {
   generateTemporaryPassword,
@@ -126,9 +128,11 @@ export class AccountsService {
     changes: { disabled?: boolean; isAdmin?: boolean },
   ): Promise<AccountSummary> {
     const user = await this.find(id);
+    const actor = defineAbility({ id: actorId, isAdmin: true }, null);
+    const target = () => subject('Account', { id });
     if (
-      id === actorId &&
-      (changes.disabled === true || changes.isAdmin === false)
+      (changes.disabled === true && !actor.can('disable', target())) ||
+      (changes.isAdmin === false && !actor.can('demote', target()))
     ) {
       throw new BadRequestException('CANNOT_CHANGE_SELF');
     }

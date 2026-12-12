@@ -15,6 +15,7 @@ import type { Profile } from '@/types/profile';
 import { ModulesProvider, type AppModule } from '@/components/modules-provider';
 import { MeasuresProvider } from '@/components/measures-provider';
 import { ProfileProvider } from '@/components/profiles/profile-context';
+import { abilityFor } from '@/components/profiles/use-ability';
 import { AuthorsProvider } from '@/components/profiles/authors-context';
 import { PROFILE_COOKIE } from '@/lib/profile-choice';
 import { onlyMeasures, type Measure } from '@/lib/measures';
@@ -80,7 +81,8 @@ interface DashboardProps {
 export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initialSection, userId, modules, measures, initialMetrics, initialEvents, initialThresholds }: DashboardProps) {
   // Antes de que ningún hijo llame a la API (sus efectos se ejecutan antes que los de aquí).
   setCurrentProfile(profile.id, userId);
-  const canEdit = profile.role !== 'viewer';
+  // El perfil aún no está en el contexto (se pone más abajo): se miran sus permisos aquí.
+  const canEdit = abilityFor(profile.role).can('create', 'Metric');
 
   // Se recuerda en el dispositivo el último perfil abierto (solo su id).
   useEffect(() => {

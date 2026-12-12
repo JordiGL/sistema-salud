@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { IconAction } from '@/components/ui/icon-action';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { abilityFor } from '@/components/profiles/use-ability';
 import {
   Dialog,
   DialogContent,
@@ -42,7 +43,8 @@ export function MembersDialog({ profile, onClose }: { profile: Profile | null; o
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<ProfileRole>('viewer');
   const [busy, setBusy] = useState(false);
-  const isOwner = profile?.role === 'owner';
+  // Gestionar accesos (dar, cambiar y quitar): solo quien puede según las reglas.
+  const isOwner = !!profile && abilityFor(profile.role).can('update', 'Member');
   const myId = getCurrentContext().userId;
 
   const fail = useCallback(

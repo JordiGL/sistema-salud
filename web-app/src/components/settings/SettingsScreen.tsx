@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Bell, Palette, SlidersHorizontal, UserRound, Users } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useCanEdit } from '@/components/profiles/profile-context';
+import { useAbility } from '@/components/profiles/use-ability';
 import { ThresholdsSettings } from '@/components/thresholds/ThresholdsSettings';
 import { NotificationSettings } from './NotificationSettings';
 import { AppearanceSettings } from './AppearanceSettings';
@@ -33,7 +33,7 @@ export function SettingsScreen({ onDirtyChange, initialTab }: { onDirtyChange?: 
   const hasThresholds = useHasModule('thresholds');
   const hasAlerts = useHasModule('alerts');
   // Un lector no cambia los umbrales del perfil.
-  const canEdit = useCanEdit();
+  const canEdit = useAbility().can('update', 'Thresholds');
   const TABS = ALL_TABS.filter(
     ({ id }) => (id !== 'thresholds' || (hasThresholds && canEdit)) && (id !== 'notifications' || hasAlerts),
   );

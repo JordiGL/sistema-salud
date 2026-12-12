@@ -15,6 +15,7 @@ import { MembersDialog } from './MembersDialog';
 import { RenameDialog } from './RenameDialog';
 import { MeasuresDialog } from './MeasuresDialog';
 import { DeleteProfileDialog } from './DeleteProfileDialog';
+import { abilityFor } from '@/components/profiles/use-ability';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { useCurrentProfile } from '@/components/profiles/profile-context';
 import { PROFILE_PARAM } from '@/lib/profile-choice';
@@ -123,12 +124,12 @@ export function FamilySettings() {
                 <IconAction label={t('members')} onClick={() => setMembersOf(profile)}>
                   <Users />
                 </IconAction>
-                {profile.role === 'owner' && (
+                {abilityFor(profile.role).can('update', 'Measures') && (
                   <IconAction label={t('measures')} onClick={() => setMeasuresOf(profile)}>
                     <Ruler />
                   </IconAction>
                 )}
-                {profile.role === 'owner' && (
+                {abilityFor(profile.role).can('update', 'Profile') && (
                   <IconAction label={t('rename')} onClick={() => setRenaming(profile)}>
                     <Pencil />
                   </IconAction>
@@ -136,7 +137,7 @@ export function FamilySettings() {
                 <IconAction label={t('leave')} destructive onClick={() => setLeaving(profile)}>
                   <LogOut />
                 </IconAction>
-                {profile.role === 'owner' && (
+                {abilityFor(profile.role).can('delete', 'Profile') && (
                   <IconAction label={t('delete')} destructive onClick={() => setDeleting(profile)}>
                     <Trash2 />
                   </IconAction>

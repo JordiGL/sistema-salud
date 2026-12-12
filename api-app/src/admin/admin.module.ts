@@ -2,11 +2,12 @@ import { Module } from '@nestjs/common';
 import { AuthModule } from '../auth/auth.module.js';
 import { AdminController } from './presentation/admin.controller.js';
 import { AccountsService } from './business/accounts.service.js';
-import { AdminGuard } from './admin.guard.js';
+import { ProfilesModule } from '../profiles/profiles.module.js';
 
 @Module({
-  imports: [AuthModule],
+  // ProfilesModule: exporta AbilityGuard.
+  imports: [AuthModule, ProfilesModule],
   controllers: [AdminController],
-  providers: [AccountsService, AdminGuard],
+  providers: [AccountsService],
 })
 export class AdminModule {}
