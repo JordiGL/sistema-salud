@@ -2,7 +2,7 @@
 export const SPLASH_KEY = 'vitalai-splash';
 /** Valor guardado cuando ya se ha visto entera; antes, la hora a la que empezó. */
 export const SPLASH_SEEN = 'done';
-/** Lo que dura la animación (latido 0,7 s y nombre 0,9 s) y un respiro: no se espera más. */
+/** Lo que dura la animación (destello y latido hasta 1 s, nombre hasta 1,5 s) y un respiro. */
 export const SPLASH_MS = 1700;
 /** Si una recarga llega tan tarde que ya debería haber acabado, aún se deja ver el final. */
 export const SPLASH_MIN_HOLD_MS = 400;
