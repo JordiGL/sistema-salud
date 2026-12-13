@@ -88,10 +88,13 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
   // El perfil aún no está en el contexto (se pone más abajo): se miran sus permisos aquí.
   const canEdit = abilityFor(profile.role).can('create', 'Metric');
 
-  // Se recuerda en el dispositivo el último perfil abierto (solo su id).
+  // Se recuerda en el dispositivo el último perfil abierto (solo su id). Con uno solo no hace
+  // falta: con la cookie, la app se abriría con una redirección de más (proxy.ts).
+  const several = profiles.length > 1;
   useEffect(() => {
-    document.cookie = `${PROFILE_COOKIE}=${encodeURIComponent(profile.id)}; path=/; max-age=31536000; samesite=lax`;
-  }, [profile.id]);
+    const value = several ? encodeURIComponent(profile.id) : '';
+    document.cookie = `${PROFILE_COOKIE}=${value}; path=/; max-age=${several ? 31536000 : 0}; samesite=lax`;
+  }, [profile.id, several]);
 
   const t = useTranslations();
   const router = useRouter();

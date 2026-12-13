@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import createMiddleware from "next-intl/middleware";
 import { LOCALES, DEFAULT_LOCALE, isLocale } from "./config/locales";
 import { SESSION_COOKIE, getTokenExpiry, isTokenValid, shouldRenewToken } from "./lib/session-token";
+import { PROFILE_COOKIE, PROFILE_PARAM } from "./lib/profile-choice";
 import { API_URL } from "./lib/api-url";
 
 const intlMiddleware = createMiddleware({
@@ -45,6 +46,23 @@ export default async function proxy(request: NextRequest) {
   // (/es, /ca) y el idioma que se haya elegido antes (cookie de next-intl).
   const headers = new Headers(request.headers);
   headers.delete('accept-language');
+  // Página principal sin perfil (así se abre la app instalada): directo al último perfil abierto
+  // en este dispositivo. Sin esto, la página pediría los datos, vería que falta el perfil en la
+  // dirección y recargaría entera (con varios perfiles). Si ya no es accesible, la página elige otro.
+  const remembered = request.cookies.get(PROFILE_COOKIE)?.value;
+  if (
+    loggedIn &&
+    remembered &&
+    localeMatch &&
+    isLocale(localeMatch[1]) &&
+    /^\/\w+\/?$/.test(request.nextUrl.pathname) &&
+    !request.nextUrl.searchParams.has(PROFILE_PARAM)
+  ) {
+    const url = request.nextUrl.clone();
+    url.searchParams.set(PROFILE_PARAM, remembered);
+    return NextResponse.redirect(url);
+  }
+
   const response = intlMiddleware(new NextRequest(request, { headers }));
 
   // Renovación de la sesión: si ya ha pasado la mitad de su duración, se cambia

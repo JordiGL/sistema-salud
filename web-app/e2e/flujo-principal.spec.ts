@@ -559,6 +559,38 @@ test('en el móvil, con varios perfiles, se ve cuál está abierto sin abrir el 
   await expect(header.getByRole('button', { name: 'Perfil abierto' })).toContainText('Principal');
 });
 
+test('con varios perfiles, la app se abre en el último perfil con una sola carga, también sin conexión', async ({ page, context }) => {
+  await login(page);
+  await expect(page).toHaveURL(/perfil=/);
+  const last = new URL(page.url()).searchParams.get('perfil');
+  // El panel recuerda el perfil abierto.
+  await expect
+    .poll(async () => (await context.cookies()).find((c) => c.name === 'vitalai-profile')?.value)
+    .toBe(last);
+
+  // Abrir la app (/es, sin perfil): directo al último perfil, sin cargar la página dos veces.
+  // Páginas descargadas (la redirección del servidor no cuenta: no trae página).
+  let loads = 0;
+  page.on('response', (r) => r.request().isNavigationRequest() && r.status() < 300 && loads++);
+  const response = await page.goto('/es');
+  await expect(page).toHaveURL(new RegExp(`/es\\?perfil=${last}$`));
+  expect(response!.request().redirectedFrom()?.url()).toMatch(/\/es$/);
+  await expect(page.getByTestId('splash')).toHaveCount(0);
+  expect(loads).toBe(1);
+
+  // Sin conexión, /es abre la última página guardada.
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+  await context.setOffline(true);
+  try {
+    await page.goto('/es');
+    await expect(page.getByRole('button', { name: 'Ajustes' })).toBeVisible();
+  } finally {
+    await context.setOffline(false);
+  }
+});
+
 test('huella: activarla, entrar con ella y quitarla', async ({ page }) => {
   // Sensor de huella virtual de Chromium.
   const cdp = await page.context().newCDPSession(page);

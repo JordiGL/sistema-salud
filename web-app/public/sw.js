@@ -71,6 +71,9 @@ async function networkFirst(request) {
       // También sin la pantalla: sirve para cualquiera de ellas sin conexión.
       const key = pageKey(request.url);
       if (key !== request.url) cache.put(key, response.clone());
+      // Y como la página de inicio de la app, para abrirla sin conexión.
+      const home = homeKey(request.url);
+      if (home) cache.put(home, response.clone());
     }
     return response;
   } catch (error) {

@@ -12,4 +12,15 @@ function pageKey(href) {
   return url.href;
 }
 
-if (typeof module !== 'undefined') module.exports = { pageKey, SCREEN_PARAMS };
+/**
+ * La página principal con un perfil (`/ca?perfil=…`) también se guarda como `/ca`, que es donde
+ * se abre la app instalada: con conexión, el servidor lleva de ahí al último perfil abierto (el de
+ * la cookie); sin conexión, se abre esa misma página. Null si no es la página principal con perfil.
+ */
+function homeKey(href) {
+  const url = new URL(href);
+  if (!/^\/[a-z]{2}\/?$/.test(url.pathname) || !url.searchParams.get('perfil')) return null;
+  return url.origin + url.pathname.replace(/\/$/, '');
+}
+
+if (typeof module !== 'undefined') module.exports = { pageKey, homeKey, SCREEN_PARAMS };

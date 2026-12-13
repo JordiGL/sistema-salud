@@ -37,36 +37,48 @@ export async function fetchWithSession<T>(path: string, locale: string): Promise
 export const profilePath = (profileId: string, path: string) =>
   `/profiles/${encodeURIComponent(profileId)}${path}`;
 
-/**
- * Cuenta, perfil que se muestra y sus datos. El perfil es el pedido en la dirección, o el
- * último usado, o el primero (ver chooseProfile); profile null si la cuenta no tiene ninguno.
- */
-export async function loadProfileData(locale: string, requested?: string) {
-  const [profiles, userId, me] = await Promise.all([
-    fetchWithSession<Profile[]>('/profiles', locale),
-    getSessionUserId(),
-    fetchWithSession<Me>('/me', locale),
-  ]);
-  const { modules } = me;
-  const remembered = (await cookies()).get(PROFILE_COOKIE)?.value;
-  const profile = chooseProfile(profiles, requested, remembered);
-  if (!profile) return { userId, modules, profiles, profile: null };
-
+/** Registros, eventos, umbrales y medidas de un perfil. */
+async function loadProfileContent(profileId: string, locale: string) {
   // Todos los registros: el estado del peso depende también de los anteriores.
   const [metrics, events, thresholds, measures] = await Promise.all([
-    fetchWithSession<Metric[]>(profilePath(profile.id, '/metrics'), locale),
-    fetchWithSession<HealthEvent[]>(profilePath(profile.id, '/metrics/events'), locale),
-    fetchWithSession<ThresholdConfig>(profilePath(profile.id, '/settings/thresholds'), locale).catch(
+    fetchWithSession<Metric[]>(profilePath(profileId, '/metrics'), locale),
+    fetchWithSession<HealthEvent[]>(profilePath(profileId, '/metrics/events'), locale),
+    fetchWithSession<ThresholdConfig>(profilePath(profileId, '/settings/thresholds'), locale).catch(
       (error: unknown) => {
         // La redirección al login no se debe tragar; otros errores usan los umbrales por defecto.
         if (error instanceof Error && error.message.startsWith('API ')) return DEFAULT_THRESHOLDS;
         throw error;
       },
     ),
-    fetchWithSession<Measure[]>(profilePath(profile.id, '/settings/measures'), locale).catch((error: unknown) => {
+    fetchWithSession<Measure[]>(profilePath(profileId, '/settings/measures'), locale).catch((error: unknown) => {
       if (error instanceof Error && error.message.startsWith('API ')) return [...MEASURES];
       throw error;
     }),
   ]);
-  return { userId, modules, profiles, profile, metrics, events, thresholds, measures };
+  return { metrics, events, thresholds, measures };
+}
+
+/**
+ * Cuenta, perfil que se muestra y sus datos. El perfil es el pedido en la dirección, o el
+ * último usado, o el primero (ver chooseProfile); profile null si la cuenta no tiene ninguno.
+ */
+export async function loadProfileData(locale: string, requested?: string) {
+  const account = Promise.all([
+    fetchWithSession<Profile[]>('/profiles', locale),
+    getSessionUserId(),
+    fetchWithSession<Me>('/me', locale),
+  ]);
+  // Con el perfil en la dirección, sus datos se piden a la vez que la lista: casi siempre es el que
+  // se abre, y así no se espera a la lista. Si no lo es (sin acceso), se descartan y se piden los
+  // del elegido. La API comprueba el acceso igualmente.
+  const early = requested ? loadProfileContent(requested, locale) : undefined;
+  early?.catch(() => {}); // si se descarta, que su error no quede sin atender
+  const [profiles, userId, me] = await account;
+  const { modules } = me;
+  const remembered = (await cookies()).get(PROFILE_COOKIE)?.value;
+  const profile = chooseProfile(profiles, requested, remembered);
+  if (!profile) return { userId, modules, profiles, profile: null };
+
+  const content = await (early && profile.id === requested ? early : loadProfileContent(profile.id, locale));
+  return { userId, modules, profiles, profile, ...content };
 }
