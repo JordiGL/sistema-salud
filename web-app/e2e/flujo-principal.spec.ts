@@ -290,6 +290,22 @@ test('el informe para el médico se genera con sus secciones', async ({ page }) 
   expect(errors).toEqual([]);
 });
 
+test('en un móvil pequeño, la ventana del informe cabe y sus botones están a la vista', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await login(page);
+  await page.getByTitle('Informe para el médico (PDF)').click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  const box = (await dialog.boundingBox())!;
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.y + box.height).toBeLessThanOrEqual(640);
+  await expect(dialog.getByRole('button', { name: 'Generar informe' })).toBeInViewport();
+  await expect(dialog.getByRole('button', { name: 'Cancelar' })).toBeInViewport();
+  // El cuerpo se desplaza: lo de abajo se alcanza.
+  await dialog.getByRole('radio', { name: 'Últimos' }).scrollIntoViewIfNeeded();
+  await expect(dialog.getByRole('radio', { name: 'Últimos' })).toBeInViewport();
+});
+
 test('la administradora crea una cuenta y ve su contraseña temporal una sola vez', async ({ page }) => {
   await login(page);
   await page.getByRole('button', { name: 'Ajustes' }).click();

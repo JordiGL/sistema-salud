@@ -96,7 +96,7 @@ export function MembersDialog({ profile, onClose }: { profile: Profile | null; o
 
   return (
     <Dialog open={profile !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-lg p-0 gap-0">
+      <DialogContent className="max-w-lg p-0 gap-0 flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden">
         {profile && (
           <>
             <DialogHeader className="p-4 border-b border-border text-left">
@@ -107,7 +107,7 @@ export function MembersDialog({ profile, onClose }: { profile: Profile | null; o
             {members === null ? (
               <Loader2 className="m-4 animate-spin text-muted-foreground" />
             ) : (
-              <ul className="divide-y divide-border">
+              <ul className="min-h-0 overflow-y-auto overscroll-contain divide-y divide-border">
                 {members.map((member) => {
                   const isMe = member.userId === myId;
                   return (

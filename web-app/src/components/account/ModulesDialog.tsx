@@ -38,14 +38,14 @@ export function ModulesDialog({
 
   return (
     <Dialog open={account !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-md p-0 gap-0">
+      <DialogContent className="max-w-md p-0 gap-0 flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden">
         {account && (
           <>
             <DialogHeader className="p-4 border-b border-border text-left">
               <DialogTitle>{t('modulesOf', { name: account.name || account.email })}</DialogTitle>
               <DialogDescription>{t('modulesHint')}</DialogDescription>
             </DialogHeader>
-            <ul className="divide-y divide-border">
+            <ul className="min-h-0 overflow-y-auto overscroll-contain divide-y divide-border">
               {MODULES.map((module) => {
                 const Icon = ICONS[module];
                 const id = `module-${module}`;

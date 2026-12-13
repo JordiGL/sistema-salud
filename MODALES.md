@@ -30,12 +30,19 @@ Ejemplo: activar la huella en [PasskeySettings.tsx](web-app/src/components/accou
 Como [ModulesDialog.tsx](web-app/src/components/account/ModulesDialog.tsx):
 `DialogContent` con `max-w-md p-0 gap-0`, cabecera y pie con `p-4` y borde, filas separadas con
 `divide-y` y un `Switch` por fila.
+Para que en el móvil la lista se desplace con la cabecera y el pie fijos: `flex max-h-[calc(100dvh-2rem)]
+flex-col overflow-hidden` en `DialogContent` y `min-h-0 overflow-y-auto` en la lista.
 
 ## Elegir entre opciones en el móvil: hoja desde abajo
 
 Como [ProfileSheet.tsx](web-app/src/components/profiles/ProfileSheet.tsx): `Sheet` con
 `side="bottom"`, título arriba, una tarjeta separada por opción (mínimo 64 px), la elegida con borde
 de color y ✓. Margen abajo. Al elegir se cierra. El botón que la abre lleva ⇅ (`ChevronsUpDown`), no ▾.
+
+## Que quepa en el móvil
+
+Ninguna ventana es más alta que la pantalla: si no cabe, `DialogContent` se desplaza. Pero lo bueno es
+que los botones queden siempre a la vista: por eso, mejor `ConfirmDialog` o una lista como la de arriba.
 
 ## Textos
 

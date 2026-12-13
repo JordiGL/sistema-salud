@@ -65,7 +65,7 @@ export function MeasuresDialog({ profile, onClose }: { profile: Profile | null; 
 
   return (
     <Dialog open={profile !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-md p-0 gap-0">
+      <DialogContent className="max-w-md p-0 gap-0 flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden">
         {profile && (
           <>
             <DialogHeader className="p-4 border-b border-border text-left">
@@ -75,7 +75,7 @@ export function MeasuresDialog({ profile, onClose }: { profile: Profile | null; 
             {measures === null ? (
               <Loader2 className="m-4 animate-spin text-muted-foreground" />
             ) : (
-              <ul className="divide-y divide-border">
+              <ul className="min-h-0 overflow-y-auto overscroll-contain divide-y divide-border">
                 {MEASURES.map((measure) => {
                   const Icon = ICONS[measure];
                   const id = `measure-${measure}`;
