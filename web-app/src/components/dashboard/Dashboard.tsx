@@ -296,14 +296,14 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
       case 'spo2': return t('Charts.spo2Title');
       case 'ca125': return t('Charts.ca125Title');
       case 'settings': return t('Settings.title');
-      default: return 'Vital.ai';
+      default: return 'Vitalai';
     }
   };
 
   // El título de la pestaña del navegador dice dónde se está (y de quién, con varios perfiles).
   // Next vuelve a poner el título general tras un cambio de ruta (sin volver a pintar esto):
   // se vigila y se restablece.
-  const pageTitle = [getPageTitle(), profiles.length > 1 ? profile.name : null, 'Vital.ai'].filter(Boolean).join(' · ');
+  const pageTitle = [getPageTitle(), profiles.length > 1 ? profile.name : null, 'Vitalai'].filter(Boolean).join(' · ');
   useEffect(() => {
     const apply = () => {
       if (document.title !== pageTitle) document.title = pageTitle;

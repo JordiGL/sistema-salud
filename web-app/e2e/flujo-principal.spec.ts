@@ -471,7 +471,7 @@ test('con varios perfiles se elige cuál se ve y el informe lleva su nombre', as
 
 test('el título de la pestaña dice la pantalla y cambiar de perfil la mantiene', async ({ page }) => {
   await login(page);
-  await expect(page).toHaveTitle(/^Registros( · .+)? · Vital\.ai$/);
+  await expect(page).toHaveTitle(/^Registros( · .+)? · Vitalai$/);
   await page.getByRole('button', { name: 'Ajustes' }).click();
   await page.getByRole('tab', { name: 'Perfiles' }).click();
   await page.getByLabel('Nuevo perfil').fill('Sobrino');
@@ -480,18 +480,18 @@ test('el título de la pestaña dice la pantalla y cambiar de perfil la mantiene
 
   // Con varios perfiles el título lleva el nombre del abierto.
   await page.goto('/es?perfil=p1&seccion=pulso');
-  await expect(page).toHaveTitle('Pulso (BPM) · Principal · Vital.ai');
+  await expect(page).toHaveTitle('Pulso (BPM) · Principal · Vitalai');
 
   // Cambiar de perfil mantiene la gráfica.
   await page.getByRole('combobox', { name: 'Perfil abierto' }).click();
   await page.getByRole('option', { name: 'Sobrino' }).click();
   await expect(page).toHaveURL(/perfil=(?!p1)[^&]+&seccion=pulso/);
-  await expect(page).toHaveTitle('Pulso (BPM) · Sobrino · Vital.ai');
+  await expect(page).toHaveTitle('Pulso (BPM) · Sobrino · Vitalai');
 
   // Una pantalla que no existe se corrige en la dirección.
   await page.goto('/es?perfil=p1&seccion=nada');
   await expect(page).not.toHaveURL(/seccion=/);
-  await expect(page).toHaveTitle('Registros · Principal · Vital.ai');
+  await expect(page).toHaveTitle('Registros · Principal · Vitalai');
 
   await page.goto('/es?perfil=p1');
 });
@@ -604,7 +604,7 @@ test('huella: activarla, entrar con ella y quitarla', async ({ page }) => {
   const sensor = (isUserVerified: boolean) => cdp.send('WebAuthn.setUserVerified', { authenticatorId, isUserVerified });
   await sensor(false);
   await reopen();
-  const lock = page.getByRole('dialog', { name: 'Vital.ai está bloqueada' });
+  const lock = page.getByRole('dialog', { name: 'Vitalai está bloqueada' });
   await expect(lock).toBeVisible();
   await expect(page.getByRole('cell', { name: /118.*76/ })).toBeHidden();
   await sensor(true);
@@ -694,5 +694,19 @@ test.describe('con animaciones', () => {
     await expect(page.locator('tr.item-leaving')).toHaveCount(1);
     await expect(row).toHaveCount(0);
     await expect(dialog).toHaveCount(0);
+  });
+});
+
+test.describe('idioma', () => {
+  test.use({ locale: 'es-ES' });
+
+  test('catalán por defecto, aunque el navegador esté en castellano; se respeta el elegido', async ({ page }) => {
+    await page.goto('/');
+    await expect(page).toHaveURL(/\/ca\/login$/);
+    await expect(page.getByTestId('splash')).toHaveCount(0);
+    await page.getByRole('button', { name: 'ES', exact: true }).click();
+    await expect(page).toHaveURL(/\/es\/login$/);
+    await page.goto('/');
+    await expect(page).toHaveURL(/\/es\/login$/);
   });
 });

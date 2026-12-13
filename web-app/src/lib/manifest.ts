@@ -11,8 +11,8 @@ export function buildManifest(lang: string | null): MetadataRoute.Manifest {
   const locale: Locale = isLocale(lang ?? undefined) ? (lang as Locale) : DEFAULT_LOCALE;
   return {
     id: '/',
-    name: 'Vital.ai',
-    short_name: 'Vital.ai',
+    name: 'Vitalai',
+    short_name: 'Vitalai',
     description: MESSAGES[locale].App.description,
     lang: locale,
     // Al abrirla, en el mismo idioma con el que se instaló.

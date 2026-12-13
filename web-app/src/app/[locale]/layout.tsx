@@ -9,7 +9,7 @@ import { toAccent } from "@/config/accent";
 import { toBackground } from "@/config/background";
 import { getTranslations } from 'next-intl/server';
 import { LocaleProvider } from '@/components/locale-provider';
-import { isLocale } from '@/config/locales';
+import { isLocale, DEFAULT_LOCALE } from '@/config/locales';
 import es from '../../../messages/es.json';
 import ca from '../../../messages/ca.json';
 import { AppToaster } from '@/components/app-toaster';
@@ -29,12 +29,12 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "App" });
   return {
-    title: "Vital.ai",
+    title: "Vitalai",
     description: t("description"),
     appleWebApp: {
       capable: true,
       statusBarStyle: "default",
-      title: "Vital.ai",
+      title: "Vitalai",
     },
     manifest: `/manifest.webmanifest?lang=${locale}`,
     // Datos de salud: que los buscadores no indexen nada.
@@ -90,7 +90,7 @@ export default async function RootLayout({
         {/* El splash solo se ve la primera vez en cada sesión: este script lo oculta
             antes de pintar si ya se vio (p. ej. al recargar o cambiar de idioma). */}
         <script dangerouslySetInnerHTML={{ __html: SPLASH_SCRIPT }} />
-        <LocaleProvider initialLocale={isLocale(locale) ? locale : 'es'} messagesByLocale={{ es, ca }}>
+        <LocaleProvider initialLocale={isLocale(locale) ? locale : DEFAULT_LOCALE} messagesByLocale={{ es, ca }}>
           <ThemeProvider defaultTheme={theme} defaultBackground={background} defaultAccent={accent} defaultTone={tone}>
             <SplashScreen />
             <ServiceWorkerRegister />

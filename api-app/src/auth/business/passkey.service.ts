@@ -25,7 +25,7 @@ import { EMAIL_LIMIT, LoginRateLimiter } from './login-rate-limiter.js';
 import { passkeyConfig } from './passkey.config.js';
 import { AuthService } from './auth.service.js';
 
-const RP_NAME = 'Vital.ai';
+const RP_NAME = 'Vitalai';
 const CHALLENGE_TTL = '5m';
 
 interface ChallengeToken {

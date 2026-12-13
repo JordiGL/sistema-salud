@@ -1,4 +1,4 @@
-# Vital.ai
+# Vitalai
 
 Aplicación para registrar y seguir mediciones de salud: tensión, pulso, oxígeno (SpO₂), peso y CA125, además de eventos como sesiones de quimioterapia o visitas médicas. Colorea cada valor según unos umbrales configurables (aviso / alerta), dibuja gráficas, funciona sin conexión, se puede instalar como app y puede enviar notificaciones push cuando se registra un valor en alerta.
 

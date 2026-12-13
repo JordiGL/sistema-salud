@@ -9,7 +9,7 @@
 
 ## Uso actual: personal o familiar
 
-Vital.ai se usa para los datos de salud propios o de un familiar, sin ofrecerla a terceros ni cobrar. Ese uso entra en la **exclusión doméstica** del RGPD (art. 2.2.c): el RGPD no se aplica a las actividades "exclusivamente personales o domésticas".
+Vitalai se usa para los datos de salud propios o de un familiar, sin ofrecerla a terceros ni cobrar. Ese uso entra en la **exclusión doméstica** del RGPD (art. 2.2.c): el RGPD no se aplica a las actividades "exclusivamente personales o domésticas".
 
 La exclusión tiene una condición importante: **los datos no pueden estar al alcance de cualquiera**. El Tribunal de Justicia de la UE (asunto *Lindqvist*, C-101/01) dejó claro que publicar datos en internet, accesibles a un número indeterminado de personas, ya no es una actividad doméstica. Por eso los datos dejaron de ser visibles sin sesión.
 

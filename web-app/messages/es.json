@@ -1,6 +1,6 @@
 {
   "HomePage": {
-    "title": "Vital.ai",
+    "title": "Vitalai",
     "sessionExpired": "Tu sesión ha caducado."
   },
   "Dashboard": {
@@ -13,7 +13,6 @@
     "downloadBackup": "Descargar copia de seguridad completa (JSON)"
   },
   "Login": {
-    "title": "Vital.ai",
     "subtitle": "Inicia sesión para ver tus registros",
     "usernamePlaceholder": "Correo electrónico...",
     "passwordPlaceholder": "Contraseña...",
@@ -636,7 +635,7 @@
     "lockMinutes": "{minutes, plural, =0 {Al instante} one {Tras # minuto} other {Tras # minutos}}"
   },
   "Lock": {
-    "title": "Vital.ai está bloqueada",
+    "title": "Vitalai está bloqueada",
     "unlock": "Desbloquear con huella",
     "tap": "Toca para entrar",
     "waiting": "Esperando la huella…",

@@ -1,4 +1,4 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import createMiddleware from "next-intl/middleware";
 import { LOCALES, DEFAULT_LOCALE, isLocale } from "./config/locales";
 import { SESSION_COOKIE, getTokenExpiry, isTokenValid, shouldRenewToken } from "./lib/session-token";
@@ -41,7 +41,11 @@ export default async function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL(`/${localeMatch[1]}/login`, request.url));
   }
 
-  const response = intlMiddleware(request);
+  // Catalán por defecto aunque el navegador esté en otro idioma: solo cuentan la dirección
+  // (/es, /ca) y el idioma que se haya elegido antes (cookie de next-intl).
+  const headers = new Headers(request.headers);
+  headers.delete('accept-language');
+  const response = intlMiddleware(new NextRequest(request, { headers }));
 
   // Renovación de la sesión: si ya ha pasado la mitad de su duración, se cambia
   // por un token nuevo para que no caduque mientras se usa la app.

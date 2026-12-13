@@ -122,7 +122,11 @@ export default function LoginPage() {
           <div className="bg-primary/10 w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-6 text-primary transition-transform hover:scale-105 duration-300">
             <Lock size={32} />
           </div>
-          <h1 className="text-2xl font-bold text-foreground tracking-tight">{t('Login.title')}</h1>
+          {/* El nombre como en el logo (BrandLogo.tsx). */}
+          <h1 className="flex items-center justify-center text-3xl font-black tracking-tighter">
+            <span className="bg-gradient-to-r from-logo-from to-logo-to bg-clip-text text-transparent">Vital</span>
+            <span className="ml-1 inline-flex items-center rounded bg-logo-to px-2 py-1 text-base font-bold leading-none text-logo-ink">ai</span>
+          </h1>
           <p className="text-muted-foreground text-sm mt-3 leading-relaxed">{t('Login.subtitle')}</p>
         </div>
 

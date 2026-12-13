@@ -1,6 +1,6 @@
 {
   "HomePage": {
-    "title": "Vital.ai",
+    "title": "Vitalai",
     "sessionExpired": "La teva sessió ha caducat."
   },
   "Dashboard": {
@@ -13,7 +13,6 @@
     "downloadBackup": "Descarrega una còpia de seguretat completa (JSON)"
   },
   "Login": {
-    "title": "Vital.ai",
     "subtitle": "Inicia la sessió per veure els teus registres",
     "usernamePlaceholder": "Correu electrònic...",
     "passwordPlaceholder": "Contrasenya...",
@@ -636,7 +635,7 @@
     "lockMinutes": "{minutes, plural, =0 {A l’instant} one {Al cap de # minut} other {Al cap de # minuts}}"
   },
   "Lock": {
-    "title": "Vital.ai està bloquejada",
+    "title": "Vitalai està bloquejada",
     "unlock": "Desbloquejar amb empremta",
     "tap": "Toca per entrar",
     "waiting": "Esperant l’empremta…",

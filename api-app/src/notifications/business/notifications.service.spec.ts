@@ -104,7 +104,7 @@ describe('NotificationsService.notifyNewMetric', () => {
         String(send.mock.calls.find((c) => c[0].endpoint === endpoint)?.[1]),
       ) as { title: string; url: string };
     expect(payload('https://push/uno')).toMatchObject({
-      title: 'Alerta · Vital.ai',
+      title: 'Alerta · Vitalai',
       url: '/es?perfil=p1',
     });
     expect(payload('https://push/varios')).toMatchObject({
@@ -177,7 +177,7 @@ describe('buildAlertMessage', () => {
       { id: 'p 1' },
     );
     expect(message).toEqual({
-      title: 'Alerta · Vital.ai',
+      title: 'Alerta · Vitalai',
       body: 'Tensió 150/95',
       url: '/ca?perfil=p%201',
       tag: 'metric-m1',
@@ -194,7 +194,7 @@ describe('buildReminderMessage', () => {
       url: '/es?perfil=a&nuevo=1',
       tag: 'reminder-a',
     });
-    expect(b.title).toBe('Recordatorio · Vital.ai');
+    expect(b.title).toBe('Recordatorio · Vitalai');
     expect(b.tag).toBe('reminder-b');
   });
 });

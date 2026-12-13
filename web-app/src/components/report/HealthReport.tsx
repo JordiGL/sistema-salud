@@ -104,7 +104,7 @@ export function HealthReport({ type, eventsMode = 'all', metrics, events, thresh
             <p className="text-base font-medium">{t('periodValue', { from: day(period.from), to: day(period.to) })}</p>
           </div>
           <p className="text-xs text-muted-foreground">
-            Vital.ai · {t('generated', { date: new Date().toLocaleDateString(locale, { timeZone: APP_TIME_ZONE, day: 'numeric', month: 'long', year: 'numeric' }) })}
+            Vitalai · {t('generated', { date: new Date().toLocaleDateString(locale, { timeZone: APP_TIME_ZONE, day: 'numeric', month: 'long', year: 'numeric' }) })}
           </p>
         </header>
 

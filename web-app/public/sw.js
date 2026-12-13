@@ -1,4 +1,4 @@
-// Service worker de Vital.ai: permite abrir la app sin conexión.
+// Service worker de Vitalai: permite abrir la app sin conexión.
 // - Archivos estáticos de Next (/_next/static): primero caché (llevan hash, no cambian).
 // - Páginas: primero red; sin conexión se usa la última versión guardada. La pantalla en la
 //   que se está (?seccion=) no cuenta: es la misma página, y la app la lee de la dirección.
@@ -90,7 +90,7 @@ self.addEventListener('push', (event) => {
     data = { body: event.data?.text() };
   }
   event.waitUntil(
-    self.registration.showNotification(data.title || 'Vital.ai', {
+    self.registration.showNotification(data.title || 'Vitalai', {
       body: data.body || '',
       icon: '/icons/icon-192.png',
       badge: '/icons/icon-192.png',

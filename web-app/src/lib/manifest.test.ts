@@ -7,9 +7,9 @@ describe('buildManifest', () => {
     expect(buildManifest('ca').description).toMatch(/llindars/);
   });
 
-  it('usa castellano si el idioma no existe o no se indica', () => {
-    expect(buildManifest('fr')).toMatchObject({ lang: 'es', start_url: '/es' });
-    expect(buildManifest(null).start_url).toBe('/es');
+  it('usa catalán si el idioma no existe o no se indica', () => {
+    expect(buildManifest('fr')).toMatchObject({ lang: 'ca', start_url: '/ca' });
+    expect(buildManifest(null).start_url).toBe('/ca');
   });
 
   it('tiene accesos directos a nuevo registro y a las gráficas, en el idioma', () => {

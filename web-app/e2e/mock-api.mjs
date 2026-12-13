@@ -71,7 +71,7 @@ createServer(async (req, res) => {
       challengeToken: 'reto',
       options: {
         challenge: b64('registrar'),
-        rp: { id: 'localhost', name: 'Vital.ai' },
+        rp: { id: 'localhost', name: 'Vitalai' },
         user: { id: b64('test'), name: USER.email, displayName: USER.email },
         pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
         authenticatorSelection: { authenticatorAttachment: 'platform', residentKey: 'required', userVerification: 'required' },

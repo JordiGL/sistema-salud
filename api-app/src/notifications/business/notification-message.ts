@@ -50,7 +50,7 @@ const TEXTS: Record<
 
 /**
  * Perfil del que habla el aviso. `name` solo va si quien lo recibe tiene acceso a más de un
- * perfil: con uno solo el título se queda como «Alerta · Vital.ai» (suele llamarse «Principal»).
+ * perfil: con uno solo el título se queda como «Alerta · Vitalai» (suele llamarse «Principal»).
  */
 export interface ProfileLabel {
   id: string;
@@ -73,7 +73,7 @@ export const toLocale = (value: string): NotificationLocale =>
 
 const isOut = (status: HealthStatus) => status !== 'normal';
 
-/** "Alerta · Vital.ai" y la lista de medidas fuera de rango con su valor. */
+/** "Alerta · Vitalai" y la lista de medidas fuera de rango con su valor. */
 export function buildAlertMessage(
   metric: StatusMetric,
   statuses: MetricStatuses,
@@ -96,7 +96,7 @@ export function buildAlertMessage(
     parts.push(`${text.labels.ca125} ${metric.ca125} U/ml`);
 
   return {
-    title: `${text[level]} · ${profile.name ?? 'Vital.ai'}`,
+    title: `${text[level]} · ${profile.name ?? 'Vitalai'}`,
     body: parts.join(' · '),
     url: profileUrl(locale, profile),
     tag: `metric-${metric.id}`,
@@ -135,7 +135,7 @@ export function buildReminderMessage(
 ): PushPayload {
   const text = REMINDER[locale];
   return {
-    title: `${text.title} · ${profile.name ?? 'Vital.ai'}`,
+    title: `${text.title} · ${profile.name ?? 'Vitalai'}`,
     body: everyDays === 1 ? text.today : text.days(everyDays),
     // Abre ya el formulario de nuevo registro: es para lo que se recuerda.
     url: `${profileUrl(locale, profile)}&nuevo=1`,
