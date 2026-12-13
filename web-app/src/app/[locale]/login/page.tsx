@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Lock, ArrowRight, Fingerprint, Loader2, Mail } from 'lucide-react';
-import { markUnlocked } from '@/lib/app-lock';
+import { clearRevoked, markUnlocked } from '@/lib/app-lock';
 import { forgetPasskey, hasDevicePasskey, hasPlatformSensor, isPasskeyCancelled, setDevicePasskey } from '@/lib/passkeys';
 import { ApiError, authApi } from '@/lib/api';
 import { clearCachedPages } from '@/lib/clear-session-data';
@@ -28,6 +28,8 @@ export default function LoginPage() {
   const router = useRouter();
 
   useEffect(() => {
+    // Si se llega aquí porque se quitó la huella desde otro dispositivo, ya no hay que bloquear.
+    clearRevoked();
     hasPlatformSensor().then((sensor) => setPasskey(sensor && hasDevicePasskey()));
   }, []);
 

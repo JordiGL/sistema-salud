@@ -640,6 +640,7 @@
     "unlock": "Desbloquejar amb empremta",
     "tap": "Toca per entrar",
     "waiting": "Esperant l’empremta…",
+    "removed": "Aquesta empremta s’ha tret del compte. Entra amb la teva contrasenya.",
     "password": "Entrar amb contrasenya",
     "error": "No s’ha pogut comprovar l’empremta. Entra amb la teva contrasenya.",
     "offline": "Per entrar amb contrasenya cal connexió."

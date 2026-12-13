@@ -2,8 +2,8 @@
 
 // Bloqueo al abrir la app (MEJORAS-16, punto 3). Es de cada dispositivo y solo existe donde se
 // ha activado la huella. Es una pantalla que tapa los datos, no un cifrado.
-import { getDevicePasskey } from './passkeys';
-import { HIDDEN_AT_KEY, LOCK_KEY, UNLOCKED_KEY } from './app-lock-script';
+import { getDevicePasskey, setDevicePasskey } from './passkeys';
+import { HIDDEN_AT_KEY, LOCK_KEY, REVOKED_KEY, UNLOCKED_KEY } from './app-lock-script';
 
 /** 'off', o minutos en segundo plano antes de volver a pedir la huella. */
 export const LOCK_SETTINGS = ['off', '0', '1', '5'] as const;
@@ -29,12 +29,15 @@ export function setLockSetting(value: LockSetting) {
 
 export function shouldLock(state: {
   hasPasskey: boolean;
+  /** La huella de esta cuenta se quitó desde otro dispositivo: bloqueada hasta el login. */
+  revoked?: boolean;
   setting: LockSetting;
   unlocked: boolean;
   hiddenAt: number | null;
   now: number;
 }): boolean {
-  const { hasPasskey, setting, unlocked, hiddenAt, now } = state;
+  const { hasPasskey, revoked, setting, unlocked, hiddenAt, now } = state;
+  if (revoked) return true;
   if (!hasPasskey || setting === 'off') return false;
   if (!unlocked) return true;
   return hiddenAt !== null && now - hiddenAt >= Number(setting) * 60_000;
@@ -49,6 +52,7 @@ export function shouldLockNow(): boolean {
     const hiddenAt = sessionStorage.getItem(HIDDEN_AT_KEY);
     return shouldLock({
       hasPasskey: userId !== null && getDevicePasskey(userId) !== null,
+      revoked: userId !== null && isRevoked(userId),
       setting: getLockSetting(),
       unlocked: sessionStorage.getItem(UNLOCKED_KEY) === '1',
       hiddenAt: hiddenAt === null ? null : Number(hiddenAt),
@@ -58,6 +62,29 @@ export function shouldLockNow(): boolean {
     // Sin almacenamiento no hay forma de recordar nada: no se bloquea.
     return false;
   }
+}
+
+export function isRevoked(userId: string): boolean {
+  try {
+    return localStorage.getItem(REVOKED_KEY) === userId;
+  } catch {
+    return false;
+  }
+}
+
+/** Se apunta antes de cerrar la sesión: si algo interrumpe el salto al login, sigue bloqueada. */
+export function markRevoked(userId: string) {
+  try {
+    localStorage.setItem(REVOKED_KEY, userId);
+  } catch {}
+  setDevicePasskey(userId, null);
+}
+
+/** En el login: ya no hay sesión, así que la marca ha cumplido. */
+export function clearRevoked() {
+  try {
+    localStorage.removeItem(REVOKED_KEY);
+  } catch {}
 }
 
 /** Se acaba de entrar o desbloquear en esta pestaña. */

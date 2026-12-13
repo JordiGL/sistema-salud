@@ -556,12 +556,15 @@ test('huella: activarla, entrar con ella y quitarla', async ({ page }) => {
   await page.context().clearCookies();
   await page.goto('/es/login');
   await page.getByRole('button', { name: 'Entrar con huella' }).click();
-  await expect(page).toHaveURL(/\/es(\?perfil=[^&]+)?$/);
+  await expect(page.getByRole('cell', { name: /118.*76/ })).toBeVisible();
+  // La dirección final (con varios perfiles, `/es` recarga hacia el perfil): así cada
+  // reapertura es una sola carga y el sensor no cambia a mitad.
+  const home = page.url();
 
   // Al abrir la app (pestaña nueva: nada desbloqueado) se pide la huella y no se ve nada.
   const reopen = async () => {
     await page.evaluate(() => sessionStorage.removeItem('vital:unlocked'));
-    await page.goto('/es');
+    await page.goto(home);
   };
   // La huella se pide sola: con el sensor fallando se ve el bloqueo.
   const sensor = (isUserVerified: boolean) => cdp.send('WebAuthn.setUserVerified', { authenticatorId, isUserVerified });
@@ -581,7 +584,7 @@ test('huella: activarla, entrar con ella y quitarla', async ({ page }) => {
     sessionStorage.removeItem('vital:unlocked');
     sessionStorage.removeItem('vitalai-splash');
   });
-  await page.goto('/es');
+  await page.goto(home);
   await expect(page.getByTestId('splash')).toBeVisible();
   await expect(lock).toHaveCount(1); // sigue bloqueada debajo: la huella espera
   await expect(page.getByTestId('splash')).toHaveCount(0);
@@ -627,6 +630,16 @@ test('huella: activarla, entrar con ella y quitarla', async ({ page }) => {
   await reopen();
   await expect(page).toHaveURL(/\/es\/login$/);
   await expect(page.getByRole('button', { name: 'Entrar con huella' })).toHaveCount(0);
+  // En el login la marca de «quitada» ya ha cumplido.
+  expect(await page.evaluate(() => localStorage.getItem('vital:passkey-revoked'))).toBeNull();
+
+  // Si algo corta el salto al login (otra navegación), la marca se queda y la próxima vez
+  // la app sigue bloqueada y vuelve a cerrar la sesión, en vez de abrirse.
+  await login(page);
+  await page.evaluate(() => localStorage.setItem('vital:passkey-revoked', 'test'));
+  await page.goto('/es');
+  await expect(page).toHaveURL(/\/es\/login$/);
+  await expect(page.getByRole('cell', { name: /118.*76/ })).toHaveCount(0);
 });
 
 // Con animaciones: la fila se funde antes de irse y la ventana se cierra con su salida.

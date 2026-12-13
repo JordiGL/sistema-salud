@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { markHidden, markUnlocked, setLockSetting, shouldLock, shouldLockNow } from './app-lock';
+import { clearRevoked, markHidden, markRevoked, markUnlocked, setLockSetting, shouldLock, shouldLockNow } from './app-lock';
 import { LOCK_SCRIPT } from './app-lock-script';
 import { forgetPasskey, getDevicePasskey, hasDevicePasskey, setDevicePasskey } from './passkeys';
 
@@ -15,6 +15,7 @@ describe('shouldLock', () => {
     ['al volver enseguida', { hiddenAt: 1_000_000 - 30_000 }, false],
     ['al volver pasado el tiempo', { hiddenAt: 1_000_000 - 60_000 }, true],
     ['«al instante»', { setting: '0', hiddenAt: 1_000_000 }, true],
+    ['huella quitada desde otro dispositivo', { hasPasskey: false, setting: 'off', revoked: true }, true],
   ] as const)('%s', (_name, changes, expected) => {
     expect(shouldLock({ ...base, ...changes })).toBe(expected);
   });
@@ -66,6 +67,24 @@ describe('script de antes de pintar', () => {
     check(false);
     setLockSetting('off');
     sessionStorage.clear();
+    check(false);
+  });
+
+  it('con la huella quitada sigue bloqueada, aunque ya no tenga marca, hasta el login', () => {
+    const check = (expected: boolean) => {
+      expect(shouldLockNow()).toBe(expected);
+      expect(run()).toBe(expected);
+    };
+    document.documentElement.dataset.user = 'ana';
+    setDevicePasskey('ana', 'abc');
+    markUnlocked();
+    markRevoked('ana');
+    expect(getDevicePasskey('ana')).toBeNull();
+    check(true);
+    document.documentElement.dataset.user = 'luis';
+    check(false);
+    document.documentElement.dataset.user = 'ana';
+    clearRevoked();
     check(false);
   });
 

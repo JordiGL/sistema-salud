@@ -640,6 +640,7 @@
     "unlock": "Desbloquear con huella",
     "tap": "Toca para entrar",
     "waiting": "Esperando la huella…",
+    "removed": "Esta huella se ha quitado de la cuenta. Entra con tu contraseña.",
     "password": "Entrar con contraseña",
     "error": "No se ha podido comprobar la huella. Entra con tu contraseña.",
     "offline": "Para entrar con contraseña hace falta conexión."

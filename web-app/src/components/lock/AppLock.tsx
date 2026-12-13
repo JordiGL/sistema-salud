@@ -5,7 +5,17 @@ import { usePathname } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { Fingerprint, Loader2 } from 'lucide-react';
 import { authApi, passkeysApi, type Passkey } from '@/lib/api';
-import { currentUser, isLocked, markHidden, markUnlocked, setLocked, shouldLockNow, subscribeLock } from '@/lib/app-lock';
+import {
+  currentUser,
+  isLocked,
+  isRevoked,
+  markHidden,
+  markRevoked,
+  markUnlocked,
+  setLocked,
+  shouldLockNow,
+  subscribeLock,
+} from '@/lib/app-lock';
 import { clearCachedPages } from '@/lib/clear-session-data';
 import {
   getDevicePasskey,
@@ -33,13 +43,26 @@ export function AppLock() {
   const [fading, setFading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const asked = useRef(false);
+  // La comprobación con el servidor de si la huella sigue en la cuenta; `true` si se ha quitado.
+  const checking = useRef<Promise<boolean>>(Promise.resolve(false));
   const splashDone = useSplashDone();
 
   const unlock = useCallback(async () => {
     setBusy(true);
     setError(null);
     try {
-      await verifyOnDevice(currentUser() ?? '');
+      const userId = currentUser() ?? '';
+      // Si la huella se ha quitado de la cuenta, no se acepta aunque el móvil la reconozca.
+      if (isRevoked(userId)) {
+        setError(t('removed'));
+        return;
+      }
+      await verifyOnDevice(userId);
+      // El móvil solo sabe que el dedo es el suyo: se espera a saber si la huella sigue en la cuenta.
+      if ((await checking.current) || isRevoked(userId)) {
+        setError(t('removed'));
+        return;
+      }
       markUnlocked();
       setFading(true);
       setLocked(false);
@@ -59,7 +82,7 @@ export function AppLock() {
       asked.current = false;
       return;
     }
-    if (!splashDone) return;
+    if (!splashDone || isRevoked(currentUser() ?? '')) return;
     const timer = setTimeout(() => {
       if (asked.current || document.visibilityState !== 'visible') return;
       asked.current = true;
@@ -77,10 +100,21 @@ export function AppLock() {
     // Con conexión, se mira si la huella de este dispositivo se ha quitado desde otro. Si es
     // así y la app está bloqueada, no se desbloquea sola (podría ser un móvil perdido): se
     // cierra la sesión aquí y hay que entrar con la contraseña.
-    const syncPasskey = async () => {
+    const leave = async () => {
+      try {
+        await authApi.logoutDevice();
+      } catch {
+        // Sin conexión: sigue bloqueada (y apuntada) hasta que pueda cerrar la sesión.
+        return;
+      }
+      sessionStorage.removeItem(CHECKING_KEY);
+      await clearCachedPages();
+      window.location.replace(`/${locale}/login`);
+    };
+    const syncPasskey = async (): Promise<boolean> => {
       const userId = currentUser();
       const mark = userId && getDevicePasskey(userId);
-      if (!userId || !mark || !navigator.onLine) return;
+      if (!userId || !mark || !navigator.onLine) return false;
       // Se apunta antes de consultar: la huella se pide sola y puede desbloquear mientras tanto.
       // Si la página se recarga antes de la respuesta (al abrir con varios perfiles se redirige),
       // queda apuntado que empezó bloqueada.
@@ -90,30 +124,28 @@ export function AppLock() {
       try {
         passkeys = await passkeysApi.list();
       } catch {
-        return;
+        return false;
       }
       if (!isPasskeyRemoved(mark, passkeys)) {
         sessionStorage.removeItem(CHECKING_KEY);
-        return;
+        return false;
       }
       if (!wasLocked && !isLocked()) {
         setDevicePasskey(userId, null);
-        return;
+        return false;
       }
-      try {
-        await authApi.logoutDevice();
-      } catch {
-        return;
-      }
-      sessionStorage.removeItem(CHECKING_KEY);
-      setDevicePasskey(userId, null);
-      await clearCachedPages();
-      window.location.replace(`/${locale}/login`);
+      markRevoked(userId);
+      setLocked(true);
+      void leave();
+      return true;
+    };
+    const startCheck = () => {
+      checking.current = syncPasskey();
     };
     const check = () => {
       if (shouldLockNow()) {
         setLocked(true);
-        syncPasskey();
+        startCheck();
       } else if (!isLocked()) markUnlocked();
     };
     const onVisibility = () => {
@@ -121,9 +153,15 @@ export function AppLock() {
       if (document.visibilityState === 'hidden') markHidden();
       else check();
     };
+    // Quitada en una visita anterior y sin haber llegado al login: se termina de salir.
+    const userId = currentUser();
+    if (userId && isRevoked(userId)) {
+      setLocked(true);
+      void leave();
+    }
     check();
     // Al abrir sin bloqueo también se comprueba (check() ya lo hace si bloquea).
-    if (!isLocked()) syncPasskey();
+    if (!isLocked()) startCheck();
     document.addEventListener('visibilitychange', onVisibility);
     return () => document.removeEventListener('visibilitychange', onVisibility);
   }, [onLogin, locale]);
