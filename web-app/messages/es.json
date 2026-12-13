@@ -635,6 +635,8 @@
   "Lock": {
     "title": "Vital.ai está bloqueada",
     "unlock": "Desbloquear con huella",
+    "tap": "Toca para entrar",
+    "waiting": "Esperando la huella…",
     "password": "Entrar con contraseña",
     "error": "No se ha podido comprobar la huella. Entra con tu contraseña.",
     "offline": "Para entrar con contraseña hace falta conexión."

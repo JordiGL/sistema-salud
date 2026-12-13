@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { usePathname } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { Fingerprint, Loader2, Lock } from 'lucide-react';
+import { Fingerprint, Loader2 } from 'lucide-react';
 import { authApi, passkeysApi, type Passkey } from '@/lib/api';
 import { currentUser, isLocked, markHidden, markUnlocked, setLocked, shouldLockNow, subscribeLock } from '@/lib/app-lock';
 import { clearCachedPages } from '@/lib/clear-session-data';
@@ -14,16 +14,49 @@ import {
   setDevicePasskey,
   verifyOnDevice,
 } from '@/lib/passkeys';
+import { BrandLogo } from '@/components/dashboard/BrandLogo';
 import { Button } from '@/components/ui/button';
 
-/** Pantalla de bloqueo: pide la huella al abrir la app y al volver a ella. */
+/** Pantalla de bloqueo: pide la huella sola al abrir la app y al volver a ella. */
 export function AppLock() {
   const t = useTranslations('Lock');
   const locale = useLocale();
   const onLogin = /^\/\w+\/login/.test(usePathname() ?? '');
   const locked = useSyncExternalStore(subscribeLock, isLocked, () => false);
   const [busy, setBusy] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const asked = useRef(false);
+
+  const unlock = useCallback(async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await verifyOnDevice(currentUser() ?? '');
+      markUnlocked();
+      setLocked(false);
+    } catch (err) {
+      // Cancelada, o el navegador pide un toque antes: quedan los botones.
+      if (!isPasskeyCancelled(err)) setError(t('error'));
+    } finally {
+      setBusy(false);
+    }
+  }, [t]);
+
+  // La huella se pide sola, una vez por bloqueo. Si se cancela no insiste, tampoco al volver a
+  // la app: en Android la ventana de la huella oculta la página y se pediría en bucle.
+  useEffect(() => {
+    if (!locked || onLogin) {
+      asked.current = false;
+      return;
+    }
+    const timer = setTimeout(() => {
+      if (asked.current || document.visibilityState !== 'visible') return;
+      asked.current = true;
+      unlock();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [locked, onLogin, unlock]);
 
   useEffect(() => {
     // En el login no hay nada que tapar.
@@ -38,6 +71,8 @@ export function AppLock() {
       const userId = currentUser();
       const mark = userId && getDevicePasskey(userId);
       if (!userId || !mark || !navigator.onLine) return;
+      // Se apunta antes de consultar: la huella se pide sola y puede desbloquear mientras tanto.
+      const wasLocked = isLocked();
       let passkeys: Passkey[];
       try {
         passkeys = await passkeysApi.list();
@@ -45,7 +80,7 @@ export function AppLock() {
         return;
       }
       if (!isPasskeyRemoved(mark, passkeys)) return;
-      if (!isLocked()) {
+      if (!wasLocked && !isLocked()) {
         setDevicePasskey(userId, null);
         return;
       }
@@ -78,30 +113,16 @@ export function AppLock() {
 
   if (!locked || onLogin) return null;
 
-  const unlock = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      await verifyOnDevice(currentUser() ?? '');
-      markUnlocked();
-      setLocked(false);
-    } catch (err) {
-      if (!isPasskeyCancelled(err)) setError(t('error'));
-    } finally {
-      setBusy(false);
-    }
-  };
-
   // La salida si el sensor falla: cerrar la sesión de este dispositivo y entrar con la
   // contraseña. Los registros pendientes de enviar no se borran.
   const usePassword = async () => {
-    setBusy(true);
+    setLeaving(true);
     setError(null);
     try {
       await authApi.logoutDevice();
     } catch {
       setError(t('offline'));
-      setBusy(false);
+      setLeaving(false);
       return;
     }
     await clearCachedPages();
@@ -114,25 +135,40 @@ export function AppLock() {
       role="dialog"
       aria-modal="true"
       aria-labelledby="lock-title"
-      className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-4 bg-background p-6 text-center"
+      className="app-background fixed inset-0 z-[100] flex flex-col items-center overflow-y-auto bg-background p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center sm:justify-center sm:gap-8"
     >
-      <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-        <Lock size={32} />
-      </span>
-      <h1 id="lock-title" className="text-2xl font-bold tracking-tight">
+      <h1 id="lock-title" className="sr-only">
         {t('title')}
       </h1>
-      {error && (
-        <p role="alert" className="max-w-xs text-sm text-metric-alert">
-          {error}
-        </p>
-      )}
+      <div className="flex flex-1 flex-col items-center justify-center gap-10 sm:flex-none">
+        <BrandLogo />
+        <div className="flex flex-col items-center gap-3">
+          {/* Atajo táctil del botón de abajo, que es el que se anuncia y recibe el foco. */}
+          <button
+            type="button"
+            aria-hidden
+            tabIndex={-1}
+            disabled={busy || leaving}
+            onClick={unlock}
+            className={`flex h-28 w-28 items-center justify-center rounded-lg border bg-card text-primary shadow-sm transition-colors hover:bg-hover ${
+              busy ? 'animate-pulse border-primary' : 'border-border'
+            }`}
+          >
+            <Fingerprint size={56} />
+          </button>
+          {/* Una sola línea de estado: qué hacer, que se está esperando o qué ha fallado. */}
+          <p role="status" aria-live="polite" className={`min-h-10 max-w-xs text-sm ${error ? 'text-metric-alert' : 'text-muted-foreground'}`}>
+            {error ?? (busy ? t('waiting') : t('tap'))}
+          </p>
+        </div>
+      </div>
       <div className="flex w-full max-w-xs flex-col gap-2">
-        <Button type="button" autoFocus disabled={busy} onClick={unlock} className="h-auto py-3 rounded-xl font-bold">
-          {busy ? <Loader2 className="animate-spin" /> : <Fingerprint size={18} />} {t('unlock')}
+        <Button type="button" autoFocus disabled={busy || leaving} onClick={unlock} className="h-auto py-3 font-bold">
+          <Fingerprint size={18} /> {t('unlock')}
         </Button>
-        <Button type="button" variant="ghost" disabled={busy} onClick={usePassword}>
-          {t('password')}
+        {/* No espera a la huella: si el sensor se queda colgado, hay salida. */}
+        <Button type="button" variant="ghost" disabled={leaving} onClick={usePassword}>
+          {leaving && <Loader2 className="animate-spin" />} {t('password')}
         </Button>
       </div>
     </div>

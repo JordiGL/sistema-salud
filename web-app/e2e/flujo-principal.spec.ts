@@ -514,7 +514,7 @@ test('huella: activarla, entrar con ella y quitarla', async ({ page }) => {
   // Sensor de huella virtual de Chromium.
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('WebAuthn.enable');
-  await cdp.send('WebAuthn.addVirtualAuthenticator', {
+  const { authenticatorId } = await cdp.send('WebAuthn.addVirtualAuthenticator', {
     options: {
       protocol: 'ctap2',
       transport: 'internal',
@@ -548,13 +548,22 @@ test('huella: activarla, entrar con ella y quitarla', async ({ page }) => {
     await page.evaluate(() => sessionStorage.removeItem('vital:unlocked'));
     await page.goto('/es');
   };
+  // La huella se pide sola: con el sensor fallando se ve el bloqueo.
+  const sensor = (isUserVerified: boolean) => cdp.send('WebAuthn.setUserVerified', { authenticatorId, isUserVerified });
+  await sensor(false);
   await reopen();
   const lock = page.getByRole('dialog', { name: 'Vital.ai está bloqueada' });
   await expect(lock).toBeVisible();
   await expect(page.getByRole('cell', { name: /118.*76/ })).toBeHidden();
+  await sensor(true);
   await lock.getByRole('button', { name: 'Desbloquear con huella' }).click();
   await expect(lock).toHaveCount(0);
   await expect(page.getByRole('cell', { name: /118.*76/ })).toBeVisible();
+
+  // Con el sensor bien, se desbloquea sin tocar nada.
+  await reopen();
+  await expect(page.getByRole('cell', { name: /118.*76/ })).toBeVisible();
+  await expect(lock).toHaveCount(0);
 
   // La huella es de cada cuenta: si la activada es de otra, no hay bloqueo.
   const marks = await page.evaluate(() => localStorage.getItem('vital:passkey')!);
@@ -567,10 +576,12 @@ test('huella: activarla, entrar con ella y quitarla', async ({ page }) => {
   // Si el sensor falla, se entra con la contraseña, sin cerrar la sesión de otros dispositivos.
   const logouts = async () => (await (await page.request.get('http://localhost:4010/__logouts')).json()).count;
   const before = await logouts();
+  await sensor(false);
   await reopen();
   await lock.getByRole('button', { name: 'Entrar con contraseña' }).click();
   await expect(page).toHaveURL(/\/es\/login$/);
   expect(await logouts()).toBe(before);
+  await sensor(true);
   await login(page);
 
   await page.goto('/es?seccion=ajustes&pestana=cuenta');
