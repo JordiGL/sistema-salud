@@ -259,8 +259,15 @@ html[data-locked] body {
 }
 
 /* Mientras se ve la pantalla de inicio no hay scroll (ni su barra), desde el primer pintado. */
-html:has([data-splash]):not([data-splash-seen]) {
+html:has([data-splash]):not([data-splash-seen]),
+html:has([data-splash]):not([data-splash-seen]) body {
   overflow: hidden;
+}
+
+/* Y ninguna barra visible, venga de donde venga (en la app instalada el móvil aún la pintaba). */
+html:has([data-splash]):not([data-splash-seen]),
+html:has([data-splash]):not([data-splash-seen]) * {
+  scrollbar-width: none;
 }
 
 /* La pantalla de inicio se ve entera, por encima del bloqueo, antes de pedir la huella. */
