@@ -6,6 +6,7 @@ import { LayoutList, SearchX } from 'lucide-react';
 import type { HealthEvent, Metric } from '@/types/metrics';
 import { useThresholds } from '@/components/thresholds/ThresholdsContext';
 import { DEFAULT_HISTORY_FILTERS, filterHistory } from '@/lib/history-filter';
+import { Collapse } from '@/components/ui/collapse';
 import { HistoryFiltersBar } from './HistoryFiltersBar';
 import { HistoryGridView } from './HistoryGridView';
 import { HistoryTableView } from './HistoryTableView';
@@ -56,18 +57,22 @@ export function HistoryBody({
 
   return (
     <>
-      {showFilters && <HistoryFiltersBar filters={filters} onChange={setFilters} />}
+      <Collapse open={showFilters}>
+        <HistoryFiltersBar filters={filters} onChange={setFilters} />
+      </Collapse>
       {filtered.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
           <SearchX size={28} className="mb-3 opacity-60" />
           <p className="font-medium text-sm">{t('HistoryFilters.noResults')}</p>
         </div>
       ) : viewMode === 'grid' ? (
-        <div className="p-3 sm:p-6 bg-muted/10">
+        <div className="p-3 sm:p-6 bg-muted/10 animate-in fade-in duration-200">
           <HistoryGridView key={filterKey} data={filtered} onRefresh={onRefresh} />
         </div>
       ) : (
-        <HistoryTableView key={filterKey} data={filtered} onRefresh={onRefresh} embedded />
+        <div className="animate-in fade-in duration-200">
+          <HistoryTableView key={filterKey} data={filtered} onRefresh={onRefresh} embedded />
+        </div>
       )}
     </>
   );

@@ -104,7 +104,7 @@ export default function LoginPage() {
       <header className="flex items-center justify-end gap-4 px-4 py-3 border-b border-border bg-card/50">
         <div className="flex gap-1">
             {(['es', 'ca'] as Locale[]).map((code) => (
-              <button key={code} type="button" onClick={() => switchLocale(code)} aria-pressed={locale === code} className={`inline-flex items-center justify-center h-7 min-w-10 px-2.5 pt-1 rounded-sm text-xs leading-none font-bold transition-all ${locale === code ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground bg-muted/30 hover:bg-hover hover:text-foreground'}`}>
+              <button key={code} type="button" onClick={() => switchLocale(code)} aria-pressed={locale === code} className={`inline-flex items-center justify-center h-7 min-w-10 px-2.5 pt-1 rounded-sm text-xs leading-none font-bold transition-all active:scale-[0.97] ${locale === code ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground bg-muted/30 hover:bg-hover hover:text-foreground'}`}>
                 {code.toUpperCase()}
               </button>
             ))}
@@ -113,7 +113,7 @@ export default function LoginPage() {
       </header>
 
       <main className="flex-1 flex items-center justify-center p-4">
-      <div className="bg-card max-w-md w-full rounded-2xl shadow-sm border border-border p-8 animate-in fade-in duration-500">
+      <div className="bg-card max-w-md w-full rounded-2xl shadow-sm border border-border p-8 animate-in fade-in duration-200">
 
 
         <div className="text-center mb-8">
@@ -124,7 +124,7 @@ export default function LoginPage() {
           <p className="text-muted-foreground text-sm mt-3 leading-relaxed">{t('Login.subtitle')}</p>
         </div>
 
-        <form onSubmit={handleLogin} className="space-y-5">
+        <form onSubmit={handleLogin} className={`space-y-5 ${error ? 'shake' : ''}`}>
 
           {/* CAMPO CORREO */}
           <div className="space-y-2">

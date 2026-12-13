@@ -120,7 +120,7 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
 
   return (
     <div className="space-y-6">
-      <Card className="w-full relative overflow-hidden border-border shadow-sm rounded-3xl animate-in fade-in duration-500 bg-card">
+      <Card className="w-full relative overflow-hidden border-border shadow-sm rounded-3xl animate-in fade-in duration-200 bg-card">
         <ChartHeader
           byContext={byContext}
           renderFilterValue={renderFilterValue}
@@ -134,7 +134,7 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
 
         <CardContent>
           {finalData.length === 0 ? (
-            <div className="flex flex-col items-center justify-center text-muted-foreground animate-in fade-in duration-500">
+            <div className="flex flex-col items-center justify-center text-muted-foreground animate-in fade-in duration-200">
               <div className="p-4 bg-muted rounded-md mb-3 opacity-20">{config.icon}</div>
               <p className="font-medium text-sm text-muted-foreground">{tCharts('noData')}</p>
             </div>
@@ -321,7 +321,7 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
       </Card>
 
       {/* Queda debajo de la gráfica: el navegador no la dibuja hasta que se acerca a la pantalla. */}
-      <div className="animate-in fade-in duration-700 delay-100 [content-visibility:auto] [contain-intrinsic-size:auto_1200px]">
+      <div className="animate-in fade-in duration-200 [content-visibility:auto] [contain-intrinsic-size:auto_1200px]">
         <HistoryTableView
           // Como en Registros: cuántos hay y descargar lo que se ve.
           header={finalData.length > 0 && (

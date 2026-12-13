@@ -130,8 +130,8 @@ export function SidebarContent({ activeTab, setActiveTab, onLogout, onClose }: S
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     {/* Language */}
                     <div className="flex h-8.5 items-center gap-1 bg-background p-1 rounded-md shadow-sm border border-border" aria-label={t('Sidebar.lang')}>
-                        <button type="button" onClick={() => switchLocale('es')} aria-pressed={locale === 'es'} className={`px-2.5 py-1 rounded-sm text-xs font-bold transition-all ${locale === 'es' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground bg-muted/30 hover:bg-hover hover:text-foreground'}`}>ES</button>
-                        <button type="button" onClick={() => switchLocale('ca')} aria-pressed={locale === 'ca'} className={`px-2.5 py-1 rounded-sm text-xs font-bold transition-all ${locale === 'ca' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground bg-muted/30 hover:bg-hover hover:text-foreground'}`}>CA</button>
+                        <button type="button" onClick={() => switchLocale('es')} aria-pressed={locale === 'es'} className={`px-2.5 py-1 rounded-sm text-xs font-bold transition-all active:scale-[0.97] ${locale === 'es' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground bg-muted/30 hover:bg-hover hover:text-foreground'}`}>ES</button>
+                        <button type="button" onClick={() => switchLocale('ca')} aria-pressed={locale === 'ca'} className={`px-2.5 py-1 rounded-sm text-xs font-bold transition-all active:scale-[0.97] ${locale === 'ca' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground bg-muted/30 hover:bg-hover hover:text-foreground'}`}>CA</button>
                     </div>
 
                     {/* Preferencias: instalar, tema y ajustes */}

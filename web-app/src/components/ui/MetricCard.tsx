@@ -1,7 +1,7 @@
 'use client';
 
 import { keepCase } from '@/lib/keep-case';
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { Metric } from '@/types/metrics';
 import { Activity, Heart, Droplets, Scale, MapPin, TestTube } from 'lucide-react';
@@ -14,6 +14,8 @@ import { EditMetricModal } from '@/components/modals/EditMetricModal';
 import { DeleteMetricModal } from '@/components/modals/DeleteMetricModal';
 import { CardActions, CardDate, StatusChip, STATUS_STRIPE } from '@/components/ui/card-parts';
 import type { DataChange } from '@/types/metrics';
+import { useItemMotion } from '@/lib/item-motion';
+import { useModalTarget } from '@/hooks/useModalTarget';
 
 interface MetricCardProps {
   data: Metric;
@@ -36,8 +38,9 @@ interface CardValue {
 export function MetricCard({ data, onRefresh }: MetricCardProps) {
   const t = useTranslations();
   const { renderContext, renderLocation } = useMetricManager();
-  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const deleting = useModalTarget<true>();
+  const editing = useModalTarget<true>();
+  const motion = useItemMotion(data.id);
 
   const statuses = useMetricStatuses(data.id);
   const status = overallStatus(statuses);
@@ -60,7 +63,7 @@ export function MetricCard({ data, onRefresh }: MetricCardProps) {
 
   return (
     <>
-      <div className="rounded-lg border border-border bg-card shadow-sm overflow-hidden">
+      <div className={`rounded-lg border border-border bg-card shadow-sm overflow-hidden ${motion}`}>
         <div className="p-4 flex flex-col gap-3">
           <div className="flex items-start justify-between gap-2">
             <div className="flex flex-col min-w-0">
@@ -79,7 +82,7 @@ export function MetricCard({ data, onRefresh }: MetricCardProps) {
               )}
             </div>
             <div className="flex flex-col items-end gap-1">
-              <CardActions onEdit={() => setIsEditModalOpen(true)} onDelete={() => setIsDeleteModalOpen(true)} />
+              <CardActions onEdit={() => editing.show(true)} onDelete={() => deleting.show(true)} />
               <StatusChip status={status} />
             </div>
           </div>
@@ -107,8 +110,8 @@ export function MetricCard({ data, onRefresh }: MetricCardProps) {
         </div>
       </div>
 
-      <DeleteMetricModal isOpen={isDeleteModalOpen} onClose={() => setIsDeleteModalOpen(false)} record={data} onSuccess={onRefresh} />
-      <EditMetricModal isOpen={isEditModalOpen} onClose={() => setIsEditModalOpen(false)} metric={data} onSuccess={onRefresh} />
+      <DeleteMetricModal isOpen={deleting.isOpen} onClose={() => deleting.close()} record={data} onSuccess={onRefresh} />
+      <EditMetricModal isOpen={editing.isOpen} onClose={() => editing.close()} metric={data} onSuccess={onRefresh} />
     </>
   );
 }

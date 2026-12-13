@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { CalendarClock } from 'lucide-react';
 import type { HealthEvent } from '@/types/metrics';
@@ -9,17 +8,20 @@ import { DeleteMetricModal } from '@/components/modals/DeleteMetricModal';
 import { CardActions, CardDate } from '@/components/ui/card-parts';
 import { eventColor } from '@/lib/chart-utils';
 import type { DataChange } from '@/types/metrics';
+import { useItemMotion } from '@/lib/item-motion';
+import { useModalTarget } from '@/hooks/useModalTarget';
 
 /** Tarjeta de un evento (quimioterapia, visita…) para la vista de tarjetas del historial. */
 export function EventCard({ event, onRefresh }: { event: HealthEvent; onRefresh: (change?: DataChange) => void }) {
   const t = useTranslations();
   const color = eventColor(event.type);
-  const [editing, setEditing] = useState(false);
-  const [deleting, setDeleting] = useState(false);
+  const editing = useModalTarget<true>();
+  const deleting = useModalTarget<true>();
+  const motion = useItemMotion(event.id);
 
   return (
     <>
-      <div className="rounded-lg border border-border bg-card shadow-sm overflow-hidden">
+      <div className={`rounded-lg border border-border bg-card shadow-sm overflow-hidden ${motion}`}>
         <div className="p-4 flex items-start justify-between gap-2">
           <div className="flex flex-col gap-1.5 min-w-0">
             <CardDate date={new Date(event.date || event.createdAt)} authorId={event.createdById} color={color} />
@@ -28,13 +30,13 @@ export function EventCard({ event, onRefresh }: { event: HealthEvent; onRefresh:
             </span>
             {event.notes && <span className="text-[13px] italic text-muted-foreground">{event.notes}</span>}
           </div>
-          <CardActions onEdit={() => setEditing(true)} onDelete={() => setDeleting(true)} />
+          <CardActions onEdit={() => editing.show(true)} onDelete={() => deleting.show(true)} />
         </div>
       </div>
 
-      {editing && <EditEventModal isOpen onClose={() => setEditing(false)} event={event} onSuccess={onRefresh} />}
-      {deleting && (
-        <DeleteMetricModal isOpen onClose={() => setDeleting(false)} record={event} onSuccess={onRefresh} type="event" />
+      {editing.target && <EditEventModal isOpen={editing.isOpen} onClose={editing.close} event={event} onSuccess={onRefresh} />}
+      {deleting.target && (
+        <DeleteMetricModal isOpen={deleting.isOpen} onClose={deleting.close} record={event} onSuccess={onRefresh} type="event" />
       )}
     </>
   );

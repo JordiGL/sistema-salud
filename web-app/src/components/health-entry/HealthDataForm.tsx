@@ -2,13 +2,14 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Activity, Calendar, ChevronDown, ChevronUp, Plus } from 'lucide-react';
+import { Activity, Calendar, ChevronDown, Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
+import { Segmented } from '@/components/ui/segmented';
 import { useCurrentProfile, useProfiles } from '@/components/profiles/profile-context';
 import { MetricEntryForm } from './MetricEntryForm';
 import { EventEntryForm } from './EventEntryForm';
 import type { DataChange } from '@/types/metrics';
+import { Collapse } from '@/components/ui/collapse';
 
 type EntryTab = 'metrics' | 'events';
 
@@ -31,27 +32,8 @@ export function HealthDataForm({ onSuccess, initialOpen = false }: HealthDataFor
     setIsOpen(true);
   };
 
-  const tabButton = (tab: EntryTab, icon: React.ReactNode, label: string) => (
-    <Button
-      type="button"
-      variant="ghost"
-      size="sm"
-      onClick={() => openTab(tab)}
-      aria-pressed={activeTab === tab}
-      className={cn(
-        'h-8 px-2.5 gap-1.5 flex-1 sm:flex-none rounded-md text-xs font-medium transition-all',
-        activeTab === tab
-          ? 'bg-segment text-foreground shadow-sm ring-1 ring-black/5 dark:ring-white/10'
-          : 'text-muted-foreground hover:text-foreground hover:bg-segment/50'
-      )}
-    >
-      {icon}
-      <span>{label}</span>
-    </Button>
-  );
-
   return (
-    <div className={`bg-card rounded-2xl shadow-sm border border-border animate-in fade-in duration-700 overflow-hidden transition-all ${isOpen ? 'ring-1 ring-border' : ''}`}>
+    <div className={`bg-card rounded-2xl shadow-sm border border-border animate-in fade-in duration-200 overflow-hidden transition-all ${isOpen ? 'ring-1 ring-border' : ''}`}>
       {/* CABECERA */}
       <div
         onClick={() => setIsOpen(!isOpen)}
@@ -71,24 +53,36 @@ export function HealthDataForm({ onSuccess, initialOpen = false }: HealthDataFor
         </div>
 
         {/* Tipo de registro: medición o evento. En móvil va debajo, a todo el ancho. */}
-        <div className="order-3 w-full sm:order-2 sm:w-auto flex items-center bg-muted border border-border shadow-inner p-1 rounded-lg" onClick={e => e.stopPropagation()}>
-            {tabButton('metrics', <Activity size={16} />, t('Form.tabMetric'))}
-            {tabButton('events', <Calendar size={16} />, t('Form.tabEvent'))}
+        {/* Elegir un tipo abre el formulario, sin que el clic llegue a la cabecera. */}
+        <div className="order-3 w-full sm:order-2 sm:w-auto" onClick={e => e.stopPropagation()}>
+          <Segmented
+            label={t('Form.entryType')}
+            value={activeTab}
+            onChange={openTab}
+            className="shadow-inner"
+            optionClassName="px-2.5"
+            options={[
+              { value: 'metrics', label: <><Activity size={16} />{t('Form.tabMetric')}</> },
+              { value: 'events', label: <><Calendar size={16} />{t('Form.tabEvent')}</> },
+            ]}
+          />
         </div>
         <div className="order-2 sm:order-3 text-muted-foreground">
-            {isOpen ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
+            <ChevronDown size={20} className={cn('transition-transform duration-200', isOpen && 'rotate-180')} />
         </div>
       </div>
 
       {/* CUERPO: los dos formularios siguen montados para no perder lo escrito al cambiar de pestaña o plegar. */}
-      <div className={cn('p-6 animate-in fade-in duration-300', !isOpen && 'hidden')}>
-        <div className={cn(activeTab !== 'metrics' && 'hidden')}>
-          <MetricEntryForm onSuccess={onSuccess} />
+      <Collapse open={isOpen}>
+        <div className="p-6">
+          <div className={cn(activeTab !== 'metrics' && 'hidden')}>
+            <MetricEntryForm onSuccess={onSuccess} />
+          </div>
+          <div className={cn(activeTab !== 'events' && 'hidden')}>
+            <EventEntryForm onSuccess={onSuccess} />
+          </div>
         </div>
-        <div className={cn(activeTab !== 'events' && 'hidden')}>
-          <EventEntryForm onSuccess={onSuccess} />
-        </div>
-      </div>
+      </Collapse>
     </div>
   );
 }

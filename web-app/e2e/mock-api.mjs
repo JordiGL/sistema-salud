@@ -182,6 +182,13 @@ createServer(async (req, res) => {
     return json(res, 201, metric);
   }
 
+  if (req.method === 'DELETE' && pathname.startsWith(`${P}/metrics/`)) {
+    const index = metrics.findIndex((m) => m.id === pathname.split('/').pop());
+    if (index < 0) return json(res, 404, { message: 'Not found' });
+    metrics.splice(index, 1);
+    return json(res, 204);
+  }
+
   if (req.method === 'GET' && pathname === `${P}/metrics/events`) return json(res, 200, events);
 
   // Sin umbrales guardados: la web usa los de por defecto.

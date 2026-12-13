@@ -23,6 +23,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
+import { MotionItem } from '@/components/ui/motion-item';
+import { markAdded, markLeaving } from '@/lib/item-motion';
 
 /**
  * Ajustes → Cuenta: activar la huella en este dispositivo (opcional) y quitar los
@@ -34,6 +36,7 @@ export function PasskeySettings({ userId }: { userId: string }) {
   const [passkeys, setPasskeys] = useState<Passkey[] | null>(null);
   const [sensor, setSensor] = useState(false);
   const [asking, setAsking] = useState(false);
+  const [shake, setShake] = useState(false);
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [removing, setRemoving] = useState<Passkey | null>(null);
@@ -71,6 +74,7 @@ export function PasskeySettings({ userId }: { userId: string }) {
       markUnlocked();
       setDevicePasskey(userId, id);
       setDeviceId(id);
+      markAdded(id);
       setPasskeys(list);
       closeActivation();
       toast.success(t('activated'));
@@ -82,6 +86,7 @@ export function PasskeySettings({ userId }: { userId: string }) {
         setDeviceId(SYNCED_PASSKEY);
         closeActivation();
       }
+      if (err instanceof ApiError && err.message === 'WRONG_PASSWORD') setShake(true);
       const code = err instanceof ApiError ? (err.status === 429 ? 'TOO_MANY' : err.message) : (err as Error).name;
       const key =
         code === 'WRONG_PASSWORD'
@@ -116,7 +121,7 @@ export function PasskeySettings({ userId }: { userId: string }) {
         setDevicePasskey(userId, null);
         setDeviceId(null);
       }
-      setPasskeys((list) => list?.filter((p) => p.id !== passkey.id) ?? null);
+      markLeaving(passkey.id, () => setPasskeys((list) => list?.filter((p) => p.id !== passkey.id) ?? null));
       toast.success(t('removed'));
     } catch {
       toast.error(t('error'));
@@ -178,7 +183,7 @@ export function PasskeySettings({ userId }: { userId: string }) {
       {passkeys.length > 0 && (
         <ul aria-label={t('devices')} className="divide-y divide-border rounded-xl border border-border">
           {passkeys.map((passkey) => (
-            <li key={passkey.id} className="flex items-center justify-between gap-3 p-3">
+            <MotionItem key={passkey.id} id={passkey.id} className="flex items-center justify-between gap-3 p-3">
               <div className="min-w-0">
                 <p className="font-medium truncate">
                   {passkey.deviceName}
@@ -195,7 +200,7 @@ export function PasskeySettings({ userId }: { userId: string }) {
               <IconAction label={t('remove', { device: passkey.deviceName })} destructive onClick={() => setRemoving(passkey)}>
                 <Trash2 />
               </IconAction>
-            </li>
+            </MotionItem>
           ))}
         </ul>
       )}
@@ -212,7 +217,7 @@ export function PasskeySettings({ userId }: { userId: string }) {
         onConfirm={activate}
         onCancel={closeActivation}
       >
-        <div className="space-y-1.5">
+        <div className={`space-y-1.5 ${shake ? 'shake' : ''}`} onAnimationEnd={() => setShake(false)}>
           <Label htmlFor="passkey-password" className="sr-only">
             {t('password')}
           </Label>

@@ -39,10 +39,13 @@ import { ThresholdsProvider } from '@/components/thresholds/ThresholdsContext';
 import { ChartSkeleton } from '@/components/charts/ChartSkeleton';
 import type { ThresholdConfig } from '@/types/thresholds';
 import { HistoryBody } from '@/components/health-history/HistoryBody';
+import { withViewTransition } from '@/lib/view-transition';
 import { HealthDataForm } from '@/components/health-entry/HealthDataForm';
 import { Button } from "@/components/ui/button";
 
 import { Sidebar, SidebarContent } from '@/components/dashboard/Sidebar';
+import { Segmented } from '@/components/ui/segmented';
+import { markAdded, markLeaving, useHasAdded } from '@/lib/item-motion';
 
 // Gráficas y Ajustes se descargan aparte, al abrirlos: Registros no necesita su código.
 const loadChart = () => import('@/components/charts/MetricChart');
@@ -152,7 +155,7 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
 
   // La pantalla abierta va en la dirección: recargar, copiar el enlace y «atrás» funcionan.
   const showTab = (tab: DashboardTab, replace = false) => {
-    setActiveTab(tab);
+    withViewTransition(() => setActiveTab(tab));
     const url = new URL(window.location.href);
     const value = sectionValue(tab);
     if (value) url.searchParams.set(SECTION_PARAM, value);
@@ -184,7 +187,7 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
         setLeaving({ tab: target, back: true });
         return;
       }
-      setActiveTab(target);
+      if (target !== current) withViewTransition(() => setActiveTab(target));
     };
     fromUrl();
     window.addEventListener('popstate', fromUrl);
@@ -213,8 +216,10 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
     // Lo que acaba de cambiar se aplica aquí mismo, sin volver a pedirlo todo.
     if (change) {
       if ('deletedId' in change) {
-        if (change.kind === 'metric') setMetrics(list => list.filter(m => m.id !== change.deletedId));
-        else setEvents(list => list.filter(e => e.id !== change.deletedId));
+        markLeaving(change.deletedId, () => {
+          if (change.kind === 'metric') setMetrics(list => list.filter(m => m.id !== change.deletedId));
+          else setEvents(list => list.filter(e => e.id !== change.deletedId));
+        });
       } else if (change.kind === 'metric') {
         setMetrics(list => upsertNewestFirst(list, change.saved, m => m.createdAt));
       } else {
@@ -236,6 +241,13 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
   }, [t]);
 
   const { isOnline, pendingCount } = useOfflineSync(refreshData);
+  const justAdded = useHasAdded();
+
+  // Lo que llega del formulario de nuevo registro es nuevo: se resalta en la lista.
+  const addRecord = (change?: DataChange) => {
+    if (change && 'saved' in change) markAdded(change.saved.id);
+    refreshData(change);
+  };
 
   // Con el móvil libre, se adelanta la descarga para que al abrirlos ya estén.
   useEffect(() => {
@@ -377,7 +389,7 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
         </header>
         <ProfileSheet open={profilesOpen} onOpenChange={setProfilesOpen} />
 
-        <div className="max-w-7xl mx-auto p-4 md:p-8 space-y-8 w-full">
+        <div className="max-w-7xl mx-auto p-4 md:p-8 space-y-8 w-full animate-in fade-in duration-200">
 
           {/* --- SIN CONEXIÓN / PENDIENTES --- */}
           {(!isOnline || pendingCount > 0) && (
@@ -397,14 +409,14 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
           {/* Un lector no añade registros. */}
           {canEdit && (
             <div className="mb-8" hidden={activeTab !== 'history'}>
-              <HealthDataForm onSuccess={refreshData} initialOpen={openNewEntry} />
+              <HealthDataForm onSuccess={addRecord} initialOpen={openNewEntry} />
             </div>
           )}
 
           {/* --- CONTENIDO --- */}
           <div className="min-h-[500px]">
 
-              <div className="animate-in fade-in duration-500" hidden={activeTab !== 'history'}>
+              <div hidden={activeTab !== 'history'}>
 
                 {/* Contenedor del historial */}
                 <div className="bg-card border border-border rounded-xl shadow-sm overflow-hidden flex flex-col">
@@ -413,7 +425,7 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
                   {/* En móvil: contador y vista en la primera línea, exportar debajo a todo el ancho. */}
                   <div className="p-4 border-b border-border bg-muted/30 flex flex-wrap items-center justify-between gap-3">
                     {/* Total de registros; con filtros, cuántos se ven de ese total ("12 de 291"). */}
-                    <span className="order-1 text-xs font-bold bg-primary/10 px-2.5 py-1 rounded-md border border-primary/20">
+                    <span className={`order-1 text-xs font-bold bg-primary/10 px-2.5 py-1 rounded-md border border-primary/20 ${justAdded ? 'count-pop' : ''}`}>
                       {shownCount !== null && shownCount !== metrics.length + events.length
                         ? t('History.countOf', { shown: shownCount, total: metrics.length + events.length })
                         : metrics.length + events.length}
@@ -439,26 +451,17 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
                     >
                       <Search size={16} />
                     </Button>
-                    <div className="flex items-center bg-muted border border-border shadow-inner p-1 rounded-lg">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => setViewMode('grid')}
-                          className={`h-8 w-8 rounded-md transition-all ${viewMode === 'grid' ? 'bg-segment text-foreground shadow-sm ring-1 ring-black/5 dark:ring-white/10' : 'text-muted-foreground hover:text-foreground hover:bg-segment/50'}`}
-                          title={t('History.cardView')}
-                        >
-                          <LayoutGrid size={16} />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => setViewMode('table')}
-                          className={`h-8 w-8 rounded-md transition-all ${viewMode === 'table' ? 'bg-segment text-foreground shadow-sm ring-1 ring-black/5 dark:ring-white/10' : 'text-muted-foreground hover:text-foreground hover:bg-segment/50'}`}
-                          title={t('History.tableView')}
-                        >
-                          <List size={16} />
-                        </Button>
-                    </div>
+                    <Segmented
+                      label={t('History.view')}
+                      value={viewMode}
+                      onChange={setViewMode}
+                      className="shadow-inner"
+                      optionClassName="w-8 px-0"
+                      options={[
+                        { value: 'grid', label: <LayoutGrid size={16} />, title: t('History.cardView') },
+                        { value: 'table', label: <List size={16} />, title: t('History.tableView') },
+                      ]}
+                    />
                     </div>
                   </div>
 

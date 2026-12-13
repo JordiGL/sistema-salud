@@ -6,6 +6,7 @@ import { SYSTEM_DARK_QUERY, THEME_COLORS, type Theme, type ThemePreference } fro
 import { DEFAULT_BACKGROUND, type Background } from "@/config/background";
 import { DEFAULT_ACCENT, type Accent } from "@/config/accent";
 import { DEFAULT_TONE, toTone, type Tone } from "@/config/tone";
+import { withViewTransition } from "@/lib/view-transition";
 
 type ThemeContextType = {
     /** El tema que se ve. */
@@ -45,6 +46,22 @@ function paintTheme(theme: Theme) {
         .forEach((meta) => meta.setAttribute("content", THEME_COLORS[toTone(root.dataset.tone)][theme]));
 }
 
+// Funde toda la página a la vez. Sin transiciones durante el cambio: si no, cada elemento
+// cambia de color a su ritmo y durante un momento se mezclan los colores de antes y de después.
+function fade(change: () => void) {
+    withViewTransition(() => {
+        const style = document.createElement("style");
+        style.textContent = "*,*::before,*::after{transition:none!important}";
+        document.head.appendChild(style);
+
+        change();
+
+        // Fuerza que se apliquen los estilos antes de reactivar las transiciones.
+        void window.getComputedStyle(document.body).opacity;
+        requestAnimationFrame(() => style.remove());
+    });
+}
+
 export function ThemeProvider({
     children,
     defaultTheme = "system",
@@ -67,26 +84,32 @@ export function ThemeProvider({
 
     const handleSetBackground = (newBackground: Background) => {
         Cookies.set("background", newBackground, { expires: 365 });
-        document.documentElement.dataset.background = newBackground;
-        setBackground(newBackground);
+        fade(() => {
+            document.documentElement.dataset.background = newBackground;
+            setBackground(newBackground);
+        });
     };
 
     const [accent, setAccent] = useState<Accent>(defaultAccent);
 
     const handleSetAccent = (newAccent: Accent) => {
         Cookies.set("accent", newAccent, { expires: 365 });
-        document.documentElement.dataset.accent = newAccent;
-        setAccent(newAccent);
+        fade(() => {
+            document.documentElement.dataset.accent = newAccent;
+            setAccent(newAccent);
+        });
     };
 
     const [tone, setTone] = useState<Tone>(defaultTone);
 
     const handleSetTone = (newTone: Tone) => {
         Cookies.set("tone", newTone, { expires: 365 });
-        document.documentElement.dataset.tone = newTone;
-        // La barra del sistema usa el color de las tarjetas, que cambia con el tono.
-        paintTheme(resolveTheme(preference));
-        setTone(newTone);
+        fade(() => {
+            document.documentElement.dataset.tone = newTone;
+            // La barra del sistema usa el color de las tarjetas, que cambia con el tono.
+            paintTheme(resolveTheme(preference));
+            setTone(newTone);
+        });
     };
 
     // Pinta el tema al montar y cuando cambia el del dispositivo en modo automático.
@@ -98,27 +121,10 @@ export function ThemeProvider({
     const handleSetTheme = (newPreference: ThemePreference) => {
         Cookies.set("theme", newPreference, { expires: 365 });
 
-        const apply = () => {
-            // Sin transiciones durante el cambio: si no, cada elemento cambia de color a su
-            // ritmo (150–700 ms) y durante un momento se mezclan colores de los dos temas.
-            const style = document.createElement("style");
-            style.textContent = "*,*::before,*::after{transition:none!important}";
-            document.head.appendChild(style);
-
+        fade(() => {
             paintTheme(resolveTheme(newPreference));
             setPreference(newPreference);
-
-            // Fuerza que se apliquen los estilos antes de reactivar las transiciones.
-            void window.getComputedStyle(document.body).opacity;
-            requestAnimationFrame(() => style.remove());
-        };
-
-        // Si el navegador lo admite, fundido suave de toda la página a la vez.
-        if (document.startViewTransition && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-            document.startViewTransition(apply);
-        } else {
-            apply();
-        }
+        });
     };
 
     return (

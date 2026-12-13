@@ -20,6 +20,7 @@
     "button": "Entrar"
   },
   "Form": {
+    "entryType": "Tipus de registre",
     "newEntry": "Nou registre",
     "tabMetric": "Mesura",
     "tabEvent": "Esdeveniment",
@@ -77,6 +78,7 @@
     "ca125": "CA125"
   },
   "History": {
+    "view": "Vista",
     "filters": "Filtres",
     "countOf": "{shown} de {total}",
     "edit": "Editar",
@@ -119,6 +121,7 @@
     "other": "Altre"
   },
   "Filters": {
+    "period": "Període",
     "7days": "7 DIES",
     "15days": "15 DIES",
     "30days": "30 DIES",

@@ -90,7 +90,6 @@ export function EditMetricModal({ isOpen, onClose, metric, onSuccess }: EditMetr
     }
   };
 
-  if (!isOpen) return null;
 
   return (
     <Form {...form}>

@@ -71,7 +71,7 @@ export function HoldToClearButton({ onComplete, title, durationMs = 400 }: HoldT
         style={{ width: `${progress}%` }}
       />
       <div className="relative z-10 flex items-center gap-2">
-        <Eraser size={18} className={`transition-transform duration-700 ${progress > 0 ? 'rotate-12' : ''}`} />
+        <Eraser size={18} className={`transition-transform duration-200 ${progress > 0 ? 'rotate-12' : ''}`} />
       </div>
     </Button>
   );

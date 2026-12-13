@@ -48,7 +48,7 @@ export function SettingsScreen({ onDirtyChange, initialTab }: { onDirtyChange?: 
   };
 
   return (
-    <Tabs value={tab} onValueChange={(v) => changeTab(v as SettingsTab)} className="bg-card border border-border rounded-2xl shadow-sm divide-y divide-border overflow-hidden animate-in fade-in duration-500">
+    <Tabs value={tab} onValueChange={(v) => changeTab(v as SettingsTab)} className="bg-card border border-border rounded-2xl shadow-sm divide-y divide-border overflow-hidden animate-in fade-in duration-200">
       <div className="p-3">
         <TabsList style={{ gridTemplateColumns: `repeat(${TABS.length}, minmax(0, 1fr))` }} className="grid h-auto w-full p-1 bg-muted border border-border rounded-xl sm:inline-flex sm:w-auto">
           {TABS.map(({ id, icon: Icon }) => (
@@ -67,7 +67,7 @@ export function SettingsScreen({ onDirtyChange, initialTab }: { onDirtyChange?: 
       </div>
 
       {TABS.map(({ id }) => (
-        <TabsContent key={id} value={id} forceMount className="mt-0 data-[state=inactive]:hidden">
+        <TabsContent key={id} value={id} forceMount className="mt-0 data-[state=inactive]:hidden data-[state=active]:animate-in data-[state=active]:fade-in data-[state=active]:duration-200">
           {id === 'thresholds' && <ThresholdsSettings onDirtyChange={onDirtyChange} />}
           {id === 'notifications' && <NotificationSettings />}
           {id === 'family' && <FamilySettings />}

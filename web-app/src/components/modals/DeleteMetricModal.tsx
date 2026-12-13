@@ -44,8 +44,6 @@ export function DeleteMetricModal({ isOpen, onClose, record, onSuccess, type = '
     }
   };
 
-  if (!isOpen) return null;
-
   const event = type === 'event' ? (record as HealthEvent) : null;
   const metric = type === 'event' ? null : (record as Metric);
   const date = new Date(event?.date || record.createdAt);

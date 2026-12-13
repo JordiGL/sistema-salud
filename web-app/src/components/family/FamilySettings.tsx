@@ -19,6 +19,8 @@ import { abilityFor } from '@/components/profiles/use-ability';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { useCurrentProfile } from '@/components/profiles/profile-context';
 import { PROFILE_PARAM } from '@/lib/profile-choice';
+import { MotionItem } from '@/components/ui/motion-item';
+import { markAdded, markLeaving } from '@/lib/item-motion';
 
 /**
  * Ajustes → Perfiles: los perfiles (personas) a los que tiene acceso la cuenta. Crear
@@ -64,7 +66,8 @@ export function FamilySettings() {
     e.preventDefault();
     setBusy(true);
     try {
-      await profilesApi.create(name);
+      const created = await profilesApi.create(name);
+      if (created?.id) markAdded(created.id);
       setName('');
       toast.success(t('created'));
       reload();
@@ -81,7 +84,7 @@ export function FamilySettings() {
     if (!userId) return;
     try {
       await profilesApi.removeMember(profile.id, userId);
-      reload();
+      markLeaving(profile.id, reload);
     } catch (err) {
       fail(err);
     }
@@ -115,7 +118,7 @@ export function FamilySettings() {
       ) : (
         <ul className="divide-y divide-border rounded-xl border border-border">
           {profiles.map((profile) => (
-            <li key={profile.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
+            <MotionItem key={profile.id} id={profile.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
               <div className="min-w-0">
                 <p className="font-medium truncate">{profile.name}</p>
                 <p className="text-xs text-muted-foreground">{t(`roles.${profile.role}`)}</p>
@@ -143,7 +146,7 @@ export function FamilySettings() {
                   </IconAction>
                 )}
               </div>
-            </li>
+            </MotionItem>
           ))}
         </ul>
       )}
@@ -164,8 +167,10 @@ export function FamilySettings() {
         profile={deleting}
         onClose={() => setDeleting(null)}
         onDeleted={() => {
+          const id = deleting?.id;
           setDeleting(null);
-          reload();
+          if (id) markLeaving(id, reload);
+          else reload();
         }}
       />
       <MeasuresDialog profile={measuresOf} onClose={() => setMeasuresOf(null)} />

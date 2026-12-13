@@ -2,9 +2,8 @@
 
 import { useTranslations } from 'next-intl';
 import { CardHeader } from '@/components/ui/card';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Segmented } from '@/components/ui/segmented';
 import { ChartFilters, ContextSelect, TimeOfDayTabs, type ChartOption, type PanelFilters } from './ChartFilters';
-import { SEGMENT_TRIGGER } from './segment';
 import type { DateRange } from './chart-types';
 
 const PERIODS: { value: DateRange; labelKey: string }[] = [
@@ -31,15 +30,14 @@ export function ChartHeader({
   return (
     <CardHeader className="p-4 sm:p-6">
       <div className="@container/chart flex items-center gap-2">
-        <Tabs value={filters.dateRange} onValueChange={v => filters.setDateRange(v as DateRange)} className="min-w-0 flex-1 sm:flex-none">
-          <TabsList className="h-10 w-full rounded-xl bg-muted p-1 sm:w-auto">
-            {PERIODS.map(({ value, labelKey }) => (
-              <TabsTrigger key={value} value={value} className={`${SEGMENT_TRIGGER} h-8 flex-1 px-1 sm:flex-none sm:px-5`}>
-                {tFilter(labelKey)}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
+        <Segmented
+          label={tFilter('period')}
+          value={filters.dateRange}
+          onChange={filters.setDateRange}
+          className="min-w-0 flex-1 rounded-xl sm:flex-none"
+          optionClassName="px-1 text-[11px] sm:px-5"
+          options={PERIODS.map(({ value, labelKey }) => ({ value, label: tFilter(labelKey) }))}
+        />
         <TimeOfDayTabs filters={filters} className="hidden w-40 shrink-0 @min-[38rem]/chart:block" />
         <ContextSelect
           filters={filters}

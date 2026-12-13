@@ -80,7 +80,6 @@ export function EditEventModal({ isOpen, onClose, event, onSuccess }: EditEventM
         }
     };
 
-    if (!isOpen) return null;
 
     return (
     <Form {...form}>

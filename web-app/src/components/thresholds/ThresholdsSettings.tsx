@@ -121,7 +121,7 @@ export function ThresholdsSettings({ onDirtyChange }: {
   const isMobile = useIsMobile();
 
   return (
-    <section className="divide-y divide-border animate-in fade-in duration-500">
+    <section className="divide-y divide-border animate-in fade-in duration-200">
       {/* LÍMITES POR MEDIDA: en móvil un bloque por medida; en pantallas anchas, tabla */}
       {rangeMetrics.length === 0 ? null : isMobile ? (
         <div className="divide-y divide-border">

@@ -20,6 +20,7 @@
     "button": "Entrar"
   },
   "Form": {
+    "entryType": "Tipo de registro",
     "newEntry": "Nuevo registro",
     "tabMetric": "Medición",
     "tabEvent": "Evento",
@@ -77,6 +78,7 @@
     "ca125": "CA125"
   },
   "History": {
+    "view": "Vista",
     "filters": "Filtros",
     "countOf": "{shown} de {total}",
     "edit": "Editar",
@@ -119,6 +121,7 @@
     "other": "Otro"
   },
   "Filters": {
+    "period": "Periodo",
     "7days": "7 DÍAS",
     "15days": "15 DÍAS",
     "30days": "30 DÍAS",

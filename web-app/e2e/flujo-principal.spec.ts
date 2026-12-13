@@ -37,6 +37,11 @@ test('iniciar sesión, añadir un registro y verlo en la tabla con su estado', a
   // Abre el formulario y guarda un registro con el pulso en alerta (> 120).
   await page.getByTitle('Desplegar para añadir datos').click();
   await page.getByPlaceholder('120/80').fill('121/79');
+  // Plegado, los campos no se ven; al desplegar sigue lo escrito.
+  await page.getByTitle('Contraer').click();
+  await expect(page.getByPlaceholder('120/80')).toBeHidden();
+  await page.getByTitle('Desplegar para añadir datos').click();
+  await expect(page.getByPlaceholder('120/80')).toHaveValue('121/79');
   await page.getByPlaceholder('80', { exact: true }).fill('130');
   await page.getByRole('button', { name: 'Guardar', exact: true }).click();
 
@@ -44,6 +49,8 @@ test('iniciar sesión, añadir un registro y verlo en la tabla con su estado', a
   const row = page.getByRole('row').filter({ hasText: '130' });
   await expect(row).toBeVisible();
   await expect(row.getByText('121')).toBeVisible();
+  // Recién añadido: sale resaltado.
+  await expect(row).toHaveClass(/item-added/);
   // El pulso está en alerta: lleva el texto de estado para lectores de pantalla.
   await expect(row.getByText('Alerta:')).toBeAttached();
 });
@@ -224,14 +231,14 @@ test('las gráficas se dibujan y responden a los filtros', async ({ page }) => {
   await expect(page.locator('.recharts-line-curve')).toBeVisible();
   await expect(page.locator('.recharts-line-dots circle')).not.toHaveCount(0);
   // El filtro por fechas pide los datos a la API y la gráfica se vuelve a dibujar.
-  await page.getByRole('tab', { name: '7 días' }).click();
+  await page.getByRole('button', { name: '7 días' }).click();
   await expect(page.locator('.recharts-line-curve')).toBeVisible();
   // Cada gráfica recuerda su periodo: elegirlo en Pulso no cambia el de Tensión.
   await page.reload();
   await page.getByRole('button', { name: 'Tensión', exact: true }).first().click();
-  await expect(page.getByRole('tab', { name: 'Todo' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('button', { name: 'Todo' })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'Pulso', exact: true }).first().click();
-  await expect(page.getByRole('tab', { name: '7 días' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('button', { name: '7 días' })).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('las páginas se cargan sin errores de hidratación (fechas en la zona de la app)', async ({ page }) => {
@@ -600,4 +607,25 @@ test('huella: activarla, entrar con ella y quitarla', async ({ page }) => {
   await reopen();
   await expect(page).toHaveURL(/\/es\/login$/);
   await expect(page.getByRole('button', { name: 'Entrar con huella' })).toHaveCount(0);
+});
+
+// Con animaciones: la fila se funde antes de irse y la ventana se cierra con su salida.
+test.describe('con animaciones', () => {
+  test.use({ contextOptions: { reducedMotion: 'no-preference' } });
+
+  test('borrar un registro: su fila se funde y desaparece', async ({ page }) => {
+    await login(page);
+    await page.getByTitle('Desplegar para añadir datos').click();
+    await page.getByPlaceholder('80', { exact: true }).fill('144');
+    await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+    const row = page.getByRole('row').filter({ hasText: '144' });
+    await expect(row).toBeVisible();
+
+    await row.getByRole('button', { name: /Borrar|Eliminar/ }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('button', { name: 'Eliminar' }).click();
+    await expect(page.locator('tr.item-leaving')).toHaveCount(1);
+    await expect(row).toHaveCount(0);
+    await expect(dialog).toHaveCount(0);
+  });
 });

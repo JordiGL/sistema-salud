@@ -4,7 +4,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { MoveHorizontal } from 'lucide-react';
 import { Metric, HealthEvent } from '@/types/metrics';
-import { usePagedList } from '@/hooks/usePagedList';
+import { PAGE_SIZE, usePagedList } from '@/hooks/usePagedList';
 import { EditMetricModal } from '@/components/modals/EditMetricModal';
 import { EditEventModal } from '@/components/modals/EditEventModal';
 import { DeleteMetricModal } from '@/components/modals/DeleteMetricModal';
@@ -18,10 +18,14 @@ import type { DataChange } from '@/types/metrics';
 import { useMeasures } from '@/components/measures-provider';
 import { useAbility } from '@/components/profiles/use-ability';
 import { isMeasure } from '@/lib/measures';
+import { useModalTarget } from '@/hooks/useModalTarget';
 
 type HistoryItem = Metric | HealthEvent;
 
 const isEvent = (item: HistoryItem): item is HealthEvent => 'type' in item && item.type !== undefined;
+
+/** Las filas que añade «Mostrar más» (a partir de la primera tanda) entran con un fundido. */
+const moreClass = (index: number) => (index >= PAGE_SIZE ? 'animate-in fade-in duration-200' : '');
 
 const itemTime = (item: HistoryItem) =>
   new Date(isEvent(item) ? item.date || item.createdAt : item.createdAt).getTime();
@@ -65,10 +69,10 @@ interface HistoryTableViewProps {
 export function HistoryTableView({ data, readOnly = false, onRefresh, embedded = false, header, visibleColumns }: HistoryTableViewProps) {
   const t = useTranslations();
 
-  const [itemToDelete, setItemToDelete] = useState<HistoryItem | null>(null);
-  const [metricToEdit, setMetricToEdit] = useState<Metric | null>(null);
-  const [eventToEdit, setEventToEdit] = useState<HealthEvent | null>(null);
-  const [noteToView, setNoteToView] = useState<HistoryItem | null>(null);
+  const deleting = useModalTarget<HistoryItem>();
+  const editingMetric = useModalTarget<Metric>();
+  const editingEvent = useModalTarget<HealthEvent>();
+  const viewing = useModalTarget<HistoryItem>();
   const [sortConfig, setSortConfig] = useState<SortConfig>({ key: 'createdAt', direction: 'desc' });
 
   const measures = useMeasures();
@@ -112,16 +116,17 @@ export function HistoryTableView({ data, readOnly = false, onRefresh, embedded =
             showActions={showActions}
           />
           <TableBody>
-            {visibleRows.map((row) =>
+            {visibleRows.map((row, index) =>
               isEvent(row) ? (
                 <EventRow
                   key={row.id}
                   event={row}
                   isColumnVisible={isColumnVisible}
                   showActions={showActions}
-                  onEdit={() => setEventToEdit(row)}
-                  onDelete={() => setItemToDelete(row)}
-                  onViewNote={() => setNoteToView(row)}
+                  className={moreClass(index)}
+                  onEdit={() => editingEvent.show(row)}
+                  onDelete={() => deleting.show(row)}
+                  onViewNote={() => viewing.show(row)}
                 />
               ) : (
                 <MetricRow
@@ -129,9 +134,10 @@ export function HistoryTableView({ data, readOnly = false, onRefresh, embedded =
                   metric={row}
                   isColumnVisible={isColumnVisible}
                   showActions={showActions}
-                  onEdit={() => setMetricToEdit(row)}
-                  onDelete={() => setItemToDelete(row)}
-                  onViewNote={() => setNoteToView(row)}
+                  className={moreClass(index)}
+                  onEdit={() => editingMetric.show(row)}
+                  onDelete={() => deleting.show(row)}
+                  onViewNote={() => viewing.show(row)}
                 />
               ),
             )}
@@ -140,36 +146,44 @@ export function HistoryTableView({ data, readOnly = false, onRefresh, embedded =
         <ShowMoreButton remaining={remaining} onClick={showMore} />
       </div>
 
-      {itemToDelete && (
+      {deleting.target && (
         <DeleteMetricModal
-          isOpen
-          onClose={() => setItemToDelete(null)}
-          record={itemToDelete}
+          key={deleting.target.id}
+          isOpen={deleting.isOpen}
+          onClose={deleting.close}
+          record={deleting.target}
           onSuccess={onRefresh}
-          type={isEvent(itemToDelete) ? 'event' : 'metric'}
+          type={isEvent(deleting.target) ? 'event' : 'metric'}
         />
       )}
 
-      {metricToEdit && (
+      {editingMetric.target && (
         <EditMetricModal
-          isOpen
-          onClose={() => setMetricToEdit(null)}
-          metric={metricToEdit}
+          key={editingMetric.target.id}
+          isOpen={editingMetric.isOpen}
+          onClose={editingMetric.close}
+          metric={editingMetric.target}
           onSuccess={onRefresh}
         />
       )}
 
-      {noteToView && (
+      {viewing.target && (
         <ViewNoteModal
-          isOpen
-          onClose={() => setNoteToView(null)}
-          note={noteToView.notes || ''}
-          date={new Date(isEvent(noteToView) ? noteToView.date || noteToView.createdAt : noteToView.createdAt)}
+          isOpen={viewing.isOpen}
+          onClose={viewing.close}
+          note={viewing.target.notes || ''}
+          date={new Date(isEvent(viewing.target) ? viewing.target.date || viewing.target.createdAt : viewing.target.createdAt)}
         />
       )}
 
-      {eventToEdit && (
-        <EditEventModal isOpen onClose={() => setEventToEdit(null)} event={eventToEdit} onSuccess={onRefresh} />
+      {editingEvent.target && (
+        <EditEventModal
+          key={editingEvent.target.id}
+          isOpen={editingEvent.isOpen}
+          onClose={editingEvent.close}
+          event={editingEvent.target}
+          onSuccess={onRefresh}
+        />
       )}
     </>
   );

@@ -9,6 +9,7 @@ import { StatusValue, BloodPressureValue } from '@/components/ui/StatusValue';
 import { useMetricManager } from '@/hooks/useMetricManager';
 import { TableCell, TableRow } from '@/components/ui/table';
 import { ActionsCell, DateCell, Empty, NoteCell } from './RowParts';
+import { useItemMotion } from '@/lib/item-motion';
 
 const pill = 'text-xs text-muted-foreground bg-background px-2 py-1 rounded-md border border-border';
 
@@ -20,6 +21,7 @@ export function MetricRow({
   onEdit,
   onDelete,
   onViewNote,
+  className = '',
 }: {
   metric: Metric;
   isColumnVisible: (key: string) => boolean;
@@ -27,9 +29,11 @@ export function MetricRow({
   onEdit: () => void;
   onDelete: () => void;
   onViewNote: () => void;
+  className?: string;
 }) {
   const { renderContext, renderLocation } = useMetricManager();
   const s = useMetricStatuses(metric.id);
+  const motion = useItemMotion(metric.id);
 
   const bp = parseBloodPressure(metric.bloodPressure);
   const status = (key: keyof NonNullable<typeof s>): HealthStatus => s?.[key] ?? 'normal';
@@ -45,7 +49,7 @@ export function MetricRow({
   const rowStyles = STATUS_COLORS[worstStatus(visibleStatuses)];
 
   return (
-    <TableRow className={`hover:bg-hover transition-colors border-l-4 ${rowStyles.border}`}>
+    <TableRow className={`hover:bg-hover transition-colors border-l-4 ${rowStyles.border} ${motion} ${className}`}>
       {isColumnVisible('createdAt') && <DateCell date={new Date(metric.createdAt)} authorId={metric.createdById} timeClassName="text-muted-foreground" />}
 
       {isColumnVisible('bloodPressure') && (

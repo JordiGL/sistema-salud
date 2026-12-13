@@ -19,6 +19,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { DataChange } from '@/types/metrics';
+import { useSavedFlash } from '@/hooks/useSavedFlash';
 
 const LABEL_CLASS = 'text-xs font-bold text-muted-foreground uppercase tracking-wider';
 
@@ -37,6 +38,8 @@ export function EventEntryForm({ onSuccess }: { onSuccess: (change?: DataChange)
     defaultValues: emptyEvent(),
   });
 
+  const { saved: justSaved, flash } = useSavedFlash();
+
   const onSubmit = async (data: EventFormValues) => {
     // Une fecha y hora (de Madrid) en un único instante
     const payload = {
@@ -49,6 +52,7 @@ export function EventEntryForm({ onSuccess }: { onSuccess: (change?: DataChange)
     try {
       const saved = await metricApi.createEvent(payload);
       form.reset(emptyEvent());
+      flash();
       toast.success(t('Toast.eventSaved'));
       onSuccess(saved ? { kind: 'event', saved } : undefined);
     } catch (err) {
@@ -140,7 +144,7 @@ export function EventEntryForm({ onSuccess }: { onSuccess: (change?: DataChange)
 
         <div className="flex gap-3 justify-end pt-2">
           <HoldToClearButton title={t('Form.holdToClear')} durationMs={1000} onComplete={() => form.reset(emptyEvent())} />
-          <SaveButton isSubmitting={form.formState.isSubmitting} label={t('HealthEvents.save')} />
+          <SaveButton isSubmitting={form.formState.isSubmitting} saved={justSaved} label={t('HealthEvents.save')} />
         </div>
       </form>
     </Form>

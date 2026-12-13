@@ -25,6 +25,8 @@ export function AppLock() {
   const locked = useSyncExternalStore(subscribeLock, isLocked, () => false);
   const [busy, setBusy] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  // Desbloqueada: la app ya se ve debajo mientras esta pantalla se funde.
+  const [fading, setFading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const asked = useRef(false);
 
@@ -34,7 +36,9 @@ export function AppLock() {
     try {
       await verifyOnDevice(currentUser() ?? '');
       markUnlocked();
+      setFading(true);
       setLocked(false);
+      setTimeout(() => setFading(false), 200);
     } catch (err) {
       // Cancelada, o el navegador pide un toque antes: quedan los botones.
       if (!isPasskeyCancelled(err)) setError(t('error'));
@@ -111,7 +115,7 @@ export function AppLock() {
     return () => document.removeEventListener('visibilitychange', onVisibility);
   }, [onLogin, locale]);
 
-  if (!locked || onLogin) return null;
+  if ((!locked && !fading) || onLogin) return null;
 
   // La salida si el sensor falla: cerrar la sesión de este dispositivo y entrar con la
   // contraseña. Los registros pendientes de enviar no se borran.
@@ -132,10 +136,13 @@ export function AppLock() {
   return (
     <div
       data-lock-screen
+      aria-hidden={!locked || undefined}
       role="dialog"
       aria-modal="true"
       aria-labelledby="lock-title"
-      className="app-background fixed inset-0 z-[100] flex flex-col items-center overflow-y-auto bg-background p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center sm:justify-center sm:gap-8"
+      className={`app-background fixed inset-0 z-[100] flex flex-col items-center overflow-y-auto bg-background p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-center sm:justify-center sm:gap-8 ${
+        locked ? '' : 'pointer-events-none animate-out fade-out duration-200 fill-mode-forwards'
+      }`}
     >
       <h1 id="lock-title" className="sr-only">
         {t('title')}

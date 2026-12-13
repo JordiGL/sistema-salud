@@ -6,6 +6,7 @@ import type { HealthEvent } from '@/types/metrics';
 import { eventColor } from '@/lib/chart-utils';
 import { TableCell, TableRow } from '@/components/ui/table';
 import { ActionsCell, DateCell, Empty, NoteCell } from './RowParts';
+import { useItemMotion } from '@/lib/item-motion';
 
 /** Fila de un evento (quimioterapia, visita…): el tipo va en la columna de tensión. */
 export function EventRow({
@@ -15,6 +16,7 @@ export function EventRow({
   onEdit,
   onDelete,
   onViewNote,
+  className = '',
 }: {
   event: HealthEvent;
   isColumnVisible: (key: string) => boolean;
@@ -22,12 +24,14 @@ export function EventRow({
   onEdit: () => void;
   onDelete: () => void;
   onViewNote: () => void;
+  className?: string;
 }) {
   const t = useTranslations('HealthEvents.types');
+  const motion = useItemMotion(event.id);
 
   return (
     <TableRow
-      className="transition-colors hover:opacity-90 border-l-4"
+      className={`transition-colors hover:opacity-90 border-l-4 ${motion} ${className}`}
       style={
         {
           '--row-event': eventColor(event.type),

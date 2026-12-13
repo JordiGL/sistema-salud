@@ -17,8 +17,6 @@ export function ViewNoteModal({ isOpen, onClose, note, date }: ViewNoteModalProp
   const t = useTranslations();
   const locale = useLocale();
 
-  if (!isOpen) return null;
-
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-w-md bg-card border-border shadow-2xl [&>button]:hidden">

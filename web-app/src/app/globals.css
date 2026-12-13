@@ -262,3 +262,80 @@ html[data-locked] [data-lock-screen] {
   visibility: visible;
   pointer-events: auto;
 }
+
+/* «Reducir movimiento» del sistema: todo cambia al instante. Se salvan los spinners, que dicen
+   que algo está en marcha. Ver MEJORAS-19. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .animate-spin {
+    animation-duration: 1s !important;
+    animation-iteration-count: infinite !important;
+  }
+}
+
+/* Fundido al cambiar de pantalla o de apariencia (lib/view-transition.ts). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 200ms;
+}
+
+/* Listas: lo recién creado se resalta y lo borrado se funde (lib/item-motion.ts). */
+.item-added {
+  animation: item-added 1.5s ease-out;
+}
+
+.item-leaving {
+  animation: item-leaving 250ms ease-in 150ms forwards;
+  pointer-events: none;
+}
+
+.count-pop {
+  animation: count-pop 400ms ease-out;
+}
+
+/* Contraseña incorrecta. */
+.shake {
+  animation: shake 300ms ease-in-out;
+}
+
+@keyframes item-added {
+  0%,
+  30% {
+    background-color: color-mix(in srgb, var(--primary) 20%, transparent);
+  }
+}
+
+@keyframes item-leaving {
+  to {
+    opacity: 0;
+    scale: 0.97;
+  }
+}
+
+@keyframes count-pop {
+  40% {
+    scale: 1.2;
+  }
+}
+
+@keyframes shake {
+  20%,
+  60% {
+    translate: -6px 0;
+  }
+  40%,
+  80% {
+    translate: 6px 0;
+  }
+}
+

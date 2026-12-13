@@ -13,6 +13,7 @@ import { SaveButton } from './SaveButton';
 import { MetricFields, NoValuesError } from './MetricFields';
 import { Form } from '@/components/ui/form';
 import type { DataChange } from '@/types/metrics';
+import { useSavedFlash } from '@/hooks/useSavedFlash';
 
 const EMPTY_METRIC: MetricFormInput = {
   bloodPressure: '',
@@ -33,12 +34,15 @@ export function MetricEntryForm({ onSuccess }: { onSuccess: (change?: DataChange
     defaultValues: EMPTY_METRIC,
   });
 
+  const { saved: justSaved, flash } = useSavedFlash();
+
   const onSubmit = async (data: MetricFormValues) => {
     // El mismo identificador en el primer envío y en los reintentos.
     const entry = { ...data, clientId: newClientId() };
     try {
       const saved = await metricApi.create(entry);
       form.reset(EMPTY_METRIC);
+      flash();
       toast.success(t('Toast.saveSuccess'));
       onSuccess(saved ? { kind: 'metric', saved } : undefined);
     } catch (err) {
@@ -60,7 +64,7 @@ export function MetricEntryForm({ onSuccess }: { onSuccess: (change?: DataChange
         <NoValuesError control={form.control} />
         <div className="flex gap-3 justify-end">
           <HoldToClearButton title={t('Form.holdToClear')} onComplete={() => form.reset(EMPTY_METRIC)} />
-          <SaveButton isSubmitting={form.formState.isSubmitting} label={t('History.save')} />
+          <SaveButton isSubmitting={form.formState.isSubmitting} saved={justSaved} label={t('History.save')} />
         </div>
       </form>
     </Form>

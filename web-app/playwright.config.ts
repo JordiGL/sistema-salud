@@ -20,6 +20,8 @@ export default defineConfig({
     // Distinta de la del servidor (UTC en la CI, Madrid en local): así salen los errores de hidratación por fechas.
     timezoneId: 'America/New_York',
     trace: 'retain-on-failure',
+    // Sin animaciones: no hacen fallar a los tests por esperar a medias.
+    contextOptions: { reducedMotion: 'reduce' },
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: [

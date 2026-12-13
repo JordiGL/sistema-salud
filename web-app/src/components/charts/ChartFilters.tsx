@@ -5,8 +5,7 @@ import { useTranslations } from 'next-intl';
 import { SlidersHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { SEGMENT_TRIGGER } from './segment';
+import { Segmented } from '@/components/ui/segmented';
 import type { TimeOfDay } from './chart-types';
 
 export interface ChartOption {
@@ -36,15 +35,14 @@ export function TimeOfDayTabs({ filters, className = '' }: { filters: PanelFilte
   const t = useTranslations('Charts');
   const tFilter = useTranslations('Filters');
   return (
-    <Tabs value={filters.timeOfDay} onValueChange={v => filters.setTimeOfDay(v as TimeOfDay)} className={className}>
-      <TabsList aria-label={t('timeOfDay')} className="h-10 w-full rounded-xl bg-muted p-1">
-        {(['24h', 'am', 'pm'] as const).map(value => (
-          <TabsTrigger key={value} value={value} className={`${SEGMENT_TRIGGER} h-8 flex-1 uppercase`}>
-            {tFilter(value)}
-          </TabsTrigger>
-        ))}
-      </TabsList>
-    </Tabs>
+    <Segmented
+      label={t('timeOfDay')}
+      value={filters.timeOfDay}
+      onChange={filters.setTimeOfDay}
+      className={`rounded-xl ${className}`}
+      optionClassName="px-1 text-[11px] uppercase"
+      options={(['24h', 'am', 'pm'] as const).map(value => ({ value, label: tFilter(value) }))}
+    />
   );
 }
 
