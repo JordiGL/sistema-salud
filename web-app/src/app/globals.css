@@ -53,10 +53,10 @@
        4. INPUTS & BORDERS
        Fondo de inputs y color de bordes
        ======================================================================== */
-      --input: #cbd5e1;
-      /* Slate-300: el borde de los campos se ve sobre las tarjetas blancas */
-      --border: #e2e8f0;
-      /* Slate-200: Subtle definition */
+      --input: #a9b6c8;
+      /* El borde de los campos se ve sobre las tarjetas blancas */
+      --border: #cbd5e1;
+      /* Slate-300: tarjetas y separadores se distinguen del fondo */
       --ring: #2563eb;
       /* Anillo de foco del color de acción */
       --radius: 0.5rem;
