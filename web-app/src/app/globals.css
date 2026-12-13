@@ -258,6 +258,11 @@ html[data-locked] body {
   visibility: hidden;
 }
 
+/* La pantalla de inicio se ve entera, por encima del bloqueo, antes de pedir la huella. */
+html[data-locked] [data-splash] {
+  visibility: visible;
+}
+
 html[data-locked] [data-lock-screen] {
   visibility: visible;
   pointer-events: auto;

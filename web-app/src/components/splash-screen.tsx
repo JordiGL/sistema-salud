@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { markSplashDone } from "@/lib/splash";
+import { SPLASH_KEY, SPLASH_MS, SPLASH_SEEN } from "@/lib/splash-script";
 
 /** Fondo del icono y del manifiesto (background_color en lib/manifest.ts). */
 const SPLASH_BACKGROUND = "#020617";
 
-/** Lo que dura la animación (latido 0,7 s y nombre 0,9 s) y un respiro: no se espera más. */
-const SHOW_MS = 1700;
 /** Fundido de salida (duration-300). */
 const FADE_MS = 300;
 
@@ -18,14 +18,22 @@ export function SplashScreen() {
         // Ya se vio en esta sesión (el script del layout lo ha ocultado): se quita sin esperar.
         const root = document.documentElement;
         let seen = root.dataset.splashSeen === '1';
+        // Si la página se recargó a media animación, solo queda lo que faltaba.
+        let elapsed = 0;
         try {
-            seen = seen || sessionStorage.getItem('vitalai-splash') === '1';
-            sessionStorage.setItem('vitalai-splash', '1');
+            const value = sessionStorage.getItem(SPLASH_KEY);
+            if (value === SPLASH_SEEN) seen = true;
+            else if (value) elapsed = Date.now() - Number(value);
+            else sessionStorage.setItem(SPLASH_KEY, String(Date.now()));
+            seen = seen || !(elapsed < SPLASH_MS);
         } catch {
             // Sin sessionStorage (modo privado estricto): se muestra cada vez.
         }
         if (seen) {
-            const timer = setTimeout(() => setShouldRender(false), 0);
+            const timer = setTimeout(() => {
+                setShouldRender(false);
+                markSplashDone();
+            }, 0);
             return () => clearTimeout(timer);
         }
 
@@ -39,9 +47,15 @@ export function SplashScreen() {
             setTimeout(() => {
                 // Ya visto: si se vuelve a montar (cambio de idioma), el CSS lo oculta al instante.
                 root.dataset.splashSeen = '1';
+                try {
+                    sessionStorage.setItem(SPLASH_KEY, SPLASH_SEEN);
+                } catch {
+                    // Sin sessionStorage no se recuerda.
+                }
                 setShouldRender(false);
+                markSplashDone();
             }, FADE_MS);
-        }, SHOW_MS);
+        }, SPLASH_MS - elapsed);
 
         return () => {
             clearTimeout(timer);
@@ -60,22 +74,23 @@ export function SplashScreen() {
     return (
         <div
             data-testid="splash"
+            data-splash
             style={{ backgroundColor: SPLASH_BACKGROUND }}
-            className={`[html[data-splash-seen]_&]:hidden fixed inset-0 z-[100] h-screen w-screen transition-opacity duration-300 ${isVisible ? "opacity-100" : "opacity-0 pointer-events-none"
+            className={`[html[data-splash-seen]_&]:hidden fixed inset-0 z-[101] h-screen w-screen transition-opacity duration-300 ${isVisible ? "opacity-100" : "opacity-0 pointer-events-none"
                 }`}
         >
             <style>
                 {`
           .splash-name {
             clip-path: inset(0 100% 0 0);
-            animation: splash-reveal 0.9s cubic-bezier(0.65, 0, 0.35, 1) 0.7s forwards;
+            animation: splash-reveal 0.9s cubic-bezier(0.65, 0, 0.35, 1) calc(0.7s + var(--splash-offset, 0ms)) forwards;
           }
           @keyframes splash-reveal { to { clip-path: inset(0 0 0 0); } }
           /* Dos latidos, como un pulso, antes de que aparezca el nombre. */
           .splash-beat {
             transform-box: fill-box;
             transform-origin: center;
-            animation: splash-beat 0.7s ease-in-out;
+            animation: splash-beat 0.7s ease-in-out var(--splash-offset, 0ms);
           }
           @keyframes splash-beat {
             0%, 100% { transform: scale(1); }

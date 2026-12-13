@@ -483,6 +483,14 @@ test('en el móvil, con varios perfiles, se ve cuál está abierto sin abrir el 
   await page.getByRole('button', { name: 'Crear perfil' }).click();
   await expect(page.getByRole('listitem').filter({ hasText: 'Primo' })).toBeVisible();
 
+  // Abrir la app de cero redirige al perfil: la pantalla de inicio no se corta a medias.
+  const fresh = await page.context().newPage();
+  await fresh.goto('/es');
+  await expect(fresh).toHaveURL(/perfil=/);
+  await expect(fresh.getByTestId('splash')).toBeVisible();
+  await expect(fresh.getByTestId('splash')).toHaveCount(0);
+  await fresh.close();
+
   await page.setViewportSize({ width: 390, height: 800 });
   await page.goto('/es?perfil=p1');
   const header = page.locator('header');
@@ -566,6 +574,18 @@ test('huella: activarla, entrar con ella y quitarla', async ({ page }) => {
   await lock.getByRole('button', { name: 'Desbloquear con huella' }).click();
   await expect(lock).toHaveCount(0);
   await expect(page.getByRole('cell', { name: /118.*76/ })).toBeVisible();
+
+  // Al abrir de cero: primero la pantalla de inicio entera y después la huella.
+  await expect(page.getByTestId('splash')).toHaveCount(0);
+  await page.evaluate(() => {
+    sessionStorage.removeItem('vital:unlocked');
+    sessionStorage.removeItem('vitalai-splash');
+  });
+  await page.goto('/es');
+  await expect(page.getByTestId('splash')).toBeVisible();
+  await expect(lock).toHaveCount(1); // sigue bloqueada debajo: la huella espera
+  await expect(page.getByTestId('splash')).toHaveCount(0);
+  await expect(lock).toHaveCount(0);
 
   // Con el sensor bien, se desbloquea sin tocar nada.
   await reopen();

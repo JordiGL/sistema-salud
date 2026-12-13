@@ -17,6 +17,7 @@ import { AppToaster } from '@/components/app-toaster';
 import { ThemeProvider } from "@/components/theme-provider";
 import { SYSTEM_THEME_SCRIPT, THEME_COLORS, toThemePreference } from "@/config/theme";
 import { SplashScreen } from "@/components/splash-screen";
+import { SPLASH_SCRIPT } from "@/lib/splash-script";
 import { ServiceWorkerRegister } from "@/components/service-worker";
 import { AppLock } from "@/components/lock/AppLock";
 import { LOCK_SCRIPT } from "@/lib/app-lock-script";
@@ -93,7 +94,7 @@ export default async function RootLayout({
           id="splash-seen"
           strategy="beforeInteractive"
           dangerouslySetInnerHTML={{
-            __html: "try{if(sessionStorage.getItem('vitalai-splash'))document.documentElement.dataset.splashSeen='1'}catch(e){}",
+            __html: SPLASH_SCRIPT,
           }}
         />
         <LocaleProvider initialLocale={isLocale(locale) ? locale : 'es'} messagesByLocale={{ es, ca }}>

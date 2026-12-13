@@ -14,8 +14,12 @@ import {
   setDevicePasskey,
   verifyOnDevice,
 } from '@/lib/passkeys';
+import { useSplashDone } from '@/lib/splash';
 import { BrandLogo } from '@/components/dashboard/BrandLogo';
 import { Button } from '@/components/ui/button';
+
+/** Hay una comprobación de la huella empezada con la app bloqueada. */
+const CHECKING_KEY = 'vital:passkey-checking';
 
 /** Pantalla de bloqueo: pide la huella sola al abrir la app y al volver a ella. */
 export function AppLock() {
@@ -29,6 +33,7 @@ export function AppLock() {
   const [fading, setFading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const asked = useRef(false);
+  const splashDone = useSplashDone();
 
   const unlock = useCallback(async () => {
     setBusy(true);
@@ -47,20 +52,21 @@ export function AppLock() {
     }
   }, [t]);
 
-  // La huella se pide sola, una vez por bloqueo. Si se cancela no insiste, tampoco al volver a
+  // La huella se pide sola, una vez por bloqueo y después de la pantalla de inicio. Si se cancela no insiste, tampoco al volver a
   // la app: en Android la ventana de la huella oculta la página y se pediría en bucle.
   useEffect(() => {
     if (!locked || onLogin) {
       asked.current = false;
       return;
     }
+    if (!splashDone) return;
     const timer = setTimeout(() => {
       if (asked.current || document.visibilityState !== 'visible') return;
       asked.current = true;
       unlock();
     }, 0);
     return () => clearTimeout(timer);
-  }, [locked, onLogin, unlock]);
+  }, [locked, onLogin, splashDone, unlock]);
 
   useEffect(() => {
     // En el login no hay nada que tapar.
@@ -76,14 +82,20 @@ export function AppLock() {
       const mark = userId && getDevicePasskey(userId);
       if (!userId || !mark || !navigator.onLine) return;
       // Se apunta antes de consultar: la huella se pide sola y puede desbloquear mientras tanto.
-      const wasLocked = isLocked();
+      // Si la página se recarga antes de la respuesta (al abrir con varios perfiles se redirige),
+      // queda apuntado que empezó bloqueada.
+      const wasLocked = isLocked() || sessionStorage.getItem(CHECKING_KEY) === '1';
+      if (wasLocked) sessionStorage.setItem(CHECKING_KEY, '1');
       let passkeys: Passkey[];
       try {
         passkeys = await passkeysApi.list();
       } catch {
         return;
       }
-      if (!isPasskeyRemoved(mark, passkeys)) return;
+      if (!isPasskeyRemoved(mark, passkeys)) {
+        sessionStorage.removeItem(CHECKING_KEY);
+        return;
+      }
       if (!wasLocked && !isLocked()) {
         setDevicePasskey(userId, null);
         return;
@@ -93,6 +105,7 @@ export function AppLock() {
       } catch {
         return;
       }
+      sessionStorage.removeItem(CHECKING_KEY);
       setDevicePasskey(userId, null);
       await clearCachedPages();
       window.location.replace(`/${locale}/login`);
@@ -150,14 +163,13 @@ export function AppLock() {
       <div className="flex flex-1 flex-col items-center justify-center gap-10 sm:flex-none">
         <BrandLogo />
         <div className="flex flex-col items-center gap-3">
-          {/* Atajo táctil del botón de abajo, que es el que se anuncia y recibe el foco. */}
           <button
             type="button"
-            aria-hidden
-            tabIndex={-1}
+            autoFocus
+            aria-label={t('unlock')}
             disabled={busy || leaving}
             onClick={unlock}
-            className={`flex h-28 w-28 items-center justify-center rounded-lg border bg-card text-primary shadow-sm transition-colors hover:bg-hover ${
+            className={`flex h-28 w-28 items-center justify-center rounded-lg border bg-card text-primary shadow-sm transition-colors hover:bg-hover active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
               busy ? 'animate-pulse border-primary' : 'border-border'
             }`}
           >
@@ -170,9 +182,6 @@ export function AppLock() {
         </div>
       </div>
       <div className="flex w-full max-w-xs flex-col gap-2">
-        <Button type="button" autoFocus disabled={busy || leaving} onClick={unlock} className="h-auto py-3 font-bold">
-          <Fingerprint size={18} /> {t('unlock')}
-        </Button>
         {/* No espera a la huella: si el sensor se queda colgado, hay salida. */}
         <Button type="button" variant="ghost" disabled={leaving} onClick={usePassword}>
           {leaving && <Loader2 className="animate-spin" />} {t('password')}
