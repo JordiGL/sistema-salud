@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { markSplashDone } from "@/lib/splash";
-import { SPLASH_KEY, SPLASH_MS, SPLASH_SEEN } from "@/lib/splash-script";
+import { SPLASH_KEY, SPLASH_MIN_HOLD_MS, SPLASH_MS, SPLASH_SEEN } from "@/lib/splash-script";
 
 /** Fondo del icono y del manifiesto (background_color en lib/manifest.ts). */
 const SPLASH_BACKGROUND = "#020617";
@@ -18,14 +18,13 @@ export function SplashScreen() {
         // Ya se vio en esta sesión (el script del layout lo ha ocultado): se quita sin esperar.
         const root = document.documentElement;
         let seen = root.dataset.splashSeen === '1';
-        // Si la página se recargó a media animación, solo queda lo que faltaba.
+        // El script del layout apunta, antes de pintar, la hora a la que empezó. Si la página se
+        // recargó a media animación, solo queda lo que faltaba; si llega tarde, aún se ve el final.
         let elapsed = 0;
         try {
             const value = sessionStorage.getItem(SPLASH_KEY);
             if (value === SPLASH_SEEN) seen = true;
-            else if (value) elapsed = Date.now() - Number(value);
-            else sessionStorage.setItem(SPLASH_KEY, String(Date.now()));
-            seen = seen || !(elapsed < SPLASH_MS);
+            else if (value) elapsed = Math.max(0, Date.now() - Number(value)) || 0;
         } catch {
             // Sin sessionStorage (modo privado estricto): se muestra cada vez.
         }
@@ -37,14 +36,12 @@ export function SplashScreen() {
             return () => clearTimeout(timer);
         }
 
-        // Evita el scroll mientras se muestra la pantalla inicial
-        document.body.style.overflow = "hidden";
-
+        // Mientras se ve, el CSS impide el scroll (html sin data-splash-seen, en globals.css).
+        let fadeTimer: ReturnType<typeof setTimeout> | undefined;
         const timer = setTimeout(() => {
             setIsVisible(false);
-            document.body.style.overflow = "unset";
             // Se quita del DOM al acabar la transición
-            setTimeout(() => {
+            fadeTimer = setTimeout(() => {
                 // Ya visto: si se vuelve a montar (cambio de idioma), el CSS lo oculta al instante.
                 root.dataset.splashSeen = '1';
                 try {
@@ -55,11 +52,11 @@ export function SplashScreen() {
                 setShouldRender(false);
                 markSplashDone();
             }, FADE_MS);
-        }, SPLASH_MS - elapsed);
+        }, Math.max(SPLASH_MS - elapsed, SPLASH_MIN_HOLD_MS));
 
         return () => {
             clearTimeout(timer);
-            document.body.style.overflow = "unset";
+            clearTimeout(fadeTimer);
         };
     }, []);
 
@@ -76,7 +73,7 @@ export function SplashScreen() {
             data-testid="splash"
             data-splash
             style={{ backgroundColor: SPLASH_BACKGROUND }}
-            className={`[html[data-splash-seen]_&]:hidden fixed inset-0 z-[101] h-screen w-screen transition-opacity duration-300 ${isVisible ? "opacity-100" : "opacity-0 pointer-events-none"
+            className={`[html[data-splash-seen]_&]:hidden fixed inset-0 z-[101] transition-opacity duration-300 ${isVisible ? "opacity-100" : "opacity-0 pointer-events-none"
                 }`}
         >
             <style>

@@ -221,6 +221,24 @@ test('al cambiar de idioma desde Ajustes se sigue en Ajustes', async ({ page }) 
   await expect(page.getByTestId('splash')).toBeHidden({ timeout: 300 });
 });
 
+test('la pantalla de inicio: sin scroll mientras se ve, y una recarga tardía no se la salta', async ({ page }) => {
+  await login(page);
+  const splash = page.getByTestId('splash');
+  await expect(splash).toHaveCount(0);
+  const html = page.locator('html');
+  await expect(html).not.toHaveCSS('overflow', 'hidden');
+
+  // Recarga con la animación empezada hace más de lo que dura (como al abrir la app instalada,
+  // que redirige al perfil): aún se ve el final, sin scroll, y después se va.
+  await page.evaluate(() => sessionStorage.setItem('vitalai-splash', String(Date.now() - 3000)));
+  await page.reload();
+  await expect(splash).toBeVisible();
+  await expect(html).toHaveCSS('overflow', 'hidden');
+  await expect(splash).toHaveCount(0);
+  await expect(html).not.toHaveCSS('overflow', 'hidden');
+  expect(await page.evaluate(() => sessionStorage.getItem('vitalai-splash'))).toBe('done');
+});
+
 test('las gráficas se dibujan y responden a los filtros', async ({ page }) => {
   await login(page);
   // Tensión: dos líneas (sistólica y diastólica) con los datos de la carga inicial.

@@ -258,6 +258,11 @@ html[data-locked] body {
   visibility: hidden;
 }
 
+/* Mientras se ve la pantalla de inicio no hay scroll (ni su barra), desde el primer pintado. */
+html:has([data-splash]):not([data-splash-seen]) {
+  overflow: hidden;
+}
+
 /* La pantalla de inicio se ve entera, por encima del bloqueo, antes de pedir la huella. */
 html[data-locked] [data-splash] {
   visibility: visible;

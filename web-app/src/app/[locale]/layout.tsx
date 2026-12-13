@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
-import Script from "next/script";
 import "../globals.css";
 import "../backgrounds.css";
 import "../accents.css";
@@ -90,13 +89,7 @@ export default async function RootLayout({
         {theme === "system" && <script dangerouslySetInnerHTML={{ __html: SYSTEM_THEME_SCRIPT }} />}
         {/* El splash solo se ve la primera vez en cada sesión: este script lo oculta
             antes de pintar si ya se vio (p. ej. al recargar o cambiar de idioma). */}
-        <Script
-          id="splash-seen"
-          strategy="beforeInteractive"
-          dangerouslySetInnerHTML={{
-            __html: SPLASH_SCRIPT,
-          }}
-        />
+        <script dangerouslySetInnerHTML={{ __html: SPLASH_SCRIPT }} />
         <LocaleProvider initialLocale={isLocale(locale) ? locale : 'es'} messagesByLocale={{ es, ca }}>
           <ThemeProvider defaultTheme={theme} defaultBackground={background} defaultAccent={accent} defaultTone={tone}>
             <SplashScreen />
