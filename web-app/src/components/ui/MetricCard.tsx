@@ -100,7 +100,7 @@ export function MetricCard({ data, onRefresh }: MetricCardProps) {
 
           {(data.measurementContext || data.notes) && (
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted-foreground">
-              {data.measurementContext && <span className="text-xs font-medium bg-muted px-2 py-0.5 rounded-full">{renderContext(data.measurementContext)}</span>}
+              {data.measurementContext && <span className="text-xs font-medium bg-muted px-2 py-0.5 rounded-md">{renderContext(data.measurementContext)}</span>}
               {data.notes && <span className="italic">{data.notes}</span>}
             </div>
           )}

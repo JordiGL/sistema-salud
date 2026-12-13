@@ -10,7 +10,7 @@ import { ACCENTS } from '@/config/accent';
 import { TONES } from '@/config/tone';
 
 const optionClass = (active: boolean) =>
-  `inline-flex items-center gap-2 px-4 h-9 rounded-full text-sm font-bold transition-all ${
+  `inline-flex items-center gap-2 px-4 h-9 rounded-sm text-sm font-bold transition-all ${
     active
       ? 'bg-primary text-primary-foreground shadow-sm'
       : 'text-muted-foreground bg-muted/30 hover:bg-hover hover:text-foreground'
@@ -36,7 +36,7 @@ export function AppearanceSettings() {
           <h3 className="font-semibold">{t('language')}</h3>
           <p className="text-sm text-muted-foreground">{t('languageHint')}</p>
         </div>
-        <div className="flex items-center gap-1 bg-background p-1 rounded-full border border-border">
+        <div className="flex items-center gap-1 bg-background p-1 rounded-md border border-border">
           {LOCALES.map((code) => (
             <button key={code} type="button" onClick={() => switchLocale(code)} aria-pressed={locale === code} className={optionClass(locale === code)}>
               {t(`languages.${code}`)}
@@ -50,7 +50,7 @@ export function AppearanceSettings() {
           <h3 className="font-semibold">{t('theme')}</h3>
           <p className="text-sm text-muted-foreground">{t('themeHint')}</p>
         </div>
-        <div className="grid w-full grid-cols-3 gap-1 bg-background p-1 rounded-full border border-border sm:flex sm:w-auto">
+        <div className="grid w-full grid-cols-3 gap-1 bg-background p-1 rounded-md border border-border sm:flex sm:w-auto">
           {THEME_OPTIONS.map(({ value, Icon }) => (
             <button key={value} type="button" aria-pressed={preference === value} onClick={() => setTheme(value)} className={`${optionClass(preference === value)} justify-center max-sm:px-1 max-sm:[&>svg]:hidden`}>
               <Icon size={16} /> {t(`themes.${value}`)}
@@ -64,7 +64,7 @@ export function AppearanceSettings() {
           <h3 className="font-semibold">{t('tone')}</h3>
           <p className="text-sm text-muted-foreground">{t('toneHint')}</p>
         </div>
-        <div className="grid w-full grid-cols-3 gap-1 bg-background p-1 rounded-full border border-border sm:flex sm:w-auto">
+        <div className="grid w-full grid-cols-3 gap-1 bg-background p-1 rounded-md border border-border sm:flex sm:w-auto">
           {TONES.map((name) => (
             <button key={name} type="button" aria-pressed={tone === name} onClick={() => setTone(name)} className={`${optionClass(tone === name)} justify-center max-sm:px-1`}>
               {t(`tones.${name}`)}
@@ -88,11 +88,11 @@ export function AppearanceSettings() {
               className="group flex flex-col items-center gap-2 rounded-xl py-1 text-xs font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <span
-                className={`rounded-full border-2 p-0.5 transition-colors ${
+                className={`rounded-lg border-2 p-0.5 transition-colors ${
                   accent === name ? 'border-foreground' : 'border-transparent group-hover:border-input'
                 }`}
               >
-                <span data-accent={name} aria-hidden className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                <span data-accent={name} aria-hidden className="flex h-9 w-9 items-center justify-center rounded-md bg-primary text-primary-foreground">
                   {accent === name && <Check size={18} />}
                 </span>
               </span>

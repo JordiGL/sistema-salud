@@ -8,7 +8,7 @@ Consultar **siempre** antes de crear o cambiar una ventana. Todas deben verse ig
 
 | Parte | Regla |
 |---|---|
-| Icono | Siempre, `size={22}`, en `icon` (el componente pone el círculo) |
+| Icono | Siempre, `size={22}`, en `icon` (el componente pone el recuadro, con las esquinas de los botones y el fondo y borde de las tarjetas del formulario; en las destructivas el icono va en rojo) |
 | Título | Qué se va a hacer; si es una pregunta, con el nombre de lo afectado |
 | `description` | Una o dos frases con la consecuencia |
 | Cuerpo (`children`) | Detalle o campos |
@@ -16,6 +16,9 @@ Consultar **siempre** antes de crear o cambiar una ventana. Todas deben verse ig
 | `destructive` | Solo si se borra o se quita algo |
 
 - **Con campos:** `asForm`, y `autoFocus` en el primer campo. Enter confirma.
+- **Formularios largos:** `wide` si hay varias columnas y `noAutoFocus` para que no salga el teclado al
+  abrir en el móvil. El cuerpo se desplaza solo; los botones quedan siempre a la vista.
+  Ejemplo: [EditMetricModal.tsx](web-app/src/components/modals/EditMetricModal.tsx).
 - **Mientras trabaja:** `confirmDisabled` y el icono cambia a `Loader2` girando.
 - No repetir en la etiqueta de un campo lo que ya dice la descripción: etiqueta `sr-only` y `placeholder`.
 - Se cierra con Escape, con la X y con «atrás» (ya viene hecho).

@@ -68,7 +68,7 @@ export function DeleteMetricModal({ isOpen, onClose, record, onSuccess, type = '
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="w-[calc(100%-2rem)] max-w-sm gap-5 rounded-2xl bg-card sm:rounded-2xl [&>button]:hidden">
         <DialogHeader className="items-center gap-2 space-y-0 text-center sm:text-center">
-          <div className="mb-1 rounded-full bg-destructive/10 p-3 text-metric-alert"><Trash2 size={24} /></div>
+          <div className="mb-1 rounded-md border border-border bg-muted/30 p-3 text-metric-alert"><Trash2 size={24} /></div>
           <DialogTitle className="text-lg font-bold text-foreground">
             {event ? t('HealthEvents.deleteTitle') : t('History.deleteTitle')}
           </DialogTitle>

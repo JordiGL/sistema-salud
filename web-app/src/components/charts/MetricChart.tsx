@@ -135,7 +135,7 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
         <CardContent>
           {finalData.length === 0 ? (
             <div className="flex flex-col items-center justify-center text-muted-foreground animate-in fade-in duration-500">
-              <div className="p-4 bg-muted rounded-full mb-3 opacity-20">{config.icon}</div>
+              <div className="p-4 bg-muted rounded-md mb-3 opacity-20">{config.icon}</div>
               <p className="font-medium text-sm text-muted-foreground">{tCharts('noData')}</p>
             </div>
           ) : (
@@ -326,7 +326,7 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
           // Como en Registros: cuántos hay y descargar lo que se ve.
           header={finalData.length > 0 && (
             <div className="p-4 border-b border-border bg-muted/30 flex flex-wrap items-center justify-between gap-3">
-              <span className="text-xs font-bold bg-primary/10 px-2.5 py-1 rounded-full border border-primary/20">{finalData.length}</span>
+              <span className="text-xs font-bold bg-primary/10 px-2.5 py-1 rounded-md border border-primary/20">{finalData.length}</span>
               <ExportButtons metrics={exportData} events={[]} fileName={config.exportName} backupName={config.exportName} className="w-full sm:w-auto" />
             </div>
           )}

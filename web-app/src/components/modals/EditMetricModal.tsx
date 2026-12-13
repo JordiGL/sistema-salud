@@ -3,10 +3,9 @@
 import { useEffect } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
-import { Save, Pencil, ArrowLeft } from 'lucide-react';
+import { Loader2, Pencil } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { metricSchema, MetricFormInput, MetricFormValues } from '@/lib/schemas';
 import {
   Form,
@@ -94,16 +93,23 @@ export function EditMetricModal({ isOpen, onClose, metric, onSuccess }: EditMetr
   if (!isOpen) return null;
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent onOpenAutoFocus={(e) => e.preventDefault()} className="max-w-2xl max-h-[90vh] overflow-y-auto bg-card border-border shadow-2xl [&>button]:hidden">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-foreground">
-            <Pencil size={18} /> {t('History.editTitle')}
-          </DialogTitle>
-        </DialogHeader>
-
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(handleSubmit)} className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-2">
+    <Form {...form}>
+      <ConfirmDialog
+        asForm
+        noAutoFocus
+        wide
+        open={isOpen}
+        icon={
+          form.formState.isSubmitting ? <Loader2 size={22} className="animate-spin" /> : <Pencil size={22} />
+        }
+        title={t('History.editTitle')}
+        confirmLabel={t('History.save')}
+        cancelLabel={t('History.cancel')}
+        confirmDisabled={form.formState.isSubmitting}
+        onConfirm={form.handleSubmit(handleSubmit)}
+        onCancel={onClose}
+      >
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
 
             {/* DATE (Full width top) */}
             <div className="lg:col-span-12 grid grid-cols-2 gap-4 md:w-2/3 lg:w-1/2">
@@ -141,19 +147,9 @@ export function EditMetricModal({ isOpen, onClose, metric, onSuccess }: EditMetr
 
             <div className="lg:col-span-12">
               <NoValuesError control={form.control} />
-              <div className="flex justify-end gap-3 pt-2">
-                <Button type="button" variant="outline" onClick={onClose} className="h-auto py-4 px-6 rounded-xl font-bold text-muted-foreground border-border hover:bg-hover hover:text-accent-foreground">
-                  <ArrowLeft size={18} />
-                </Button>
-                <Button type="submit" disabled={form.formState.isSubmitting} className="h-auto py-4 px-6 rounded-xl font-bold flex gap-2 bg-save text-save-foreground border border-border shadow-lg hover:shadow-xl hover:bg-save/90 transition-all">
-                  <Save size={18} />
-                </Button>
-              </div>
             </div>
-
-          </form>
-        </Form>
-      </DialogContent >
-    </Dialog >
+        </div>
+      </ConfirmDialog>
+    </Form>
   );
 }

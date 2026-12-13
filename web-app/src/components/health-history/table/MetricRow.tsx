@@ -10,7 +10,7 @@ import { useMetricManager } from '@/hooks/useMetricManager';
 import { TableCell, TableRow } from '@/components/ui/table';
 import { ActionsCell, DateCell, Empty, NoteCell } from './RowParts';
 
-const pill = 'text-xs text-muted-foreground bg-background px-2 py-1 rounded-full border border-border';
+const pill = 'text-xs text-muted-foreground bg-background px-2 py-1 rounded-md border border-border';
 
 /** Fila de una medición, con cada valor coloreado según los umbrales. */
 export function MetricRow({

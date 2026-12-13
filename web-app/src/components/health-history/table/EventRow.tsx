@@ -39,7 +39,7 @@ export function EventRow({
       {isColumnVisible('createdAt') && <DateCell date={new Date(event.date || event.createdAt)} authorId={event.createdById} timeClassName="opacity-70" />}
       {isColumnVisible('bloodPressure') && (
         <TableCell>
-          <span className="text-xs text-muted-foreground bg-muted px-2 py-1 rounded-full font-medium inline-block border border-border">
+          <span className="text-xs text-muted-foreground bg-muted px-2 py-1 rounded-md font-medium inline-block border border-border">
             {t(event.type)}
           </span>
         </TableCell>

@@ -46,7 +46,7 @@ export function HistoryBody({
   if (metrics.length === 0 && events.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
-        <div className="p-4 rounded-full bg-muted mb-4 opacity-50">
+        <div className="p-4 rounded-md bg-muted mb-4 opacity-50">
           <LayoutList size={32} />
         </div>
         <p className="font-medium">{t('Dashboard.noRecords')}</p>

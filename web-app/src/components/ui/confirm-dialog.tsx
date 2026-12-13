@@ -26,6 +26,8 @@ export function ConfirmDialog({
   destructive = false,
   confirmDisabled = false,
   asForm = false,
+  wide = false,
+  noAutoFocus = false,
   closeOnBack = true,
   onConfirm,
   onCancel,
@@ -41,6 +43,10 @@ export function ConfirmDialog({
   confirmDisabled?: boolean;
   /** `children` lleva campos que rellenar (el primero, con `autoFocus`). */
   asForm?: boolean;
+  /** Más ancha, para formularios con varias columnas. */
+  wide?: boolean;
+  /** No enfoca ningún campo al abrir (en el móvil saldría el teclado). */
+  noAutoFocus?: boolean;
   /** «Atrás» la cierra (false si quien la abre gestiona el historial). */
   closeOnBack?: boolean;
   onConfirm: () => void;
@@ -49,7 +55,11 @@ export function ConfirmDialog({
   const Body = asForm ? 'form' : 'div';
   return (
     <Dialog open={open} closeOnBack={closeOnBack} onOpenChange={(next) => !next && onCancel()}>
-      <DialogContent className="max-w-md gap-0 overflow-hidden p-0">
+      <DialogContent
+        className={`flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 ${wide ? 'max-w-2xl' : 'max-w-md'}`}
+        onOpenAutoFocus={noAutoFocus ? (e) => e.preventDefault() : undefined}
+        {...(description ? {} : { 'aria-describedby': undefined })}
+      >
         <Body
           className="contents"
           onSubmit={
@@ -61,12 +71,12 @@ export function ConfirmDialog({
               : undefined
           }
         >
-        <DialogHeader className="flex-row items-start gap-4 p-6 pb-4 pr-12 text-left space-y-0">
+        <DialogHeader className={`flex-row gap-4 p-6 pb-4 pr-12 text-left space-y-0 ${description ? 'items-start' : 'items-center'}`}>
           {icon && (
             <span
               aria-hidden
-              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${
-                destructive ? 'bg-destructive/10 text-destructive' : 'bg-primary/10 text-primary'
+              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-border bg-muted/30 ${
+                destructive ? 'text-metric-alert' : 'text-foreground'
               }`}
             >
               {icon}
@@ -77,7 +87,7 @@ export function ConfirmDialog({
             {description && <DialogDescription className="leading-relaxed">{description}</DialogDescription>}
           </div>
         </DialogHeader>
-        {children && <div className="px-6 pb-6 space-y-4">{children}</div>}
+        {children && <div className="min-h-0 overflow-y-auto px-6 pb-6 pt-1 space-y-4">{children}</div>}
         <DialogFooter className="flex-col-reverse gap-2 border-t border-border bg-muted/30 px-6 py-4 sm:flex-row sm:justify-end sm:space-x-0">
           <Button type="button" variant="outline" autoFocus={!asForm} onClick={onCancel}>
             {cancelLabel}

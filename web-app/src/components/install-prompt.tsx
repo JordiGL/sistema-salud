@@ -16,7 +16,7 @@ export function InstallPrompt() {
             variant="outline"
             size="icon"
             onClick={promptInstall}
-            className="w-9 h-9 rounded-full border border-border bg-background shadow-sm hover:bg-muted transition-all text-muted-foreground hover:text-foreground"
+            className="w-9 h-9 rounded-md border border-border bg-background shadow-sm hover:bg-muted transition-all text-muted-foreground hover:text-foreground"
             title={t('Dashboard.installApp')}
         >
             <Download size={16} />

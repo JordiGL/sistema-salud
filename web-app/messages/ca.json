@@ -588,7 +588,8 @@
     "leaveTitle": "Vols deixar el perfil {name}?",
     "leaveAction": "Deixa el perfil",
     "removeTitle": "Vols treure l'accés de {name}?",
-    "removeAction": "Treu l'accés"
+    "removeAction": "Treu l'accés",
+    "renameHint": "Totes les persones amb accés el veuran així."
   },
   "ProfileAlerts": {
     "title": "Avisos de cada perfil",

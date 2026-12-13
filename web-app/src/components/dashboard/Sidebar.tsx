@@ -94,7 +94,7 @@ export function SidebarContent({ activeTab, setActiveTab, onLogout, onClose }: S
                     <Button
                         variant="outline"
                         size="icon"
-                        className="w-9 h-9 shrink-0 rounded-full border border-border bg-background shadow-sm hover:bg-destructive/10 hover:border-destructive/30 group transition-all"
+                        className="w-9 h-9 shrink-0 rounded-md border border-border bg-background shadow-sm hover:bg-destructive/10 hover:border-destructive/30 group transition-all"
                         onClick={() => {
                             onLogout();
                             if (onClose) onClose();
@@ -129,9 +129,9 @@ export function SidebarContent({ activeTab, setActiveTab, onLogout, onClose }: S
                 {/* Controls Row */}
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     {/* Language */}
-                    <div className="flex h-8.5 items-center gap-1 bg-background p-1 rounded-full shadow-sm border border-border" aria-label={t('Sidebar.lang')}>
-                        <button type="button" onClick={() => switchLocale('es')} aria-pressed={locale === 'es'} className={`px-2.5 py-1 rounded-full text-xs font-bold transition-all ${locale === 'es' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground bg-muted/30 hover:bg-hover hover:text-foreground'}`}>ES</button>
-                        <button type="button" onClick={() => switchLocale('ca')} aria-pressed={locale === 'ca'} className={`px-2.5 py-1 rounded-full text-xs font-bold transition-all ${locale === 'ca' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground bg-muted/30 hover:bg-hover hover:text-foreground'}`}>CA</button>
+                    <div className="flex h-8.5 items-center gap-1 bg-background p-1 rounded-md shadow-sm border border-border" aria-label={t('Sidebar.lang')}>
+                        <button type="button" onClick={() => switchLocale('es')} aria-pressed={locale === 'es'} className={`px-2.5 py-1 rounded-sm text-xs font-bold transition-all ${locale === 'es' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground bg-muted/30 hover:bg-hover hover:text-foreground'}`}>ES</button>
+                        <button type="button" onClick={() => switchLocale('ca')} aria-pressed={locale === 'ca'} className={`px-2.5 py-1 rounded-sm text-xs font-bold transition-all ${locale === 'ca' ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground bg-muted/30 hover:bg-hover hover:text-foreground'}`}>CA</button>
                     </div>
 
                     {/* Preferencias: instalar, tema y ajustes */}
@@ -143,7 +143,7 @@ export function SidebarContent({ activeTab, setActiveTab, onLogout, onClose }: S
                             variant="outline"
                             size="icon"
                             aria-current={activeTab === 'settings' ? 'page' : undefined}
-                            className={`w-9 h-9 rounded-full border shadow-sm transition-all ${activeTab === 'settings'
+                            className={`w-9 h-9 rounded-md border shadow-sm transition-all ${activeTab === 'settings'
                                 ? 'bg-primary text-primary-foreground border-primary hover:bg-primary/90 hover:text-primary-foreground'
                                 : 'border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground'
                                 }`}
