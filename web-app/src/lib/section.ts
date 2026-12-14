@@ -46,6 +46,7 @@ const SETTINGS_TAB_VALUE = {
   thresholds: 'umbrales',
   notifications: 'notificaciones',
   family: 'perfiles',
+  devices: 'base',
   appearance: 'apariencia',
   account: 'cuenta',
 } as const;

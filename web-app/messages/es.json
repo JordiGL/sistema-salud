@@ -77,6 +77,8 @@
     "ca125": "CA125"
   },
   "History": {
+    "older": "{count, plural, one {Falta # medición} other {Faltan # mediciones}} de la base de hace más de {days} días.",
+    "loadAll": "Cargar todo",
     "view": "Vista",
     "filters": "Filtros",
     "countOf": "{shown} de {total}",
@@ -358,6 +360,7 @@
   "Settings": {
     "title": "Ajustes",
     "tabs": {
+      "devices": "Base en casa",
       "thresholds": "Umbrales",
       "notifications": "Notificaciones",
       "appearance": "Apariencia",
@@ -658,5 +661,44 @@
     "retry": "Repetir",
     "cancel": "Cancelar",
     "from": "Bluetooth · {name}"
+  },
+  "Devices": {
+    "title": "Bases",
+    "add": "Añadir",
+    "addTitle": "Añadir base",
+    "name": "Nombre de la base",
+    "namePlaceholder": "Casa",
+    "rename": "Cambiar nombre",
+    "revoke": "Revocar",
+    "revokeTitle": "¿Revocar {name}?",
+    "revokeWarning": "Dejará de enviar mediciones. Las ya guardadas se quedan.",
+    "tokenTitle": "Token de la base",
+    "tokenWarning": "Solo se muestra ahora. Va en el archivo base.toml de la Raspberry.",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "close": "Cerrar",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "saved": "Opciones guardadas",
+    "error": "No se ha podido hacer",
+    "loadError": "No se han podido cargar las bases",
+    "empty": "Todavía no hay ninguna base.",
+    "never": "Aún no se ha conectado",
+    "lastSeen": "Conectada {when}",
+    "lastReading": "banda leída {when}",
+    "battery": "batería {percent} %",
+    "offline": "La base «{name}» no envía datos desde {when}.",
+    "minutes": "{count, plural, one {# minuto} other {# minutos}}",
+    "pause": "Pausar 1 hora",
+    "resume": "Reanudar",
+    "pauseHint": "Pausa los avisos de la banda al hacer ejercicio.",
+    "pausedUntil": "Avisos en pausa hasta las {time}",
+    "options": {
+      "title": "Vigilancia del pulso",
+      "historyMinutes": "Guardar en el historial cada",
+      "sustainedMinutes": "Avisar tras estar fuera de rango",
+      "alertPauseMinutes": "Tiempo mínimo entre avisos",
+      "offlineNotify": "Avisar si la base se desconecta"
+    }
   }
 }

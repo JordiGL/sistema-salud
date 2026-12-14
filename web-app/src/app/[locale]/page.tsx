@@ -60,6 +60,7 @@ export default async function Home({ params, searchParams }: {
         profiles={data.profiles}
         initialMetrics={data.metrics}
         initialEvents={data.events}
+        initialOlderMetrics={data.olderMetrics}
         initialThresholds={data.thresholds}
       />
     </main>

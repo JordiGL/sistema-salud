@@ -224,6 +224,16 @@ describe('HealthService', () => {
   });
 
   describe('getHistory', () => {
+    it('recorta las mediciones de una base a los días pedidos', async () => {
+      await service.getHistory(P, { deviceDays: 90 });
+      const { deviceSince, startDate } = repository.findAllMetrics.mock
+        .calls[0][1] as { deviceSince: Date; startDate?: Date };
+      expect(startDate).toBeUndefined();
+      expect(
+        Math.round((Date.now() - deviceSince.getTime()) / 86_400_000),
+      ).toBe(90);
+    });
+
     it.each([
       ['7d', 7],
       ['15d', 15],

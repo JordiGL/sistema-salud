@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
-import { screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { renderWithIntl } from '@/test/render';
 import { ExportButtons } from './ExportButtons';
+import { OlderMetricsProvider } from './older-metrics';
 import { ThresholdsProvider } from '@/components/thresholds/ThresholdsContext';
 import { ModulesProvider, MODULES, type AppModule } from '@/components/modules-provider';
 import { DEFAULT_THRESHOLDS } from '@/types/thresholds';
@@ -40,5 +41,22 @@ describe('ExportButtons según los módulos de la cuenta', () => {
     unmount();
     const { container } = renderWith(['alerts']);
     expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe('ExportButtons con mediciones de la base sin cargar', () => {
+  it('antes de descargar el historial entero, las pide', async () => {
+    const loadAll = vi.fn().mockResolvedValue(null);
+    renderWithIntl(
+      <ModulesProvider modules={MODULES}>
+        <ThresholdsProvider initialThresholds={DEFAULT_THRESHOLDS} metrics={[]}>
+          <OlderMetricsProvider value={{ count: 3, loading: false, loadAll }}>
+            <ExportButtons metrics={[]} events={[]} wholeHistory />
+          </OlderMetricsProvider>
+        </ThresholdsProvider>
+      </ModulesProvider>,
+    );
+    fireEvent.click(screen.getByText('CSV'));
+    await waitFor(() => expect(loadAll).toHaveBeenCalled());
   });
 });

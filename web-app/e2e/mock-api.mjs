@@ -11,6 +11,9 @@ const TOKEN = `${b64({ alg: 'HS256' })}.${b64({ sub: 'test', exp: Math.floor(Dat
 
 let nextId = 1;
 let reminder = { enabled: false, everyDays: 1, hour: 20, minute: 0 };
+const devices = [];
+let deviceOptions = { historyMinutes: 15, sustainedMinutes: 5, alertPauseMinutes: 120, offlineNotify: false };
+let pauseUntil = null;
 const metrics = [
   { id: `m${nextId++}`, createdAt: new Date(Date.now() - 2 * 86400000).toISOString(), bloodPressure: '118/76', pulse: 72, spo2: 98 },
 ];
@@ -169,8 +172,40 @@ createServer(async (req, res) => {
     return json(res, 200, { id: profile.id, name: profile.name });
   }
 
-  if (req.method === 'GET' && pathname === `${P}/metrics`) {
-    return json(res, 200, [...metrics].sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
+  // Bases en casa del perfil.
+  if (pathname === `${P}/devices/options`) {
+    if (req.method === 'PUT') deviceOptions = await readBody(req);
+    return json(res, 200, deviceOptions);
+  }
+  if (pathname === `${P}/devices/pause`) {
+    if (req.method === 'PUT') {
+      const { minutes } = await readBody(req);
+      pauseUntil = minutes ? new Date(Date.now() + minutes * 60_000).toISOString() : null;
+    }
+    return json(res, 200, { until: pauseUntil });
+  }
+  if (pathname === `${P}/devices`) {
+    if (req.method === 'POST') {
+      const { name } = await readBody(req);
+      const device = { id: `d${nextId++}`, name, createdAt: new Date().toISOString(), lastSeenAt: null, lastReadingAt: null, battery: null };
+      devices.push(device);
+      return json(res, 201, { device, token: 'vtl_de-prueba' });
+    }
+    return json(res, 200, devices);
+  }
+  if (req.method === 'DELETE' && pathname.startsWith(`${P}/devices/`)) {
+    const index = devices.findIndex((d) => d.id === pathname.split('/').pop());
+    devices.splice(index, 1);
+    return json(res, 204);
+  }
+
+  if (req.method === 'GET' && (pathname === `${P}/metrics` || pathname === `${P}/metrics/older`)) {
+    // Como la API: con deviceDays, las mediciones antiguas de una base se quedan fuera.
+    const days = Number(new URL(req.url, 'http://mock').searchParams.get('deviceDays'));
+    const since = days ? new Date(Date.now() - days * 86_400_000).toISOString() : '';
+    const isOld = (m) => m.source === 'device' && !m.bloodPressure && m.createdAt < since;
+    if (pathname.endsWith('/older')) return json(res, 200, { count: metrics.filter(isOld).length });
+    return json(res, 200, metrics.filter((m) => !isOld(m)).sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
   }
 
   if (req.method === 'POST' && pathname === `${P}/metrics`) {

@@ -16,7 +16,7 @@ export default async function ReportPage({ params, searchParams }: {
 
   const query = await searchParams;
   const { type, events: eventsMode, period, sections } = parseReportParams(query);
-  const data = await loadProfileData(locale, requestedProfile(query));
+  const data = await loadProfileData(locale, requestedProfile(query), { allHistory: true });
   // Sin perfil o sin el módulo del informe, a la página principal.
   if (!data.profile || !data.modules.includes('report')) redirect(`/${locale}`);
   const { events, thresholds } = data;

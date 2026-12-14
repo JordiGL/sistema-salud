@@ -23,9 +23,11 @@ export interface Metric extends CreateMetricDto {
 }
 
 export interface MetricsFilters {
-    range?: "7d" | "15d" | "30d" | "all";
-    context?: string;
-    location?: string;
+  /** De las mediciones de una base, solo las de los últimos días indicados. */
+  deviceDays?: number;
+  range?: "7d" | "15d" | "30d" | "all";
+  context?: string;
+  location?: string;
 }
 
 export interface HealthEvent {

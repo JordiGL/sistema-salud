@@ -4,6 +4,7 @@ import { cookies } from 'next/headers';
 import { chooseProfile, PROFILE_COOKIE } from './profile-choice';
 import { API_URL, getSessionToken, getSessionUserId } from './session';
 import { MEASURES, type Measure } from '@/lib/measures';
+import { DEVICE_HISTORY_DAYS } from '@/lib/constants';
 import { DEFAULT_THRESHOLDS, type ThresholdConfig } from '@/types/thresholds';
 import type { HealthEvent, Metric } from '@/types/metrics';
 import type { Profile } from '@/types/profile';
@@ -38,10 +39,12 @@ export const profilePath = (profileId: string, path: string) =>
   `/profiles/${encodeURIComponent(profileId)}${path}`;
 
 /** Registros, eventos, umbrales y medidas de un perfil. */
-async function loadProfileContent(profileId: string, locale: string) {
-  // Todos los registros: el estado del peso depende también de los anteriores.
-  const [metrics, events, thresholds, measures] = await Promise.all([
-    fetchWithSession<Metric[]>(profilePath(profileId, '/metrics'), locale),
+async function loadProfileContent(profileId: string, locale: string, allHistory: boolean) {
+  // Todo lo apuntado, desde siempre (el estado del peso depende de los anteriores). De las
+  // mediciones de pulso de una base, salvo que se pida todo, solo las recientes.
+  const window = allHistory ? '' : `?deviceDays=${DEVICE_HISTORY_DAYS}`;
+  const [metrics, events, thresholds, measures, older] = await Promise.all([
+    fetchWithSession<Metric[]>(profilePath(profileId, `/metrics${window}`), locale),
     fetchWithSession<HealthEvent[]>(profilePath(profileId, '/metrics/events'), locale),
     fetchWithSession<ThresholdConfig>(profilePath(profileId, '/settings/thresholds'), locale).catch(
       (error: unknown) => {
@@ -54,15 +57,23 @@ async function loadProfileContent(profileId: string, locale: string) {
       if (error instanceof Error && error.message.startsWith('API ')) return [...MEASURES];
       throw error;
     }),
+    allHistory
+      ? { count: 0 }
+      : fetchWithSession<{ count: number }>(profilePath(profileId, `/metrics/older?deviceDays=${DEVICE_HISTORY_DAYS}`), locale).catch(
+          (error: unknown) => {
+            if (error instanceof Error && error.message.startsWith('API ')) return { count: 0 };
+            throw error;
+          },
+        ),
   ]);
-  return { metrics, events, thresholds, measures };
+  return { metrics, events, thresholds, measures, olderMetrics: older.count };
 }
 
 /**
  * Cuenta, perfil que se muestra y sus datos. El perfil es el pedido en la dirección, o el
  * último usado, o el primero (ver chooseProfile); profile null si la cuenta no tiene ninguno.
  */
-export async function loadProfileData(locale: string, requested?: string) {
+export async function loadProfileData(locale: string, requested?: string, { allHistory = false } = {}) {
   const account = Promise.all([
     fetchWithSession<Profile[]>('/profiles', locale),
     getSessionUserId(),
@@ -71,7 +82,7 @@ export async function loadProfileData(locale: string, requested?: string) {
   // Con el perfil en la dirección, sus datos se piden a la vez que la lista: casi siempre es el que
   // se abre, y así no se espera a la lista. Si no lo es (sin acceso), se descartan y se piden los
   // del elegido. La API comprueba el acceso igualmente.
-  const early = requested ? loadProfileContent(requested, locale) : undefined;
+  const early = requested ? loadProfileContent(requested, locale, allHistory) : undefined;
   early?.catch(() => {}); // si se descarta, que su error no quede sin atender
   const [profiles, userId, me] = await account;
   const { modules } = me;
@@ -79,6 +90,6 @@ export async function loadProfileData(locale: string, requested?: string) {
   const profile = chooseProfile(profiles, requested, remembered);
   if (!profile) return { userId, modules, profiles, profile: null };
 
-  const content = await (early && profile.id === requested ? early : loadProfileContent(profile.id, locale));
+  const content = await (early && profile.id === requested ? early : loadProfileContent(profile.id, locale, allHistory));
   return { userId, modules, profiles, profile, ...content };
 }

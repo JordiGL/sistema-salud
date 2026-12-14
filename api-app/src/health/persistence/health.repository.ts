@@ -22,7 +22,12 @@ export interface MetricsFilter {
   context?: string;
   location?: string;
   limit?: number;
+  /** De las mediciones de pulso de una base, solo las posteriores a esta fecha. */
+  deviceSince?: Date;
 }
+
+/** Lo que manda una base sola: pulso, sin tensión. Es lo único que crece sin parar. */
+const DEVICE_HISTORY = { source: 'device', bloodPressure: null } as const;
 
 /**
  * Todas las consultas van filtradas por perfil, también las de un registro por su id:
@@ -72,11 +77,25 @@ export class HealthRepository {
       whereClause.weightLocation = filters.location;
     }
 
+    if (filters?.deviceSince) {
+      whereClause.OR = [
+        { createdAt: { gte: filters.deviceSince } },
+        { NOT: DEVICE_HISTORY },
+      ];
+    }
+
     return this.prisma.healthMetric.findMany({
       where: whereClause,
       orderBy: { createdAt: 'desc' },
       // Opcional: Limitar resultados si se pide (ej: últimos 100)
       take: filters?.limit,
+    });
+  }
+
+  /** Cuántas mediciones de una base quedan antes de `before` (ver deviceSince). */
+  countDeviceMetricsBefore(profileId: string, before: Date): Promise<number> {
+    return this.prisma.healthMetric.count({
+      where: { profileId, ...DEVICE_HISTORY, createdAt: { lt: before } },
     });
   }
 

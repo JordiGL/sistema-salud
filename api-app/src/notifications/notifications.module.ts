@@ -8,6 +8,7 @@ import {
 } from './presentation/notifications.controller.js';
 import { NotificationsService } from './business/notifications.service.js';
 import { RemindersService } from './business/reminders.service.js';
+import { DeviceRepository } from '../devices/persistence/device.repository.js';
 import { HealthRepository } from '../health/persistence/health.repository.js';
 import { PushSubscriptionRepository } from './persistence/push-subscription.repository.js';
 
@@ -19,6 +20,7 @@ import { PushSubscriptionRepository } from './persistence/push-subscription.repo
     RemindersService,
     PushSubscriptionRepository,
     HealthRepository,
+    DeviceRepository,
   ],
   exports: [NotificationsService],
 })

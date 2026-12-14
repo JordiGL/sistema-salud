@@ -31,6 +31,9 @@ import { WifiOff, CloudUpload, Search, UserRound, ChevronsUpDown, SlidersHorizon
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import type { Metric, HealthEvent, DataChange } from '@/types/metrics';
 import { ExportButtons } from '@/components/health-history/ExportButtons';
+import { DeviceOfflineNotice } from '@/components/devices/DeviceOfflineNotice';
+import { OlderMetricsNotice, OlderMetricsProvider } from '@/components/health-history/older-metrics';
+import { DEVICE_HISTORY_DAYS } from '@/lib/constants';
 import { useViewMode } from '@/hooks/useViewMode';
 
 // Componentes
@@ -79,10 +82,12 @@ interface DashboardProps {
   measures: readonly Measure[];
   initialMetrics: Metric[];
   initialEvents: HealthEvent[];
+  /** Mediciones antiguas de una base que no vienen en initialMetrics. */
+  initialOlderMetrics: number;
   initialThresholds: ThresholdConfig;
 }
 
-export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initialSection, userId, modules, measures, initialMetrics, initialEvents, initialThresholds }: DashboardProps) {
+export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initialSection, userId, modules, measures, initialMetrics, initialEvents, initialOlderMetrics, initialThresholds }: DashboardProps) {
   // Antes de que ningún hijo llame a la API (sus efectos se ejecutan antes que los de aquí).
   setCurrentProfile(profile.id, userId);
   // El perfil aún no está en el contexto (se pone más abajo): se miran sus permisos aquí.
@@ -104,6 +109,8 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
   // Las medidas desactivadas no se muestran (siguen guardadas).
   const metrics = useMemo(() => onlyMeasures(allMetrics, measures), [allMetrics, measures]);
   const [events, setEvents] = useState<HealthEvent[]>(initialEvents);
+  const [older, setOlder] = useState(initialOlderMetrics);
+  const [loadingOlder, setLoadingOlder] = useState(false);
 
   const [menuOpen, setMenuOpen] = useState(false);
   // Móvil: hoja para elegir el perfil.
@@ -210,7 +217,10 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
     serverProps.initialMetrics !== initialMetrics ||
     serverProps.initialEvents !== initialEvents
   ) {
-    if (serverProps.initialMetrics !== initialMetrics) setMetrics(initialMetrics);
+    if (serverProps.initialMetrics !== initialMetrics) {
+      setMetrics(initialMetrics);
+      setOlder(initialOlderMetrics);
+    }
     if (serverProps.initialEvents !== initialEvents) setEvents(initialEvents);
     setServerProps({ initialMetrics, initialEvents });
   }
@@ -232,7 +242,8 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
     }
     try {
       const [data, eventsData] = await Promise.all([
-        metricApi.getAll(),
+        // Lo mismo que había: si faltaban las antiguas de la base, siguen sin pedirse.
+        metricApi.getAll(older > 0 ? { deviceDays: DEVICE_HISTORY_DAYS } : undefined),
         metricApi.getEvents()
       ]);
       setMetrics(data);
@@ -241,7 +252,29 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
       console.error("Error al recargar los datos:", error);
       toast.error(t('Toast.loadError'));
     }
-  }, [t]);
+  }, [older, t]);
+
+  const loadAllMetrics = useCallback(async () => {
+    setLoadingOlder(true);
+    try {
+      const data = await metricApi.getAll();
+      setMetrics(data);
+      setOlder(0);
+      return onlyMeasures(data, measures);
+    } catch (error) {
+      console.error("Error al cargar el historial completo:", error);
+      toast.error(t('Toast.loadError'));
+      return null;
+    } finally {
+      setLoadingOlder(false);
+    }
+  }, [measures, t]);
+  // Las de una base son solo de pulso: sin esa medida no faltan.
+  const olderCount = measures.includes('pulse') ? older : 0;
+  const olderMetrics = useMemo(
+    () => ({ count: olderCount, loading: loadingOlder, loadAll: loadAllMetrics }),
+    [olderCount, loadingOlder, loadAllMetrics],
+  );
 
   const { isOnline, pendingCount } = useOfflineSync(refreshData);
   const justAdded = useHasAdded();
@@ -343,6 +376,7 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
     <ProfileProvider profile={profile} profiles={profiles}>
     <AuthorsProvider>
     <ThresholdsProvider initialThresholds={initialThresholds} metrics={metrics}>
+    <OlderMetricsProvider value={olderMetrics}>
     <div className="app-background min-h-screen bg-background font-sans text-foreground flex">
 
       {/* --- DESKTOP SIDEBAR --- */}
@@ -421,6 +455,9 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
 
               <div hidden={activeTab !== 'history'}>
 
+                <DeviceOfflineNotice />
+                <OlderMetricsNotice className="mb-6" />
+
                 {/* Contenedor del historial */}
                 <div className="bg-card border border-border rounded-xl shadow-sm overflow-hidden flex flex-col">
 
@@ -429,15 +466,16 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
                   <div className="p-4 border-b border-border bg-muted/30 flex flex-wrap items-center justify-between gap-3">
                     {/* Total de registros; con filtros, cuántos se ven de ese total ("12 de 291"). */}
                     <span className={`order-1 text-xs font-bold bg-primary/10 px-2.5 py-1 rounded-md border border-primary/20 ${justAdded ? 'count-pop' : ''}`}>
-                      {shownCount !== null && shownCount !== metrics.length + events.length
-                        ? t('History.countOf', { shown: shownCount, total: metrics.length + events.length })
-                        : metrics.length + events.length}
+                      {shownCount !== null && shownCount !== metrics.length + events.length + olderCount
+                        ? t('History.countOf', { shown: shownCount, total: metrics.length + events.length + olderCount })
+                        : metrics.length + events.length + olderCount}
                     </span>
 
                     <ExportButtons
                       metrics={metrics}
                       events={events}
                       report
+                      wholeHistory
                       className="order-3 w-full sm:order-2 sm:w-auto sm:ml-auto"
                     />
 
@@ -486,7 +524,10 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
             {activeTab === 'settings' && <SettingsScreen onDirtyChange={setThresholdsDirty} initialTab={settingsTab} />}
 
             {activeTab !== 'history' && activeTab !== 'settings' && (
-              <MetricChart key={activeTab} config={CHART_CONFIGS[activeTab]} data={metrics} events={events} />
+              <>
+                {activeTab === 'pulse' && <OlderMetricsNotice className="mb-6" />}
+                <MetricChart key={activeTab} config={CHART_CONFIGS[activeTab]} data={metrics} events={events} />
+              </>
             )}
           </div>
         </div>
@@ -504,6 +545,7 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
       onConfirm={confirmLeave}
       onCancel={() => setLeaving(null)}
     />
+    </OlderMetricsProvider>
     </ThresholdsProvider>
     </AuthorsProvider>
     </ProfileProvider>

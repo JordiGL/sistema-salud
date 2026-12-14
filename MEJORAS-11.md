@@ -186,9 +186,9 @@ Con la banda puesta 16 h al día salen unas 64 mediciones diarias, unas **23.000
 
 1. ✅ **API** (hecha; falta lanzar la migración y desplegar): tabla `Device` ligada al perfil, permisos, token, `POST /devices/metrics` por lotes (respuesta por medición, `alert`, validación de fechas), `GET /devices/config`, heartbeat, límite de peticiones, `deviceId`, y las rutas de la web para gestionar bases, opciones y pausa, con sus tests. Migración `20261215100000_devices`. **Las mediciones de una base todavía no avisan**: llega en la fase 2.
 2. ✅ **Avisos** (hechos; sin desplegar): solo las de la banda con `alert`, pausa entre avisos y pausa de ejercicio, nada atrasado, solo la más reciente del lote y batería baja. El historial solo se carga si la medición lleva peso o CA125. Queda para la fase 4 el aviso de base sin conexión.
-3. 🔶 **Base con la banda Coospo** (programa escrito en `base-app/`, falta probarlo en la Raspberry): lectura continua, medianas, historial, vigilancia sostenida, cola, espera de la hora, umbrales en local y servicio de systemd. El token se crea con `npm run device` hasta que exista la pantalla. Prueba en casa con el perfil «Prueba banda».
-4. **Web**: Ajustes → Base en casa (opciones y pausa), Perfiles → Bases (con su estado y batería), marca de la base y aviso de base sin conexión.
-5. **Abrir con los últimos meses** (pendiente de MEJORAS-9). Para probar unas semanas no hace falta; antes de usarla meses, sí.
+3. ✅ **Base con la banda** (en `base-app/`; probada el 15 dic con una Wahoo TICKR FIT): lectura continua, medianas, historial, vigilancia sostenida, cola, espera de la hora, umbrales en local y servicio de systemd. El token se crea con `npm run device` hasta que exista la pantalla. Prueba en casa con el perfil «Prueba banda».
+4. ✅ **Web**: Ajustes → Base en casa (bases con su última conexión y batería, opciones y pausa), aviso en Registros y notificación opcional si una base lleva más de un día sin conectarse. No se añadió el botón en Perfiles (repetía lo mismo), ni el nombre de la base en la marca de cada medición, ni el filtro «solo con aparato».
+5. ✅ **Abrir con los últimos meses** (pendiente de MEJORAS-9): al abrir, de las mediciones de pulso de una base solo se cargan las de los últimos 90 días; las anteriores se piden con «Cargar todo», y también antes de descargar CSV, XML o JSON. El informe carga siempre todo. Lo apuntado a mano y los eventos se siguen cargando enteros: ocupan poco y así «Todo», los filtros y las reglas del peso y del CA125 no cambian.
 6. **Tensiómetro**: el modelo de MEJORAS-21, fase 4, añadido a la base.
 7. **Instalación en casa de la abuela**: crear o elegir su perfil, cambiar el wifi, probar el alcance del Bluetooth y dejarla enchufada.
 
@@ -201,4 +201,4 @@ Con la banda puesta 16 h al día salen unas 64 mediciones diarias, unas **23.000
 5. **Ejercicio:** un botón para pausar los avisos 1 hora.
 6. **Banda sin señal:** no avisa; quitársela es normal.
 7. **Base sin conexión:** aviso en la web, y notificación al móvil como opción, desactivada de entrada.
-8. **Abrir con los últimos meses:** después de probar la banda unas semanas.
+8. **Abrir con los últimos meses:** solo se recortan las mediciones de la base, que son las únicas que crecen sin parar.

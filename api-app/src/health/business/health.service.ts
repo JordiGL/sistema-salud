@@ -30,6 +30,8 @@ export interface HistoryFilters {
   range?: '7d' | '15d' | '30d' | 'all';
   context?: string;
   location?: string;
+  /** Días de mediciones de una base que se quieren; sin indicar, todas. */
+  deviceDays?: number;
 }
 
 const RANGE_DAYS = { '7d': 7, '15d': 15, '30d': 30 } as const;
@@ -41,6 +43,8 @@ function rangeStart(range: HistoryFilters['range']): Date | undefined {
   date.setDate(date.getDate() - RANGE_DAYS[range]);
   return date;
 }
+
+const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000);
 
 /** La sistólica (primera cifra) no puede ser menor que la diastólica. */
 function assertBloodPressureOrder(bloodPressure?: string | null) {
@@ -132,13 +136,23 @@ export class HealthService {
 
   async getHistory(
     profileId: string,
-    { range, context, location }: HistoryFilters,
+    { range, context, location, deviceDays }: HistoryFilters,
   ) {
     return this.repository.findAllMetrics(profileId, {
       startDate: rangeStart(range),
       context,
       location,
+      ...(deviceDays ? { deviceSince: daysAgo(deviceDays) } : {}),
     });
+  }
+
+  /** Mediciones de una base que no entran al pedir solo los últimos `days` días. */
+  async countOlderDeviceMetrics(profileId: string, days: number) {
+    const count = await this.repository.countDeviceMetricsBefore(
+      profileId,
+      daysAgo(days),
+    );
+    return { count };
   }
 
   async removeHealthData(profileId: string, id: string) {

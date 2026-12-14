@@ -8,6 +8,7 @@ import { useThresholds } from '@/components/thresholds/ThresholdsContext';
 import { downloadBackup, downloadCSV, downloadXML } from '@/lib/export-utils';
 import type { HealthEvent, Metric } from '@/types/metrics';
 import { ReportDialog } from '@/components/report/ReportDialog';
+import { useOlderMetrics } from './older-metrics';
 import { useHasModule } from '@/components/modules-provider';
 
 /** Exportación (historial y gráficas): CSV y XML (mediciones y eventos) y copia completa en JSON. */
@@ -18,6 +19,7 @@ export function ExportButtons({
   backupName = 'copia_vitalai',
   className = '',
   report = false,
+  wholeHistory = false,
 }: {
   metrics: Metric[];
   events: HealthEvent[];
@@ -27,13 +29,21 @@ export function ExportButtons({
   className?: string;
   /** Añade el botón del informe para el médico (solo en Registros). */
   report?: boolean;
+  /** Se descarga el historial entero: si faltan registros por cargar, se piden antes. */
+  wholeHistory?: boolean;
 }) {
   const t = useTranslations();
   const locale = useLocale();
   const { thresholds } = useThresholds();
   const [reportOpen, setReportOpen] = useState(false);
   const reportModule = useHasModule('report');
-  const all = [...metrics, ...events];
+  const older = useOlderMetrics();
+
+  // Las mediciones que se descargan; si no se pueden completar, no se descarga a medias.
+  const withMetrics = async (download: (list: Metric[]) => void) => {
+    const list = wholeHistory && older.count > 0 ? await older.loadAll() : metrics;
+    if (list) download(list);
+  };
 
   // En móvil, sin iconos: los cuatro botones caben en una línea.
   const buttonClass = 'h-8 px-1 sm:px-2 flex-1 sm:flex-none text-muted-foreground hover:text-foreground';
@@ -51,7 +61,7 @@ export function ExportButtons({
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => downloadCSV(all, fileName, t, locale)}
+            onClick={() => void withMetrics((list) => downloadCSV([...list, ...events], fileName, t, locale))}
             className={buttonClass}
             title={t('Dashboard.downloadCSV')}
           >
@@ -61,7 +71,7 @@ export function ExportButtons({
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => downloadXML(all, fileName, t, locale)}
+            onClick={() => void withMetrics((list) => downloadXML([...list, ...events], fileName, t, locale))}
             className={buttonClass}
             title={t('Dashboard.downloadXML')}
           >
@@ -71,7 +81,7 @@ export function ExportButtons({
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => downloadBackup({ metrics, events, thresholds }, backupName)}
+            onClick={() => void withMetrics((list) => downloadBackup({ metrics: list, events, thresholds }, backupName))}
             className={buttonClass}
             title={t('Dashboard.downloadBackup')}
           >

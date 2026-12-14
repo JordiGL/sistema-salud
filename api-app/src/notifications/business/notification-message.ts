@@ -121,6 +121,24 @@ export function buildBatteryMessage(
   };
 }
 
+const OFFLINE: Record<NotificationLocale, (name: string) => string> = {
+  es: (name) => `La base «${name}» lleva más de un día sin conectarse.`,
+  ca: (name) => `La base «${name}» fa més d'un dia que no es connecta.`,
+};
+
+export function buildOfflineMessage(
+  name: string,
+  locale: NotificationLocale,
+  profile: ProfileLabel,
+): PushPayload {
+  return {
+    title: `${TEXTS[locale].warning} · ${profile.name ?? 'Vitalai'}`,
+    body: OFFLINE[locale](name),
+    url: profileUrl(locale, profile),
+    tag: `offline-${profile.id}`,
+  };
+}
+
 export function buildTestMessage(locale: NotificationLocale): PushPayload {
   return {
     title: TEXTS[locale].test,

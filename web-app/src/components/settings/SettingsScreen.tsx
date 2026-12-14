@@ -3,7 +3,7 @@
 import { SETTINGS_TAB_PARAM, parseSettingsTab, settingsTabValue, type SettingsTabId } from '@/lib/section';
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Bell, Palette, SlidersHorizontal, UserRound, Users } from 'lucide-react';
+import { Bell, Palette, Router, SlidersHorizontal, UserRound, Users } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAbility } from '@/components/profiles/use-ability';
 import { ThresholdsSettings } from '@/components/thresholds/ThresholdsSettings';
@@ -11,6 +11,7 @@ import { NotificationSettings } from './NotificationSettings';
 import { AppearanceSettings } from './AppearanceSettings';
 import { AccountSettings } from '@/components/account/AccountSettings';
 import { FamilySettings } from '@/components/family/FamilySettings';
+import { DeviceSettings } from '@/components/devices/DeviceSettings';
 import { useHasModule } from '@/components/modules-provider';
 
 type SettingsTab = SettingsTabId;
@@ -19,6 +20,7 @@ const ALL_TABS: { id: SettingsTab; icon: typeof Bell }[] = [
   { id: 'thresholds', icon: SlidersHorizontal },
   { id: 'notifications', icon: Bell },
   { id: 'family', icon: Users },
+  { id: 'devices', icon: Router },
   { id: 'appearance', icon: Palette },
   { id: 'account', icon: UserRound },
 ];
@@ -29,13 +31,14 @@ const ALL_TABS: { id: SettingsTab; icon: typeof Bell }[] = [
  */
 export function SettingsScreen({ onDirtyChange, initialTab }: { onDirtyChange?: (dirty: boolean) => void; initialTab?: string }) {
   const t = useTranslations('Settings');
-  // Umbrales y Notificaciones son módulos: sin ellos no salen sus pestañas.
+  const hasDevices = useHasModule('devices');
+  // Umbrales, Notificaciones y Base en casa son módulos: sin ellos no salen sus pestañas.
   const hasThresholds = useHasModule('thresholds');
   const hasAlerts = useHasModule('alerts');
   // Un lector no cambia los umbrales del perfil.
   const canEdit = useAbility().can('update', 'Thresholds');
   const TABS = ALL_TABS.filter(
-    ({ id }) => (id !== 'thresholds' || (hasThresholds && canEdit)) && (id !== 'notifications' || hasAlerts),
+    ({ id }) => (id !== 'thresholds' || (hasThresholds && canEdit)) && (id !== 'notifications' || hasAlerts) && (id !== 'devices' || hasDevices),
   );
   const [tab, setTab] = useState<SettingsTab>(TABS.find(({ id }) => id === parseSettingsTab(initialTab))?.id ?? TABS[0].id);
 
@@ -71,6 +74,7 @@ export function SettingsScreen({ onDirtyChange, initialTab }: { onDirtyChange?: 
           {id === 'thresholds' && <ThresholdsSettings onDirtyChange={onDirtyChange} />}
           {id === 'notifications' && <NotificationSettings />}
           {id === 'family' && <FamilySettings />}
+          {id === 'devices' && <DeviceSettings />}
           {id === 'appearance' && <AppearanceSettings />}
           {id === 'account' && <AccountSettings />}
         </TabsContent>

@@ -22,6 +22,7 @@ import {
 
 import {
   GetHistoryDto,
+  OlderMetricsDto,
   UpdateMetricDto,
   UpdateEventDto,
 } from './dtos/metric-operations.dto.js';
@@ -53,6 +54,15 @@ export class HealthController {
     @Query() filters: GetHistoryDto,
   ) {
     return this.healthService.getHistory(profileId, filters);
+  }
+
+  @CheckAbility('read', 'Metric')
+  @Get('older')
+  async countOlderMetrics(
+    @Param('profileId') profileId: string,
+    @Query() { deviceDays }: OlderMetricsDto,
+  ) {
+    return this.healthService.countOlderDeviceMetrics(profileId, deviceDays);
   }
 
   @CheckAbility('delete', 'Metric')

@@ -146,6 +146,7 @@ function preparePayload(data: MetricInput): Record<string, string | number | nul
 export const metricApi = {
   getAll: async (filters?: MetricsFilters) => {
     const params = new URLSearchParams();
+    if (filters?.deviceDays) params.append("deviceDays", String(filters.deviceDays));
     if (filters?.range) params.append("range", filters.range);
     if (filters?.context && filters.context !== "all")
       params.append("context", filters.context);
@@ -361,6 +362,40 @@ export const reminderApi = {
       body: JSON.stringify(config),
     }),
   sendTest: () => httpClient<{ devices: number }>(profilePath("/reminder/test"), { method: "POST" }),
+};
+
+/** Base en casa del perfil (MEJORAS-11). */
+export interface Device {
+  id: string;
+  name: string;
+  createdAt: string;
+  lastSeenAt: string | null;
+  lastReadingAt: string | null;
+  battery: number | null;
+}
+
+export interface DeviceOptions {
+  historyMinutes: number;
+  sustainedMinutes: number;
+  alertPauseMinutes: number;
+  offlineNotify: boolean;
+}
+
+const deviceUrl = (path = "") => profilePath(`/devices${path}`);
+
+export const deviceApi = {
+  list: () => httpClient<Device[]>(deviceUrl(), { cache: "no-store" }),
+  create: (name: string) =>
+    httpClient<{ device: Device; token: string }>(deviceUrl(), { method: "POST", body: JSON.stringify({ name }) }),
+  rename: (id: string, name: string) =>
+    httpClient<null>(deviceUrl(`/${encodeURIComponent(id)}`), { method: "PATCH", body: JSON.stringify({ name }) }),
+  revoke: (id: string) => httpClient<null>(deviceUrl(`/${encodeURIComponent(id)}`), { method: "DELETE" }),
+  getOptions: () => httpClient<DeviceOptions>(deviceUrl("/options"), { cache: "no-store" }),
+  updateOptions: (options: DeviceOptions) =>
+    httpClient<DeviceOptions>(deviceUrl("/options"), { method: "PUT", body: JSON.stringify(options) }),
+  getPause: () => httpClient<{ until: string | null }>(deviceUrl("/pause"), { cache: "no-store" }),
+  pause: (minutes: number) =>
+    httpClient<{ until: string | null }>(deviceUrl("/pause"), { method: "PUT", body: JSON.stringify({ minutes }) }),
 };
 
 export const thresholdsApi = {

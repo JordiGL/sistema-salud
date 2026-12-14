@@ -798,3 +798,48 @@ test('medir el pulso con una banda Bluetooth rellena el formulario y guarda su o
   await page.getByRole('button', { name: 'Generar', exact: true }).click();
   await expect(page.getByText(/con un aparato \(H6M 123\)/)).toBeVisible();
 });
+
+test('base en casa: añadirla muestra el token una vez, se ajusta, se pausa y se revoca', async ({ page }) => {
+  await login(page);
+  await page.goto('/es?seccion=ajustes&pestana=base');
+  await page.getByRole('button', { name: 'Añadir' }).click();
+  const add = page.getByRole('dialog', { name: 'Añadir base' });
+  await add.getByLabel('Nombre de la base').fill('Salón');
+  await add.getByRole('button', { name: 'Añadir' }).click();
+  await expect(page.getByTestId('device-token')).toHaveText('vtl_de-prueba');
+  await page.getByRole('dialog').getByRole('button', { name: 'Cerrar' }).click();
+  await expect(page.getByRole('list', { name: 'Bases' })).toContainText('Salón');
+  await expect(page.getByText('vtl_de-prueba')).toHaveCount(0);
+
+  await page.getByLabel('Avisar tras estar fuera de rango').selectOption('10');
+  await page.getByRole('button', { name: 'Guardar' }).click();
+  await expect(page.getByText('Opciones guardadas')).toBeVisible();
+  await page.getByRole('button', { name: 'Pausar 1 hora' }).click();
+  await expect(page.getByText(/Avisos en pausa hasta las/)).toBeVisible();
+
+  await page.getByRole('button', { name: 'Revocar' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Revocar' }).click();
+  await expect(page.getByText('Todavía no hay ninguna base.')).toBeVisible();
+});
+
+test('las mediciones antiguas de la base se cargan al pedirlas', async ({ page }) => {
+  await login(page);
+  const id = await page.evaluate(async () => {
+    const response = await fetch('/api/backend/profiles/p1/metrics', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ createdAt: '2020-01-01T10:00:00.000Z', pulse: 57, source: 'device', sourceName: 'Banda' }),
+    });
+    return ((await response.json()) as { id: string }).id;
+  });
+  await page.reload();
+  await expect(page.getByText('Falta 1 medición de la base de hace más de 90 días.')).toBeVisible();
+  const old = page.getByRole('row').filter({ hasText: '57' }).filter({ hasText: '2020' });
+  await expect(old).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Cargar todo' }).click();
+  await expect(page.getByText(/Falta 1 medición/)).toHaveCount(0);
+  await expect(old).toHaveCount(1);
+
+  await page.evaluate((metricId) => fetch(`/api/backend/profiles/p1/metrics/${metricId}`, { method: 'DELETE' }), id);
+});

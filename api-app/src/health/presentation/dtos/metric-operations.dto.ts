@@ -1,4 +1,5 @@
-import { IsString, IsOptional, IsEnum } from 'class-validator';
+import { Type } from 'class-transformer';
+import { IsString, IsOptional, IsEnum, IsInt, Min } from 'class-validator';
 import { CreateMetricDto } from './create-metric.dto.js';
 import { OmitType, PartialType } from '@nestjs/mapped-types';
 
@@ -26,4 +27,17 @@ export class GetHistoryDto implements HistoryFilters {
   @IsOptional()
   @IsString()
   location?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  deviceDays?: number;
+}
+
+export class OlderMetricsDto {
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  deviceDays!: number;
 }

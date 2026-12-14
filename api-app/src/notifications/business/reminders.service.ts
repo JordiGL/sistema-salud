@@ -1,8 +1,12 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { HealthRepository } from '../../health/persistence/health.repository.js';
 import { SettingsRepository } from '../../settings/persistence/settings.repository.js';
+import { DeviceRepository } from '../../devices/persistence/device.repository.js';
 import { NotificationsService } from './notifications.service.js';
-import { buildReminderMessage } from './notification-message.js';
+import {
+  buildOfflineMessage,
+  buildReminderMessage,
+} from './notification-message.js';
 import {
   DEFAULT_REMINDER,
   isReminderDue,
@@ -12,6 +16,10 @@ import {
 
 const CONFIG_KEY = 'reminder';
 const STATE_KEY = 'reminder_state';
+/** Opciones de las bases (las guarda el módulo de bases). */
+const DEVICE_OPTIONS_KEY = 'device_options';
+const OFFLINE_STATE_KEY = 'device_offline_notified';
+const OFFLINE_MS = 24 * 60 * 60_000;
 
 /**
  * Recordatorio de cada perfil y su envío (lo lanza el programador cada 5 minutos). Llega a
@@ -25,6 +33,7 @@ export class RemindersService {
     private readonly settings: SettingsRepository,
     private readonly health: HealthRepository,
     private readonly notifications: NotificationsService,
+    private readonly devices: DeviceRepository,
   ) {}
 
   async getConfig(profileId: string): Promise<ReminderConfig> {
@@ -73,7 +82,45 @@ export class RemindersService {
         );
       }
     }
+    await this.notifyOfflineDevices(now);
     return { sent };
+  }
+
+  /**
+   * Bases que llevan más de un día sin conectarse, en los perfiles que han pedido aviso.
+   * Una vez por desconexión: se recuerda la última conexión de la que ya se avisó.
+   */
+  private async notifyOfflineDevices(now: Date) {
+    for (const { profileId, value } of await this.settings.findAllByKey(
+      DEVICE_OPTIONS_KEY,
+    )) {
+      if (!(value as { offlineNotify?: boolean } | null)?.offlineNotify) {
+        continue;
+      }
+      try {
+        const notified = {
+          ...((await this.settings.getValue(
+            profileId,
+            OFFLINE_STATE_KEY,
+          )) as Record<string, string> | null),
+        };
+        for (const device of await this.devices.findByProfile(profileId)) {
+          const seen = device.lastSeenAt;
+          if (!seen || now.getTime() - seen.getTime() <= OFFLINE_MS) continue;
+          if (notified[device.id] === seen.toISOString()) continue;
+          notified[device.id] = seen.toISOString();
+          await this.settings.setValue(profileId, OFFLINE_STATE_KEY, notified);
+          await this.notifications.sendToProfile(
+            profileId,
+            'alerts',
+            (locale, profile) =>
+              buildOfflineMessage(device.name, locale, profile),
+          );
+        }
+      } catch (error) {
+        this.logger.error(`Bases del perfil ${profileId}: ${String(error)}`);
+      }
+    }
   }
 
   private async runProfile(
