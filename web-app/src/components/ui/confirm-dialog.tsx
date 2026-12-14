@@ -87,20 +87,23 @@ export function ConfirmDialog({
             {description && <DialogDescription className="leading-relaxed">{description}</DialogDescription>}
           </div>
         </DialogHeader>
-        {children && <div className="min-h-0 overflow-y-auto px-6 pb-6 pt-1 space-y-4">{children}</div>}
-        <DialogFooter className="flex-col-reverse gap-2 border-t border-border bg-muted/30 px-6 py-4 sm:flex-row sm:justify-end sm:space-x-0">
-          <Button type="button" variant="outline" autoFocus={!asForm} onClick={onCancel}>
-            {cancelLabel}
-          </Button>
-          <Button
-            type={asForm ? 'submit' : 'button'}
-            variant={destructive ? 'destructive' : 'default'}
-            disabled={confirmDisabled}
-            onClick={asForm ? undefined : onConfirm}
-          >
-            {confirmLabel}
-          </Button>
-        </DialogFooter>
+        {/* El contenido y, al final, los botones (a la derecha): si no cabe, se desplaza todo junto. */}
+        <div className="min-h-0 overflow-y-auto overscroll-contain px-6 pb-6 pt-1">
+          {children && <div className="space-y-4">{children}</div>}
+          <DialogFooter className={children ? 'pt-6' : undefined}>
+            <Button type="button" variant="outline" autoFocus={!asForm} onClick={onCancel}>
+              {cancelLabel}
+            </Button>
+            <Button
+              type={asForm ? 'submit' : 'button'}
+              variant={destructive ? 'destructive' : 'default'}
+              disabled={confirmDisabled}
+              onClick={asForm ? undefined : onConfirm}
+            >
+              {confirmLabel}
+            </Button>
+          </DialogFooter>
+        </div>
         </Body>
       </DialogContent>
     </Dialog>

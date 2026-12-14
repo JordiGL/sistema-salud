@@ -15,7 +15,6 @@ import { abilityFor } from '@/components/profiles/use-ability';
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -96,99 +95,100 @@ export function MembersDialog({ profile, onClose }: { profile: Profile | null; o
 
   return (
     <Dialog open={profile !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-lg p-0 gap-0 flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden">
+      <DialogContent aria-describedby={undefined} className="max-w-lg p-0 gap-0 flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden">
         {profile && (
           <>
             <DialogHeader className="p-4 border-b border-border text-left">
               <DialogTitle>{t('membersOf', { name: profile.name })}</DialogTitle>
-              <DialogDescription>{t('rolesHint')}</DialogDescription>
             </DialogHeader>
+            <div className="min-h-0 overflow-y-auto overscroll-contain">
 
-            {members === null ? (
-              <Loader2 className="m-4 animate-spin text-muted-foreground" />
-            ) : (
-              <ul className="min-h-0 overflow-y-auto overscroll-contain divide-y divide-border">
-                {members.map((member) => {
-                  const isMe = member.userId === myId;
-                  return (
-                    <li key={member.userId} className="flex items-center gap-3 px-4 py-3">
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium truncate">
-                          {member.name ?? member.email ?? ''}
-                          {isMe && <span className="ml-2 text-xs text-muted-foreground">({t('you')})</span>}
-                        </p>
-                        {member.name && member.email && <p className="text-xs text-muted-foreground truncate">{member.email}</p>}
-                      </div>
-                      {isOwner ? (
-                        <>
-                          <select
-                            aria-label={t('roleOf', { name: member.name ?? member.email ?? '' })}
-                            className={selectClass}
-                            value={member.role}
-                            disabled={busy}
-                            onChange={(e) =>
-                              run(() => profilesApi.changeRole(profile.id, member.userId, e.target.value as ProfileRole))
-                            }
-                          >
-                            {ROLES.map((r) => (
-                              <option key={r} value={r}>
-                                {t(`roles.${r}`)}
-                              </option>
-                            ))}
-                          </select>
-                          {!isMe && (
-                            <IconAction label={t('remove')} destructive onClick={() => setRemoving(member)}>
-                              <UserMinus />
-                            </IconAction>
-                          )}
-                        </>
-                      ) : (
-                        <span className="text-xs text-muted-foreground">{t(`roles.${member.role}`)}</span>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
+              {members === null ? (
+                <Loader2 className="m-4 animate-spin text-muted-foreground" />
+              ) : (
+                <ul className="divide-y divide-border">
+                  {members.map((member) => {
+                    const isMe = member.userId === myId;
+                    return (
+                      <li key={member.userId} className="flex items-center gap-3 px-4 py-3">
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-medium truncate">
+                            {member.name ?? member.email ?? ''}
+                            {isMe && <span className="ml-2 text-xs text-muted-foreground">({t('you')})</span>}
+                          </p>
+                          {member.name && member.email && <p className="text-xs text-muted-foreground truncate">{member.email}</p>}
+                        </div>
+                        {isOwner ? (
+                          <>
+                            <select
+                              aria-label={t('roleOf', { name: member.name ?? member.email ?? '' })}
+                              className={selectClass}
+                              value={member.role}
+                              disabled={busy}
+                              onChange={(e) =>
+                                run(() => profilesApi.changeRole(profile.id, member.userId, e.target.value as ProfileRole))
+                              }
+                            >
+                              {ROLES.map((r) => (
+                                <option key={r} value={r}>
+                                  {t(`roles.${r}`)}
+                                </option>
+                              ))}
+                            </select>
+                            {!isMe && (
+                              <IconAction label={t('remove')} destructive onClick={() => setRemoving(member)}>
+                                <UserMinus />
+                              </IconAction>
+                            )}
+                          </>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">{t(`roles.${member.role}`)}</span>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
 
-            {isOwner && (
-              <form onSubmit={add} className="p-4 border-t border-border space-y-2">
-                <Label htmlFor="member-email">{t('addPerson')}</Label>
-                <div className="flex flex-wrap gap-2">
-                  <Input
-                    id="member-email"
-                    type="email"
-                    className="flex-1 min-w-48"
-                    placeholder={t('emailPlaceholder')}
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                  />
-                  <select
-                    aria-label={t('role')}
-                    className={selectClass}
-                    value={role}
-                    onChange={(e) => setRole(e.target.value as ProfileRole)}
-                  >
-                    {ROLES.map((r) => (
-                      <option key={r} value={r}>
-                        {t(`roles.${r}`)}
-                      </option>
-                    ))}
-                  </select>
-                  <Button type="submit" disabled={busy || !email}>
-                    <UserPlus size={16} /> {t('add')}
-                  </Button>
-                </div>
-                <p className="text-xs text-muted-foreground">{t('addHint')}</p>
-              </form>
-            )}
+              {isOwner && (
+                <form onSubmit={add} className="p-4 border-t border-border space-y-2">
+                  <Label htmlFor="member-email">{t('addPerson')}</Label>
+                  <div className="flex flex-wrap gap-2">
+                    <Input
+                      id="member-email"
+                      type="email"
+                      className="flex-1 min-w-48"
+                      placeholder={t('emailPlaceholder')}
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      required
+                    />
+                    <select
+                      aria-label={t('role')}
+                      className={selectClass}
+                      value={role}
+                      onChange={(e) => setRole(e.target.value as ProfileRole)}
+                    >
+                      {ROLES.map((r) => (
+                        <option key={r} value={r}>
+                          {t(`roles.${r}`)}
+                        </option>
+                      ))}
+                    </select>
+                    <Button type="submit" disabled={busy || !email}>
+                      <UserPlus size={16} /> {t('add')}
+                    </Button>
+                  </div>
+                  <p className="text-xs text-muted-foreground">{t('addHint')}</p>
+                </form>
+              )}
 
-            <DialogFooter className="p-4 border-t border-border">
-              <Button type="button" onClick={onClose}>
-                {t('done')}
-              </Button>
-            </DialogFooter>
+              <DialogFooter className="p-4">
+                <Button type="button" onClick={onClose}>
+                  {t('done')}
+                </Button>
+              </DialogFooter>
+            </div>
           </>
         )}
       </DialogContent>

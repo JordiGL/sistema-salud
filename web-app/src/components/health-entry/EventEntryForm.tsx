@@ -70,12 +70,12 @@ export function EventEntryForm({ onSuccess }: { onSuccess: (change?: DataChange)
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 md:flex md:flex-wrap md:items-start gap-6">
           <FormField
             control={form.control}
             name="type"
             render={({ field }) => (
-              <FormItem>
+              <FormItem className="md:w-72">
                 <FormLabel className={LABEL_CLASS}>{t('HealthEvents.type')}</FormLabel>
                 <Select onValueChange={field.onChange} value={field.value || ''}>
                   <FormControl>
@@ -94,7 +94,7 @@ export function EventEntryForm({ onSuccess }: { onSuccess: (change?: DataChange)
             )}
           />
 
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2 md:w-80">
             <FormField
               control={form.control}
               name="date"

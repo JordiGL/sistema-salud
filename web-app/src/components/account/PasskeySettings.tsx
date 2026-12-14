@@ -210,7 +210,6 @@ export function PasskeySettings({ userId }: { userId: string }) {
         open={asking}
         icon={busy ? <Loader2 size={22} className="animate-spin" /> : <Fingerprint size={22} />}
         title={t('activate')}
-        description={t('confirmText')}
         confirmLabel={t('continue')}
         cancelLabel={t('cancel')}
         confirmDisabled={busy || !password}

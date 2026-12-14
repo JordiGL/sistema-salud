@@ -98,7 +98,7 @@ export function FamilySettings() {
       </div>
 
       <form onSubmit={create} className="flex flex-wrap items-end gap-3">
-        <div className="space-y-1.5 flex-1 min-w-48">
+        <div className="space-y-1.5 flex-1 min-w-48 sm:max-w-xs">
           <Label htmlFor="new-profile-name">{t('newProfile')}</Label>
           <Input
             id="new-profile-name"

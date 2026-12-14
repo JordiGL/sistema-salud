@@ -199,7 +199,6 @@
     "button": "Informe",
     "buttonTitle": "Informe para el médico (PDF)",
     "dialogTitle": "Informe para el médico",
-    "dialogDescription": "Elige el periodo y qué incluir. El informe se prepara en tu dispositivo y se guarda en PDF desde la ventana de imprimir.",
     "period": "Periodo",
     "presets": {
       "1m": "Último mes",
@@ -212,7 +211,7 @@
     "to": "Hasta",
     "include": "Qué incluir",
     "events": "Eventos",
-    "generate": "Generar informe",
+    "generate": "Generar",
     "title": "Informe de salud",
     "periodValue": "{from} – {to}",
     "generated": "Generado el {date}",
@@ -297,8 +296,8 @@
       "periodDays": "{metric}: los días deben ser un número entero entre 1 y 365."
     },
     "unsavedTitle": "¿Salir sin guardar?",
-    "unsavedLeave": "Salir sin guardar",
-    "unsavedStay": "Seguir editando"
+    "unsavedLeave": "Salir",
+    "unsavedStay": "Seguir"
   },
   "HistoryFilters": {
     "search": "Buscar en las notas",
@@ -475,10 +474,10 @@
     "copied": "Copiada",
     "done": "Hecho",
     "resetPassword": "Nueva contraseña",
-    "resetConfirm": "Restablecer contraseña",
+    "resetConfirm": "Restablecer",
     "disable": "Desactivar",
     "enable": "Reactivar",
-    "disableConfirm": "Desactivar cuenta",
+    "disableConfirm": "Desactivar",
     "disabled": "Desactivada",
     "admin": "Administrador",
     "makeAdmin": "Hacer administrador",
@@ -491,7 +490,6 @@
     "invalidEmail": "El correo no es válido.",
     "error": "No se ha podido completar.",
     "modules": "Módulos",
-    "modulesHint": "Se guarda al momento. Desactivar uno no borra nada; al quitar las alertas se dejan de enviar avisos a sus dispositivos.",
     "moduleNames": {
       "alerts": "Alertas y recordatorios",
       "exports": "Descargas",
@@ -512,7 +510,7 @@
     "cancel": "Cancelar",
     "promoteTitle": "¿Hacer administrador a {email}?",
     "promoteText": "Tendrá poder sobre las cuentas de la app, pero no sobre los datos de salud.",
-    "promoteConfirm": "Hacer administrador",
+    "promoteConfirm": "Nombrar",
     "promoteCan": "Podrá",
     "promoteCan1": "Crear y desactivar cuentas",
     "promoteCan2": "Restablecer contraseñas",
@@ -549,7 +547,6 @@
       "editor": "Editor",
       "viewer": "Lector"
     },
-    "rolesHint": "Propietario: lo gestiona todo, también quién tiene acceso. Editor: añade y cambia datos. Lector: solo los ve.",
     "roleOf": "Permiso de {name}",
     "role": "Permiso",
     "you": "tú",
@@ -568,7 +565,6 @@
     "save": "Guardar",
     "measures": "Medidas",
     "measuresOf": "Medidas de {name}",
-    "measuresHint": "Elige qué se apunta para esta persona. Lo que desactives deja de mostrarse en registros, gráficas e informe, pero no se borra.",
     "measureNames": {
       "bloodPressure": "Tensión arterial",
       "pulse": "Pulso",
@@ -584,14 +580,13 @@
     "deleteOthers": "Perderán el acceso: {names}.",
     "deleteBackup": "Descargar una copia (JSON)",
     "deleteType": "Escribe «{name}» para confirmar",
-    "deleteConfirm": "Borrar el perfil",
+    "deleteConfirm": "Borrar",
     "deleting": "Borrando…",
     "deleted": "Perfil borrado",
     "leaveTitle": "¿Dejar el perfil {name}?",
-    "leaveAction": "Dejar el perfil",
+    "leaveAction": "Dejar",
     "removeTitle": "¿Quitar el acceso de {name}?",
-    "removeAction": "Quitar el acceso",
-    "renameHint": "Lo verán así todas las personas con acceso."
+    "removeAction": "Quitar"
   },
   "ProfileAlerts": {
     "title": "Avisos de cada perfil",
@@ -626,9 +621,8 @@
     "remove": "Quitar {device}",
     "removeTitle": "¿Quitar la huella de {device}?",
     "removeText": "En ese dispositivo habrá que entrar con la contraseña.",
-    "removeConfirm": "Quitar huella",
+    "removeConfirm": "Quitar",
     "removed": "Huella quitada.",
-    "confirmText": "Escribe tu contraseña y después confirma con la huella o la cara.",
     "lock": "Pedir la huella al abrir la app",
     "lockHint": "Solo en este dispositivo.",
     "lockAfter": "Volver a pedirla",

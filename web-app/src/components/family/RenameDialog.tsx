@@ -55,7 +55,6 @@ function RenameForm({
       open
       icon={busy ? <Loader2 size={22} className="animate-spin" /> : <Pencil size={22} />}
       title={t('rename')}
-      description={t('renameHint')}
       confirmLabel={t('save')}
       cancelLabel={t('cancel')}
       confirmDisabled={busy || !name.trim() || name.trim() === profile.name}

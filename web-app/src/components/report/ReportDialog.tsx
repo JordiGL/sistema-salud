@@ -47,7 +47,6 @@ export function ReportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
       open={open}
       icon={<FileText size={22} />}
       title={t('Report.dialogTitle')}
-      description={t('Report.dialogDescription')}
       confirmLabel={t('Report.generate')}
       cancelLabel={t('History.cancel')}
       confirmDisabled={!valid}

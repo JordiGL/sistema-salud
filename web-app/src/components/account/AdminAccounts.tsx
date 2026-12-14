@@ -138,7 +138,7 @@ export function AdminAccounts({ myId }: { myId: string }) {
         </div>
       )}
 
-      <form onSubmit={create} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+      <form onSubmit={create} className="grid gap-3 sm:grid-cols-[minmax(0,18rem)_minmax(0,18rem)_auto] sm:items-end sm:justify-start">
         <div className="space-y-1.5">
           <Label htmlFor="new-account-email">{t('email')}</Label>
           <Input id="new-account-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />

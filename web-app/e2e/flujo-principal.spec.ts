@@ -162,11 +162,11 @@ test('salir de Ajustes con «atrás» y umbrales sin guardar pregunta antes', as
   const ask = page.getByRole('dialog', { name: '¿Salir sin guardar?' });
   await expect(ask).toBeVisible();
   await expect(page).toHaveURL(/seccion=ajustes/);
-  await ask.getByRole('button', { name: 'Seguir editando' }).click();
+  await ask.getByRole('button', { name: 'Seguir' }).click();
   await expect(high).toHaveValue('105');
 
   await page.goBack();
-  await page.getByRole('dialog', { name: '¿Salir sin guardar?' }).getByRole('button', { name: 'Salir sin guardar' }).click();
+  await page.getByRole('dialog', { name: '¿Salir sin guardar?' }).getByRole('button', { name: 'Salir' }).click();
   await expect(page).not.toHaveURL(/seccion=/);
   await expect(page.getByRole('cell', { name: /118.*76/ })).toBeVisible();
 });
@@ -276,7 +276,7 @@ test('el informe para el médico se genera con sus secciones', async ({ page }) 
   await page.getByTitle('Informe para el médico (PDF)').click();
   await page.getByRole('button', { name: /Completo/ }).click();
   await page.getByRole('button', { name: 'Último año' }).click();
-  await page.getByRole('button', { name: 'Generar informe' }).click();
+  await page.getByRole('button', { name: 'Generar', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Informe de salud' })).toBeVisible();
   for (const section of ['Resumen', 'Evolución']) {
     await expect(page.getByRole('heading', { name: section })).toBeVisible();
@@ -290,7 +290,7 @@ test('el informe para el médico se genera con sus secciones', async ({ page }) 
   expect(errors).toEqual([]);
 });
 
-test('en un móvil pequeño, la ventana del informe cabe y sus botones están a la vista', async ({ page }) => {
+test('en un móvil pequeño, la ventana del informe cabe y sus botones quedan al final, a la derecha', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await login(page);
   await page.getByTitle('Informe para el médico (PDF)').click();
@@ -299,11 +299,20 @@ test('en un móvil pequeño, la ventana del informe cabe y sus botones están a 
   const box = (await dialog.boundingBox())!;
   expect(box.y).toBeGreaterThanOrEqual(0);
   expect(box.y + box.height).toBeLessThanOrEqual(640);
-  await expect(dialog.getByRole('button', { name: 'Generar informe' })).toBeInViewport();
-  await expect(dialog.getByRole('button', { name: 'Cancelar' })).toBeInViewport();
-  // El cuerpo se desplaza: lo de abajo se alcanza.
-  await dialog.getByRole('radio', { name: 'Últimos' }).scrollIntoViewIfNeeded();
-  await expect(dialog.getByRole('radio', { name: 'Últimos' })).toBeInViewport();
+  // Los botones van después del contenido: se llega a ellos desplazando.
+  const generate = dialog.getByRole('button', { name: 'Generar', exact: true });
+  const cancel = dialog.getByRole('button', { name: 'Cancelar' });
+  await generate.scrollIntoViewIfNeeded();
+  await expect(generate).toBeInViewport();
+  await expect(cancel).toBeInViewport();
+  const last = (await dialog.getByRole('radio', { name: 'Últimos' }).boundingBox())!;
+  const g = (await generate.boundingBox())!;
+  const c = (await cancel.boundingBox())!;
+  expect(g.y).toBeGreaterThan(last.y);
+  // Uno al lado del otro y a la derecha.
+  expect(Math.abs(g.y - c.y)).toBeLessThan(2);
+  expect(c.x).toBeLessThan(g.x);
+  expect(box.x + box.width - (g.x + g.width)).toBeLessThan(32);
 });
 
 test('la administradora crea una cuenta y ve su contraseña temporal una sola vez', async ({ page }) => {
@@ -343,7 +352,7 @@ test('la administradora crea una cuenta y ve su contraseña temporal una sola ve
   await reset.getByRole('button', { name: 'Cancelar' }).click();
   await expect(page.getByText('abcd-efgh-jkmn')).toHaveCount(0);
   await page.getByRole('button', { name: 'Nueva contraseña' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Restablecer contraseña' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Restablecer' }).click();
   await expect(page.getByText('abcd-efgh-jkmn')).toBeVisible();
   await page.getByRole('button', { name: 'Hecho' }).click();
 
@@ -360,7 +369,7 @@ test('la administradora crea una cuenta y ve su contraseña temporal una sola ve
   await confirm.getByRole('button', { name: 'Cancelar' }).click();
   await expect(page.getByRole('button', { name: 'Hacer administrador' })).toBeVisible();
   await page.getByRole('button', { name: 'Hacer administrador' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Hacer administrador' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Nombrar' }).click();
   await expect(page.getByRole('button', { name: 'Quitar administrador' })).toHaveCount(1);
 });
 
@@ -401,7 +410,7 @@ test('perfiles: crear un perfil y darle acceso a otra cuenta', async ({ page }) 
   await temp.getByRole('button', { name: 'Borrar el perfil' }).click();
   const drop = page.getByRole('dialog', { name: '¿Borrar el perfil Temporal?' });
   await expect(drop.getByText('3 mediciones y 1 evento')).toBeVisible();
-  const confirmDrop = drop.getByRole('button', { name: 'Borrar el perfil' });
+  const confirmDrop = drop.getByRole('button', { name: 'Borrar', exact: true });
   await expect(confirmDrop).toBeDisabled();
   await drop.getByLabel('Escribe «Temporal» para confirmar').fill('Temporal');
   await confirmDrop.click();
@@ -683,7 +692,7 @@ test('huella: activarla, entrar con ella y quitarla', async ({ page }) => {
   await page.goto('/es?seccion=ajustes&pestana=cuenta');
   await expect(page.getByRole('switch', { name: 'Pedir la huella al abrir la app' })).toBeChecked();
   await devices.getByRole('button', { name: /Quitar/ }).click();
-  await page.getByRole('button', { name: 'Quitar huella' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Quitar', exact: true }).click();
   await expect(devices).toHaveCount(0);
 
   // Quitada desde otro dispositivo: al abrir, este cierra su sesión en vez de desbloquearse.

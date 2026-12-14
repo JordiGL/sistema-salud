@@ -13,7 +13,6 @@ import { Switch } from '@/components/ui/switch';
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -65,41 +64,42 @@ export function MeasuresDialog({ profile, onClose }: { profile: Profile | null; 
 
   return (
     <Dialog open={profile !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-md p-0 gap-0 flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden">
+      <DialogContent aria-describedby={undefined} className="max-w-md p-0 gap-0 flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden">
         {profile && (
           <>
             <DialogHeader className="p-4 border-b border-border text-left">
               <DialogTitle>{t('measuresOf', { name: profile.name })}</DialogTitle>
-              <DialogDescription>{t('measuresHint')}</DialogDescription>
             </DialogHeader>
-            {measures === null ? (
-              <Loader2 className="m-4 animate-spin text-muted-foreground" />
-            ) : (
-              <ul className="min-h-0 overflow-y-auto overscroll-contain divide-y divide-border">
-                {MEASURES.map((measure) => {
-                  const Icon = ICONS[measure];
-                  const id = `measure-${measure}`;
-                  return (
-                    <li key={measure} className="flex items-center gap-3 px-4 py-3">
-                      <Icon size={18} className="text-muted-foreground shrink-0" />
-                      <p id={id} className="flex-1 min-w-0 text-sm font-medium">
-                        {t(`measureNames.${measure}`)}
-                      </p>
-                      <Switch
-                        checked={measures.includes(measure)}
-                        onCheckedChange={() => toggle(measure)}
-                        aria-labelledby={id}
-                      />
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-            <DialogFooter className="p-4 border-t border-border">
-              <Button type="button" onClick={onClose}>
-                {t('done')}
-              </Button>
-            </DialogFooter>
+            <div className="min-h-0 overflow-y-auto overscroll-contain">
+              {measures === null ? (
+                <Loader2 className="m-4 animate-spin text-muted-foreground" />
+              ) : (
+                <ul className="divide-y divide-border">
+                  {MEASURES.map((measure) => {
+                    const Icon = ICONS[measure];
+                    const id = `measure-${measure}`;
+                    return (
+                      <li key={measure} className="flex items-center gap-3 px-4 py-3">
+                        <Icon size={18} className="text-muted-foreground shrink-0" />
+                        <p id={id} className="flex-1 min-w-0 text-sm font-medium">
+                          {t(`measureNames.${measure}`)}
+                        </p>
+                        <Switch
+                          checked={measures.includes(measure)}
+                          onCheckedChange={() => toggle(measure)}
+                          aria-labelledby={id}
+                        />
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              <DialogFooter className="p-4">
+                <Button type="button" onClick={onClose}>
+                  {t('done')}
+                </Button>
+              </DialogFooter>
+            </div>
           </>
         )}
       </DialogContent>

@@ -199,7 +199,6 @@
     "button": "Informe",
     "buttonTitle": "Informe per al metge (PDF)",
     "dialogTitle": "Informe per al metge",
-    "dialogDescription": "Tria el període i què vols incloure. L'informe es prepara al teu dispositiu i es desa en PDF des de la finestra d'imprimir.",
     "period": "Període",
     "presets": {
       "1m": "Últim mes",
@@ -212,7 +211,7 @@
     "to": "Fins a",
     "include": "Què vols incloure",
     "events": "Esdeveniments",
-    "generate": "Generar l'informe",
+    "generate": "Generar",
     "title": "Informe de salut",
     "periodValue": "{from} – {to}",
     "generated": "Generat el {date}",
@@ -297,8 +296,8 @@
       "periodDays": "{metric}: els dies han de ser un nombre enter entre 1 i 365."
     },
     "unsavedTitle": "Vols sortir sense desar?",
-    "unsavedLeave": "Surt sense desar",
-    "unsavedStay": "Continua editant"
+    "unsavedLeave": "Surt",
+    "unsavedStay": "Continua"
   },
   "HistoryFilters": {
     "search": "Cerca a les notes",
@@ -475,10 +474,10 @@
     "copied": "Copiada",
     "done": "Fet",
     "resetPassword": "Contrasenya nova",
-    "resetConfirm": "Restablir contrasenya",
+    "resetConfirm": "Restablir",
     "disable": "Desactivar",
     "enable": "Reactivar",
-    "disableConfirm": "Desactivar compte",
+    "disableConfirm": "Desactivar",
     "disabled": "Desactivat",
     "admin": "Administrador",
     "makeAdmin": "Fer administrador",
@@ -491,7 +490,6 @@
     "invalidEmail": "El correu no és vàlid.",
     "error": "No s'ha pogut completar.",
     "modules": "Mòduls",
-    "modulesHint": "Es desa al moment. Desactivar-ne un no esborra res; en treure les alertes es deixen d'enviar avisos als seus dispositius.",
     "moduleNames": {
       "alerts": "Alertes i recordatoris",
       "exports": "Descàrregues",
@@ -512,7 +510,7 @@
     "cancel": "Cancel·lar",
     "promoteTitle": "Vols fer administrador {email}?",
     "promoteText": "Tindrà poder sobre els comptes de l'app, però no sobre les dades de salut.",
-    "promoteConfirm": "Fer administrador",
+    "promoteConfirm": "Nomena",
     "promoteCan": "Podrà",
     "promoteCan1": "Crear i desactivar comptes",
     "promoteCan2": "Restablir contrasenyes",
@@ -549,7 +547,6 @@
       "editor": "Editor",
       "viewer": "Lector"
     },
-    "rolesHint": "Propietari: ho gestiona tot, també qui hi té accés. Editor: afegeix i canvia dades. Lector: només les veu.",
     "roleOf": "Permís de {name}",
     "role": "Permís",
     "you": "tu",
@@ -568,7 +565,6 @@
     "save": "Desar",
     "measures": "Mesures",
     "measuresOf": "Mesures de {name}",
-    "measuresHint": "Tria què s'apunta per a aquesta persona. El que desactivis deixa de mostrar-se als registres, gràfiques i informe, però no s'esborra.",
     "measureNames": {
       "bloodPressure": "Tensió arterial",
       "pulse": "Pols",
@@ -584,14 +580,13 @@
     "deleteOthers": "Perdran l'accés: {names}.",
     "deleteBackup": "Descarrega una còpia (JSON)",
     "deleteType": "Escriu «{name}» per confirmar",
-    "deleteConfirm": "Esborra el perfil",
+    "deleteConfirm": "Esborra",
     "deleting": "Esborrant…",
     "deleted": "Perfil esborrat",
     "leaveTitle": "Vols deixar el perfil {name}?",
-    "leaveAction": "Deixa el perfil",
+    "leaveAction": "Deixa",
     "removeTitle": "Vols treure l'accés de {name}?",
-    "removeAction": "Treu l'accés",
-    "renameHint": "Totes les persones amb accés el veuran així."
+    "removeAction": "Treu"
   },
   "ProfileAlerts": {
     "title": "Avisos de cada perfil",
@@ -626,9 +621,8 @@
     "remove": "Treure {device}",
     "removeTitle": "Treure l’empremta de {device}?",
     "removeText": "En aquest dispositiu caldrà entrar amb la contrasenya.",
-    "removeConfirm": "Treure empremta",
+    "removeConfirm": "Treure",
     "removed": "Empremta treta.",
-    "confirmText": "Escriu la teva contrasenya i després confirma amb l’empremta o la cara.",
     "lock": "Demanar l’empremta en obrir l’app",
     "lockHint": "Només en aquest dispositiu.",
     "lockAfter": "Tornar-la a demanar",
