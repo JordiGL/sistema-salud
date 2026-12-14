@@ -151,7 +151,7 @@ describe('NotificationsService.notifyNewMetric', () => {
 
   it('nunca lanza aunque falle el envío', async () => {
     send.mockRejectedValue(new Error('sin red'));
-    await expect(notify({ id: 'm1', pulse: 130 })).resolves.toBeUndefined();
+    await expect(notify({ id: 'm1', pulse: 130 })).resolves.toBe(false);
   });
 });
 

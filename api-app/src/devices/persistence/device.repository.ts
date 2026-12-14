@@ -2,6 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../database/persistence/prisma.service.js';
 import type { Device } from '../../generated/prisma/client.js';
 
+export type { Device };
+
 export interface NewDevice {
   profileId: string;
   name: string;

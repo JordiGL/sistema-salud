@@ -1,7 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import type { Device } from '../../generated/prisma/client.js';
 import { HealthRepository } from '../../health/persistence/health.repository.js';
 import { SettingsRepository } from '../../settings/persistence/settings.repository.js';
 import { SettingsService } from '../../settings/business/settings.service.js';
@@ -9,8 +8,14 @@ import {
   disabledWithValue,
   type Measure,
 } from '../../settings/business/measures.js';
-import { DeviceRepository } from '../persistence/device.repository.js';
-import { DeviceMetricDto } from '../presentation/dtos/device.dto.js';
+import {
+  DeviceRepository,
+  type Device,
+} from '../persistence/device.repository.js';
+import { DeviceMetricDto } from './device-metric.js';
+import { rangeStatus } from '../../settings/business/metric-status.js';
+import { NotificationsService } from '../../notifications/business/notifications.service.js';
+import { buildBatteryMessage } from '../../notifications/business/notification-message.js';
 import {
   DEFAULT_DEVICE_OPTIONS,
   parseDeviceOptions,
@@ -18,8 +23,15 @@ import {
 } from './device-options.js';
 import { hashDeviceToken, newDeviceToken } from './device-token.js';
 
+export type { Device };
+
 const OPTIONS_KEY = 'device_options';
 const PAUSE_KEY = 'device_alert_pause';
+/** Cuándo se avisó por última vez del pulso de la banda. */
+const LAST_ALERT_KEY = 'device_last_alert';
+/** Más antiguas que esto (la base estuvo sin internet), ya no avisan. */
+const STALE_MS = 2 * 60 * 60_000;
+const LOW_BATTERY = 15;
 /** Margen para el reloj de la base. */
 const CLOCK_MARGIN_MS = 5 * 60_000;
 
@@ -45,6 +57,7 @@ export class DevicesService {
     private readonly metrics: HealthRepository,
     private readonly settings: SettingsService,
     private readonly values: SettingsRepository,
+    private readonly notifications: NotificationsService,
   ) {}
 
   // --- DESDE LA WEB ---
@@ -121,6 +134,11 @@ export class DevicesService {
 
   // --- DESDE LA BASE ---
 
+  /** La base activa de ese token, o null. */
+  authenticate(token: string): Promise<Device | null> {
+    return this.devices.findActiveByTokenHash(hashDeviceToken(token));
+  }
+
   /** Lo que la base necesita para vigilar: nada del historial. */
   async config({ profileId }: Device) {
     const [thresholds, measures, options] = await Promise.all([
@@ -135,6 +153,8 @@ export class DevicesService {
     device: Device,
     status: { lastReadingAt?: string; battery?: number },
   ) {
+    // Antes de guardar: hace falta la batería anterior.
+    const wasFine = device.battery === null || device.battery > LOW_BATTERY;
     await this.devices.saveStatus(device.id, {
       lastSeenAt: new Date(),
       ...(status.lastReadingAt
@@ -142,16 +162,26 @@ export class DevicesService {
         : {}),
       ...(status.battery !== undefined ? { battery: status.battery } : {}),
     });
+    // Una sola vez, al bajar del límite.
+    const { battery } = status;
+    if (battery !== undefined && battery <= LOW_BATTERY && wasFine) {
+      await this.notifications.sendToProfile(
+        device.profileId,
+        'alerts',
+        (locale, profile) => buildBatteryMessage(battery, locale, profile),
+      );
+    }
   }
 
   /**
    * Guarda un lote. Cada medición se acepta (guardada o ya lo estaba) o se rechaza para
    * siempre; un fallo del servidor hace fallar la petición y la base lo reintenta todo.
-   * De momento no avisa al móvil: eso es la fase 2 de MEJORAS-11.
+   * Los avisos se deciden al final, una vez por lote y solo con lo que era nuevo.
    */
   async receive(device: Device, items: object[]): Promise<BatchResult> {
     const enabled = await this.settings.getMeasures(device.profileId);
     const result: BatchResult = { accepted: [], rejected: [] };
+    const fresh: DeviceMetricDto[] = [];
 
     for (const item of items) {
       const dto = plainToInstance(DeviceMetricDto, item);
@@ -175,12 +205,67 @@ export class DevicesService {
           sourceName: dto.sourceName,
           deviceId: device.id,
         });
+        fresh.push(dto);
       }
       result.accepted.push(dto.clientId);
     }
 
     await this.devices.saveStatus(device.id, { lastSeenAt: new Date() });
+    await this.alert(device.profileId, fresh);
     return result;
+  }
+
+  /**
+   * Reglas de MEJORAS-11 (puntos 6 y 7): nada atrasado y, como mucho, lo más reciente.
+   * La banda solo avisa con `alert`, con la pausa entre avisos y la de ejercicio; el resto
+   * de aparatos, como una medición hecha a mano.
+   */
+  private async alert(profileId: string, saved: DeviceMetricDto[]) {
+    const recent = saved
+      .filter((m) => Date.now() - Date.parse(m.createdAt) <= STALE_MS)
+      .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+
+    await this.notifyFirst(
+      profileId,
+      recent.filter((m) => !m.continuous),
+    );
+
+    const band = recent.filter((m) => m.continuous && m.alert);
+    if (band.length === 0 || (await this.getPause(profileId)).until) return;
+    const [{ alertPauseMinutes }, { pulse }] = await Promise.all([
+      this.getOptions(profileId),
+      this.settings.getThresholds(profileId),
+    ]);
+    const last = (await this.values.getValue(profileId, LAST_ALERT_KEY)) as {
+      at: string;
+      danger: boolean;
+    } | null;
+    const paused =
+      !!last && Date.now() - Date.parse(last.at) < alertPauseMinutes * 60_000;
+    const isDanger = (m: DeviceMetricDto) =>
+      rangeStatus(m.pulse, pulse) === 'danger';
+    // La pausa no calla un empeoramiento: de aviso a alerta se avisa igualmente.
+    const due = paused ? band.filter((m) => !last.danger && isDanger(m)) : band;
+    const sent = await this.notifyFirst(profileId, due);
+    if (sent) {
+      await this.values.setValue(profileId, LAST_ALERT_KEY, {
+        at: new Date().toISOString(),
+        danger: isDanger(sent),
+      });
+    }
+  }
+
+  /** Avisa de la primera (la más reciente) que esté fuera de rango. */
+  private async notifyFirst(profileId: string, metrics: DeviceMetricDto[]) {
+    for (const m of metrics) {
+      const sent = await this.notifications.notifyNewMetric(
+        profileId,
+        { ...m, id: m.clientId },
+        () => this.metrics.findAllMetrics(profileId),
+      );
+      if (sent) return m;
+    }
+    return null;
   }
 
   private async reasonToReject(

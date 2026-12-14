@@ -127,33 +127,34 @@ export class NotificationsService {
 
   /**
    * Avisa si el registro nuevo está en aviso o alerta, a los dispositivos de las cuentas
-   * que han activado las alertas de ese perfil. El estado se calcula con el historial y
-   * los umbrales del perfil: `loadAll` carga sus registros (el peso y el CA125 dependen de
-   * los anteriores); solo se llama si hay alguien suscrito. Nunca lanza: un fallo aquí no
-   * debe impedir guardar el registro.
+   * que han activado las alertas de ese perfil. El estado se calcula con los umbrales del
+   * perfil; `loadAll` carga sus registros, solo si el nuevo lleva peso o CA125 (dependen de
+   * los anteriores) y hay alguien suscrito. Devuelve si había a quién avisar. Nunca lanza:
+   * un fallo aquí no debe impedir guardar el registro.
    */
   async notifyNewMetric(
     profileId: string,
     metric: StatusMetric,
     loadAll: () => Promise<StatusMetric[]>,
-  ): Promise<void> {
+  ): Promise<boolean> {
     try {
-      if (!this.ensureConfigured()) return;
+      if (!this.ensureConfigured()) return false;
       const subscriptions = await this.repository.findForProfile(
         profileId,
         'alerts',
       );
-      if (subscriptions.length === 0) return;
+      if (subscriptions.length === 0) return false;
 
+      const needsHistory = metric.weight != null || metric.ca125 != null;
       const [all, thresholds, name] = await Promise.all([
-        loadAll(),
+        needsHistory ? loadAll() : [metric],
         this.settings.getThresholds(profileId),
         this.profiles.getName(profileId),
       ]);
       const statuses = computeStatuses(all, thresholds).get(metric.id);
-      if (!statuses) return;
+      if (!statuses) return false;
       const level = worstStatus(Object.values(statuses) as HealthStatus[]);
-      if (level === 'normal') return;
+      if (level === 'normal') return false;
 
       const targets = subscriptions.filter(
         (s) => level === 'danger' || s.minLevel === 'warning',
@@ -172,8 +173,10 @@ export class NotificationsService {
           ),
         ),
       );
+      return targets.length > 0;
     } catch (error) {
       this.logger.error(`No se pudo enviar la notificación: ${String(error)}`);
+      return false;
     }
   }
 
