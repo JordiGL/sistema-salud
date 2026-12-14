@@ -5,8 +5,7 @@ import { Activity, CalendarClock, Droplets, FileText, Heart, Loader2, Scale, Tes
 import { useLocale, useTranslations } from 'next-intl';
 import { metricApi } from '@/lib/api';
 import { toast } from 'sonner';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { APP_TIME_ZONE } from '@/config/time';
 import { eventColor } from '@/lib/chart-utils';
 import type { HealthEvent, Metric } from '@/types/metrics';
@@ -63,16 +62,18 @@ export function DeleteMetricModal({ isOpen, onClose, record, onSuccess, type = '
   const time = date.toLocaleTimeString(locale, { timeZone: APP_TIME_ZONE, hour: '2-digit', minute: '2-digit' });
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="w-[calc(100%-2rem)] max-w-sm gap-5 rounded-2xl bg-card sm:rounded-2xl [&>button]:hidden">
-        <DialogHeader className="items-center gap-2 space-y-0 text-center sm:text-center">
-          <div className="mb-1 rounded-md border border-border bg-muted/30 p-3 text-metric-alert"><Trash2 size={24} /></div>
-          <DialogTitle className="text-lg font-bold text-foreground">
-            {event ? t('HealthEvents.deleteTitle') : t('History.deleteTitle')}
-          </DialogTitle>
-          <DialogDescription>{t('History.deleteWarning')}</DialogDescription>
-        </DialogHeader>
-
+    <ConfirmDialog
+      open={isOpen}
+      icon={isSubmitting ? <Loader2 size={22} className="animate-spin" /> : <Trash2 size={22} />}
+      title={event ? t('HealthEvents.deleteTitle') : t('History.deleteTitle')}
+      description={t('History.deleteWarning')}
+      confirmLabel={t('History.delete')}
+      cancelLabel={t('History.cancel')}
+      destructive
+      confirmDisabled={isSubmitting}
+      onConfirm={handleDelete}
+      onCancel={onClose}
+    >
         <div className="overflow-hidden rounded-xl border border-border text-sm">
           {/* Cabecera: de cuándo es (y, en un evento, qué es). */}
           <div
@@ -109,17 +110,6 @@ export function DeleteMetricModal({ isOpen, onClose, record, onSuccess, type = '
             </div>
           )}
         </div>
-
-        <div className="grid grid-cols-2 gap-3">
-          <Button variant="outline" onClick={onClose} className="h-11 rounded-xl font-bold">
-            {t('History.cancel')}
-          </Button>
-          <Button variant="destructive" onClick={handleDelete} disabled={isSubmitting} className="h-11 rounded-xl font-bold">
-            {isSubmitting && <Loader2 className="animate-spin" />}
-            {t('History.delete')}
-          </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
+    </ConfirmDialog>
   );
 }
