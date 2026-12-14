@@ -9,6 +9,7 @@ import { StatusValue, BloodPressureValue } from '@/components/ui/StatusValue';
 import { useMetricManager } from '@/hooks/useMetricManager';
 import { TableCell, TableRow } from '@/components/ui/table';
 import { ActionsCell, DateCell, Empty, NoteCell } from './RowParts';
+import { SourceMark } from '@/components/ui/SourceMark';
 import { useItemMotion } from '@/lib/item-motion';
 
 const pill = 'text-xs text-muted-foreground bg-background px-2 py-1 rounded-md border border-border';
@@ -50,7 +51,7 @@ export function MetricRow({
 
   return (
     <TableRow className={`hover:bg-hover transition-colors border-l-4 ${rowStyles.border} ${motion} ${className}`}>
-      {isColumnVisible('createdAt') && <DateCell date={new Date(metric.createdAt)} authorId={metric.createdById} timeClassName="text-muted-foreground" />}
+      {isColumnVisible('createdAt') && <DateCell date={new Date(metric.createdAt)} authorId={metric.createdById} timeClassName="text-muted-foreground" mark={<SourceMark metric={metric} />} />}
 
       {isColumnVisible('bloodPressure') && (
         <TableCell>

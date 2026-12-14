@@ -14,7 +14,7 @@ export const Empty = ({ faint = false }: { faint?: boolean }) => (
   <span className={faint ? 'text-muted-foreground/10' : 'text-muted-foreground/30'}>-</span>
 );
 
-export function DateCell({ date, timeClassName, authorId }: { date: Date; timeClassName: string; authorId?: string | null }) {
+export function DateCell({ date, timeClassName, authorId, mark }: { date: Date; timeClassName: string; authorId?: string | null; mark?: React.ReactNode }) {
   const locale = useLocale();
   const t = useTranslations('History');
   const author = useAuthorName(authorId);
@@ -25,8 +25,9 @@ export function DateCell({ date, timeClassName, authorId }: { date: Date; timeCl
     >
       <div className="flex flex-col">
         <span>{date.toLocaleDateString(locale, { timeZone: APP_TIME_ZONE })}</span>
-        <span className={`text-xs font-normal ${timeClassName}`}>
+        <span className={`flex items-center gap-1 text-xs font-normal ${timeClassName}`}>
           {date.toLocaleTimeString(locale, { timeZone: APP_TIME_ZONE, hour: '2-digit', minute: '2-digit' })}
+          {mark}
         </span>
       </div>
     </TableCell>

@@ -785,4 +785,12 @@ test('medir el pulso con una banda Bluetooth rellena el formulario y guarda su o
   await page.getByRole('button', { name: 'Guardar' }).click();
   expect((await sent).postDataJSON()).toMatchObject({ pulse: 72, source: 'bluetooth', sourceName: 'H6M 123' });
   await expect(page.getByText('Bluetooth · H6M 123')).toHaveCount(0);
+
+  // La fila lleva la marca del aparato y el informe lo dice al pie.
+  const mark = page.getByRole('row').getByRole('button', { name: 'Bluetooth · H6M 123' }).first();
+  await mark.click();
+  await expect(mark).toHaveText('H6M 123');
+  await page.getByTitle('Informe para el médico (PDF)').click();
+  await page.getByRole('button', { name: 'Generar', exact: true }).click();
+  await expect(page.getByText(/con un aparato \(H6M 123\)/)).toBeVisible();
 });

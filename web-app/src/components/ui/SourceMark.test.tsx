@@ -1,0 +1,23 @@
+// @vitest-environment jsdom
+import { describe, it, expect } from 'vitest';
+import { fireEvent, screen } from '@testing-library/react';
+import { renderWithIntl } from '@/test/render';
+import type { Metric } from '@/types/metrics';
+import { SourceMark } from './SourceMark';
+
+const metric = (extra: Partial<Metric>): Metric => ({ id: '1', createdAt: '2026-12-01T10:00:00Z', pulse: 72, ...extra });
+
+describe('SourceMark', () => {
+  it('no sale en las mediciones escritas a mano', () => {
+    renderWithIntl(<SourceMark metric={metric({ source: 'manual' })} />);
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('dice con qué aparato se midió, y al tocarlo se lee', () => {
+    renderWithIntl(<SourceMark metric={metric({ source: 'bluetooth', sourceName: 'H6M 123' })} />);
+    const mark = screen.getByRole('button', { name: 'Bluetooth · H6M 123' });
+    expect(screen.queryByText('H6M 123')).toBeNull();
+    fireEvent.click(mark);
+    expect(screen.getByText('H6M 123')).toBeInTheDocument();
+  });
+});

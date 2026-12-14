@@ -15,6 +15,7 @@ import { DeleteMetricModal } from '@/components/modals/DeleteMetricModal';
 import { CardActions, CardDate, StatusChip, STATUS_STRIPE } from '@/components/ui/card-parts';
 import type { DataChange } from '@/types/metrics';
 import { useItemMotion } from '@/lib/item-motion';
+import { SourceMark } from '@/components/ui/SourceMark';
 import { useModalTarget } from '@/hooks/useModalTarget';
 
 interface MetricCardProps {
@@ -67,7 +68,7 @@ export function MetricCard({ data, onRefresh }: MetricCardProps) {
         <div className="p-4 flex flex-col gap-3">
           <div className="flex items-start justify-between gap-2">
             <div className="flex flex-col min-w-0">
-              <CardDate date={new Date(data.createdAt)} authorId={data.createdById} color={STATUS_STRIPE[status]} />
+              <CardDate date={new Date(data.createdAt)} authorId={data.createdById} color={STATUS_STRIPE[status]} mark={<SourceMark metric={data} />} />
               {main && (
                 <>
                   <div className="mt-1 flex items-baseline gap-1.5">

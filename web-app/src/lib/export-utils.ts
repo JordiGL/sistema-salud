@@ -1,3 +1,4 @@
+import { fromDevice } from '@/lib/source';
 import type { HealthEvent, Metric } from "@/types/metrics";
 import type { ThresholdConfig } from "@/types/thresholds";
 import { APP_TIME_ZONE } from "@/config/time";
@@ -47,7 +48,7 @@ const formatDataForExport = (data: ExportItem[], t: Translate, locale?: string):
   // Más reciente primero, mediciones y eventos mezclados por fecha.
   const sorted = [...data].sort((a, b) => new Date(itemDate(b)).getTime() - new Date(itemDate(a)).getTime());
   const hasEvents = sorted.some(isEvent);
-  const fromSensor = (row: ExportItem) => !isEvent(row) && !!row.source && row.source !== 'manual';
+  const fromSensor = (row: ExportItem) => !isEvent(row) && fromDevice(row);
   const hasSensor = sorted.some(fromSensor);
   const clean = (notes?: string | null) => (notes ? notes.replace(/(\r\n|\n|\r)/gm, " ") : "-");
 

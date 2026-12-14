@@ -202,6 +202,7 @@
     "danger": "Alerta"
   },
   "Report": {
+    "fromDevice": "{count, plural, one {# medición del periodo se tomó} other {# mediciones del periodo se tomaron}} con un aparato ({devices}).",
     "button": "Informe",
     "buttonTitle": "Informe para el médico (PDF)",
     "dialogTitle": "Informe para el médico",

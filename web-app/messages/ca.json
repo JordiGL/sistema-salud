@@ -202,6 +202,7 @@
     "danger": "Alerta"
   },
   "Report": {
+    "fromDevice": "{count, plural, one {# mesura del període s'ha pres} other {# mesures del període s'han pres}} amb un aparell ({devices}).",
     "button": "Informe",
     "buttonTitle": "Informe per al metge (PDF)",
     "dialogTitle": "Informe per al metge",

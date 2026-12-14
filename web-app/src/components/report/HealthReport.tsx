@@ -11,6 +11,7 @@ import {
   REPORT_CHARTS, REPORT_MEASURES, SIMPLE_ALERTS, changePct, filterPeriod, lastEventPerType, summarize,
   type ReportEvents, type ReportPeriod, type ReportSection, type ReportType,
 } from '@/lib/report';
+import { fromDevice } from '@/lib/source';
 import { APP_TIME_ZONE } from '@/config/time';
 import { CHART_CONFIGS } from '@/components/charts/chart-configs';
 import { StatusValue } from '@/components/ui/StatusValue';
@@ -72,6 +73,10 @@ export function HealthReport({ type, eventsMode = 'all', metrics, events, thresh
     new Date(value).toLocaleDateString(locale, { timeZone: APP_TIME_ZONE, day: '2-digit', month: '2-digit', year: '2-digit' });
   const measureName = (key: keyof MetricStatuses) => tAll(`Thresholds.metrics.${key}`);
   const eventName = (type: string) => { try { return tAll(`HealthEvents.types.${type}`); } catch { return type; } };
+
+  // Cuántas de las mediciones del periodo se tomaron con un aparato, y con cuáles.
+  const measured = inPeriod.metrics.filter(m => fromDevice(m) && measures.some(ms => ms.getValue(m) !== null));
+  const devices = [...new Set(measured.map(m => m.sourceName).filter(Boolean))].join(', ');
 
   const full = type === 'full';
   // Último de cada tipo: el más reciente hasta el final del periodo, aunque sea de antes.
@@ -236,6 +241,12 @@ export function HealthReport({ type, eventsMode = 'all', metrics, events, thresh
                 </table>
               </div>
           </Section>
+        )}
+
+        {measured.length > 0 && (
+          <p className="mt-8 border-t border-border pt-2 text-xs text-muted-foreground break-inside-avoid">
+            {t('fromDevice', { count: measured.length, devices: devices || '—' })}
+          </p>
         )}
       </main>
     </div>
