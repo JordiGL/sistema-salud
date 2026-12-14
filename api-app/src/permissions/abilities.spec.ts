@@ -43,6 +43,12 @@ const TABLE: Record<Subject, Partial<Record<Action, readonly Role[]>>> = {
   },
   ProfileAlerts: { read: ROLES, update: ROLES },
   Reminder: { read: ROLES, update: ['owner', 'editor'], test: ROLES },
+  Device: {
+    read: ROLES,
+    create: ['owner', 'editor'],
+    update: ['owner', 'editor'],
+    delete: ['owner', 'editor'],
+  },
   Account: {},
 };
 const ACTIONS: Action[] = [

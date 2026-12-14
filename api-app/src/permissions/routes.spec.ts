@@ -2,6 +2,7 @@
 // deja pasar a nadie, y este test lo avisa antes de desplegar.
 import 'reflect-metadata';
 import { describe, it, expect } from 'vitest';
+import { DevicesController } from '../devices/presentation/devices.controller.js';
 import { AdminController } from '../admin/presentation/admin.controller.js';
 import { HealthController } from '../health/presentation/health.controller.js';
 import {
@@ -14,6 +15,7 @@ import { AbilityGuard, CHECK_ABILITY } from './ability.guard.js';
 
 const CONTROLLERS = [
   AdminController,
+  DevicesController,
   HealthController,
   NotificationsController,
   ProfileReminderController,

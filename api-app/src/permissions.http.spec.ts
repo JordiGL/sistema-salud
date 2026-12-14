@@ -18,6 +18,8 @@ import { SettingsRepository } from './settings/persistence/settings.repository.j
 import { memorySettingsRepository } from './settings/persistence/memory-settings.repository.js';
 import { PushSubscriptionRepository } from './notifications/persistence/push-subscription.repository.js';
 import { memoryPushSubscriptionRepository } from './notifications/persistence/memory-push-subscription.repository.js';
+import { DeviceRepository } from './devices/persistence/device.repository.js';
+import { memoryDeviceRepository } from './devices/persistence/memory-device.repository.js';
 import { LoginRateLimiter } from './auth/business/login-rate-limiter.js';
 import { PasskeyRepository } from './auth/persistence/passkey.repository.js';
 import { memoryPasskeyRepository } from './auth/persistence/memory-passkey.repository.js';
@@ -72,6 +74,8 @@ describe('permisos por ruta', () => {
       .useValue(memoryPasskeyRepository())
       .overrideProvider(SettingsRepository)
       .useValue(memorySettingsRepository())
+      .overrideProvider(DeviceRepository)
+      .useValue(memoryDeviceRepository())
       .overrideProvider(PushSubscriptionRepository)
       .useValue(memoryPushSubscriptionRepository())
       .compile();
@@ -249,6 +253,37 @@ describe('permisos por ruta', () => {
     [
       MEMBERS,
       ['probar recordatorio', 'post', (c) => `${c.base}/reminder/test`],
+    ],
+    [MEMBERS, ['ver bases', 'get', (c) => `${c.base}/devices`]],
+    [
+      MEMBERS,
+      ['ver opciones de la base', 'get', (c) => `${c.base}/devices/options`],
+    ],
+    [
+      MEMBERS,
+      ['ver la pausa de avisos', 'get', (c) => `${c.base}/devices/pause`],
+    ],
+    [
+      WRITERS,
+      ['añadir base', 'post', (c) => `${c.base}/devices`, { name: 'Casa' }],
+    ],
+    [
+      WRITERS,
+      [
+        'cambiar opciones de la base',
+        'put',
+        (c) => `${c.base}/devices/options`,
+        {},
+      ],
+    ],
+    [
+      WRITERS,
+      [
+        'pausar avisos',
+        'put',
+        (c) => `${c.base}/devices/pause`,
+        { minutes: 60 },
+      ],
     ],
   ];
 

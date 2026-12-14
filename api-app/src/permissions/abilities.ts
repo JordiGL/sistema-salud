@@ -36,6 +36,8 @@ export type Subject =
   /** Avisos de un perfil que recibe la propia cuenta. */
   | 'ProfileAlerts'
   | 'Reminder'
+  /** Bases en casa del perfil. */
+  | 'Device'
   /** Cuentas de usuario (administración). */
   | 'Account';
 
@@ -74,6 +76,7 @@ export function defineAbility(who: Who, role: Role | null): AppAbility {
       'Member',
       'ProfileAlerts',
       'Reminder',
+      'Device',
     ]);
     // Cosas de la propia cuenta: valen también para quien solo lee.
     can('update', 'ProfileAlerts');
@@ -81,7 +84,7 @@ export function defineAbility(who: Who, role: Role | null): AppAbility {
     can('delete', 'Member', { userId: who.id }); // dejar el perfil
 
     if (role === 'owner' || role === 'editor') {
-      can(['create', 'update', 'delete'], ['Metric', 'Event']);
+      can(['create', 'update', 'delete'], ['Metric', 'Event', 'Device']);
       can('update', ['Thresholds', 'Reminder']);
     }
 

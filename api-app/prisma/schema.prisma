@@ -24,6 +24,9 @@ model HealthMetric {
   source             String   @default("manual")
   /// Nombre del aparato que la midió (null en las hechas a mano).
   sourceName         String?
+  /// Base que la envió (null en las demás, o si la base se ha borrado).
+  deviceId           String?
+  device             Device?  @relation(fields: [deviceId], references: [id], onDelete: SetNull)
   /// Perfil (persona) al que pertenece la medición.
   profileId          String
   profile            Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
@@ -108,6 +111,7 @@ model Profile {
   metrics  HealthMetric[]
   events   HealthEvent[]
   settings Setting[]
+  devices  Device[]
 
   @@map("profiles")
 }
@@ -151,6 +155,32 @@ model UserModule {
 
   @@id([userId, module])
   @@map("user_modules")
+}
+
+/// Base en casa (MEJORAS-11): envía mediciones a un perfil con su propio token.
+model Device {
+  id            String    @id @default(uuid())
+  profileId     String
+  profile       Profile   @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  name          String
+  /// SHA-256 del token. El token solo se ve una vez, al dar de alta la base.
+  tokenHash     String    @unique
+  /// Cuenta que la dio de alta.
+  createdById   String?
+  createdAt     DateTime  @default(now())
+  /// Última vez que la base ha hablado con la API.
+  lastSeenAt    DateTime?
+  /// Última lectura válida de la banda.
+  lastReadingAt DateTime?
+  /// Batería de la banda (%), si la informa.
+  battery       Int?
+  /// Revocada: su token deja de valer. La fila se conserva por sus mediciones.
+  revokedAt     DateTime?
+
+  metrics HealthMetric[]
+
+  @@index([profileId])
+  @@map("devices")
 }
 
 // Configuracion de cada perfil (clave -> JSON): umbrales clinicos, recordatorio...

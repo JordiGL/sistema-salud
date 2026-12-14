@@ -1,0 +1,222 @@
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
+import { Test } from '@nestjs/testing';
+import type { INestApplication } from '@nestjs/common';
+import request from 'supertest';
+import { randomUUID } from 'node:crypto';
+import { AppModule } from './app.module.js';
+import { configureApp } from './app.setup.js';
+import { PrismaService } from './database/persistence/prisma.service.js';
+import { HealthRepository } from './health/persistence/health.repository.js';
+import { memoryHealthRepository } from './health/persistence/memory-health.repository.js';
+import { UserRepository } from './auth/persistence/user.repository.js';
+import { memoryUserRepository } from './auth/persistence/memory-user.repository.js';
+import { ProfileRepository } from './profiles/persistence/profile.repository.js';
+import { memoryProfileRepository } from './profiles/persistence/memory-profile.repository.js';
+import { SettingsRepository } from './settings/persistence/settings.repository.js';
+import { memorySettingsRepository } from './settings/persistence/memory-settings.repository.js';
+import { PushSubscriptionRepository } from './notifications/persistence/push-subscription.repository.js';
+import { memoryPushSubscriptionRepository } from './notifications/persistence/memory-push-subscription.repository.js';
+import { LoginRateLimiter } from './auth/business/login-rate-limiter.js';
+import { DeviceRepository } from './devices/persistence/device.repository.js';
+import { memoryDeviceRepository } from './devices/persistence/memory-device.repository.js';
+
+const account = { id: 'ana', email: 'ana@example.com', password: 'secreto' };
+
+describe('bases en casa', () => {
+  let app: INestApplication;
+  let session: { Authorization: string };
+  let base: string;
+  const devices = memoryDeviceRepository();
+  const api = () =>
+    request(app.getHttpServer() as Parameters<typeof request>[0]);
+
+  beforeAll(async () => {
+    vi.stubEnv('JWT_SECRET', 'secreto-de-prueba');
+    vi.stubEnv('VAPID_PRIVATE_KEY', '');
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(PrismaService)
+      .useValue({ $disconnect: () => Promise.resolve() })
+      .overrideProvider(HealthRepository)
+      .useValue(memoryHealthRepository())
+      .overrideProvider(UserRepository)
+      .useValue(memoryUserRepository(account))
+      .overrideProvider(LoginRateLimiter)
+      .useValue({ hit: () => Promise.resolve(true) })
+      .overrideProvider(ProfileRepository)
+      .useValue(memoryProfileRepository([], { ana: account }))
+      .overrideProvider(SettingsRepository)
+      .useValue(memorySettingsRepository())
+      .overrideProvider(PushSubscriptionRepository)
+      .useValue(memoryPushSubscriptionRepository())
+      .overrideProvider(DeviceRepository)
+      .useValue(devices)
+      .compile();
+    app = moduleRef.createNestApplication({ logger: false });
+    configureApp(app);
+    await app.init();
+
+    const login = await api()
+      .post('/auth/login')
+      .send({ email: account.email, password: account.password })
+      .expect(200);
+    session = {
+      Authorization: `Bearer ${(login.body as { access_token: string }).access_token}`,
+    };
+    const profile = await api()
+      .post('/profiles')
+      .set(session)
+      .send({ name: 'Casa' })
+      .expect(201);
+    base = `/profiles/${(profile.body as { id: string }).id}`;
+  });
+
+  afterAll(async () => {
+    await app?.close();
+    vi.unstubAllEnvs();
+  });
+
+  /** Da de alta una base y devuelve su id y la cabecera con su token. */
+  async function newDevice() {
+    const res = await api()
+      .post(`${base}/devices`)
+      .set(session)
+      .send({ name: ' Salón ' })
+      .expect(201);
+    const { device, token } = res.body as {
+      device: { id: string; name: string };
+      token: string;
+    };
+    return { ...device, token, auth: { Authorization: `Bearer ${token}` } };
+  }
+  const measurement = (extra: object = {}) => ({
+    clientId: randomUUID(),
+    createdAt: new Date().toISOString(),
+    pulse: 72,
+    sourceName: 'H6M 123',
+    ...extra,
+  });
+  const send = (auth: { Authorization: string }, measurements: object[]) =>
+    api().post('/devices/metrics').set(auth).send({ measurements });
+
+  it('el token solo se ve al crearla y no se guarda en claro', async () => {
+    const device = await newDevice();
+    expect(device.name).toBe('Salón');
+    expect(device.token).toMatch(/^vtl_.{43}$/);
+    const list = await api().get(`${base}/devices`).set(session).expect(200);
+    expect(JSON.stringify(list.body)).not.toContain('token');
+    expect(JSON.stringify(devices.rows)).not.toContain(device.token);
+  });
+
+  it('el token de una base solo sirve para las rutas de las bases', async () => {
+    const { auth } = await newDevice();
+    await api().get(`${base}/metrics`).set(auth).expect(401);
+    await api().get('/devices/config').set(session).expect(401);
+    await api().get('/devices/config').expect(401);
+  });
+
+  it('guarda las mediciones como de la base, sin duplicar al reenviar', async () => {
+    const { auth } = await newDevice();
+    const one = measurement();
+    for (let i = 0; i < 2; i++) {
+      const res = await send(auth, [one]).expect(200);
+      expect(res.body).toEqual({ accepted: [one.clientId], rejected: [] });
+    }
+    const metrics = await api().get(`${base}/metrics`).set(session).expect(200);
+    const saved = (metrics.body as { id: string }[]).filter(
+      (m) => m.id === one.clientId,
+    );
+    expect(saved).toEqual([
+      expect.objectContaining({
+        pulse: 72,
+        source: 'device',
+        sourceName: 'H6M 123',
+      }),
+    ]);
+  });
+
+  it('rechaza una a una las que no se guardarán nunca, sin tirar el lote', async () => {
+    const { auth } = await newDevice();
+    const good = measurement();
+    const later = new Date(Date.now() + 3_600_000).toISOString();
+    const res = await send(auth, [
+      measurement({ pulse: 400 }),
+      measurement({ createdAt: '2020-01-01T00:00:00Z' }),
+      measurement({ createdAt: later }),
+      measurement({ pulse: undefined }),
+      measurement({ notes: 'no permitido' }),
+      good,
+    ]).expect(200);
+    const body = res.body as {
+      accepted: string[];
+      rejected: { reason: string }[];
+    };
+    expect(body.accepted).toEqual([good.clientId]);
+    expect(body.rejected.map((r) => r.reason)).toEqual([
+      'INVALID: pulse',
+      'TOO_OLD',
+      'FUTURE_DATE',
+      'NO_VALUES',
+      'INVALID: notes',
+    ]);
+  });
+
+  it('un lote vacío o de más de 100 se rechaza entero', async () => {
+    const { auth } = await newDevice();
+    await send(auth, []).expect(400);
+    await send(
+      auth,
+      Array.from({ length: 101 }, () => measurement()),
+    ).expect(400);
+  });
+
+  it('revocada, su token deja de valer y desaparece de la lista', async () => {
+    const { id, auth } = await newDevice();
+    await api().delete(`${base}/devices/${id}`).set(session).expect(204);
+    await send(auth, [measurement()]).expect(401);
+    const list = await api().get(`${base}/devices`).set(session).expect(200);
+    expect((list.body as { id: string }[]).map((d) => d.id)).not.toContain(id);
+    await api().delete(`${base}/devices/${id}`).set(session).expect(404);
+  });
+
+  it('la base recibe umbrales, medidas y las opciones elegidas', async () => {
+    const { auth } = await newDevice();
+    const options = {
+      historyMinutes: 30,
+      sustainedMinutes: 3,
+      alertPauseMinutes: 60,
+      offlineNotify: true,
+    };
+    const save = (body: object) =>
+      api().put(`${base}/devices/options`).set(session).send(body);
+    await save(options).expect(200);
+    await save({ ...options, historyMinutes: 1 }).expect(400);
+    const res = await api().get('/devices/config').set(auth).expect(200);
+    expect(res.body).toMatchObject({ options });
+    expect(res.body).toHaveProperty('thresholds');
+    expect(res.body).toHaveProperty('measures');
+  });
+
+  it('el latido guarda la última lectura y la batería', async () => {
+    const { id, auth } = await newDevice();
+    await api()
+      .post('/devices/heartbeat')
+      .set(auth)
+      .send({ battery: 80, lastReadingAt: new Date().toISOString() })
+      .expect(204);
+    const row = devices.rows.find((d) => d.id === id)!;
+    expect(row.battery).toBe(80);
+    expect(row.lastSeenAt).not.toBeNull();
+    expect(row.lastReadingAt).not.toBeNull();
+  });
+
+  it('la pausa de avisos caduca y se puede quitar', async () => {
+    const pause = (minutes: number) =>
+      api().put(`${base}/devices/pause`).set(session).send({ minutes });
+    const get = () => api().get(`${base}/devices/pause`).set(session);
+    await pause(60).expect(200);
+    expect((await get()).body).toEqual({ until: expect.any(String) as string });
+    await pause(0).expect(200);
+    expect((await get()).body).toEqual({ until: null });
+    await pause(481).expect(400);
+  });
+});

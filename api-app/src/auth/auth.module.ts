@@ -52,6 +52,8 @@ import { PasskeyLoginController } from './presentation/passkey-login.controller.
     UserRepository,
     PasskeyRepository,
     ModuleGuard,
+    // Para limitar también las peticiones de las bases.
+    LoginRateLimiter,
   ],
 })
 export class AuthModule {}

@@ -43,8 +43,9 @@ const {
   healthEvents,
   settings,
   pushSubscriptions,
-  // Las copias anteriores a las huellas no la tienen.
+  // Las copias anteriores a las huellas y a las bases no las tienen.
   passkeys = [],
+  devices = [],
 } = backup.tables;
 
 console.log(`Copia del ${backup.createdAt}:`);
@@ -66,6 +67,8 @@ const results = await prisma.$transaction([
   prisma.profileMember.createMany({ data: profileMembers, skipDuplicates: true }),
   prisma.profileAlert.createMany({ data: profileAlerts, skipDuplicates: true }),
   prisma.userModule.createMany({ data: userModules, skipDuplicates: true }),
+  // Antes que las mediciones, que dicen de qué base vienen.
+  prisma.device.createMany({ data: devices, skipDuplicates: true }),
   prisma.healthMetric.createMany({ data: healthMetrics, skipDuplicates: true }),
   prisma.healthEvent.createMany({ data: healthEvents, skipDuplicates: true }),
   prisma.setting.createMany({
@@ -85,6 +88,7 @@ const names = [
   'profileMembers',
   'profileAlerts',
   'userModules',
+  'devices',
   'healthMetrics',
   'healthEvents',
   'settings',

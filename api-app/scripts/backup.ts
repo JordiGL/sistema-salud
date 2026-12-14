@@ -30,6 +30,7 @@ const TABLES = {
   profileMembers: 'profile_members',
   profileAlerts: 'profile_alerts',
   userModules: 'user_modules',
+  devices: 'devices',
   healthMetrics: 'health_metrics',
   healthEvents: 'health_events',
   settings: 'Setting',

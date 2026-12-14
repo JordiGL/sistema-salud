@@ -24,11 +24,13 @@ La app separa **cuentas** (quién entra, con correo y contraseña) y **perfiles*
 | En un perfil | Lector | Editor | Propietario |
 |---|:---:|:---:|:---:|
 | Ver mediciones, eventos, umbrales y medidas | ✅ | ✅ | ✅ |
+| Ver las bases en casa y sus opciones ¹ | ✅ | ✅ | ✅ |
 | Descargar y hacer informes ¹ | ✅ | ✅ | ✅ |
 | Elegir sus propios avisos y probar el recordatorio ¹ | ✅ | ✅ | ✅ |
 | Dejar el perfil | ✅ | ✅ | ✅ |
 | Añadir, cambiar y borrar mediciones y eventos | ❌ | ✅ | ✅ |
 | Cambiar umbrales ¹ y recordatorio ¹ | ❌ | ✅ | ✅ |
+| Añadir, ajustar y revocar bases en casa ¹ | ❌ | ✅ | ✅ |
 | Elegir las medidas que se llevan | ❌ | ❌ | ✅ |
 | Cambiar el nombre o borrar el perfil | ❌ | ❌ | ✅ |
 | Dar, cambiar y quitar accesos | ❌ | ❌ | ✅ |
@@ -60,6 +62,10 @@ Todo lo anterior lo garantizan la web y la API. **Quien tenga acceso directo a l
 ## Aparatos de medida
 
 Si una medición se toma con un aparato Bluetooth (MEJORAS-21), se guarda junto a ella que vino de un aparato y **el nombre con el que se anuncia** (por ejemplo, «H6M 123»), no su identificador Bluetooth. Los datos van del aparato a la app y de la app a la API, sin pasar por la app ni la nube del fabricante.
+
+## La base en casa
+
+Una base (MEJORAS-11) envía mediciones a **un solo perfil** con su propio token, no con tu contraseña. Con él solo puede enviar mediciones y leer los umbrales, las medidas y las opciones de vigilancia de ese perfil: **no puede leer el historial**, ni borrar nada, ni ver otros perfiles. Del token solo se guarda su huella (hash). Si se pierde la base, se revoca y deja de valer al momento. Se guardan también el nombre que le pongas, cuándo se conectó por última vez y la batería de la banda.
 
 ## La huella
 
