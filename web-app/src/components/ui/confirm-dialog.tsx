@@ -50,7 +50,7 @@ export function ConfirmDialog({
   noAutoFocus?: boolean;
   /** «Atrás» la cierra (false si quien la abre gestiona el historial). */
   closeOnBack?: boolean;
-  onConfirm: () => void;
+  onConfirm?: () => void;
   onCancel: () => void;
 }) {
   const Body = asForm ? 'form' : 'div';
@@ -67,7 +67,7 @@ export function ConfirmDialog({
             asForm
               ? (e: React.FormEvent) => {
                   e.preventDefault();
-                  if (!confirmDisabled) onConfirm();
+                  if (!confirmDisabled) onConfirm?.();
                 }
               : undefined
           }

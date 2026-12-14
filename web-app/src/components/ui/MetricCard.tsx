@@ -30,6 +30,8 @@ interface CardValue {
   value: ReactNode;
   unit: string;
   extra?: ReactNode;
+  /** Icono del aparato con el que se midió. */
+  mark?: ReactNode;
 }
 
 /**
@@ -52,7 +54,7 @@ export function MetricCard({ data, onRefresh }: MetricCardProps) {
     key: 'bp', icon: Activity, label: t('Form.bpLabel'), unit: 'mmHg',
     value: <BloodPressureValue sys={bp?.sys ?? 0} dia={bp?.dia ?? 0} sysStatus={statuses?.systolic ?? 'normal'} diaStatus={statuses?.diastolic ?? 'normal'} separatorClassName="text-muted-foreground font-light mx-0.5" />,
   });
-  if (data.pulse) values.push({ key: 'pulse', icon: Heart, label: t('Form.pulseLabel'), unit: 'bpm', value: <StatusValue value={data.pulse} status={statuses?.pulse ?? 'normal'} /> });
+  if (data.pulse) values.push({ key: 'pulse', icon: Heart, label: t('Form.pulseLabel'), unit: 'bpm', value: <StatusValue value={data.pulse} status={statuses?.pulse ?? 'normal'} />, mark: <SourceMark metric={data} value="pulse" /> });
   if (data.spo2) values.push({ key: 'spo2', icon: Droplets, label: keepCase(t('Form.spo2Label')), unit: '%', value: <StatusValue value={data.spo2} status={statuses?.spo2 ?? 'normal'} /> });
   if (data.ca125) values.push({ key: 'ca125', icon: TestTube, label: t('Form.ca125Label'), unit: 'U/mL', value: <StatusValue value={data.ca125} status={statuses?.ca125 ?? 'normal'} /> });
   if (data.weight) values.push({
@@ -68,12 +70,13 @@ export function MetricCard({ data, onRefresh }: MetricCardProps) {
         <div className="p-4 flex flex-col gap-3">
           <div className="flex items-start justify-between gap-2">
             <div className="flex flex-col min-w-0">
-              <CardDate date={new Date(data.createdAt)} authorId={data.createdById} color={STATUS_STRIPE[status]} mark={<SourceMark metric={data} />} />
+              <CardDate date={new Date(data.createdAt)} authorId={data.createdById} color={STATUS_STRIPE[status]} />
               {main && (
                 <>
                   <div className="mt-1 flex items-baseline gap-1.5">
                     <span className="text-3xl font-bold tracking-tight">{main.value}</span>
                     <span className="text-sm text-muted-foreground">{main.unit}</span>
+                    {main.mark}
                   </div>
                   <span className="text-xs text-muted-foreground flex items-center gap-1">
                     <main.icon size={12} /> {main.label}
@@ -96,6 +99,7 @@ export function MetricCard({ data, onRefresh }: MetricCardProps) {
                   <span className="sr-only">{it.label}</span>
                   <span className="font-bold">{it.value}</span>
                   <span className="text-xs text-muted-foreground">{it.unit}</span>
+                  {it.mark}
                   {it.extra && <span className="text-xs text-muted-foreground flex items-center gap-0.5"><MapPin size={10} />{it.extra}</span>}
                 </span>
               ))}

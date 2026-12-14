@@ -51,7 +51,7 @@ export function MetricRow({
 
   return (
     <TableRow className={`hover:bg-hover transition-colors border-l-4 ${rowStyles.border} ${motion} ${className}`}>
-      {isColumnVisible('createdAt') && <DateCell date={new Date(metric.createdAt)} authorId={metric.createdById} timeClassName="text-muted-foreground" mark={<SourceMark metric={metric} />} />}
+      {isColumnVisible('createdAt') && <DateCell date={new Date(metric.createdAt)} authorId={metric.createdById} timeClassName="text-muted-foreground" />}
 
       {isColumnVisible('bloodPressure') && (
         <TableCell>
@@ -69,7 +69,12 @@ export function MetricRow({
         </TableCell>
       )}
       {isColumnVisible('pulse') && (
-        <TableCell className="font-medium">{metric.pulse ? <StatusValue value={metric.pulse} status={status('pulse')} /> : <Empty />}</TableCell>
+        <TableCell className="font-medium">{metric.pulse ? (
+          <span className="inline-flex items-center gap-1">
+            <StatusValue value={metric.pulse} status={status('pulse')} />
+            <SourceMark metric={metric} value="pulse" />
+          </span>
+        ) : <Empty />}</TableCell>
       )}
       {isColumnVisible('spo2') && (
         <TableCell className="font-medium">{metric.spo2 ? <StatusValue value={metric.spo2} status={status('spo2')} /> : <Empty />}</TableCell>

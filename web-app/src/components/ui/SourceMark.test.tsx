@@ -9,15 +9,15 @@ const metric = (extra: Partial<Metric>): Metric => ({ id: '1', createdAt: '2026-
 
 describe('SourceMark', () => {
   it('no sale en las mediciones escritas a mano', () => {
-    renderWithIntl(<SourceMark metric={metric({ source: 'manual' })} />);
+    renderWithIntl(<SourceMark metric={metric({ source: 'manual' })} value="pulse" />);
     expect(screen.queryByRole('button')).toBeNull();
   });
 
-  it('dice con qué aparato se midió, y al tocarlo se lee', () => {
-    renderWithIntl(<SourceMark metric={metric({ source: 'bluetooth', sourceName: 'H6M 123' })} />);
+  it('dice con qué aparato se midió, y al tocarlo se abre una ventana', () => {
+    renderWithIntl(<SourceMark metric={metric({ source: 'bluetooth', sourceName: 'H6M 123' })} value="pulse" />);
     const mark = screen.getByRole('button', { name: 'Bluetooth · H6M 123' });
-    expect(screen.queryByText('H6M 123')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
     fireEvent.click(mark);
-    expect(screen.getByText('H6M 123')).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Pulso' })).toHaveTextContent(/72bpm.*Bluetooth · H6M 123/);
   });
 });

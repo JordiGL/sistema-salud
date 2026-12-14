@@ -14,6 +14,7 @@ Consultar **siempre** antes de crear o cambiar una ventana. Todas deben verse ig
 | Cuerpo (`children`) | Detalle o campos |
 | Botones | «Cancelar» y un verbo corto: una palabra si basta, porque el título ya dice qué («Generar», «Quitar», «Borrar»; no «Generar informe» ni «Aceptar»). Al final del contenido, a la derecha y uno al lado del otro; si no cabe, se llega desplazando |
 | Sin confirmar | Si la ventana solo espera (medir con un aparato), solo «Cancelar»: nada de un botón apagado. El de confirmar aparece cuando hay algo que hacer («Repetir») |
+| Solo mostrar algo | (una nota, el valor de un aparato) También `ConfirmDialog`, sin `confirmLabel`: el único botón es «Cerrar» |
 | `destructive` | Solo si se borra o se quita algo |
 
 - **Con campos:** `asForm`, y `autoFocus` en el primer campo. Enter confirma.
