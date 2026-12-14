@@ -13,3 +13,6 @@ export const EVENT_TYPES = [
   'HOSPITALIZATION',
   'OTHER',
 ];
+
+/** Orígenes que puede indicar una cuenta ("device" es de las bases). */
+export const SESSION_SOURCES = ['manual', 'bluetooth'] as const;

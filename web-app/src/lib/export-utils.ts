@@ -47,6 +47,8 @@ const formatDataForExport = (data: ExportItem[], t: Translate, locale?: string):
   // Más reciente primero, mediciones y eventos mezclados por fecha.
   const sorted = [...data].sort((a, b) => new Date(itemDate(b)).getTime() - new Date(itemDate(a)).getTime());
   const hasEvents = sorted.some(isEvent);
+  const fromSensor = (row: ExportItem) => !isEvent(row) && !!row.source && row.source !== 'manual';
+  const hasSensor = sorted.some(fromSensor);
   const clean = (notes?: string | null) => (notes ? notes.replace(/(\r\n|\n|\r)/gm, " ") : "-");
 
   return sorted.map((row) => {
@@ -56,6 +58,14 @@ const formatDataForExport = (data: ExportItem[], t: Translate, locale?: string):
     };
     // La columna de evento solo aparece si hay alguno.
     if (hasEvents) base[t("Export.event")] = isEvent(row) ? t(`HealthEvents.types.${row.type}`) : "-";
+    // Y la de origen, solo si hay algo medido con un aparato.
+    if (hasSensor) {
+      base[t("Export.source")] = isEvent(row)
+        ? "-"
+        : fromSensor(row)
+          ? [t(`Export.sources.${row.source}`), row.sourceName].filter(Boolean).join(" · ")
+          : t("Export.sources.manual");
+    }
 
     if (isEvent(row)) {
       return {

@@ -15,6 +15,8 @@ export interface CreateHealthData {
   notes?: string;
   createdAt?: string;
   clientId?: string;
+  source?: string;
+  sourceName?: string;
 }
 
 export interface CreateEventData {
@@ -108,7 +110,7 @@ export class HealthService {
 
     // Reenvío de un registro que ya se guardó: se devuelve, sin duplicar ni volver a avisar.
     // Si el id ya existe en otro perfil, la base de datos lo rechaza (409).
-    const { clientId, ...fields } = data;
+    const { clientId, source, sourceName, ...fields } = data;
     const existing =
       clientId && (await this.repository.findMetric(profileId, clientId));
     if (existing) return existing;
@@ -116,6 +118,7 @@ export class HealthService {
     const created = await this.repository.createMetric(profileId, {
       ...fields,
       ...(clientId ? { id: clientId } : {}),
+      ...(source === 'bluetooth' ? { source, sourceName } : {}),
       // Siempre la cuenta de la sesión, nunca lo que diga la petición.
       createdById: authorId ?? null,
     });
@@ -147,14 +150,34 @@ export class HealthService {
     id: string,
     data: Partial<CreateHealthData>,
   ) {
+    // El origen no se cambia desde fuera: lo decide lo que se edite.
     const { createdAt, ...rest } = data;
+    delete rest.source;
+    delete rest.sourceName;
     assertBloodPressureOrder(rest.bloodPressure);
     await this.assertMeasuresEnabled(profileId, rest);
     await this.assertKeepsAValue(profileId, id, rest);
     return this.repository.updateMetric(profileId, id, {
       ...rest,
+      ...(await this.manualIfValueChanged(profileId, id, rest)),
       ...(createdAt ? { createdAt: new Date(createdAt) } : {}),
     });
+  }
+
+  /** Si se corrige un valor medido con un aparato, la medición pasa a ser manual. */
+  private async manualIfValueChanged(
+    profileId: string,
+    id: string,
+    changes: Partial<CreateHealthData>,
+  ) {
+    if (VALUE_FIELDS.every((field) => changes[field] === undefined)) return {};
+    const current = await this.repository.findMetric(profileId, id);
+    if (!current || (current.source ?? 'manual') === 'manual') return {};
+    const changed = VALUE_FIELDS.some(
+      (field) =>
+        changes[field] !== undefined && changes[field] !== current[field],
+    );
+    return changed ? { source: 'manual', sourceName: null } : {};
   }
 
   /** Al editar no se puede dejar el registro sin ninguna medición. */

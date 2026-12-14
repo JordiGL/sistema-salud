@@ -35,6 +35,15 @@ describe('buildCSV', () => {
   });
 });
 
+describe('origen de la medición', () => {
+  it('solo añade la columna si hay algo medido con un aparato', () => {
+    expect(buildCSV([metric({ pulse: 70, source: 'manual' })], t)).not.toContain('source');
+    const csv = buildCSV([metric({ pulse: 70, source: 'bluetooth', sourceName: 'H6M 123' })], t)!;
+    expect(csv.split('\r\n')[0]).toContain('date,source,');
+    expect(csv).toContain('bluetooth · H6M 123');
+  });
+});
+
 describe('fecha exportada', () => {
   it('sigue el idioma indicado', () => {
     const date = new Date('2026-11-20T10:30:00Z');

@@ -11,7 +11,11 @@ import {
   IsUUID,
 } from 'class-validator';
 
-import { CONTEXT_KEYS, LOCATION_KEYS } from '../../business/metric-options.js';
+import {
+  CONTEXT_KEYS,
+  LOCATION_KEYS,
+  SESSION_SOURCES,
+} from '../../business/metric-options.js';
 
 export class CreateMetricDto {
   @IsOptional()
@@ -64,6 +68,17 @@ export class CreateMetricDto {
   @IsOptional()
   @IsDateString()
   createdAt?: string;
+
+  /** «device» no se admite aquí: es solo para las bases, con su propio token. */
+  @IsOptional()
+  @IsIn(SESSION_SOURCES, { message: 'Origen no válido (manual o bluetooth)' })
+  source?: string;
+
+  /** Nombre del aparato Bluetooth; solo se guarda si el origen es bluetooth. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  sourceName?: string;
 
   /** Identificador generado en el dispositivo: reenviar el mismo registro no lo duplica. */
   @IsOptional()

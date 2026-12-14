@@ -158,6 +158,12 @@
     "menuDescription": "Menú de navegació principal"
   },
   "Export": {
+    "source": "Origen",
+    "sources": {
+      "manual": "Manual",
+      "bluetooth": "Bluetooth",
+      "device": "Base"
+    },
     "date": "Data",
     "context": "Context",
     "bp": "Tensió",

@@ -10,6 +10,9 @@ export interface CreateMetricDto {
     spo2?: number;
     weight?: number;
     ca125?: number;
+    /** «bluetooth»: medida con un aparato desde la app. Sin indicar, a mano. */
+    source?: 'manual' | 'bluetooth' | 'device';
+    sourceName?: string | null;
 }
 
 export interface Metric extends CreateMetricDto {

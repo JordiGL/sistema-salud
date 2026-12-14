@@ -57,6 +57,10 @@ El administrador gestiona **las cuentas**, no los datos de salud:
 
 Todo lo anterior lo garantizan la web y la API. **Quien tenga acceso directo a la base de datos (Supabase) o a las copias de seguridad puede verlo todo**: hoy, la persona que mantiene la app. No es algo que permita la app, sino el acceso técnico al servidor. Por eso las copias van cifradas y las claves de la base de datos no se comparten.
 
+## Aparatos de medida
+
+Si una medición se toma con un aparato Bluetooth (MEJORAS-21), se guarda junto a ella que vino de un aparato y **el nombre con el que se anuncia** (por ejemplo, «H6M 123»), no su identificador Bluetooth. Los datos van del aparato a la app y de la app a la API, sin pasar por la app ni la nube del fabricante.
+
 ## La huella
 
 Entrar con huella es **opcional**.

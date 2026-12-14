@@ -100,6 +100,65 @@ describe('HealthService', () => {
     });
   });
 
+  describe('origen de la medición', () => {
+    const measured = {
+      id: 'm1',
+      pulse: 70,
+      source: 'bluetooth',
+      sourceName: 'H6M 123',
+    };
+
+    it('guarda el aparato Bluetooth', async () => {
+      await service.recordHealthData(P, {
+        pulse: 70,
+        source: 'bluetooth',
+        sourceName: 'H6M 123',
+      });
+      expect(repository.createMetric).toHaveBeenCalledWith(P, {
+        pulse: 70,
+        source: 'bluetooth',
+        sourceName: 'H6M 123',
+        createdById: null,
+      });
+    });
+
+    it('a mano no guarda ningún nombre de aparato', async () => {
+      await service.recordHealthData(P, {
+        pulse: 70,
+        source: 'manual',
+        sourceName: 'H6M 123',
+      });
+      expect(repository.createMetric).toHaveBeenCalledWith(P, {
+        pulse: 70,
+        createdById: null,
+      });
+    });
+
+    it('al corregir un valor pasa a manual', async () => {
+      repository.findMetric.mockResolvedValue(measured);
+      await service.updateHealthData(P, 'm1', { pulse: 72 });
+      expect(repository.updateMetric).toHaveBeenCalledWith(P, 'm1', {
+        pulse: 72,
+        source: 'manual',
+        sourceName: null,
+      });
+    });
+
+    it('sin cambiar valores conserva el origen, y no se puede cambiar desde fuera', async () => {
+      repository.findMetric.mockResolvedValue(measured);
+      await service.updateHealthData(P, 'm1', {
+        pulse: 70,
+        notes: 'ok',
+        source: 'bluetooth',
+        sourceName: 'otro',
+      });
+      expect(repository.updateMetric).toHaveBeenCalledWith(P, 'm1', {
+        pulse: 70,
+        notes: 'ok',
+      });
+    });
+  });
+
   describe('reenvío con el mismo clientId', () => {
     const clientId = '3f2b8c1e-9d4a-4c6b-8f1a-2e7d5b9c0a11';
 

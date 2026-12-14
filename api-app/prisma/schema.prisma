@@ -20,6 +20,10 @@ model HealthMetric {
   measurementContext String?
   notes              String?
   weightLocation     String?
+  /// De dónde viene: manual, bluetooth (aparato leído por la app) o device (una base).
+  source             String   @default("manual")
+  /// Nombre del aparato que la midió (null en las hechas a mano).
+  sourceName         String?
   /// Perfil (persona) al que pertenece la medición.
   profileId          String
   profile            Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
