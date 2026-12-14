@@ -646,6 +646,7 @@
   },
   "Sensor": {
     "measure": "Mesurar amb Bluetooth",
+    "measureShort": "Mesurar",
     "title": "Mesurar el pols",
     "connecting": "S'està connectant…",
     "keepStill": "No et moguis: queden {seconds} s",
@@ -653,7 +654,7 @@
     "noSignal": "No arriba cap lectura. Revisa la banda.",
     "failed": "No s'ha pogut connectar amb l'aparell",
     "lost": "S'ha perdut la connexió",
-    "retry": "Torna-ho a provar",
+    "retry": "Repetir",
     "cancel": "Cancel·lar",
     "from": "Bluetooth · {name}"
   }

@@ -37,7 +37,8 @@ export function ConfirmDialog({
   title: string;
   description?: string;
   children?: React.ReactNode;
-  confirmLabel: string;
+  /** Sin él no hay botón de confirmar (la ventana solo espera y se puede cancelar). */
+  confirmLabel?: string;
   cancelLabel: string;
   destructive?: boolean;
   confirmDisabled?: boolean;
@@ -94,14 +95,16 @@ export function ConfirmDialog({
             <Button type="button" variant="outline" autoFocus={!asForm} onClick={onCancel}>
               {cancelLabel}
             </Button>
-            <Button
-              type={asForm ? 'submit' : 'button'}
-              variant={destructive ? 'destructive' : 'default'}
-              disabled={confirmDisabled}
-              onClick={asForm ? undefined : onConfirm}
-            >
-              {confirmLabel}
-            </Button>
+            {confirmLabel && (
+              <Button
+                type={asForm ? 'submit' : 'button'}
+                variant={destructive ? 'destructive' : 'default'}
+                disabled={confirmDisabled}
+                onClick={asForm ? undefined : onConfirm}
+              >
+                {confirmLabel}
+              </Button>
+            )}
           </DialogFooter>
         </div>
         </Body>

@@ -138,16 +138,19 @@ export function MeasurePulse({ onResult }: { onResult: (result: SensorResult) =>
 
   return (
     <>
-      <Button type="button" variant="outline" className="mr-auto h-12 self-center" onClick={choose}>
-        <Bluetooth size={16} /> {t('measure')}
+      <Button type="button" variant="outline" className="mr-auto h-auto self-stretch rounded-xl px-4 font-bold"
+        aria-label={t('measure')}
+        title={t('measure')}
+        onClick={choose}
+      >
+        <Bluetooth size={18} /> {t('measureShort')}
       </Button>
       <ConfirmDialog
         open={device !== null}
         icon={<Bluetooth size={22} />}
         title={t('title')}
-        confirmLabel={t('retry')}
+        confirmLabel={problem ? t('retry') : undefined}
         cancelLabel={t('cancel')}
-        confirmDisabled={!problem}
         onConfirm={restart}
         onCancel={() => setDevice(null)}
       >

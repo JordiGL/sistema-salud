@@ -13,6 +13,7 @@ Consultar **siempre** antes de crear o cambiar una ventana. Todas deben verse ig
 | `description` | **Solo si avisa de una consecuencia** que conviene leer antes de confirmar (se borra, no se puede deshacer, se pierden cambios, deja de tener acceso). Nada que explique lo evidente |
 | Cuerpo (`children`) | Detalle o campos |
 | Botones | «Cancelar» y un verbo corto: una palabra si basta, porque el título ya dice qué («Generar», «Quitar», «Borrar»; no «Generar informe» ni «Aceptar»). Al final del contenido, a la derecha y uno al lado del otro; si no cabe, se llega desplazando |
+| Sin confirmar | Si la ventana solo espera (medir con un aparato), solo «Cancelar»: nada de un botón apagado. El de confirmar aparece cuando hay algo que hacer («Repetir») |
 | `destructive` | Solo si se borra o se quita algo |
 
 - **Con campos:** `asForm`, y `autoFocus` en el primer campo. Enter confirma.

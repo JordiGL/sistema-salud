@@ -1,5 +1,4 @@
 import { useCallback, useSyncExternalStore } from 'react';
-import { useIsMobile } from './useMediaQuery';
 
 export type ViewMode = 'grid' | 'table';
 
@@ -12,11 +11,9 @@ const read = (): ViewMode | null => {
 };
 
 /**
- * Vista del historial (tarjetas o tabla). Se recuerda en el dispositivo; si nunca se ha
- * elegido, en móvil empieza con tarjetas (la tabla obliga a desplazarse) y en escritorio con tabla.
+ * Vista del historial (tarjetas o tabla). Se recuerda en el dispositivo; si nunca se ha elegido, es la tabla.
  */
 export function useViewMode(): [ViewMode, (mode: ViewMode) => void] {
-  const isMobile = useIsMobile();
   const stored = useSyncExternalStore(
     (onChange) => {
       window.addEventListener(EVENT, onChange);
@@ -35,5 +32,5 @@ export function useViewMode(): [ViewMode, (mode: ViewMode) => void] {
     window.dispatchEvent(new Event(EVENT));
   }, []);
 
-  return [stored ?? (isMobile ? 'grid' : 'table'), setMode];
+  return [stored ?? 'table', setMode];
 }

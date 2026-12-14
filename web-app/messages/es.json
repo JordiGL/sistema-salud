@@ -646,6 +646,7 @@
   },
   "Sensor": {
     "measure": "Medir con Bluetooth",
+    "measureShort": "Medir",
     "title": "Medir el pulso",
     "connecting": "Conectando…",
     "keepStill": "Quédate quieto: quedan {seconds} s",
@@ -653,7 +654,7 @@
     "noSignal": "No llega ninguna lectura. Revisa la banda.",
     "failed": "No se ha podido conectar con el aparato",
     "lost": "Se ha perdido la conexión",
-    "retry": "Reintentar",
+    "retry": "Repetir",
     "cancel": "Cancelar",
     "from": "Bluetooth · {name}"
   }

@@ -63,7 +63,7 @@ describe('MeasurePulse', () => {
     await seconds(3, () => band.send(0x00, 72));
     await act(async () => band.drop());
     expect(screen.getByRole('status')).toHaveTextContent('Se ha perdido la conexión');
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Reintentar' })));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Repetir' })));
     await seconds(1, () => band.send(0x00, 75));
     expect(screen.getByTestId('live-pulse')).toHaveTextContent('75');
   });
