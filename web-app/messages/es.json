@@ -643,5 +643,18 @@
     "password": "Entrar con contraseña",
     "error": "No se ha podido comprobar la huella. Entra con tu contraseña.",
     "offline": "Para entrar con contraseña hace falta conexión."
+  },
+  "Sensor": {
+    "measure": "Medir con Bluetooth",
+    "title": "Medir el pulso",
+    "connecting": "Conectando…",
+    "keepStill": "Quédate quieto: quedan {seconds} s",
+    "noContact": "Ajusta la banda: no toca la piel",
+    "noSignal": "No llega ninguna lectura. Revisa la banda.",
+    "failed": "No se ha podido conectar con el aparato",
+    "lost": "Se ha perdido la conexión",
+    "retry": "Reintentar",
+    "cancel": "Cancelar",
+    "from": "Bluetooth · {name}"
   }
 }

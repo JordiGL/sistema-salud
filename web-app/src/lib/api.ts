@@ -15,7 +15,7 @@ import type { ThresholdConfig } from "@/types/thresholds";
 export type MetricInput = {
   [K in "bloodPressure" | "measurementContext" | "weightLocation" | "notes" | "pulse" | "spo2" | "weight" | "ca125"]?:
     string | number | null;
-} & { createdAt?: string; clientId?: string };
+} & { createdAt?: string; clientId?: string; source?: 'bluetooth'; sourceName?: string };
 
 /** Datos de un evento para crearlo o editarlo. */
 export type EventInput = Partial<Pick<HealthEvent, "type" | "date" | "notes">> & { clientId?: string };
@@ -126,6 +126,12 @@ function preparePayload(data: MetricInput): Record<string, string | number | nul
 
   // Solo al crear (ver lib/client-id.ts).
   if (data.clientId) clean.clientId = data.clientId;
+
+  // Solo si lo ha medido un aparato; sin esto la API lo guarda como escrito a mano.
+  if (data.source) {
+    clean.source = data.source;
+    clean.sourceName = cleanString(data.sourceName);
+  }
 
   clean.pulse = cleanNumber(data.pulse);
   clean.spo2 = cleanNumber(data.spo2);

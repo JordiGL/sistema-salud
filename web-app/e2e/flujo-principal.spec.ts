@@ -751,3 +751,38 @@ test.describe('idioma', () => {
     await expect(page).toHaveURL(/\/es\/login$/);
   });
 });
+
+test('medir el pulso con una banda Bluetooth rellena el formulario y guarda su origen', async ({ page }) => {
+  // Banda de pulso de mentira: envía 72 cada medio segundo, con contacto.
+  await page.addInitScript(() => {
+    const characteristic = Object.assign(new EventTarget(), {
+      value: new DataView(new Uint8Array([0x06, 72]).buffer),
+      async startNotifications() {
+        setInterval(() => characteristic.dispatchEvent(new Event('characteristicvaluechanged')), 500);
+      },
+    });
+    const device = Object.assign(new EventTarget(), {
+      name: 'H6M 123',
+      gatt: {
+        connect: async () => ({ getPrimaryService: async () => ({ getCharacteristic: async () => characteristic }) }),
+        disconnect: () => {},
+      },
+    });
+    Object.defineProperty(navigator, 'bluetooth', { value: { requestDevice: async () => device } });
+  });
+  await page.clock.install();
+  await login(page);
+  await page.getByTitle('Desplegar para añadir datos').click();
+  await page.getByRole('button', { name: 'Medir con Bluetooth' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Medir el pulso' });
+  await expect(dialog).toBeVisible();
+  await page.clock.runFor(32_000);
+  await expect(dialog).toBeHidden();
+  await expect(page.getByPlaceholder('80', { exact: true })).toHaveValue('72');
+  await expect(page.getByText('Bluetooth · H6M 123')).toBeVisible();
+
+  const sent = page.waitForRequest((r) => r.method() === 'POST' && r.url().includes('/metrics'));
+  await page.getByRole('button', { name: 'Guardar' }).click();
+  expect((await sent).postDataJSON()).toMatchObject({ pulse: 72, source: 'bluetooth', sourceName: 'H6M 123' });
+  await expect(page.getByText('Bluetooth · H6M 123')).toHaveCount(0);
+});

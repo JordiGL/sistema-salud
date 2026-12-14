@@ -643,5 +643,18 @@
     "password": "Entrar amb contrasenya",
     "error": "No s’ha pogut comprovar l’empremta. Entra amb la teva contrasenya.",
     "offline": "Per entrar amb contrasenya cal connexió."
+  },
+  "Sensor": {
+    "measure": "Mesurar amb Bluetooth",
+    "title": "Mesurar el pols",
+    "connecting": "S'està connectant…",
+    "keepStill": "No et moguis: queden {seconds} s",
+    "noContact": "Ajusta la banda: no toca la pell",
+    "noSignal": "No arriba cap lectura. Revisa la banda.",
+    "failed": "No s'ha pogut connectar amb l'aparell",
+    "lost": "S'ha perdut la connexió",
+    "retry": "Torna-ho a provar",
+    "cancel": "Cancel·lar",
+    "from": "Bluetooth · {name}"
   }
 }
