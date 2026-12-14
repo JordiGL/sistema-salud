@@ -56,7 +56,7 @@ Con el token en `Authorization: Bearer …`. El perfil es el de la base: la peti
 
 - Acepta **varias mediciones a la vez** (hasta 100). Así la base puede vaciar de una vez lo que haya acumulado sin conexión.
 - Cada medición lleva un `clientId` (UUID generado en la base), su `createdAt` y `sourceName` (el aparato: «Coospo H6M»). Si llega otra vez el mismo `clientId`, no se duplica: ya funciona así en la API (`HealthService.createMetric`).
-- Las de la banda llevan además `alert: true` cuando la base ha visto el pulso fuera de rango de forma sostenida (punto 6). Es lo único que puede disparar un aviso de la banda.
+- Las de la banda llevan además `continuous: true` y, cuando toca avisar, `alert: true` cuando la base ha visto el pulso fuera de rango de forma sostenida (punto 6). Es lo único que puede disparar un aviso de la banda.
 - Se valida igual que una medición hecha a mano (rangos, campos y medidas activadas en el perfil).
 - **Fechas:** se rechazan las del futuro (con un margen de 5 minutos) y las de antes de dar de alta la base. Así no entran lecturas con la hora mal (ver «La hora», en el punto 8).
 - **La respuesta separa cada medición** según lo que tiene que hacer la base con ella:
@@ -106,9 +106,9 @@ Los aparatos no miden igual, así que se tratan por separado.
 Comunes a la base y a una futura app de Android.
 
 - **Fuera de rango sostenido:** 5 medianas de minuto seguidas fuera de los umbrales del perfil. Un pico al subir escaleras no avisa; 5 minutos seguidos, sí.
-- Entonces se envía la mediana de esos 5 minutos con `alert: true`. Hasta que el pulso no vuelva al rango, no se envía otra con `alert`.
+- Entonces se envía la mediana de esos 5 minutos con `alert: true`, y otra vez al momento si pasa de aviso a alerta. Mientras siga fuera, las del historial llevan también `alert`: la API decide la pausa.
 - **La API decide si avisa**, con el mismo cálculo de estados que para una medición a mano. Así, la base solo usa los umbrales para saber cuándo enviar.
-- **Pausa entre avisos:** como mucho un aviso por medida y perfil **cada 2 horas**, venga de donde venga. Si un día la base y el móvil leen a la vez, no se avisa dos veces.
+- **Pausa entre avisos:** como mucho un aviso por medida y perfil **cada 2 horas** (salvo que empeore de aviso a alerta), venga de donde venga. Si un día la base y el móvil leen a la vez, no se avisa dos veces.
 - **Nada de avisos atrasados:** no se avisa de mediciones de hace **más de 2 horas** (la base estuvo sin internet). De un lote, como mucho de la **más reciente**.
 - **Ejemplos de prueba compartidos:** secuencias de lecturas con su resultado esperado (cuándo enviar y cuándo con `alert`), en `base-app/tests/data/`. Los usarán los tests de la base y los de una futura app, para que las dos vigilen igual.
 
@@ -185,8 +185,8 @@ Con la banda puesta 16 h al día salen unas 64 mediciones diarias, unas **23.000
 ## 13. Fases
 
 1. ✅ **API** (hecha; falta lanzar la migración y desplegar): tabla `Device` ligada al perfil, permisos, token, `POST /devices/metrics` por lotes (respuesta por medición, `alert`, validación de fechas), `GET /devices/config`, heartbeat, límite de peticiones, `deviceId`, y las rutas de la web para gestionar bases, opciones y pausa, con sus tests. Migración `20261215100000_devices`. **Las mediciones de una base todavía no avisan**: llega en la fase 2.
-2. **Avisos**: solo las de la banda con `alert`, pausa de 2 horas por medida y perfil, nada atrasado, solo la más reciente del lote, batería baja y calcular con los registros recientes.
-3. **Base con la banda Coospo**: lectura continua, medianas, envío cada 15 minutos, vigilancia sostenida, cola, espera de la hora, umbrales en local y servicio de systemd. Prueba en tu casa con el perfil «Prueba banda».
+2. ✅ **Avisos** (hechos; sin desplegar): solo las de la banda con `alert`, pausa entre avisos y pausa de ejercicio, nada atrasado, solo la más reciente del lote y batería baja. El historial solo se carga si la medición lleva peso o CA125. Queda para la fase 4 el aviso de base sin conexión.
+3. 🔶 **Base con la banda Coospo** (programa escrito en `base-app/`, falta probarlo en la Raspberry): lectura continua, medianas, historial, vigilancia sostenida, cola, espera de la hora, umbrales en local y servicio de systemd. El token se crea con `npm run device` hasta que exista la pantalla. Prueba en casa con el perfil «Prueba banda».
 4. **Web**: Ajustes → Base en casa (opciones y pausa), Perfiles → Bases (con su estado y batería), marca de la base y aviso de base sin conexión.
 5. **Abrir con los últimos meses** (pendiente de MEJORAS-9). Para probar unas semanas no hace falta; antes de usarla meses, sí.
 6. **Tensiómetro**: el modelo de MEJORAS-21, fase 4, añadido a la base.

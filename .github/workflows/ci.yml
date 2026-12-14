@@ -74,6 +74,21 @@ jobs:
       - name: Build
         run: npm run build
 
+  base:
+    name: Base (Python)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: base-app
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - run: pip install -r requirements.txt
+      - name: Tests
+        run: python -m unittest discover -s tests -t .
+
   migrations:
     # Solo en main: avisa (falla) si hay migraciones de la base de datos sin aplicar.
     # No las aplica: si una migración borra columnas, primero tiene que estar desplegado

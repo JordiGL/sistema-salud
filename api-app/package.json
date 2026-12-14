@@ -22,7 +22,8 @@
     "arch:graph": "depcruise src --include-only \"^src\" --output-type dot | dot -T svg > architecture.svg",
     "backup": "tsx scripts/backup.ts",
     "restore": "tsx scripts/restore.ts",
-    "profile": "tsx scripts/profile.ts"
+    "profile": "tsx scripts/profile.ts",
+    "device": "tsx scripts/device.ts"
   },
   "dependencies": {
     "@casl/ability": "^7.1.4",

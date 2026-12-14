@@ -1,0 +1,46 @@
+{
+  "nota": "Secuencias de una lectura por segundo y lo que hay que enviar. 'minute' es el minuto (desde 1) al final del cual se envía.",
+  "settings": { "history_minutes": 15, "sustained_minutes": 5, "warning": [60, 100], "danger": [45, 120] },
+  "scenarios": [
+    {
+      "name": "en reposo: una medición cada 15 minutos",
+      "segments": [{ "minutes": 30, "bpm": 72 }],
+      "expected": [{ "minute": 15, "pulse": 72, "alert": false }, { "minute": 30, "pulse": 72, "alert": false }]
+    },
+    {
+      "name": "un pico de 4 minutos no avisa",
+      "segments": [{ "minutes": 5, "bpm": 72 }, { "minutes": 4, "bpm": 110 }, { "minutes": 6, "bpm": 72 }],
+      "expected": [{ "minute": 15, "pulse": 72, "alert": false }]
+    },
+    {
+      "name": "5 minutos fuera de rango: al momento",
+      "segments": [{ "minutes": 3, "bpm": 72 }, { "minutes": 7, "bpm": 110 }],
+      "expected": [{ "minute": 8, "pulse": 110, "alert": true }]
+    },
+    {
+      "name": "si empeora a peligro, se envía otra vez",
+      "segments": [{ "minutes": 6, "bpm": 110 }, { "minutes": 6, "bpm": 130 }],
+      "expected": [{ "minute": 5, "pulse": 110, "alert": true }, { "minute": 11, "pulse": 130, "alert": true }]
+    },
+    {
+      "name": "mientras siga fuera, la del historial lleva alert",
+      "segments": [{ "minutes": 15, "bpm": 110 }],
+      "expected": [{ "minute": 5, "pulse": 110, "alert": true }, { "minute": 15, "pulse": 110, "alert": true }]
+    },
+    {
+      "name": "pulso bajo sostenido",
+      "segments": [{ "minutes": 5, "bpm": 50 }],
+      "expected": [{ "minute": 5, "pulse": 50, "alert": true }]
+    },
+    {
+      "name": "sin contacto con la piel no cuenta",
+      "segments": [{ "minutes": 20, "bpm": 130, "contact": false }],
+      "expected": []
+    },
+    {
+      "name": "al quitársela más de 5 minutos se empieza de cero",
+      "segments": [{ "minutes": 10, "bpm": 72 }, { "minutes": 7, "bpm": null }, { "minutes": 15, "bpm": 80 }],
+      "expected": [{ "minute": 32, "pulse": 80, "alert": false }]
+    }
+  ]
+}
