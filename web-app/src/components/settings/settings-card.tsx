@@ -31,7 +31,8 @@ export function SettingsCard({ icon, title, description, action, compact, childr
           <h3 className="font-semibold">{title}</h3>
           {description && <p className="text-sm text-muted-foreground">{description}</p>}
         </div>
-        {action}
+        {/* Si no cabe al lado del texto, baja a su propia fila y se queda a la derecha. */}
+        {action && <div className="ml-auto">{action}</div>}
       </div>
       {children}
     </section>

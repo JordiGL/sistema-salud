@@ -664,7 +664,7 @@
     "from": "Bluetooth · {name}"
   },
   "Devices": {
-    "description": "Leen tus dispositivos en casa y envían las mediciones solas.",
+    "description": "Se quedan en casa, se conectan por Bluetooth a tus dispositivos (banda, tensiómetro, báscula…) y apuntan las mediciones por ti.",
     "title": "Mis bases",
     "add": "Añadir",
     "addTitle": "Nueva base",
@@ -721,7 +721,7 @@
       "typePlaceholder": "Por ejemplo, TICKR 5581",
       "added": "Dispositivo añadido",
       "seen": "Visto {when}",
-      "unseen": "Ahora no se ve",
+      "unseen": "Apagado o lejos de la base",
       "unknownType": "Tipo por detectar",
       "remove": "Quitar {name}",
       "removeTitle": "¿Quitar {name}?",

@@ -66,8 +66,8 @@ export function PeripheralList({ device, canEdit, busy, onPause, onRemove, onAdd
       </ul>
       {device.peripherals.length === 0 && <p className="px-4 py-3 text-sm text-muted-foreground">{t('peripherals.empty')}</p>}
       {canEdit && (
-        <div className="border-t border-border px-4 py-3">
-          <Button variant="outline" onClick={onAdd} aria-haspopup="dialog" className="w-full gap-2 sm:w-auto">
+        <div className="flex justify-end border-t border-border px-4 py-3">
+          <Button variant="outline" onClick={onAdd} aria-haspopup="dialog" className="gap-2">
             <Plus size={16} /> {t('peripherals.add')}
           </Button>
         </div>

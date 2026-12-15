@@ -664,7 +664,7 @@
     "from": "Bluetooth · {name}"
   },
   "Devices": {
-    "description": "Llegeixen els teus dispositius a casa i envien les mesures soles.",
+    "description": "Es queden a casa, es connecten per Bluetooth als teus dispositius (banda, tensiòmetre, bàscula…) i apunten les mesures per tu.",
     "title": "Les meves bases",
     "add": "Afegir",
     "addTitle": "Nova base",
@@ -721,7 +721,7 @@
       "typePlaceholder": "Per exemple, TICKR 5581",
       "added": "Dispositiu afegit",
       "seen": "Vist {when}",
-      "unseen": "Ara no es veu",
+      "unseen": "Apagat o lluny de la base",
       "unknownType": "Tipus per detectar",
       "remove": "Treure {name}",
       "removeTitle": "Treure {name}?",
