@@ -20,6 +20,8 @@ log = logging.getLogger("vitalai")
 
 SSID = "Vitalai base"
 CONNECTION = "vitalai-setup"
+#: La wifi que se pone desde la página: aparte de las que ya hubiera, que no se tocan.
+PROFILE = "vitalai-wifi"
 PORTAL_IP = "10.42.0.1"
 #: Intentos de código antes de bloquear, y cuánto dura el bloqueo.
 MAX_ATTEMPTS = 5
@@ -128,15 +130,22 @@ class Wifi:
             pass  # no existía
 
     async def join(self, ssid: str, password: str) -> bool:
-        # Si ya había una con ese nombre (se cambia su contraseña), la de ahora la sustituye.
-        await self.forget(ssid)
+        """Prueba la wifi con un perfil propio, de más prioridad que los que ya había.
+
+        Las redes guardadas no se borran: si esta falla, la base sigue pudiendo volver a ellas.
+        """
+        await self.forget(PROFILE)
+        args = ["connection", "add", "type", "wifi", "con-name", PROFILE, "ssid", ssid,
+                "connection.autoconnect-priority", "10"]
+        if password:
+            args += ["wifi-sec.key-mgmt", "wpa-psk", "wifi-sec.psk", password]
         try:
-            args = ["device", "wifi", "connect", ssid]
-            await self.run(*args, *(["password", password] if password else []))
+            await self.run(*args)
+            await self.run("-w", "45", "connection", "up", PROFILE)
             return True
         except WifiError as error:
             log.warning("No se pudo conectar a «%s»: %s", ssid, error)
-            await self.forget(ssid)
+            await self.forget(PROFILE)
             return False
 
 
@@ -255,12 +264,14 @@ class Setup:
                     ssid, password = self.pending
                     self.pending = None
                     await asyncio.sleep(2)  # que le llegue la respuesta al móvil
+                    log.info("Cerrando la red de la base para conectar a «%s»", ssid)
                     await self.wifi.close_network()
                     joined = await self.wifi.join(ssid, password)
                     if joined:
                         log.info("Conectada a la wifi «%s»", ssid)
                     else:
                         self.message = TEXT["failed"]
+                        log.info("Abriendo otra vez la red de la base")
                         await self.wifi.open_network()
         except (WifiError, OSError) as error:
             log.warning("No se pudo abrir la red de la base: %s", error)

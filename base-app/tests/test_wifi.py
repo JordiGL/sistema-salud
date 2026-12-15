@@ -1,8 +1,8 @@
 import asyncio
 import unittest
 
-from vitalai_base.wifi import (LOCK_SECONDS, MAX_ATTEMPTS, Setup, Wifi, WifiError, page, split_terse,
-                               wifi_code)
+from vitalai_base.wifi import (LOCK_SECONDS, MAX_ATTEMPTS, PROFILE, Setup, Wifi, WifiError, page,
+                               split_terse, wifi_code)
 
 TOKEN = "vtl_ejemplo"
 
@@ -14,6 +14,7 @@ class FakeNmcli:
         self.calls: list[tuple] = []
         self.known = set(known)
         self.fails_for = set(fails_for)
+        self.ssids: dict[str, str] = {}
 
     async def __call__(self, *args):
         self.calls.append(args)
@@ -25,10 +26,12 @@ class FakeNmcli:
             if args[2] not in self.known:
                 raise WifiError("no existe")
             self.known.discard(args[2])
-        if args[:3] == ("device", "wifi", "connect"):
-            if args[3] in self.fails_for:
-                raise WifiError("Secrets were required")
-            self.known.add(args[3])
+        if args[:2] == ("connection", "add"):
+            name = args[args.index("con-name") + 1]
+            self.known.add(name)
+            self.ssids[name] = args[args.index("ssid") + 1]
+        if args[:3] == ("-w", "45", "connection") and self.ssids.get(args[4]) in self.fails_for:
+            raise WifiError("Secrets were required")
         return ""
 
 
@@ -69,16 +72,27 @@ class WifiTest(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("802-11-wireless-security.psk", added)
         self.assertEqual(nmcli.calls[-1], ("connection", "up", "vitalai-setup"))
 
-    async def test_changing_the_password_replaces_the_old_network(self):
-        nmcli = FakeNmcli(known=("Casa",))
+    async def test_a_new_password_is_tried_without_touching_the_saved_networks(self):
+        nmcli = FakeNmcli(known=("Casa", "preconfigured"))
         self.assertTrue(await Wifi(nmcli).join("Casa", "nueva"))
-        self.assertEqual(nmcli.calls[0], ("connection", "delete", "Casa"))
-        self.assertEqual(nmcli.calls[1], ("device", "wifi", "connect", "Casa", "password", "nueva"))
+        self.assertFalse(any(call[:2] == ("connection", "delete") and call[2] != PROFILE for call in nmcli.calls))
+        added = next(call for call in nmcli.calls if call[:2] == ("connection", "add"))
+        self.assertEqual(added[added.index("ssid") + 1], "Casa")
+        self.assertEqual(added[added.index("wifi-sec.psk") + 1], "nueva")
+        self.assertIn("connection.autoconnect-priority", added)
+        self.assertEqual(nmcli.calls[-1], ("-w", "45", "connection", "up", PROFILE))
+        self.assertEqual(nmcli.known, {"Casa", "preconfigured", PROFILE})
 
-    async def test_a_wrong_password_leaves_nothing_saved(self):
-        nmcli = FakeNmcli(known=(), fails_for=("Casa",))
+    async def test_a_wrong_password_keeps_the_old_networks_and_saves_nothing_new(self):
+        nmcli = FakeNmcli(known=("Casa", "preconfigured"), fails_for=("Casa",))
         self.assertFalse(await Wifi(nmcli).join("Casa", "mala"))
-        self.assertNotIn("Casa", nmcli.known)
+        self.assertEqual(nmcli.known, {"Casa", "preconfigured"})
+
+    async def test_an_open_network_needs_no_password(self):
+        nmcli = FakeNmcli(known=())
+        await Wifi(nmcli).join("Cafe", "")
+        added = next(call for call in nmcli.calls if call[:2] == ("connection", "add"))
+        self.assertNotIn("wifi-sec.psk", added)
 
 
 class SetupTest(unittest.IsolatedAsyncioTestCase):
@@ -142,7 +156,9 @@ class SetupTest(unittest.IsolatedAsyncioTestCase):
             answer = await client.post("/conectar", data={"code": wifi_code(TOKEN), "ssid": "Casa Abuela", "password": "abc"})
             self.assertIn("Connectant", answer.text)
         self.assertTrue(await asyncio.wait_for(task, 20))
-        self.assertIn(("device", "wifi", "connect", "Casa Abuela", "password", "abc"), nmcli.calls)
+        added = next(call for call in nmcli.calls if call[:2] == ("connection", "add") and PROFILE in call)
+        self.assertEqual(added[added.index("ssid") + 1], "Casa Abuela")
+        self.assertEqual(added[added.index("wifi-sec.psk") + 1], "abc")
         self.assertIsNone(setup.server)
 
     async def test_when_it_cannot_connect_the_network_opens_again_with_the_reason(self):
@@ -164,7 +180,8 @@ class SetupTest(unittest.IsolatedAsyncioTestCase):
                 self.assertIn("No s&#x27;ha pogut connectar", (await client.get("/")).text)
             await client.post("/conectar", data={**form, "ssid": "Buena"})
         self.assertTrue(await asyncio.wait_for(task, 30))
-        self.assertEqual(nmcli.known, {"Buena"})
+        self.assertEqual(nmcli.ssids[PROFILE], "Buena")
+        self.assertIn(PROFILE, nmcli.known)
 
 
 if __name__ == "__main__":
