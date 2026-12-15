@@ -4,7 +4,7 @@ import { buildManifest } from './manifest';
 describe('buildManifest', () => {
   it('abre la app en el idioma con el que se instaló', () => {
     expect(buildManifest('ca')).toMatchObject({ lang: 'ca', start_url: '/ca' });
-    expect(buildManifest('ca').description).toMatch(/llindars/);
+    expect(buildManifest('ca').description).toMatch(/família/);
   });
 
   it('usa catalán si el idioma no existe o no se indica', () => {
