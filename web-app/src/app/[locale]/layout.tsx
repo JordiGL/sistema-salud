@@ -40,9 +40,9 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
       title: "Vitalai",
       description,
       locale: locale === "es" ? "es_ES" : "ca_ES",
-      images: [{ url: "/og.png", width: 1200, height: 630, alt: "Vitalai" }],
+      images: [{ url: "/og.png", width: 1200, height: 1200, alt: "Vitalai" }],
     },
-    twitter: { card: "summary_large_image", title: "Vitalai", description, images: ["/og.png"] },
+    twitter: { card: "summary", title: "Vitalai", description, images: ["/og.png"] },
     appleWebApp: {
       capable: true,
       statusBarStyle: "default",
