@@ -698,6 +698,12 @@
       "sustainedMinutes": "Avisar tras estar fuera de rango",
       "alertPauseMinutes": "Tiempo mínimo entre avisos",
       "offlineNotify": "Avisar si la base se desconecta",
+      "open": "Abrir opciones",
+      "intro": "La base se desconectará y abrirá la red «Vitalai base» unos 10 minutos. Puede tardar hasta 5 minutos en hacerlo y, sin internet, no enviará mediciones mientras tanto.",
+      "step1": "Conecta un móvil, junto a la base, a la red «Vitalai base». Es abierta.",
+      "step2": "Si no se abre sola la página, entra en http://10.42.0.1",
+      "step3": "Escribe el código {code} y elige qué quieres cambiar.",
+      "changes": "Qué puedes cambiar",
       "baseOptions": "Opciones de {name}"
     },
     "peripherals": {
@@ -728,13 +734,9 @@
     "wifi": {
       "code": "Código:",
       "copy": "Copiar el código {code}",
-      "change": "Cambiar wifi",
-      "warning": "La base se desconectará y abrirá la red «Vitalai base» unos 10 minutos. Puede tardar hasta 5 minutos en hacerlo y, sin internet, no enviará mediciones hasta que alguien ponga la wifi nueva.",
       "requested": "Pedido: la base abrirá su red en unos minutos",
-      "step1": "Conecta un móvil, junto a la base, a la red «Vitalai base». Es abierta.",
-      "step2": "Si no se abre sola la página, entra en http://10.42.0.1",
-      "step3": "Escribe el código {code}, elige la wifi y pon su contraseña.",
-      "section": "Wifi"
+      "section": "Wifi",
+      "hint": "Cambia la red a la que se conecta la base: elige la wifi y pon su contraseña. La base no tendrá internet hasta que alguien ponga la wifi nueva."
     },
     "newBase": "Nueva base"
   }

@@ -698,6 +698,12 @@
       "sustainedMinutes": "Avisar després d'estar fora de rang",
       "alertPauseMinutes": "Temps mínim entre avisos",
       "offlineNotify": "Avisar si la base es desconnecta",
+      "open": "Obrir opcions",
+      "intro": "La base es desconnectarà i obrirà la xarxa «Vitalai base» uns 10 minuts. Pot trigar fins a 5 minuts a fer-ho i, sense internet, no enviarà mesures mentrestant.",
+      "step1": "Connecta un mòbil, a prop de la base, a la xarxa «Vitalai base». És oberta.",
+      "step2": "Si la pàgina no s'obre sola, entra a http://10.42.0.1",
+      "step3": "Escriu el codi {code} i tria què vols canviar.",
+      "changes": "Què pots canviar",
       "baseOptions": "Opcions de {name}"
     },
     "peripherals": {
@@ -728,13 +734,9 @@
     "wifi": {
       "code": "Codi:",
       "copy": "Copiar el codi {code}",
-      "change": "Canviar wifi",
-      "warning": "La base es desconnectarà i obrirà la xarxa «Vitalai base» uns 10 minuts. Pot trigar fins a 5 minuts a fer-ho i, sense internet, no enviarà mesures fins que algú posi la wifi nova.",
       "requested": "Demanat: la base obrirà la seva xarxa en uns minuts",
-      "step1": "Connecta un mòbil, a prop de la base, a la xarxa «Vitalai base». És oberta.",
-      "step2": "Si la pàgina no s'obre sola, entra a http://10.42.0.1",
-      "step3": "Escriu el codi {code}, tria la wifi i posa'n la contrasenya.",
-      "section": "Wifi"
+      "section": "Wifi",
+      "hint": "Canvia la xarxa a la qual es connecta la base: tria la wifi i posa'n la contrasenya. La base no tindrà internet fins que algú posi la wifi nova."
     },
     "newBase": "Nova base"
   }

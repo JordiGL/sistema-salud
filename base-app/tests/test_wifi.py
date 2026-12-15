@@ -100,6 +100,8 @@ class SetupTest(unittest.IsolatedAsyncioTestCase):
         self.setup = Setup(TOKEN, Wifi(FakeNmcli()))
         self.setup.networks = ["Casa"]
         self.code = wifi_code(TOKEN)
+        self.setup.enter({"code": self.code})
+        self.key = self.setup.key
 
     def test_the_page_lists_the_networks_or_asks_for_the_name(self):
         shown = page(["Casa", "Vecino"])
@@ -124,17 +126,18 @@ class SetupTest(unittest.IsolatedAsyncioTestCase):
         self.assertIn('name="lang" value="es"', spanish)
         self.assertIn('<a href="/wifi?lang=es" aria-current="true">ES</a>', spanish)
         # El idioma elegido se mantiene en las respuestas.
-        answer = self.setup.submit({"code": "ZZZZZZ", "ssid": "Casa", "lang": "es"})
+        answer = Setup(TOKEN, Wifi(FakeNmcli())).enter({"code": "ZZZZZZ", "lang": "es"})
         self.assertIn("Código incorrecto", answer)
 
     def test_the_network_comes_from_the_list_or_is_typed(self):
-        self.setup.submit({"code": self.code, "ssid": "Casa", "other": "resto de antes"})
+        key = {"key": self.key}
+        self.setup.submit({**key, "ssid": "Casa", "other": "resto de antes"})
         self.assertEqual(self.setup.pending, ("Casa", ""))
-        self.setup.submit({"code": self.code, "ssid": "__other__", "other": " Otra "})
+        self.setup.submit({**key, "ssid": "__other__", "other": " Otra "})
         self.assertEqual(self.setup.pending, ("Otra", ""))
-        self.setup.submit({"code": self.code, "other": "Sin lista"})
+        self.setup.submit({**key, "other": "Sin lista"})
         self.assertEqual(self.setup.pending, ("Sin lista", ""))
-        self.assertIn("Falta", self.setup.submit({"code": self.code, "ssid": "__other__", "other": " "}))
+        self.assertIn("Falta", self.setup.submit({**key, "ssid": "__other__", "other": " "}))
 
     async def test_without_a_new_scan_the_known_list_is_used(self):
         class Limited(FakeNmcli):
@@ -152,21 +155,27 @@ class SetupTest(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn('value=""><script>', shown)
 
     def test_a_wrong_code_is_refused_and_five_lock_it(self):
-        form = {"code": "ZZZZZZ", "ssid": "Casa", "password": "x"}
+        setup = Setup(TOKEN, Wifi(FakeNmcli()))
         for _ in range(MAX_ATTEMPTS - 1):
-            self.assertIn("incorrecte", self.setup.submit(form, now=100))
-        self.assertIn("Massa intents", self.setup.submit(form, now=100))
+            self.assertIn("incorrecte", setup.enter({"code": "ZZZZZZ"}, now=100))
+        self.assertIn("Massa intents", setup.enter({"code": "ZZZZZZ"}, now=100))
         # Bloqueada, ni el código bueno vale...
-        self.assertIn("Massa intents", self.setup.submit({**form, "code": self.code}, now=100 + 10))
-        self.assertIsNone(self.setup.pending)
+        self.assertIn("Massa intents", setup.enter({"code": self.code}, now=100 + 10))
+        self.assertEqual(setup.key, "")
         # ...hasta que pasa el tiempo.
-        self.setup.submit({**form, "code": self.code}, now=100 + LOCK_SECONDS + 1)
-        self.assertEqual(self.setup.pending, ("Casa", "x"))
+        self.assertIn("Opcions de la base", setup.enter({"code": self.code}, now=100 + LOCK_SECONDS + 1))
+        self.assertNotEqual(setup.key, "")
 
-    def test_the_code_is_case_insensitive_and_needs_a_network(self):
-        self.assertIn("Falta", self.setup.submit({"code": self.code, "ssid": ""}))
-        self.setup.submit({"code": self.code.lower() + " ", "ssid": "Casa"})
-        self.assertEqual(self.setup.pending, ("Casa", ""))
+    def test_without_the_key_nothing_is_changed_or_shown(self):
+        setup = Setup(TOKEN, Wifi(FakeNmcli()))
+        self.assertIn('action="/entrar"', setup.view(None, "es"))
+        self.assertIn('action="/entrar"', setup.submit({"ssid": "Casa", "key": "falsa"}))
+        self.assertIsNone(setup.pending)
+        setup.enter({"code": self.code.lower() + " "})  # sin mayúsculas ni espacios también vale
+        self.assertIn('href="/wifi?', setup.view(setup.key, "es"))
+
+    def test_the_wifi_needs_a_network(self):
+        self.assertIn("Falta", self.setup.submit({"key": self.key, "ssid": ""}))
 
     async def test_a_whole_session_over_http(self):
         import httpx
@@ -178,15 +187,19 @@ class SetupTest(unittest.IsolatedAsyncioTestCase):
             await asyncio.sleep(0.05)
         port = setup.server.sockets[0].getsockname()[1]
         async with httpx.AsyncClient(base_url=f"http://127.0.0.1:{port}") as client:
-            # Cualquier dirección da las opciones; la wifi está en /wifi.
-            menu = await client.get("/generate_204", headers={"Accept-Language": "es-ES,es;q=0.9"})
+            # Cualquier dirección pide el código; sin él no se ve ni se cambia nada.
+            gate = await client.get("/generate_204", headers={"Accept-Language": "es-ES,es;q=0.9"})
+            self.assertIn('action="/entrar"', gate.text)
+            self.assertNotIn("Casa Abuela", (await client.get("/wifi")).text)
+            menu = await client.post("/entrar", data={"code": wifi_code(TOKEN), "lang": "es"})
             self.assertIn("Opciones de la base", menu.text)
-            self.assertIn('href="/wifi?lang=es"', menu.text)
-            self.assertIn("Casa Abuela", (await client.get("/wifi")).text)
-            spanish = await client.get("/wifi?lang=es", headers={"Accept-Language": "ca"})
+            key = setup.key
+            self.assertIn(f'href="/wifi?lang=es&amp;key={key}"'.replace("&amp;", "&"), menu.text)
+            self.assertIn("Casa Abuela", (await client.get(f"/wifi?key={key}")).text)
+            spanish = await client.get(f"/wifi?lang=es&key={key}", headers={"Accept-Language": "ca"})
             self.assertIn("Elige la wifi", spanish.text)
-            self.assertIn('class="back" href="/?lang=es"', spanish.text)
-            answer = await client.post("/conectar", data={"code": wifi_code(TOKEN), "ssid": "Casa Abuela", "password": "abc"})
+            self.assertIn(f'class="back" href="/?lang=es&key={key}"', spanish.text)
+            answer = await client.post("/conectar", data={"key": key, "ssid": "Casa Abuela", "password": "abc"})
             self.assertIn("Connectant", answer.text)
         self.assertTrue(await asyncio.wait_for(task, 20))
         added = next(call for call in nmcli.calls if call[:2] == ("connection", "add") and PROFILE in call)
@@ -204,7 +217,8 @@ class SetupTest(unittest.IsolatedAsyncioTestCase):
             await asyncio.sleep(0.05)
         port = setup.server.sockets[0].getsockname()[1]
         async with httpx.AsyncClient(base_url=f"http://127.0.0.1:{port}") as client:
-            self.assertIn('action="/salir"', (await client.get("/")).text)
+            await client.post("/entrar", data={"code": wifi_code(TOKEN)})
+            self.assertIn('action="/salir"', (await client.get(f"/?key={setup.key}")).text)
             answer = await client.post("/salir", data={"lang": "es"})
             self.assertIn("Red cerrada", answer.text)
         self.assertFalse(await asyncio.wait_for(task, 10))
@@ -220,14 +234,16 @@ class SetupTest(unittest.IsolatedAsyncioTestCase):
         while setup.server is None:
             await asyncio.sleep(0.05)
         port = setup.server.sockets[0].getsockname()[1]
-        form = {"code": wifi_code(TOKEN), "password": "x"}
         async with httpx.AsyncClient(base_url=f"http://127.0.0.1:{port}") as client:
+            await client.post("/entrar", data={"code": wifi_code(TOKEN)})
+            form = {"key": setup.key, "password": "x"}
             await client.post("/conectar", data={**form, "ssid": "Mala"})
             while sum(call[:2] == ("connection", "add") for call in nmcli.calls) < 2:
                 await asyncio.sleep(0.1)  # la red se abre otra vez
-            # Se ve aunque el móvil vuelva a pedir la página por su cuenta.
+            # Se ve aunque el móvil vuelva a pedir la página por su cuenta (con el código ya puesto).
             for _ in range(2):
-                self.assertIn("No s&#x27;ha pogut connectar", (await client.get("/")).text)
+                self.assertIn("No s&#x27;ha pogut connectar", (await client.get(f"/?key={setup.key}")).text)
+            self.assertIn('action="/entrar"', (await client.get("/")).text)
             await client.post("/conectar", data={**form, "ssid": "Buena"})
         self.assertTrue(await asyncio.wait_for(task, 30))
         self.assertEqual(nmcli.ssids[PROFILE], "Buena")

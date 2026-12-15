@@ -10,6 +10,8 @@ import html
 TEXT = {
     "options": ("Opcions de la base", "Opciones de la base"),
     "options_intro": ("Tria què vols canviar.", "Elige qué quieres cambiar."),
+    "gate_intro": ("Escriu el codi de la base per veure què pots canviar.", "Escribe el código de la base para ver qué puedes cambiar."),
+    "enter": ("Entrar", "Entrar"),
     "wifi_option": ("Wifi", "Wifi"),
     "wifi_option_hint": ("Canvia la xarxa a la qual es connecta la base.", "Cambia la red a la que se conecta la base."),
     "exit": ("Sortir", "Salir"),
@@ -73,6 +75,8 @@ input:focus,select:focus{outline:2px solid var(--primary);outline-offset:1px}
 .hint{margin:4px 0 0;font-size:12px;color:var(--muted)}
 button{display:block;width:100%;height:44px;margin-top:24px;border:0;border-radius:6px;background:var(--primary);color:var(--on-primary);font:inherit;font-weight:600;cursor:pointer}
 button:active{opacity:.9}
+button.short{width:auto;min-width:96px;padding:0 20px}
+.end{justify-content:flex-end}
 button.exit{width:auto;min-width:96px;margin-left:auto;padding:0 20px;background:transparent;color:var(--fg);border:1px solid var(--input)}
 .option{display:flex;gap:12px;align-items:center;padding:14px;border:1px solid var(--border);border-radius:10px;color:inherit;text-decoration:none}
 .option:active{background:var(--soft)}
@@ -81,7 +85,7 @@ button.exit{width:auto;min-width:96px;margin-left:auto;padding:0 20px;background
 .option .go{margin-left:auto;flex:none;width:20px;height:20px;color:var(--muted)}
 .actions{display:flex;gap:12px;margin-top:24px}
 .actions button,.actions a{margin-top:0}
-.back{display:grid;place-items:center;flex:none;width:35%;height:44px;border:1px solid var(--input);border-radius:6px;color:var(--fg);font-weight:600;text-decoration:none}
+.back{display:grid;place-items:center;flex:none;min-width:96px;padding:0 20px;height:44px;border:1px solid var(--input);border-radius:6px;color:var(--fg);font-weight:600;text-decoration:none}
 .back:active{background:var(--soft)}
 .error{display:flex;gap:10px;margin:0 0 4px;padding:12px;border:1px solid var(--bad);border-radius:10px;background:var(--bad-bg);color:var(--bad);font-size:14px}
 .error svg{flex:none;width:18px;height:18px;margin-top:2px}
@@ -121,8 +125,13 @@ def pick_lang(chosen: str | None, accept_language: str = "") -> str:
 
 
 def page(networks: list[str], message: tuple[str, str] | str = "", connecting: bool = False,
-         lang: str = "ca", menu: bool = False, bye: bool = False) -> str:
-    """`menu`: la lista de opciones; si no, la de la wifi."""
+         lang: str = "ca", menu: bool = False, bye: bool = False, gate: bool = False,
+         key: str = "") -> str:
+    """`gate`: pide el código; `menu`: la lista de opciones; si no, la de la wifi. `key`: la clave que
+    se da al acertar el código y que llevan los enlaces y formularios."""
+    with_key = f"&key={html.escape(key)}" if key else ""
+    key_field = f'<input type="hidden" name="key" value="{html.escape(key)}">'
+    is_options = menu or gate
     e = html.escape
     n = LANGS.index(lang)
 
@@ -130,20 +139,27 @@ def page(networks: list[str], message: tuple[str, str] | str = "", connecting: b
         return e(TEXT[key][n])
 
     switch = "".join(
-        f'<a href="{"/" if menu else "/wifi"}?lang={code}"{" aria-current=\"true\"" if code == lang else ""}>{code.upper()}</a>'
+        f'<a href="{"/" if is_options else "/wifi"}?lang={code}{with_key}"{" aria-current=\"true\"" if code == lang else ""}>{code.upper()}</a>'
         for code in ("es", "ca"))
-    if bye:
+    notice = f'<div class="error" role="alert">{ALERT}<div>{e(message[n])}</div></div>' if message else ""
+    if gate:
+        body = f"""<div class="head"><div><h1>{t('options')}</h1><p>{t('gate_intro')}</p></div></div>{notice}
+<form method="post" action="/entrar"><input type="hidden" name="lang" value="{lang}">
+<label>{t('code')}<input name="code" autocomplete="off" autocapitalize="characters" maxlength="12" required autofocus></label>
+<p class="hint">{t('code_hint')}</p>
+<div class="actions end"><button class="short exit" formaction="/salir" formnovalidate style="margin-left:0">{t('exit')}</button>
+<button class="short">{t('enter')}</button></div></form>"""
+    elif bye:
         body = f"""<div class="wait"><h1>{t('bye')}</h1><p>{t('bye_hint')}</p></div>"""
     elif menu:
         body = f"""<div class="head"><div><h1>{t('options')}</h1><p>{t('options_intro')}</p></div></div>
-<a class="option" href="/wifi?lang={lang}"><span class="icon">{WIFI}</span>
+<a class="option" href="/wifi?lang={lang}{with_key}"><span class="icon">{WIFI}</span>
 <span><strong>{t('wifi_option')}</strong><small>{t('wifi_option_hint')}</small></span>{CHEVRON}</a>
 <form method="post" action="/salir"><input type="hidden" name="lang" value="{lang}"><button class="exit">{t('exit')}</button></form>"""
     elif connecting:
         body = f"""<div class="wait"><div class="spinner" role="status"></div>
 <h1>{t('connecting')}</h1><p>{t('connecting_hint')}</p></div>"""
     else:
-        notice = f'<div class="error" role="alert">{ALERT}<div>{e(message[n])}</div></div>' if message else ""
         options = "".join(f'<option value="{e(name)}">{e(name)}</option>' for name in networks)
         # Sin JavaScript el campo del nombre se ve siempre; con él, solo al elegir «otra red».
         chooser = (f"""<label>{t('ssid')}<select name="ssid"><option value="">{t('choose')}</option>{options}<option value="{OTHER}">{t('other_option')}</option></select></label>
@@ -154,12 +170,10 @@ if(s&&o){{var f=function(){{o.hidden=s.value!=="{OTHER}"}};s.onchange=f;f()}}</s
 <p class="hint">{t('none')}</p>""")
         body = f"""<div class="head"><span class="icon">{WIFI}</span><div><h1>{t('title')}</h1>
 <p>{t('intro')}</p></div></div>{notice}
-<form method="post" action="/conectar"><input type="hidden" name="lang" value="{lang}">
-<label>{t('code')}<input name="code" autocomplete="off" autocapitalize="characters" maxlength="12" required></label>
-<p class="hint">{t('code_hint')}</p>
+<form method="post" action="/conectar"><input type="hidden" name="lang" value="{lang}">{key_field}
 {chooser}
 <label>{t('password')}<input name="password" type="password" autocomplete="off" maxlength="63"></label>
-<div class="actions"><a class="back" href="/?lang={lang}">{t('back')}</a><button>{t('send')}</button></div></form>"""
+<div class="actions end"><a class="back" href="/?lang={lang}{with_key}">{t('back')}</a><button class="short">{t('send')}</button></div></form>"""
     return f"""<!doctype html><html lang="{lang}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark">
 <title>Vitalai · {t('options' if menu else 'title')}</title><style>{STYLE}</style></head>

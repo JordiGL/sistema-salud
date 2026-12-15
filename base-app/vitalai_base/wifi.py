@@ -13,6 +13,7 @@ import hashlib
 import hmac
 import html
 import logging
+import secrets
 import time
 from urllib.parse import parse_qs
 
@@ -161,32 +162,51 @@ class Setup:
         self.locked_until = 0.0
         #: (ssid, contraseña) que se acaban de recibir.
         self.pending: tuple[str, str] | None = None
+        #: La clave que se da al acertar el código: con ella se ven las opciones. Vacía hasta entonces.
+        self.key = ""
         #: Se ha pulsado «Salir»: se cierra la red sin cambiar nada.
         self.leaving = False
         self.server: asyncio.AbstractServer | None = None
 
-    def submit(self, form: dict[str, str], now: float | None = None) -> str:
-        """Lo que llega del formulario. Devuelve la página que se responde."""
+    def allowed(self, key: str | None) -> bool:
+        return bool(self.key) and hmac.compare_digest(key or "", self.key)
+
+    def enter(self, form: dict[str, str], now: float | None = None) -> str:
+        """El código de la base, una sola vez para todas las opciones. Si es bueno, se ven las opciones."""
         now = time.time() if now is None else now
-        self.message = ""  # el del intento anterior ya se vio
         lang = pick_lang(form.get("lang"))
         if now < self.locked_until:
-            return page(self.networks, TEXT["locked"], lang=lang)
-        # Elegida de la lista o, con «otra red» (o sin lista), escrita a mano.
+            return page(self.networks, TEXT["locked"], lang=lang, gate=True)
         code = form.get("code", "").strip().upper()
-        chosen = form.get("ssid", "").strip()
-        ssid = form.get("other", "").strip() if chosen in ("", OTHER) else chosen
-        if not code or not ssid:
-            return page(self.networks, TEXT["missing"], lang=lang)
-        if not hmac.compare_digest(code, self.code):
+        if not code or not hmac.compare_digest(code, self.code):
             self.attempts += 1
             if self.attempts >= MAX_ATTEMPTS:
                 self.attempts, self.locked_until = 0, now + LOCK_SECONDS
-                return page(self.networks, TEXT["locked"], lang=lang)
-            return page(self.networks, TEXT["wrong"], lang=lang)
+                return page(self.networks, TEXT["locked"], lang=lang, gate=True)
+            return page(self.networks, TEXT["wrong"], lang=lang, gate=True)
         self.attempts = 0
+        self.key = self.key or secrets.token_urlsafe(9)
+        return self.view(self.key, lang)
+
+    def view(self, key: str | None, lang: str, wifi: bool = False) -> str:
+        """Las opciones (o la wifi, si es lo que se pide o hay un fallo que enseñar) y, sin clave, el código."""
+        if not self.allowed(key):
+            return page(self.networks, lang=lang, gate=True)
+        return page(self.networks, self.message, lang=lang, key=self.key, menu=not (wifi or self.message))
+
+    def submit(self, form: dict[str, str]) -> str:
+        """Lo que llega del formulario de la wifi. Devuelve la página que se responde."""
+        self.message = ""  # el del intento anterior ya se vio
+        lang = pick_lang(form.get("lang"))
+        if not self.allowed(form.get("key")):
+            return page(self.networks, lang=lang, gate=True)
+        # Elegida de la lista o, con «otra red» (o sin lista), escrita a mano.
+        chosen = form.get("ssid", "").strip()
+        ssid = form.get("other", "").strip() if chosen in ("", OTHER) else chosen
+        if not ssid:
+            return page(self.networks, TEXT["missing"], lang=lang, key=self.key)
         self.pending = (ssid, form.get("password", ""))
-        return page(self.networks, connecting=True, lang=lang)
+        return page(self.networks, connecting=True, lang=lang, key=self.key)
 
     async def handle(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         try:
@@ -203,13 +223,11 @@ class Setup:
                                bye=True)
             elif method == "POST":
                 form = {k: v[0] for k, v in parse_qs(body.decode(errors="replace")).items()}
-                content = self.submit(form)
+                content = self.enter(form) if rest.startswith("/entrar") else self.submit(form)
             else:
                 # Cualquier dirección da una página: así el móvil la abre solo como «iniciar sesión».
-                # Con un fallo pendiente se ve en la wifi, que es donde se corrige.
-                wifi = rest.startswith("/wifi") or bool(self.message)
-                content = page(self.networks, self.message, lang=pick_lang(query.get("lang", [None])[0], accept),
-                               menu=not wifi)
+                content = self.view(query.get("key", [None])[0], pick_lang(query.get("lang", [None])[0], accept),
+                                    wifi=rest.startswith("/wifi"))
             data = content.encode()
             writer.write(b"HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n"
                          b"Cache-Control: no-store\r\nConnection: close\r\n"
@@ -225,6 +243,7 @@ class Setup:
         self.networks = await self.wifi.networks()  # antes de abrir la red: abierta no puede buscar
         self.pending = None
         self.leaving = False
+        self.key = ""
         joined = False
         try:
             await self.wifi.open_network()

@@ -1,6 +1,6 @@
 'use client';
 
-import { DELETE_BUTTON } from '@/components/ui/row-actions';
+import { DELETE_BUTTON, EDIT_BUTTON } from '@/components/ui/row-actions';
 import { useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
@@ -221,11 +221,11 @@ export function DeviceSettings() {
                   {canEdit && (
                     <div className="-my-1 flex shrink-0 gap-1">
                       {device.wifiCode && (
-                        <Button variant="ghost" size="icon" aria-label={t('options.baseOptions', { name: device.name })} title={t('options.baseOptions', { name: device.name })} aria-haspopup="dialog" onClick={() => open({ type: 'options', device })}>
+                        <Button variant="outline" size="icon" className={EDIT_BUTTON} aria-label={t('options.baseOptions', { name: device.name })} title={t('options.baseOptions', { name: device.name })} aria-haspopup="dialog" onClick={() => open({ type: 'options', device })}>
                           <SettingsIcon size={16} />
                         </Button>
                       )}
-                      <Button variant="ghost" size="icon" aria-label={t('rename')} title={t('rename')} onClick={() => open({ type: 'rename', device })}>
+                      <Button variant="outline" size="icon" className={EDIT_BUTTON} aria-label={t('rename')} title={t('rename')} onClick={() => open({ type: 'rename', device })}>
                         <Pencil size={16} />
                       </Button>
                       <Button variant="ghost" size="icon" aria-label={t('revoke')} title={t('revoke')} onClick={() => open({ type: 'revoke', device })} className={DELETE_BUTTON}>
@@ -300,17 +300,14 @@ export function DeviceSettings() {
         open={dialog?.type === 'options'}
         icon={<SettingsIcon size={22} />}
         title={t('options.baseOptions', { name: dialog?.type === 'options' ? dialog.device.name : '' })}
-        confirmLabel={t('wifi.change')}
+        confirmLabel={t('options.open')}
         cancelLabel={t('cancel')}
         confirmDisabled={busy}
         onConfirm={() => dialog?.type === 'options' && requestWifi(dialog.device.id)}
         onCancel={() => setDialog(null)}
       >
-        <section aria-label={t('wifi.section')} className="space-y-3">
-          <h3 className="flex items-center gap-2 text-sm font-semibold">
-            <Wifi size={16} aria-hidden className="text-primary" /> {t('wifi.section')}
-          </h3>
-          <p className="text-sm text-muted-foreground">{t('wifi.warning')}</p>
+        <div className="space-y-4">
+          <p className="text-sm text-muted-foreground">{t('options.intro')}</p>
           {dialog?.type === 'options' && dialog.device.wifiCode && (
             <p className="text-sm text-muted-foreground">
               {t('wifi.code')}{' '}
@@ -320,11 +317,20 @@ export function DeviceSettings() {
             </p>
           )}
           <ol className="list-decimal space-y-2 pl-5 text-sm">
-            <li>{t('wifi.step1')}</li>
-            <li>{t('wifi.step2')}</li>
-            <li>{t('wifi.step3', { code: dialog?.type === 'options' ? (dialog.device.wifiCode ?? '') : '' })}</li>
+            <li>{t('options.step1')}</li>
+            <li>{t('options.step2')}</li>
+            <li>{t('options.step3', { code: dialog?.type === 'options' ? (dialog.device.wifiCode ?? '') : '' })}</li>
           </ol>
-        </section>
+          <section aria-label={t('options.changes')} className="space-y-2">
+            <h3 className="text-sm font-semibold">{t('options.changes')}</h3>
+            <div className="space-y-1 rounded-lg border border-border p-3">
+              <h4 className="flex items-center gap-2 text-sm font-semibold">
+                <Wifi size={16} aria-hidden className="text-primary" /> {t('wifi.section')}
+              </h4>
+              <p className="text-sm text-muted-foreground">{t('wifi.hint')}</p>
+            </div>
+          </section>
+        </div>
       </ConfirmDialog>
 
       <ConfirmDialog
