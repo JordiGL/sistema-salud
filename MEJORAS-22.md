@@ -47,7 +47,8 @@ Sin wifi, la base no llega a la API: no se puede cambiar desde vitalai.cat. Y qu
 - **El código:** sin internet, la base no puede comprobar la contraseña de Vitalai. La llave es un código de 6 caracteres, el principio del hash del token, que la web enseña solo a propietarios y editores. No cambia, así que se puede dictar por teléfono. Cinco fallos seguidos bloquean 5 minutos.
 - **Qué pasa mientras:** la base deja de enviar (la wifi propia y la de la casa no pueden estar a la vez). Las mediciones esperan en la cola.
 - **Sin migración:** la petición se guarda en los ajustes del perfil y llega en la configuración (`wifiRequest`, vale 30 minutos; cada una abre la red una vez).
-- **Sin probar en una Raspberry real.** Depende de NetworkManager (Raspberry Pi OS Bookworm), de `dnsmasq-base` y de una regla de polkit, que instala `instalar.sh`.
+- **Probada en una Raspberry real (17 dic):** petición desde la web, red «Vitalai base», página y conexión a la wifi. Depende de NetworkManager, de `dnsmasq-base` y de una regla de polkit, que instala `instalar.sh`. Un fallo al conectar con `nmcli device wifi connect` (perfil de netplan sin seguridad) se resolvió usando un perfil propio, `vitalai-wifi`, que no toca las redes guardadas.
+- **La página** (`wifi_page.py`) tiene el aspecto de la web, selector ES/CA y modo oscuro, y va entera dentro del HTML porque la base la sirve sin internet.
 - **Límites:** la Zero 2 W solo usa wifi de 2,4 GHz; la red abierta solo existe unos minutos y solo sirve para esto.
 
 ## 5. Varios aparatos por base
@@ -74,8 +75,9 @@ En cada base se pueden añadir varios aparatos en la web. La base se conecta sol
 
 ## 6. Fases
 
-1. **Elegir los aparatos desde la web** (puntos 1 a 3; hecha, falta la migración, desplegar y probar en la Raspberry): API, migración, base y Ajustes → Bases, con sus tests. Prueba con tu Raspberry y la banda.
-2. **Varios aparatos** (punto 5; hecha, falta la migración, desplegar y probar en la Raspberry): API, migración, base y web, con sus tests.
+1. **Elegir los aparatos desde la web** (puntos 1 a 3; hecha y probada en la Raspberry con la banda, 17 dic): API, migración, base y Ajustes → Bases, con sus tests. Prueba con tu Raspberry y la banda.
+2. **Varios aparatos** (punto 5; hecha. Probada con la banda y con la conexión en paralelo; el tensiómetro, el pulsioxímetro y la báscula, solo con datos de ejemplo): API, migración, base y web, con sus tests.
+3. **Wifi** (punto 4; hecha y probada, 17 dic): botón «Cambiar wifi», código de la base, red propia y página.
 
 ## 7. Decisiones
 

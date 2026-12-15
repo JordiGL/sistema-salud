@@ -16,6 +16,8 @@ import logging
 import time
 from urllib.parse import parse_qs
 
+from .wifi_page import OTHER, TEXT, page, pick_lang
+
 log = logging.getLogger("vitalai")
 
 SSID = "Vitalai base"
@@ -149,55 +151,12 @@ class Wifi:
             return False
 
 
-TEXT = {
-    "title": "Vitalai · wifi",
-    "intro": "Tria la wifi de la casa · Elige la wifi de la casa",
-    "code": "Codi de la base · Código de la base",
-    "ssid": "Wifi",
-    "password": "Contrasenya · Contraseña",
-    "send": "Connectar · Conectar",
-    "choose": "Tria una xarxa · Elige una red",
-    "other": "O escriu-ne el nom · O escribe su nombre",
-    "none": "No s'ha trobat cap xarxa: escriu-ne el nom · No se ha encontrado ninguna red: escribe su nombre",
-    "wrong": "Codi incorrecte · Código incorrecto",
-    "locked": "Massa intents. Espera uns minuts · Demasiados intentos. Espera unos minutos",
-    "failed": "No s'ha pogut connectar. Revisa la contrasenya · No se ha podido conectar. Revisa la contraseña",
-    "missing": "Falta el codi o la wifi · Falta el código o la wifi",
-    "connecting": "Connectant… Si la xarxa «Vitalai base» torna a aparèixer, no ha funcionat · "
-                  "Conectando… Si vuelve a aparecer la red «Vitalai base», no ha funcionado",
-}
-
-
-def page(networks: list[str], message: str = "", connecting: bool = False) -> str:
-    e = html.escape
-    if connecting:
-        body = f"<p>{e(TEXT['connecting'])}</p>"
-    else:
-        options = "".join(f'<option value="{e(name)}">{e(name)}</option>' for name in networks)
-        chooser = (f"""<label>{e(TEXT['ssid'])}<select name="ssid"><option value="">{e(TEXT['choose'])}</option>{options}</select></label>"""
-                   if networks else f"<p>{e(TEXT['none'])}</p>")
-        notice = f'<p class="error">{e(message)}</p>' if message else ""
-        body = f"""<p>{e(TEXT['intro'])}</p>{notice}
-<form method="post" action="/conectar">
-<label>{e(TEXT['code'])}<input name="code" autocomplete="off" autocapitalize="characters" maxlength="12" required></label>
-{chooser}
-<label>{e(TEXT['other'])}<input name="other" autocomplete="off" autocapitalize="off" maxlength="32"></label>
-<label>{e(TEXT['password'])}<input name="password" type="password" autocomplete="off" maxlength="63"></label>
-<button>{e(TEXT['send'])}</button></form>"""
-    return f"""<!doctype html><html><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(TEXT['title'])}</title>
-<style>body{{font:16px system-ui;margin:0;padding:24px;max-width:420px}}label{{display:block;margin:14px 0 4px}}
-input{{display:block;width:100%;box-sizing:border-box;padding:10px;font:inherit;margin-top:4px}}
-button{{margin-top:20px;padding:12px 20px;font:inherit;width:100%}}.error{{color:#b00020}}</style></head>
-<body><h1>Vitalai</h1>{body}</body></html>"""
-
-
 class Setup:
     def __init__(self, token: str, wifi: Wifi | None = None):
         self.code = wifi_code(token)
         self.wifi = wifi or Wifi()
         self.networks: list[str] = []
-        self.message = ""
+        self.message: tuple[str, str] | str = ""
         self.attempts = 0
         self.locked_until = 0.0
         #: (ssid, contraseña) que se acaban de recibir.
@@ -208,28 +167,32 @@ class Setup:
         """Lo que llega del formulario. Devuelve la página que se responde."""
         now = time.time() if now is None else now
         self.message = ""  # el del intento anterior ya se vio
+        lang = pick_lang(form.get("lang"))
         if now < self.locked_until:
-            return page(self.networks, TEXT["locked"])
-        # Escrita a mano o elegida de la lista.
+            return page(self.networks, TEXT["locked"], lang=lang)
+        # Elegida de la lista o, con «otra red» (o sin lista), escrita a mano.
         code = form.get("code", "").strip().upper()
-        ssid = form.get("other", "").strip() or form.get("ssid", "").strip()
+        chosen = form.get("ssid", "").strip()
+        ssid = form.get("other", "").strip() if chosen in ("", OTHER) else chosen
         if not code or not ssid:
-            return page(self.networks, TEXT["missing"])
+            return page(self.networks, TEXT["missing"], lang=lang)
         if not hmac.compare_digest(code, self.code):
             self.attempts += 1
             if self.attempts >= MAX_ATTEMPTS:
                 self.attempts, self.locked_until = 0, now + LOCK_SECONDS
-                return page(self.networks, TEXT["locked"])
-            return page(self.networks, TEXT["wrong"])
+                return page(self.networks, TEXT["locked"], lang=lang)
+            return page(self.networks, TEXT["wrong"], lang=lang)
         self.attempts = 0
         self.pending = (ssid, form.get("password", ""))
-        return page(self.networks, connecting=True)
+        return page(self.networks, connecting=True, lang=lang)
 
     async def handle(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         try:
             head = await asyncio.wait_for(reader.readuntil(b"\r\n\r\n"), timeout=10)
             lines = head.decode(errors="replace").split("\r\n")
-            method = lines[0].split(" ")[0]
+            method, _, rest = lines[0].partition(" ")
+            query = parse_qs(rest.split(" ")[0].partition("?")[2])
+            accept = next((l.split(":", 1)[1] for l in lines if l.lower().startswith("accept-language:")), "")
             length = next((int(l.split(":", 1)[1]) for l in lines if l.lower().startswith("content-length:")), 0)
             body = await asyncio.wait_for(reader.readexactly(min(length, MAX_BODY)), timeout=10) if length else b""
             if method == "POST":
@@ -237,7 +200,7 @@ class Setup:
                 content = self.submit(form)
             else:
                 # Cualquier dirección da la página: así el móvil la abre solo como «iniciar sesión».
-                content = page(self.networks, self.message)
+                content = page(self.networks, self.message, lang=pick_lang(query.get("lang", [None])[0], accept))
             data = content.encode()
             writer.write(b"HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n"
                          b"Cache-Control: no-store\r\nConnection: close\r\n"

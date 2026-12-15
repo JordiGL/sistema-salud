@@ -105,12 +105,36 @@ class SetupTest(unittest.IsolatedAsyncioTestCase):
         shown = page(["Casa", "Vecino"])
         self.assertIn('<select name="ssid">', shown)
         self.assertIn('<option value="Casa">Casa</option>', shown)
+        self.assertIn('value="__other__"', shown)
         self.assertNotIn("<select", page([]))
         self.assertIn('name="other"', page([]))
+        self.assertNotIn("O escriu", shown)
 
-    def test_a_typed_name_wins_over_the_list(self):
-        self.setup.submit({"code": self.code, "ssid": "Casa", "other": " Otra "})
+    def test_the_language_is_chosen_with_the_switch_or_taken_from_the_phone(self):
+        from vitalai_base.wifi_page import pick_lang
+
+        self.assertEqual(pick_lang("es"), "es")
+        self.assertEqual(pick_lang(None, "es-ES,es;q=0.9,en;q=0.8"), "es")
+        self.assertEqual(pick_lang(None, "en-US,en;q=0.9"), "ca")
+        self.assertEqual(pick_lang("fr", ""), "ca")
+        spanish, catalan = page(["Casa"], lang="es"), page(["Casa"], lang="ca")
+        self.assertIn("Elige la wifi de la casa", spanish)
+        self.assertNotIn("Tria la wifi", spanish)
+        self.assertIn("Tria la wifi de la casa", catalan)
+        self.assertIn('name="lang" value="es"', spanish)
+        self.assertIn('<a href="/?lang=es" aria-current="true">ES</a>', spanish)
+        # El idioma elegido se mantiene en las respuestas.
+        answer = self.setup.submit({"code": "ZZZZZZ", "ssid": "Casa", "lang": "es"})
+        self.assertIn("Código incorrecto", answer)
+
+    def test_the_network_comes_from_the_list_or_is_typed(self):
+        self.setup.submit({"code": self.code, "ssid": "Casa", "other": "resto de antes"})
+        self.assertEqual(self.setup.pending, ("Casa", ""))
+        self.setup.submit({"code": self.code, "ssid": "__other__", "other": " Otra "})
         self.assertEqual(self.setup.pending, ("Otra", ""))
+        self.setup.submit({"code": self.code, "other": "Sin lista"})
+        self.assertEqual(self.setup.pending, ("Sin lista", ""))
+        self.assertIn("Falta", self.setup.submit({"code": self.code, "ssid": "__other__", "other": " "}))
 
     async def test_without_a_new_scan_the_known_list_is_used(self):
         class Limited(FakeNmcli):
@@ -122,8 +146,10 @@ class SetupTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await Wifi(Limited()).networks(), ["Casa Abuela", "Vecino", "Con:dos"])
 
     def test_the_page_escapes_what_it_shows(self):
-        self.assertIn("&lt;script&gt;", page(["<script>"]))
-        self.assertNotIn("<script>", page(["<script>"]))
+        shown = page(['"><script>alert(1)</script>'])
+        self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", shown)
+        self.assertNotIn("<script>alert(1)", shown)
+        self.assertNotIn('value=""><script>', shown)
 
     def test_a_wrong_code_is_refused_and_five_lock_it(self):
         form = {"code": "ZZZZZZ", "ssid": "Casa", "password": "x"}
@@ -153,6 +179,10 @@ class SetupTest(unittest.IsolatedAsyncioTestCase):
         port = setup.server.sockets[0].getsockname()[1]
         async with httpx.AsyncClient(base_url=f"http://127.0.0.1:{port}") as client:
             self.assertIn("Casa Abuela", (await client.get("/generate_204")).text)
+            spanish = await client.get("/?lang=es", headers={"Accept-Language": "ca"})
+            self.assertIn("Elige la wifi", spanish.text)
+            phone = await client.get("/", headers={"Accept-Language": "es-ES,es;q=0.9"})
+            self.assertIn("Elige la wifi", phone.text)
             answer = await client.post("/conectar", data={"code": wifi_code(TOKEN), "ssid": "Casa Abuela", "password": "abc"})
             self.assertIn("Connectant", answer.text)
         self.assertTrue(await asyncio.wait_for(task, 20))
