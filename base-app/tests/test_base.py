@@ -115,8 +115,9 @@ class BaseTest(unittest.TestCase):
         self.base.wifi_requested = False
         self.base.apply({**REMOTE, "wifiRequest": "2026-12-17T10:00:00.000Z"})
         self.assertFalse(self.base.wifi_requested)
-        self.base.apply({**REMOTE, "wifiRequest": "2026-12-17T11:00:00.000Z"})
+        self.base.apply({**REMOTE, "wifiRequest": "2026-12-17T11:00:00.000Z", "wifiCode": "ABC123"})
         self.assertTrue(self.base.wifi_requested)
+        self.assertEqual(self.base.wifi_code, "ABC123")  # el de esa petición; el fijo, si la API no lo manda
         self.base.wifi_requested = False
         self.base.apply({**REMOTE, "wifiRequest": None})
         self.assertFalse(self.base.wifi_requested)

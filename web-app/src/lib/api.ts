@@ -374,8 +374,10 @@ export interface Device {
   battery: number | null;
   /** Aparatos que ve la base, según su último aviso. */
   nearby: { at: string; devices: SeenDevice[] } | null;
-  /** Código para poner la wifi en la base; solo lo ven quienes pueden editarla. */
+  /** Código fijo de la base, para cuando se queda sin wifi y abre su red sola; solo lo ven quienes pueden editarla. */
   wifiCode?: string;
+  /** Las opciones de la base están abiertas: código de esta petición y hasta cuándo vale. */
+  wifiRequest?: WifiRequest | null;
   /** Los añadidos: la base solo lee estos. */
   peripherals: Peripheral[];
 }
@@ -386,6 +388,12 @@ export interface SeenDevice {
   type: PeripheralType;
   address: string;
   name: string;
+}
+
+export interface WifiRequest {
+  code: string;
+  at: string;
+  expiresAt: string;
 }
 
 export interface Peripheral {
@@ -415,7 +423,7 @@ export const deviceApi = {
   rename: (id: string, name: string) =>
     httpClient<null>(deviceUrl(`/${encodeURIComponent(id)}`), { method: "PATCH", body: JSON.stringify({ name }) }),
   revoke: (id: string) => httpClient<null>(deviceUrl(`/${encodeURIComponent(id)}`), { method: "DELETE" }),
-  requestWifi: (id: string) => httpClient<null>(deviceUrl(`/${encodeURIComponent(id)}/wifi`), { method: "POST" }),
+  requestWifi: (id: string) => httpClient<WifiRequest>(deviceUrl(`/${encodeURIComponent(id)}/wifi`), { method: "POST" }),
   addPeripheral: (id: string, choice: { address: string } | { name: string }) =>
     httpClient<null>(deviceUrl(`/${encodeURIComponent(id)}/peripherals`), { method: "POST", body: JSON.stringify(choice) }),
   removePeripheral: (id: string, peripheralId: string) =>

@@ -112,12 +112,26 @@ describe('avisos de una base', () => {
       'Base no encontrada',
     );
     await service.requestWifi('p1', device.id);
-    const { wifiRequest } = await service.config(device);
+    const first = await service.requestWifi('p1', device.id);
+    expect(first.code).toMatch(/^[0-9A-F]{6}$/);
+    const { wifiRequest, wifiCode } = await service.config(device);
     expect(wifiRequest).toMatch(/^\d{4}-\d\d-\d\dT/);
+    expect(wifiCode).toBe(first.code);
     expect((await service.config(device)).wifiRequest).toBe(wifiRequest);
+    // Cada petición, un código nuevo; el de antes ya no vale.
+    const second = await service.requestWifi('p1', device.id);
+    expect((await service.config(device)).wifiCode).toBe(second.code);
+    expect((await service.list('p1', true))[0].wifiRequest?.code).toBe(
+      second.code,
+    );
+    expect((await service.list('p1', false))[0]).not.toHaveProperty(
+      'wifiRequest',
+    );
 
     vi.useFakeTimers({ now: Date.now() + 31 * 60_000 });
     expect((await service.config(device)).wifiRequest).toBeNull();
+    expect((await service.config(device)).wifiCode).toBeNull();
+    expect((await service.list('p1', true))[0].wifiRequest).toBeNull();
     vi.useRealTimers();
 
     const [editor] = await service.list('p1', true);

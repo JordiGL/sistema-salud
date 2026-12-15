@@ -59,6 +59,12 @@ export function DeviceSettings() {
   const [dialog, setDialog] = useState<Dialog>(null);
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
+  // Para que el panel de las opciones abiertas desaparezca solo al caducar.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(timer);
+  }, []);
   /** Base a la que se está añadiendo un aparato. */
   const [addingTo, setAddingTo] = useState<string | null>(null);
 
@@ -142,7 +148,8 @@ export function DeviceSettings() {
 
   const requestWifi = (id: string) =>
     run(async () => {
-      await deviceApi.requestWifi(id);
+      const wifiRequest = await deviceApi.requestWifi(id);
+      setData((current) => current && { ...current, devices: current.devices.map((d) => (d.id === id ? { ...d, wifiRequest } : d)) });
       setDialog(null);
       toast.success(t('wifi.requested'));
     });
@@ -234,6 +241,26 @@ export function DeviceSettings() {
                     </div>
                   )}
                 </div>
+                {device.wifiRequest && Date.parse(device.wifiRequest.expiresAt) > now && (
+                  <section aria-label={t('options.panelTitle')} className="mx-4 mb-3 space-y-2 rounded-lg border border-primary/40 bg-primary/5 p-3">
+                    <h3 className="flex items-center gap-2 text-sm font-semibold">
+                      <SettingsIcon size={16} aria-hidden className="text-primary" /> {t('options.panelTitle')}
+                    </h3>
+                    <p className="text-sm text-muted-foreground">
+                      {t('wifi.code')}{' '}
+                      <button type="button" onClick={() => void copy(device.wifiRequest!.code)} aria-label={t('wifi.copy', { code: device.wifiRequest.code })} title={t('wifi.copy', { code: device.wifiRequest.code })} className="inline-flex items-center gap-1 rounded font-mono font-semibold text-foreground hover:text-primary">
+                        {device.wifiRequest.code} <Copy size={12} aria-hidden />
+                      </button>
+                      {' · '}
+                      {t('options.validUntil', { time: new Date(device.wifiRequest.expiresAt).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }) })}
+                    </p>
+                    <ol className="list-decimal space-y-1 pl-5 text-sm">
+                      <li>{t('options.step1')}</li>
+                      <li>{t('options.step2')}</li>
+                      <li>{t('options.step3', { code: device.wifiRequest.code })}</li>
+                    </ol>
+                  </section>
+                )}
                 <PeripheralList
                   device={device}
                   canEdit={canEdit}
@@ -308,19 +335,6 @@ export function DeviceSettings() {
       >
         <div className="space-y-4">
           <p className="text-sm text-muted-foreground">{t('options.intro')}</p>
-          {dialog?.type === 'options' && dialog.device.wifiCode && (
-            <p className="text-sm text-muted-foreground">
-              {t('wifi.code')}{' '}
-              <button type="button" onClick={() => void copy(dialog.device.wifiCode!)} aria-label={t('wifi.copy', { code: dialog.device.wifiCode })} title={t('wifi.copy', { code: dialog.device.wifiCode })} className="inline-flex items-center gap-1 rounded font-mono font-semibold text-foreground hover:text-primary">
-                {dialog.device.wifiCode} <Copy size={12} aria-hidden />
-              </button>
-            </p>
-          )}
-          <ol className="list-decimal space-y-2 pl-5 text-sm">
-            <li>{t('options.step1')}</li>
-            <li>{t('options.step2')}</li>
-            <li>{t('options.step3', { code: dialog?.type === 'options' ? (dialog.device.wifiCode ?? '') : '' })}</li>
-          </ol>
           <section aria-label={t('options.changes')} className="space-y-2">
             <h3 className="text-sm font-semibold">{t('options.changes')}</h3>
             <div className="space-y-1 rounded-lg border border-border p-3">
@@ -330,6 +344,9 @@ export function DeviceSettings() {
               <p className="text-sm text-muted-foreground">{t('wifi.hint')}</p>
             </div>
           </section>
+          {dialog?.type === 'options' && dialog.device.wifiCode && (
+            <p className="text-xs text-muted-foreground">{t('options.fixedCode', { code: dialog.device.wifiCode })}</p>
+          )}
         </div>
       </ConfirmDialog>
 

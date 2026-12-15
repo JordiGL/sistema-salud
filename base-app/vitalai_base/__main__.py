@@ -81,8 +81,11 @@ class Base:
         self.store = Store(self.local.data_path)
         self.api = Api(self.local.api_url, self.local.token)
         self.setup = Setup(self.local.token)
+        self.fixed_code = self.setup.code
         #: Se ha pedido desde la web cambiar la wifi.
         self.wifi_requested = False
+        #: El código de esa petición (nuevo cada vez); sin él, el fijo de la base.
+        self.wifi_code: str | None = None
         config = self.store.load_config()
         self.settings = settings_from(config)
         #: Lo añadido en la web: [{type, address, name}].
@@ -173,6 +176,7 @@ class Base:
         request = remote.get("wifiRequest")
         if request and not self.store.is_repeated(f"wifi {request}", time.time(), float("inf")):
             self.wifi_requested = True
+            self.wifi_code = remote.get("wifiCode") or None
 
     async def connect_devices(self) -> None:
         """Busca mientras falte algo y atiende cada aparato por separado."""
@@ -276,6 +280,9 @@ class Base:
                 now = time.time()
                 offline_since = None if connected else (offline_since or now)
                 if self.wifi_requested or (offline_since and now - offline_since > NO_WIFI_SECONDS):
+                    # Pedida desde la web, vale el código de la petición; sola (sin wifi), el fijo.
+                    self.setup.code = (self.wifi_code if self.wifi_requested and self.wifi_code
+                                       else self.fixed_code)
                     self.wifi_requested = False
                     log.info("Sin wifi" if offline_since else "Cambio de wifi pedido desde la web")
                     await self.setup.session(SETUP_SECONDS)

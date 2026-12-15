@@ -176,7 +176,12 @@ createServer(async (req, res) => {
     if (req.method === 'PUT') deviceOptions = await readBody(req);
     return json(res, 200, deviceOptions);
   }
-  if (req.method === 'POST' && pathname.startsWith(`${P}/devices/`) && pathname.endsWith('/wifi')) return json(res, 204);
+  if (req.method === 'POST' && pathname.startsWith(`${P}/devices/`) && pathname.endsWith('/wifi')) {
+    const device = devices.find((d) => d.id === pathname.split('/').at(-2));
+    const at = new Date();
+    device.wifiRequest = { code: 'Q9Z8X7', at: at.toISOString(), expiresAt: new Date(at.getTime() + 30 * 60_000).toISOString() };
+    return json(res, 200, device.wifiRequest);
+  }
   const peripheral = pathname.startsWith(`${P}/devices/`) && pathname.match(/\/devices\/([^/]+)\/peripherals(?:\/([^/]+))?(\/pause)?$/);
   if (peripheral) {
     const [, deviceId, peripheralId, pausing] = peripheral;

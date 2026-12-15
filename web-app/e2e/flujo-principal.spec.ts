@@ -871,10 +871,15 @@ test('base en casa: añadirla muestra el token una vez, se le añaden aparatos, 
 
   await page.getByRole('button', { name: 'Opciones de Salón' }).click();
   const wifi = page.getByRole('dialog', { name: 'Opciones de Salón' });
-  await expect(wifi.getByRole('button', { name: 'Copiar el código A1B2C3' })).toBeVisible();
-  await expect(wifi).toContainText('Escribe el código A1B2C3');
+  // El código fijo solo se menciona para cuando la base se queda sin wifi.
+  await expect(wifi).toContainText('el código será A1B2C3');
   await wifi.getByRole('button', { name: 'Abrir opciones' }).click();
   await expect(page.getByText('Pedido: la base abrirá su red en unos minutos')).toBeVisible();
+  // El de la petición sale en el panel de la base, con los pasos.
+  const panel = page.getByRole('region', { name: 'Opciones abiertas' });
+  await expect(panel.getByRole('button', { name: 'Copiar el código Q9Z8X7' })).toBeVisible();
+  await expect(panel).toContainText('Escribe el código Q9Z8X7');
+  await expect(panel).toContainText('válido hasta las');
 
   await page.getByRole('button', { name: 'Más: Avisar tras estar fuera de rango' }).click();
   await expect(page.getByRole('group', { name: 'Avisar tras estar fuera de rango' })).toContainText('6 min');

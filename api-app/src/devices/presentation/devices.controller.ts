@@ -66,7 +66,7 @@ export class DevicesController {
   /** Que la base abra su red para cambiar la wifi. */
   @CheckAbility('update', 'Device')
   @Post(':id/wifi')
-  @HttpCode(204)
+  @HttpCode(200)
   requestWifi(@Param('profileId') profileId: string, @Param('id') id: string) {
     return this.devices.requestWifi(profileId, id);
   }
