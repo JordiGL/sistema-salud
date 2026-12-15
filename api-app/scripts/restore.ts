@@ -68,7 +68,17 @@ const results = await prisma.$transaction([
   prisma.profileAlert.createMany({ data: profileAlerts, skipDuplicates: true }),
   prisma.userModule.createMany({ data: userModules, skipDuplicates: true }),
   // Antes que las mediciones, que dicen de qué base vienen.
-  prisma.device.createMany({ data: devices, skipDuplicates: true }),
+  prisma.device.createMany({
+    // Una columna JSON vacía no se puede escribir como null: se omite.
+    data: devices.map(
+      ({ nearby, band, ...device }: { nearby: unknown; band: unknown }) => ({
+        ...device,
+        ...(nearby ? { nearby } : {}),
+        ...(band ? { band } : {}),
+      }),
+    ),
+    skipDuplicates: true,
+  }),
   prisma.healthMetric.createMany({ data: healthMetrics, skipDuplicates: true }),
   prisma.healthEvent.createMany({ data: healthEvents, skipDuplicates: true }),
   prisma.setting.createMany({

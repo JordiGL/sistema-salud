@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { BellOff, Copy, KeyRound, Loader2, Pencil, Plus, Router, Save, Trash2 } from 'lucide-react';
+import { BellOff, Bluetooth, ChevronsUpDown, Copy, KeyRound, Loader2, Pencil, Plus, Router, Save, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Input } from '@/components/ui/input';
@@ -12,6 +12,7 @@ import { useAbility } from '@/components/profiles/use-ability';
 import { deviceApi, type Device, type DeviceOptions } from '@/lib/api';
 import { APP_TIME_ZONE } from '@/config/time';
 import { ago, isOffline } from './last-seen';
+import { BandSheet } from './BandSheet';
 
 const CHOICES = {
   historyMinutes: [5, 10, 15, 30, 60],
@@ -19,6 +20,8 @@ const CHOICES = {
   alertPauseMinutes: [30, 60, 120, 240, 720],
 } as const;
 const PAUSE_MINUTES = 60;
+/** Con la lista de bandas abierta, cada cuánto se vuelve a pedir. */
+const REFRESH_MS = 10_000;
 
 type Data = { devices: Device[]; options: DeviceOptions; until: string | null };
 
@@ -46,6 +49,8 @@ export function DeviceSettings() {
   const [dialog, setDialog] = useState<Dialog>(null);
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
+  /** Base de la que se está eligiendo la banda. */
+  const [bandOf, setBandOf] = useState<string | null>(null);
 
   useEffect(() => {
     fetchData()
@@ -54,6 +59,13 @@ export function DeviceSettings() {
   }, []);
 
   const load = async () => setData(await fetchData());
+
+  // La base va contando qué ve: la lista se renueva mientras está abierta.
+  useEffect(() => {
+    if (!bandOf) return;
+    const timer = setInterval(() => void fetchData().then(setData).catch(() => {}), REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [bandOf]);
 
   if (!data) {
     return (
@@ -107,6 +119,14 @@ export function DeviceSettings() {
       await deviceApi.revoke(id);
       setDialog(null);
       await load();
+    });
+
+  const chooseBand = (id: string, address: string | null) =>
+    run(async () => {
+      setBandOf(null);
+      await deviceApi.chooseBand(id, address);
+      await load();
+      toast.success(t('band.saved'));
     });
 
   const save = () =>
@@ -167,7 +187,7 @@ export function DeviceSettings() {
         ) : (
           <ul aria-label={t('title')} className="divide-y divide-border rounded-xl border border-border">
             {data.devices.map((device) => (
-              <li key={device.id} className="flex items-center gap-3 p-3">
+              <li key={device.id} className="flex flex-wrap items-center gap-3 p-3">
                 <Router size={18} aria-hidden className={`shrink-0 ${isOffline(device.lastSeenAt) ? 'text-metric-alert' : 'text-muted-foreground'}`} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium">{device.name}</p>
@@ -186,6 +206,15 @@ export function DeviceSettings() {
                       <Trash2 size={16} />
                     </Button>
                   </div>
+                )}
+                {canEdit ? (
+                  <Button variant="outline" onClick={() => setBandOf(device.id)} aria-haspopup="dialog" className="w-full justify-between gap-2">
+                    <Bluetooth size={16} className="shrink-0 text-primary" />
+                    <span className="min-w-0 flex-1 truncate text-left">{t('band.current', { name: device.band?.name ?? t('band.auto') })}</span>
+                    <ChevronsUpDown size={16} className="shrink-0 text-muted-foreground" />
+                  </Button>
+                ) : (
+                  <p className="w-full text-xs text-muted-foreground">{t('band.current', { name: device.band?.name ?? t('band.auto') })}</p>
                 )}
               </li>
             ))}
@@ -221,6 +250,12 @@ export function DeviceSettings() {
           </Button>
         )}
       </section>
+
+      <BandSheet
+        device={data.devices.find((device) => device.id === bandOf) ?? null}
+        onChoose={(address) => bandOf && chooseBand(bandOf, address)}
+        onClose={() => setBandOf(null)}
+      />
 
       <ConfirmDialog
         open={dialog?.type === 'add'}

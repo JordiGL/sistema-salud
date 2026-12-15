@@ -11,7 +11,10 @@ import {
   Max,
   MaxLength,
   Min,
+  ValidateIf,
+  ValidateNested,
 } from 'class-validator';
+import { Type } from 'class-transformer';
 
 export class DeviceNameDto {
   @IsString()
@@ -37,7 +40,35 @@ export class DeviceBatchDto {
   measurements!: object[];
 }
 
+export class PeripheralDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(64)
+  address!: string;
+
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(60)
+  name!: string;
+}
+
+/** La banda elegida para una base; null quita la elección. */
+export class BandDto {
+  @ValidateIf((_, value) => value !== null)
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(64)
+  address!: string | null;
+}
+
 export class HeartbeatDto {
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @ValidateNested({ each: true })
+  @Type(() => PeripheralDto)
+  nearby?: PeripheralDto[];
+
   @IsOptional()
   @IsDateString()
   lastReadingAt?: string;

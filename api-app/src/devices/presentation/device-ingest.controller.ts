@@ -29,7 +29,7 @@ export class DeviceIngestController {
   }
 
   @Post('heartbeat')
-  @HttpCode(204)
+  @HttpCode(200)
   heartbeat(@Body() body: HeartbeatDto, @Req() request: DeviceRequest) {
     return this.devices.heartbeat(request.device!, body);
   }

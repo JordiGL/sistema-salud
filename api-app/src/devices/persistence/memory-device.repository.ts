@@ -1,5 +1,9 @@
 import type { Device } from '../../generated/prisma/client.js';
-import type { DeviceStatus, NewDevice } from './device.repository.js';
+import type {
+  DeviceStatus,
+  NewDevice,
+  Peripheral,
+} from './device.repository.js';
 
 /** Solo para tests: DeviceRepository en memoria. */
 export function memoryDeviceRepository() {
@@ -16,6 +20,8 @@ export function memoryDeviceRepository() {
         lastSeenAt: null,
         lastReadingAt: null,
         battery: null,
+        nearby: null,
+        band: null,
         revokedAt: null,
       };
       rows.push(row);
@@ -35,6 +41,10 @@ export function memoryDeviceRepository() {
       );
       if (row) Object.assign(row, data);
       return Promise.resolve(!!row);
+    },
+    setBand: (id: string, band: Peripheral | null) => {
+      rows.find((d) => d.id === id)!.band = band ? { ...band } : null;
+      return Promise.resolve();
     },
     saveStatus: (id: string, data: DeviceStatus) => {
       Object.assign(

@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../database/persistence/prisma.service.js';
-import type { Device } from '../../generated/prisma/client.js';
+import { Prisma, type Device } from '../../generated/prisma/client.js';
 
 export type { Device };
 
@@ -11,9 +11,21 @@ export interface NewDevice {
   createdById: string;
 }
 
+/** Un aparato Bluetooth tal y como lo ve la base. */
+export interface Peripheral {
+  address: string;
+  name: string;
+}
+
+export interface Nearby {
+  /** Cuándo los vio (ISO). */
+  at: string;
+  devices: Peripheral[];
+}
+
 export type DeviceStatus = Partial<
   Pick<Device, 'lastSeenAt' | 'lastReadingAt' | 'battery'>
->;
+> & { nearby?: Nearby };
 
 /** Las consultas de la web van por perfil; la de una base, por el hash de su token. */
 @Injectable()
@@ -51,7 +63,26 @@ export class DeviceRepository {
     return count > 0;
   }
 
-  async saveStatus(id: string, data: DeviceStatus): Promise<void> {
-    await this.prisma.device.update({ where: { id }, data });
+  /** null quita la banda elegida. */
+  async setBand(id: string, band: Peripheral | null): Promise<void> {
+    await this.prisma.device.update({
+      where: { id },
+      data: { band: band ? { ...band } : Prisma.DbNull },
+    });
+  }
+
+  async saveStatus(
+    id: string,
+    { nearby, ...data }: DeviceStatus,
+  ): Promise<void> {
+    await this.prisma.device.update({
+      where: { id },
+      data: {
+        ...data,
+        ...(nearby
+          ? { nearby: nearby as unknown as Prisma.InputJsonValue }
+          : {}),
+      },
+    });
   }
 }

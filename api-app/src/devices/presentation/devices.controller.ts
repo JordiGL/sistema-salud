@@ -19,7 +19,7 @@ import {
   type ProfileRequest,
 } from '../../permissions/ability.guard.js';
 import { DevicesService } from '../business/devices.service.js';
-import { DeviceNameDto, PauseDto } from './dtos/device.dto.js';
+import { BandDto, DeviceNameDto, PauseDto } from './dtos/device.dto.js';
 
 // Las bases de un perfil, gestionadas desde la web (módulo «Base en casa»).
 @Controller('profiles/:profileId/devices')
@@ -78,6 +78,18 @@ export class DevicesController {
     @Body() body: DeviceNameDto,
   ) {
     return this.devices.rename(profileId, id, body.name);
+  }
+
+  /** Qué banda lee la base, entre las que ve. */
+  @CheckAbility('update', 'Device')
+  @Put(':id/band')
+  @HttpCode(204)
+  chooseBand(
+    @Param('profileId') profileId: string,
+    @Param('id') id: string,
+    @Body() body: BandDto,
+  ) {
+    return this.devices.chooseBand(profileId, id, body.address);
   }
 
   @CheckAbility('delete', 'Device')

@@ -114,4 +114,25 @@ describe('avisos de una base', () => {
     await service.heartbeat(device, { battery: 13 });
     expect(sendToProfile).toHaveBeenCalledTimes(1);
   });
+
+  it('se elige entre las bandas que ve, y la elegida llega en el aviso de la base', async () => {
+    const seen = { address: 'AA:BB', name: 'TICKR 1' };
+    const reply = await service.heartbeat(device, { nearby: [seen] });
+    expect(reply.band).toBeNull();
+
+    await expect(service.chooseBand('p1', device.id, 'CC:DD')).rejects.toThrow(
+      'UNKNOWN_BAND',
+    );
+    await expect(
+      service.chooseBand('otro', device.id, 'AA:BB'),
+    ).rejects.toThrow('Base no encontrada');
+
+    await service.chooseBand('p1', device.id, 'AA:BB');
+    expect((await service.heartbeat(device, {})).band).toEqual(seen);
+    const [listed] = await service.list('p1');
+    expect(listed.nearby?.devices).toEqual([seen]);
+
+    await service.chooseBand('p1', device.id, null);
+    expect((await service.config(device)).band).toBeNull();
+  });
 });

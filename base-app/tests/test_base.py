@@ -43,6 +43,14 @@ class BaseTest(unittest.TestCase):
         self.feed(61, 130)
         self.assertEqual([(m["pulse"], m["alert"]) for m in self.base.store.pending()], [(130, True)])
 
+    def test_the_band_chosen_in_the_web_wins(self):
+        self.assertTrue(self.base.wanted("AA", "H6M 1"))
+        self.base.apply({**REMOTE, "band": {"address": "BB", "name": "TICKR 2"}})
+        self.assertFalse(self.base.wanted("AA", "H6M 1"))
+        self.assertTrue(self.base.wanted("BB", ""))
+        self.assertTrue(self.base.wanted("CC", "tickr 2"))
+        self.assertEqual(self.base.store.load_config()["band"]["address"], "BB")
+
     def test_nothing_until_the_clock_is_synced(self):
         self.feed(120, 130)
         self.assertEqual(self.base.store.pending(), [])

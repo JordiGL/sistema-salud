@@ -2,9 +2,7 @@
 
 Objetivo: que las mediciones lleguen solas a Vitalai, sin usar el móvil, y que se pueda **llevar la banda todo el día en casa** y recibir un aviso en el móvil si el pulso se sale del umbral de forma sostenida.
 
-Dos usos, por este orden:
-1. **Tú, en casa, con la banda de pecho:** vigilancia continua del pulso, con avisos.
-2. **La abuela, con un tensiómetro:** mediciones puntuales que llegan solas, sin que tenga que tocar el móvil.
+Uso: **tú, en casa, con la banda de pecho**. Vigilancia continua del pulso, con avisos.
 
 La pieza central es una **base**: una Raspberry Pi Zero 2 W enchufada en casa y conectada al wifi. Lee los aparatos por Bluetooth y envía las mediciones a la API, al perfil de esa persona. Los avisos salen de la API, como los de ahora.
 
@@ -30,7 +28,7 @@ Aparato (Bluetooth) ──► Base (Raspberry Pi) ──► wifi ──► API V
 
 ## 1. La base y su perfil
 
-Cada base envía las mediciones de **una persona**, es decir, de **un perfil**. Para la abuela se crea su perfil (o se usa el que ya tenga) y la base se da de alta en él. Una base puede leer varios aparatos de esa persona (banda, tensiómetro).
+Cada base envía las mediciones de **una persona**, es decir, de **un perfil**. La base se da de alta en el perfil de quien lleva la banda.
 
 - Nueva tabla `Device`: `id`, `profileId`, `name` («Casa»), `tokenHash`, `createdById`, `createdAt`, `lastSeenAt`, `lastReadingAt`, `battery` (de la banda, si la informa), `revokedAt`.
   - Al borrar el perfil, se borran sus bases (como el resto de sus datos).
@@ -78,12 +76,10 @@ Un aviso de «sigo viva» cada pocos minutos, aunque no haya mediciones. Actuali
 
 - `source` (`manual`, `bluetooth` o `device`) y `sourceName` **ya existen** (MEJORAS-21). `device` estaba reservado para la base.
 - Falta `deviceId` opcional en `HealthMetric`. Si se borra una base, sus mediciones se quedan (`deviceId` a null) y siguen marcadas como de la base.
-- El origen se guarda por medición. Para la base basta: cada medición viene de un solo aparato (la banda manda pulso; el tensiómetro, tensión y pulso juntos).
+- El origen se guarda por medición. Para la base basta: cada medición viene de un solo aparato (la banda manda pulso).
 - Hace falta una migración, que lanzarías tú con `npx prisma migrate deploy`. Solo añade, así que se puede aplicar antes de desplegar.
 
 ## 5. Qué se envía y con qué frecuencia
-
-Los aparatos no miden igual, así que se tratan por separado.
 
 **Banda de pecho (pulso continuo, una lectura por segundo)**
 - Se descartan las lecturas sin contacto con la piel o imposibles, con el mismo criterio que la web (`lib/bluetooth/heart-rate.ts`). Esto también descubre lecturas repetidas como la de 87 bpm.
@@ -92,14 +88,6 @@ Los aparatos no miden igual, así que se tratan por separado.
 - **Si el pulso sigue fuera de rango** (punto 6), envía una medición al momento, con `alert: true`, sin esperar al cuarto de hora.
 - Sin contacto durante más de 5 minutos, se considera que no la lleva y no se envía nada.
 - Fuera del alcance de la base no hay lecturas. Al volver, se reconecta sola.
-
-**Tensiómetro de brazo (el aparato pensado para la abuela)**
-- Cada medición se envía tal cual: tensión y pulso, con la hora a la que se tomó (la del propio tensiómetro).
-- Muchos tensiómetros guardan las últimas mediciones en memoria. La base pide las que no tenga todavía, así que si la base estaba apagada, no se pierden.
-- Será el mismo modelo que se elija en MEJORAS-21, fase 4.
-
-**Báscula y pulsioxímetro** (si se añaden más adelante)
-- Igual que el tensiómetro: una medición por uso.
 
 ## 6. Reglas de vigilancia del pulso
 
@@ -117,7 +105,6 @@ Comunes a la base y a una futura app de Android.
 Los reciben, como ahora, quienes tengan las alertas activadas en ese perfil (y el módulo «Alertas» en su cuenta).
 
 - **Mediciones hechas a mano y desde la app (MEJORAS-21):** sin cambios.
-- **Tensiómetro de la base** (una medición por uso): como una manual, con la regla de no avisar de lo atrasado.
 - **Banda de la base:** solo las mediciones con `alert`, con la pausa de 2 horas (punto 6).
 - **Batería baja de la banda** (si la banda la informa, con el servicio estándar de batería): aviso en la web y una notificación al bajar del 15 %.
 - **Base sin conexión** (más de 24 h): aviso en la web y, si se decide, notificación al móvil.
@@ -133,7 +120,6 @@ Los reciben, como ahora, quienes tengan las alertas activadas en ese perfil (y e
 - **Umbrales en local**: los de `GET /devices/config`, para seguir vigilando sin internet. Lo que se detecte sin conexión se envía al volver, pero la API no avisa si tiene más de 2 horas.
 - **La hora:** la Raspberry no tiene reloj propio. Si se reinicia sin internet, la hora es incorrecta hasta que se sincroniza.
   - La banda no guarda lecturas hasta que la hora esté sincronizada (`timedatectl`: `NTPSynchronized=yes`).
-  - El tensiómetro no tiene este problema: cada medición trae su propia hora.
   - La API rechaza igualmente las fechas imposibles (punto 3).
 - **Servicio de systemd** con `Restart=always`: arranca solo al encender y se reinicia si falla.
 - **Registros** en el journal (`journalctl -u vitalai-base`), visibles por Pi Connect.
@@ -189,16 +175,15 @@ Con la banda puesta 16 h al día salen unas 64 mediciones diarias, unas **23.000
 3. ✅ **Base con la banda** (en `base-app/`; probada el 15 dic con una Wahoo TICKR FIT): lectura continua, medianas, historial, vigilancia sostenida, cola, espera de la hora, umbrales en local y servicio de systemd. El token se crea con `npm run device` hasta que exista la pantalla. Prueba en casa con el perfil «Prueba banda».
 4. ✅ **Web**: Ajustes → Base en casa (bases con su última conexión y batería, opciones y pausa), aviso en Registros y notificación opcional si una base lleva más de un día sin conectarse. No se añadió el botón en Perfiles (repetía lo mismo), ni el nombre de la base en la marca de cada medición, ni el filtro «solo con aparato».
 5. ✅ **Abrir con los últimos meses** (pendiente de MEJORAS-9): al abrir, de las mediciones de pulso de una base solo se cargan las de los últimos 90 días; las anteriores se piden con «Cargar todo», y también antes de descargar CSV, XML o JSON. El informe carga siempre todo. Lo apuntado a mano y los eventos se siguen cargando enteros: ocupan poco y así «Todo», los filtros y las reglas del peso y del CA125 no cambian.
-6. **Tensiómetro**: el modelo de MEJORAS-21, fase 4, añadido a la base.
-7. **Instalación en casa de la abuela**: crear o elegir su perfil, cambiar el wifi, probar el alcance del Bluetooth y dejarla enchufada.
+
+Elegir los aparatos y configurar la base desde la web sigue en MEJORAS-22.
 
 ## 14. Decisiones
 
 1. **¿De quién son los datos?** La base envía al perfil de la persona que se mide.
-2. **Por dónde empezar.** Primero tú con la banda (vigilancia todo el día), después la abuela con el tensiómetro.
-3. **Frecuencia del historial:** una medición cada 15 minutos (se puede cambiar en las opciones).
-4. **Cuándo avisar:** 5 minutos seguidos fuera de rango, un aviso como mucho cada 2 horas (se pueden cambiar) y nada de lo que tenga más de 2 horas.
-5. **Ejercicio:** un botón para pausar los avisos 1 hora.
-6. **Banda sin señal:** no avisa; quitársela es normal.
-7. **Base sin conexión:** aviso en la web, y notificación al móvil como opción, desactivada de entrada.
-8. **Abrir con los últimos meses:** solo se recortan las mediciones de la base, que son las únicas que crecen sin parar.
+2. **Frecuencia del historial:** una medición cada 15 minutos (se puede cambiar en las opciones).
+3. **Cuándo avisar:** 5 minutos seguidos fuera de rango, un aviso como mucho cada 2 horas (se pueden cambiar) y nada de lo que tenga más de 2 horas.
+4. **Ejercicio:** un botón para pausar los avisos 1 hora.
+5. **Banda sin señal:** no avisa; quitársela es normal.
+6. **Base sin conexión:** aviso en la web, y notificación al móvil como opción, desactivada de entrada.
+7. **Abrir con los últimos meses:** solo se recortan las mediciones de la base, que son las únicas que crecen sin parar.

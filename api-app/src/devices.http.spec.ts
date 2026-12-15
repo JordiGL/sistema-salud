@@ -202,11 +202,34 @@ describe('bases en casa', () => {
       .post('/devices/heartbeat')
       .set(auth)
       .send({ battery: 80, lastReadingAt: new Date().toISOString() })
-      .expect(204);
+      .expect(200);
     const row = devices.rows.find((d) => d.id === id)!;
     expect(row.battery).toBe(80);
     expect(row.lastSeenAt).not.toBeNull();
     expect(row.lastReadingAt).not.toBeNull();
+  });
+
+  it('la base cuenta qué bandas ve y en la web se elige una', async () => {
+    const { id, auth } = await newDevice();
+    const seen = { address: 'AA:BB', name: 'TICKR 1' };
+    await api()
+      .post('/devices/heartbeat')
+      .set(auth)
+      .send({ nearby: [{ ...seen, extra: 1 }] })
+      .expect(400);
+    await api()
+      .post('/devices/heartbeat')
+      .set(auth)
+      .send({ nearby: [seen] })
+      .expect(200);
+
+    const url = `${base}/devices/${id}/band`;
+    await api().put(url).set(session).send({}).expect(400);
+    await api().put(url).set(session).send({ address: 'CC:DD' }).expect(400);
+    await api().put(url).set(session).send({ address: 'AA:BB' }).expect(204);
+    const config = await api().get('/devices/config').set(auth).expect(200);
+    expect((config.body as { band: unknown }).band).toEqual(seen);
+    await api().put(url).set(session).send({ address: null }).expect(204);
   });
 
   it('la pausa de avisos caduca y se puede quitar', async () => {

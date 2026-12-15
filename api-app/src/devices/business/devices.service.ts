@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { HealthRepository } from '../../health/persistence/health.repository.js';
@@ -11,6 +15,8 @@ import {
 import {
   DeviceRepository,
   type Device,
+  type Nearby,
+  type Peripheral,
 } from '../persistence/device.repository.js';
 import { DeviceMetricDto } from './device-metric.js';
 import { rangeStatus } from '../../settings/business/metric-status.js';
@@ -48,6 +54,8 @@ const publicDevice = (d: Device) => ({
   lastSeenAt: d.lastSeenAt,
   lastReadingAt: d.lastReadingAt,
   battery: d.battery,
+  nearby: d.nearby as Nearby | null,
+  band: d.band as Peripheral | null,
 });
 
 @Injectable()
@@ -84,6 +92,22 @@ export class DevicesService {
 
   async revoke(profileId: string, id: string) {
     await this.change(profileId, id, { revokedAt: new Date() });
+  }
+
+  /** Elige la banda de una base entre las que ve; null: la primera que aparezca. */
+  async chooseBand(profileId: string, id: string, address: string | null) {
+    const device = (await this.devices.findByProfile(profileId)).find(
+      (d) => d.id === id,
+    );
+    if (!device) throw new NotFoundException('Base no encontrada');
+    let band: Peripheral | null = null;
+    if (address) {
+      // El nombre es el que ha enviado la base, no lo que diga la petición.
+      const seen = (device.nearby as Nearby | null)?.devices ?? [];
+      band = seen.find((d) => d.address === address) ?? null;
+      if (!band) throw new BadRequestException('UNKNOWN_BAND');
+    }
+    await this.devices.setBand(device.id, band);
   }
 
   private async change(
@@ -140,18 +164,22 @@ export class DevicesService {
   }
 
   /** Lo que la base necesita para vigilar: nada del historial. */
-  async config({ profileId }: Device) {
+  async config({ profileId, band }: Device) {
     const [thresholds, measures, options] = await Promise.all([
       this.settings.getThresholds(profileId),
       this.settings.getMeasures(profileId),
       this.getOptions(profileId),
     ]);
-    return { thresholds, measures, options };
+    return { thresholds, measures, options, band: band as Peripheral | null };
   }
 
   async heartbeat(
     device: Device,
-    status: { lastReadingAt?: string; battery?: number },
+    status: {
+      lastReadingAt?: string;
+      battery?: number;
+      nearby?: Peripheral[];
+    },
   ) {
     // Antes de guardar: hace falta la batería anterior.
     const wasFine = device.battery === null || device.battery > LOW_BATTERY;
@@ -161,6 +189,17 @@ export class DevicesService {
         ? { lastReadingAt: new Date(status.lastReadingAt) }
         : {}),
       ...(status.battery !== undefined ? { battery: status.battery } : {}),
+      ...(status.nearby
+        ? {
+            nearby: {
+              at: new Date().toISOString(),
+              devices: status.nearby.map(({ address, name }) => ({
+                address,
+                name,
+              })),
+            },
+          }
+        : {}),
     });
     // Una sola vez, al bajar del límite.
     const { battery } = status;
@@ -171,6 +210,8 @@ export class DevicesService {
         (locale, profile) => buildBatteryMessage(battery, locale, profile),
       );
     }
+    // La configuración va en la respuesta: así lo que se cambia en la web llega en minutos.
+    return this.config(device);
   }
 
   /**

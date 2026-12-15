@@ -24,7 +24,10 @@ BATTERY_LEVEL = "00002a19-0000-1000-8000-00805f9b34fb"
 
 SEND_SECONDS = 20
 HEARTBEAT_SECONDS = 5 * 60
-CONFIG_SECONDS = 60 * 60
+#: Sin banda conectada se informa más a menudo: al elegirla en la web, llega enseguida.
+SEARCHING_SECONDS = 60
+#: Cuánto se escucha para saber qué bandas hay cerca.
+NEARBY_SECONDS = 10
 #: Conectada pero sin ninguna notificación: se vuelve a conectar.
 SILENCE_SECONDS = 60
 
@@ -48,7 +51,14 @@ class Base:
         self.local = load_local(path)
         self.store = Store(self.local.data_path)
         self.api = Api(self.local.api_url, self.local.token)
-        self.monitor = Monitor(settings_from(self.store.load_config()))
+        config = self.store.load_config()
+        self.monitor = Monitor(settings_from(config))
+        #: Banda elegida en la web ({address, name}); sin ella, la de base.toml o la primera.
+        self.chosen: dict | None = (config or {}).get("band")
+        #: La que está conectada ahora.
+        self.connected: dict | None = None
+        # El adaptador no admite dos búsquedas a la vez.
+        self.scanning = asyncio.Lock()
         self.band_name = ""
         self.battery: int | None = None
         self.last_reading: float | None = None
@@ -69,31 +79,61 @@ class Base:
             self.last_reading = self.last_data
         self.save(self.monitor.add(reading, self.last_data))
 
+    def wanted(self, address: str, name: str) -> bool:
+        """La elegida en la web, por dirección o por nombre (algunas cambian de dirección)."""
+        if self.chosen:
+            return address == self.chosen["address"] or name.lower() == self.chosen["name"].lower()
+        local = self.local.band.lower()
+        return not local or local in name.lower() or local == address.lower()
+
     def matches(self, device, advertisement) -> bool:
         if HEART_RATE_SERVICE not in advertisement.service_uuids:
             return False
-        wanted = self.local.band.lower()
-        name = (advertisement.local_name or device.name or "").lower()
-        return not wanted or wanted in name or wanted == device.address.lower()
+        return self.wanted(device.address, advertisement.local_name or device.name or "")
+
+    async def nearby(self) -> list[dict]:
+        """Solo aparatos de pulso: lo demás que haya por casa no sale de la base."""
+        async with self.scanning:
+            found = await BleakScanner.discover(timeout=NEARBY_SECONDS, return_adv=True)
+        bands = {
+            device.address: (adv.local_name or device.name or device.address)[:60]
+            for device, adv in found.values()
+            if HEART_RATE_SERVICE in adv.service_uuids
+        }
+        # La conectada deja de anunciarse, pero se está viendo.
+        if self.connected:
+            bands[self.connected["address"]] = self.connected["name"]
+        return [{"address": address, "name": name} for address, name in bands.items()][:20]
+
+    def apply(self, remote: dict) -> None:
+        """La configuración que llega de la API."""
+        self.store.save_config(remote)
+        self.monitor.settings = settings_from(remote)
+        self.chosen = remote.get("band")
 
     async def read_band(self) -> None:
         while True:
             try:
-                device = await BleakScanner.find_device_by_filter(self.matches, timeout=15)
+                async with self.scanning:
+                    device = await BleakScanner.find_device_by_filter(self.matches, timeout=15)
                 if device is None:
                     await asyncio.sleep(10)
                     continue
                 async with BleakClient(device) as client:
                     self.band_name = device.name or "Banda"
                     log.info("Conectada: %s", self.band_name)
+                    self.connected = {"address": device.address, "name": self.band_name[:60]}
                     self.last_data = time.time()
                     await client.start_notify(HEART_RATE_MEASUREMENT, self.on_data)
                     await self.read_battery(client)
-                    while client.is_connected and time.time() - self.last_data < SILENCE_SECONDS:
+                    # También se suelta si en la web se elige otra.
+                    while (client.is_connected and time.time() - self.last_data < SILENCE_SECONDS
+                           and self.wanted(device.address, self.band_name)):
                         await asyncio.sleep(5)
                 log.info("Banda desconectada")
             except Exception as error:  # el Bluetooth falla de muchas maneras: se reintenta
                 log.warning("Bluetooth: %s", error)
+            self.connected = None
             await asyncio.sleep(5)
 
     async def read_battery(self, client) -> None:
@@ -104,7 +144,8 @@ class Base:
             self.battery = None
 
     async def talk_to_api(self) -> None:
-        next_config = next_heartbeat = 0.0
+        configured = False
+        next_heartbeat = 0.0
         while True:
             now = time.time()
             if not self.synced and clock_is_synced():
@@ -112,18 +153,23 @@ class Base:
                 log.info("Hora sincronizada")
             if self.synced:
                 self.save(self.monitor.tick(now))
-            if now >= next_config and (remote := await self.api.config()):
-                self.store.save_config(remote)
-                self.monitor.settings = settings_from(remote)
-                next_config = now + CONFIG_SECONDS
+            # Al arrancar; después llega con cada aviso de «sigo viva».
+            if not configured and (remote := await self.api.config()):
+                self.apply(remote)
+                configured = True
             if now >= next_heartbeat:
                 body = {}
                 if self.last_reading:
                     body["lastReadingAt"] = iso(self.last_reading)
                 if self.battery is not None:
                     body["battery"] = self.battery
-                await self.api.heartbeat(body)
-                next_heartbeat = now + HEARTBEAT_SECONDS
+                try:
+                    body["nearby"] = await self.nearby()
+                except Exception as error:  # sin la lista, el aviso va igual
+                    log.warning("Bluetooth: %s", error)
+                if remote := await self.api.heartbeat(body):
+                    self.apply(remote)
+                next_heartbeat = now + (HEARTBEAT_SECONDS if self.connected else SEARCHING_SECONDS)
             await self.api.flush(self.store)
             await asyncio.sleep(SEND_SECONDS)
 

@@ -27,6 +27,7 @@ npm run device -- add <id-del-perfil> "Casa"
 |---|---|
 | Ver qué hace | `journalctl -u vitalai-base -f` |
 | Ver las bandas cercanas | `.venv/bin/python -m vitalai_base --scan` |
+| Elegir la banda | En la web: Ajustes → Base en casa |
 | Actualizar | `git pull && sh instalar.sh` |
 | Parar | `sudo systemctl stop vitalai-base` |
 

@@ -811,6 +811,10 @@ test('base en casa: añadirla muestra el token una vez, se ajusta, se pausa y se
   await expect(page.getByRole('list', { name: 'Bases' })).toContainText('Salón');
   await expect(page.getByText('vtl_de-prueba')).toHaveCount(0);
 
+  await page.getByRole('button', { name: 'Banda: Automática' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: /TICKR 1/ }).click();
+  await expect(page.getByRole('button', { name: 'Banda: TICKR 1' })).toBeVisible();
+
   await page.getByLabel('Avisar tras estar fuera de rango').selectOption('10');
   await page.getByRole('button', { name: 'Guardar' }).click();
   await expect(page.getByText('Opciones guardadas')).toBeVisible();

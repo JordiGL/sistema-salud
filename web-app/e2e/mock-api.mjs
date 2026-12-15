@@ -187,11 +187,17 @@ createServer(async (req, res) => {
   if (pathname === `${P}/devices`) {
     if (req.method === 'POST') {
       const { name } = await readBody(req);
-      const device = { id: `d${nextId++}`, name, createdAt: new Date().toISOString(), lastSeenAt: null, lastReadingAt: null, battery: null };
+      const device = { id: `d${nextId++}`, name, createdAt: new Date().toISOString(), lastSeenAt: null, lastReadingAt: null, battery: null, band: null, nearby: { at: new Date().toISOString(), devices: [{ address: 'AA:BB', name: 'TICKR 1' }] } };
       devices.push(device);
       return json(res, 201, { device, token: 'vtl_de-prueba' });
     }
     return json(res, 200, devices);
+  }
+  if (req.method === 'PUT' && pathname.startsWith(`${P}/devices/`) && pathname.endsWith('/band')) {
+    const device = devices.find((d) => d.id === pathname.split('/').at(-2));
+    const { address } = await readBody(req);
+    device.band = device.nearby.devices.find((b) => b.address === address) ?? null;
+    return json(res, 204);
   }
   if (req.method === 'DELETE' && pathname.startsWith(`${P}/devices/`)) {
     const index = devices.findIndex((d) => d.id === pathname.split('/').pop());

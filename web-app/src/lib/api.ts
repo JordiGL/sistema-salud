@@ -372,6 +372,15 @@ export interface Device {
   lastSeenAt: string | null;
   lastReadingAt: string | null;
   battery: number | null;
+  /** Bandas que ve la base, según su último aviso. */
+  nearby: { at: string; devices: Peripheral[] } | null;
+  /** Banda elegida; null: la primera que aparezca. */
+  band: Peripheral | null;
+}
+
+export interface Peripheral {
+  address: string;
+  name: string;
 }
 
 export interface DeviceOptions {
@@ -390,6 +399,8 @@ export const deviceApi = {
   rename: (id: string, name: string) =>
     httpClient<null>(deviceUrl(`/${encodeURIComponent(id)}`), { method: "PATCH", body: JSON.stringify({ name }) }),
   revoke: (id: string) => httpClient<null>(deviceUrl(`/${encodeURIComponent(id)}`), { method: "DELETE" }),
+  chooseBand: (id: string, address: string | null) =>
+    httpClient<null>(deviceUrl(`/${encodeURIComponent(id)}/band`), { method: "PUT", body: JSON.stringify({ address }) }),
   getOptions: () => httpClient<DeviceOptions>(deviceUrl("/options"), { cache: "no-store" }),
   updateOptions: (options: DeviceOptions) =>
     httpClient<DeviceOptions>(deviceUrl("/options"), { method: "PUT", body: JSON.stringify(options) }),

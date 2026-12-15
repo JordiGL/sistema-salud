@@ -33,8 +33,10 @@ class Api:
         response = await self._request("GET", "/devices/config")
         return response.json() if response else None
 
-    async def heartbeat(self, body: dict) -> None:
-        await self._request("POST", "/devices/heartbeat", json=body)
+    async def heartbeat(self, body: dict) -> dict | None:
+        """La respuesta trae la configuración (una API antigua no responde nada)."""
+        response = await self._request("POST", "/devices/heartbeat", json=body)
+        return response.json() if response and response.content else None
 
     async def flush(self, store: Store) -> None:
         """Vacía la cola por lotes. Lo aceptado y lo rechazado sale de ella."""

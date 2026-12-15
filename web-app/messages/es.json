@@ -663,6 +663,7 @@
     "from": "Bluetooth · {name}"
   },
   "Devices": {
+    "band": {"current": "Banda: {name}", "choose": "Elegir banda", "hint": "La base cambia a la que elijas en unos minutos.", "none": "La base no ve ninguna banda. Póntela y espera un momento.", "auto": "Automática", "autoHint": "La primera que encuentre", "seen": "Vista {when}", "unseen": "Ahora no se ve", "saved": "Banda guardada"},
     "title": "Bases",
     "add": "Añadir",
     "addTitle": "Añadir base",
