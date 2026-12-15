@@ -372,17 +372,29 @@ export interface Device {
   lastSeenAt: string | null;
   lastReadingAt: string | null;
   battery: number | null;
-  /** Bandas que ve la base, según su último aviso. */
-  nearby: { at: string; devices: Peripheral[] } | null;
-  /** Sin avisos de su banda hasta que se quite. */
+  /** Aparatos que ve la base, según su último aviso. */
+  nearby: { at: string; devices: SeenDevice[] } | null;
+  /** Sin avisos de su banda automática hasta que se quite. */
   paused: boolean;
-  /** Banda elegida; null: la primera que aparezca. */
-  band: Peripheral | null;
+  /** Los añadidos; sin ninguna banda, la base lee la primera que aparezca. */
+  peripherals: Peripheral[];
+}
+
+export type PeripheralType = "heart" | "blood_pressure" | "oximeter" | "scale";
+
+export interface SeenDevice {
+  type: PeripheralType;
+  address: string;
+  name: string;
 }
 
 export interface Peripheral {
+  id: string;
+  /** null: escrito a mano y la base aún no lo ha visto. */
+  type: PeripheralType | null;
   address: string;
   name: string;
+  paused: boolean;
 }
 
 export interface DeviceOptions {
@@ -401,8 +413,12 @@ export const deviceApi = {
   rename: (id: string, name: string) =>
     httpClient<null>(deviceUrl(`/${encodeURIComponent(id)}`), { method: "PATCH", body: JSON.stringify({ name }) }),
   revoke: (id: string) => httpClient<null>(deviceUrl(`/${encodeURIComponent(id)}`), { method: "DELETE" }),
-  chooseBand: (id: string, choice: { address: string | null } | { name: string }) =>
-    httpClient<null>(deviceUrl(`/${encodeURIComponent(id)}/band`), { method: "PUT", body: JSON.stringify(choice) }),
+  addPeripheral: (id: string, choice: { address: string } | { name: string }) =>
+    httpClient<null>(deviceUrl(`/${encodeURIComponent(id)}/peripherals`), { method: "POST", body: JSON.stringify(choice) }),
+  removePeripheral: (id: string, peripheralId: string) =>
+    httpClient<null>(deviceUrl(`/${encodeURIComponent(id)}/peripherals/${encodeURIComponent(peripheralId)}`), { method: "DELETE" }),
+  pausePeripheral: (id: string, peripheralId: string, paused: boolean) =>
+    httpClient<null>(deviceUrl(`/${encodeURIComponent(id)}/peripherals/${encodeURIComponent(peripheralId)}/pause`), { method: "PUT", body: JSON.stringify({ paused }) }),
   getOptions: () => httpClient<DeviceOptions>(deviceUrl("/options"), { cache: "no-store" }),
   updateOptions: (options: DeviceOptions) =>
     httpClient<DeviceOptions>(deviceUrl("/options"), { method: "PUT", body: JSON.stringify(options) }),

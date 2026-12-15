@@ -32,27 +32,90 @@ class BaseTest(unittest.TestCase):
     def feed(self, seconds, bpm):
         for second in range(seconds):
             with mock.patch("time.time", return_value=1_800_000_000 + second):
-                self.base.on_data(None, bytearray([0x06, bpm]))
+                self.base.on_heart_data("AA", bytes([0x06, bpm]))
 
     def test_readings_reach_the_queue(self):
-        from vitalai_base.config import settings_from
-
-        self.base.monitor.settings = settings_from(REMOTE)
+        self.base.apply(REMOTE)
         self.base.synced = True
-        self.base.band_name = "H6M 123"
+        self.base.names["AA"] = "H6M 123"
         self.feed(61, 130)
-        self.assertEqual([(m["pulse"], m["alert"]) for m in self.base.store.pending()], [(130, True)])
+        self.assertEqual([(m["pulse"], m["alert"], m["sourceName"], m["address"])
+                          for m in self.base.store.pending()], [(130, True, "H6M 123", "AA")])
 
-    def test_the_band_chosen_in_the_web_wins(self):
-        self.assertTrue(self.base.wanted("AA", "H6M 1"))
-        self.base.apply({**REMOTE, "band": {"address": "BB", "name": "TICKR 2"}})
-        self.assertFalse(self.base.wanted("AA", "H6M 1"))
-        self.assertTrue(self.base.wanted("BB", ""))
-        self.assertTrue(self.base.wanted("CC", "tickr 2"))
-        self.assertEqual(self.base.store.load_config()["band"]["address"], "BB")
-        self.base.apply({**REMOTE, "band": {"address": "", "name": "5581"}})
-        self.assertTrue(self.base.wanted("DD", "TICKR FIT 5581"))
-        self.assertFalse(self.base.wanted("DD", "H6M 1"))
+    def test_what_is_added_in_the_web_wins(self):
+        self.assertTrue(self.base.wanted("heart", "AA", "H6M 1"))
+        self.assertFalse(self.base.wanted("scale", "AA", "Bascula"))
+        band = {"type": "heart", "address": "BB", "name": "TICKR 2"}
+        self.base.apply({**REMOTE, "peripherals": [band]})
+        self.assertFalse(self.base.wanted("heart", "AA", "H6M 1"))
+        self.assertTrue(self.base.wanted("heart", "BB", ""))
+        self.assertTrue(self.base.wanted("heart", "CC", "tickr 2"))
+        self.assertEqual(self.base.store.load_config()["peripherals"], [band])
+        self.base.apply({**REMOTE, "peripherals": [{"type": None, "address": "", "name": "5581"}]})
+        self.assertTrue(self.base.wanted("heart", "DD", "TICKR FIT 5581"))
+        self.assertFalse(self.base.wanted("heart", "DD", "H6M 1"))
+
+    def test_adding_a_blood_pressure_monitor_keeps_the_automatic_band(self):
+        self.base.apply({**REMOTE, "peripherals": [
+            {"type": "blood_pressure", "address": "CC", "name": "BP 7"}]})
+        self.assertTrue(self.base.wanted("heart", "AA", "H6M 1"))
+        self.assertTrue(self.base.wanted("blood_pressure", "CC", "BP 7"))
+        self.assertFalse(self.base.wanted("blood_pressure", "EE", "Otro"))
+        self.base.connected["AA"] = {"type": "heart", "address": "AA", "name": "H6M 1"}
+        self.assertTrue(self.base.searching())
+        self.base.connected["CC"] = {"type": "blood_pressure", "address": "CC", "name": "BP 7"}
+        self.assertFalse(self.base.searching())
+
+    def test_a_saved_measurement_is_not_queued_twice(self):
+        self.base.apply({**REMOTE, "measures": ["weight"]})
+        self.base.synced = True
+        self.base.on_measurement("scale", "AA", bytes([0x00, 0x20, 0x4E]))
+        self.base.on_measurement("scale", "AA", bytes([0x00, 0x20, 0x4E]))
+        self.assertEqual([m["weight"] for m in self.base.store.pending()], [100.0])
+
+    def test_only_the_measures_of_the_profile_are_sent(self):
+        self.base.apply({**REMOTE, "measures": ["bloodPressure"]})
+        self.base.synced = True
+        self.base.on_measurement("blood_pressure", "CC", bytes([0x04, 120, 0, 80, 0, 93, 0, 70, 0]))
+        [sent] = self.base.store.pending()
+        self.assertEqual(sent["bloodPressure"], "120/80")
+        self.assertNotIn("pulse", sent)
+
+    def test_a_blood_pressure_monitor_is_read_once_and_released(self):
+        import asyncio
+
+        from vitalai_base import __main__ as main
+
+        class Client:
+            """Envía dos mediciones guardadas, la última es la buena, y calla."""
+
+            is_connected = True
+            released = False
+
+            def __init__(self, device):
+                self.services = mock.Mock()
+
+            async def connect(self):
+                pass
+
+            async def disconnect(self):
+                Client.released = True
+
+            async def start_notify(self, _, on_data):
+                for systolic in (150, 120):
+                    on_data(None, bytearray([0x00, systolic, 0, 80, 0, 93, 0]))
+
+        self.base.apply({**REMOTE, "measures": ["bloodPressure"], "peripherals": [
+            {"type": "blood_pressure", "address": "CC", "name": "BP 7"}]})
+        self.base.synced = True
+        device = mock.Mock(address="CC")
+        self.base.names["CC"] = "BP 7"
+        self.base.connected["CC"] = {"type": "blood_pressure", "address": "CC", "name": "BP 7"}
+        with mock.patch.object(main, "BleakClient", Client), mock.patch.object(main, "SETTLED_SECONDS", 0):
+            asyncio.run(self.base.read_device(device, "blood_pressure", {}))
+        self.assertEqual([m["bloodPressure"] for m in self.base.store.pending()], ["120/80"])
+        self.assertTrue(Client.released)
+        self.assertEqual(self.base.connected, {})
 
     def test_nothing_until_the_clock_is_synced(self):
         self.feed(120, 130)

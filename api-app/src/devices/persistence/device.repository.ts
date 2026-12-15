@@ -11,16 +11,38 @@ export interface NewDevice {
   createdById: string;
 }
 
+/** Los tipos de aparato que sabe leer la base. */
+export const PERIPHERAL_TYPES = [
+  'heart',
+  'blood_pressure',
+  'oximeter',
+  'scale',
+] as const;
+export type PeripheralType = (typeof PERIPHERAL_TYPES)[number];
+
 /** Un aparato Bluetooth tal y como lo ve la base. */
-export interface Peripheral {
+export interface Seen {
+  type: PeripheralType;
   address: string;
   name: string;
+}
+
+/** Un aparato añadido en la web. */
+export interface Peripheral {
+  id: string;
+  /** null: escrito a mano y la base aún no lo ha visto. */
+  type: PeripheralType | null;
+  /** Vacía si solo se conoce el nombre. */
+  address: string;
+  name: string;
+  /** Sin avisos de sus mediciones hasta que se quite. */
+  paused: boolean;
 }
 
 export interface Nearby {
   /** Cuándo los vio (ISO). */
   at: string;
-  devices: Peripheral[];
+  devices: Seen[];
 }
 
 export type DeviceStatus = Partial<
@@ -63,11 +85,10 @@ export class DeviceRepository {
     return count > 0;
   }
 
-  /** null quita la banda elegida. */
-  async setBand(id: string, band: Peripheral | null): Promise<void> {
+  async setPeripherals(id: string, list: Peripheral[]): Promise<void> {
     await this.prisma.device.update({
       where: { id },
-      data: { band: band ? { ...band } : Prisma.DbNull },
+      data: { peripherals: list as unknown as Prisma.InputJsonValue },
     });
   }
 

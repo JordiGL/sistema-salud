@@ -64,12 +64,14 @@ En cada base se pueden añadir varios aparatos en la web. La base se conecta sol
 - **Todos envían al perfil de la base.** Dos personas no pueden compartir base: se mezclarían sus datos.
 - **Sin nada añadido**, sigue como hoy: la primera banda que aparezca.
 - **Sin probar con aparatos reales** (salvo la banda): la lectura se programa siguiendo el estándar y se prueba con datos de ejemplo. Muchos modelos usan un sistema propio del fabricante y no funcionarán, y algunos tensiómetros exigen emparejarse antes.
-- **Esquema:** `band` pasa a ser una lista (`peripherals`: tipo, dirección y nombre). Migración nueva.
+- **Banda automática:** mientras no se añada ninguna banda, la base sigue leyendo la primera que aparezca, aunque haya otros aparatos añadidos.
+- **Una medición por uso:** el tensiómetro, el pulsioxímetro y la báscula guardan una sola medición cada vez que se conectan.
+- **Esquema:** `peripherals` (lista: tipo, dirección, nombre y pausa). Migración `20261217100000_device_peripherals`, que copia la banda ya elegida. La columna `band` se borrará en una migración posterior, para no romper la API en marcha mientras se despliega.
 
 ## 6. Fases
 
 1. **Elegir los aparatos desde la web** (puntos 1 a 3; hecha, falta la migración, desplegar y probar en la Raspberry): API, migración, base y Ajustes → Bases, con sus tests. Prueba con tu Raspberry y la banda.
-2. **Varios aparatos** (punto 5): API, migración, base y web, con sus tests.
+2. **Varios aparatos** (punto 5; hecha, falta la migración, desplegar y probar en la Raspberry): API, migración, base y web, con sus tests.
 
 ## 7. Decisiones
 

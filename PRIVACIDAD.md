@@ -65,7 +65,7 @@ Si una medición se toma con un aparato Bluetooth (MEJORAS-21), se guarda junto 
 
 ## La base en casa
 
-Una base (MEJORAS-11) envía mediciones a **un solo perfil** con su propio token, no con tu contraseña. Con él solo puede enviar mediciones y leer los umbrales, las medidas y las opciones de vigilancia de ese perfil: **no puede leer el historial**, ni borrar nada, ni ver otros perfiles. Del token solo se guarda su huella (hash). Si se pierde la base, se revoca y deja de valer al momento. Se guardan también el nombre que le pongas, cuándo se conectó por última vez y la batería de la banda. Para poder elegirla en la web, la base envía además el nombre y la dirección Bluetooth de las bandas de pulso que ve cerca (solo aparatos de pulso: ni móviles, ni relojes, ni auriculares que no midan el pulso) y la de la elegida; de la lista se guarda solo la última.
+Una base (MEJORAS-11) envía mediciones a **un solo perfil** con su propio token, no con tu contraseña. Con él solo puede enviar mediciones y leer los umbrales, las medidas y las opciones de vigilancia de ese perfil: **no puede leer el historial**, ni borrar nada, ni ver otros perfiles. Del token solo se guarda su huella (hash). Si se pierde la base, se revoca y deja de valer al momento. Se guardan también el nombre que le pongas, cuándo se conectó por última vez y la batería de la banda. Para poder elegirla en la web, la base envía además el nombre, la dirección Bluetooth y el tipo de los aparatos de salud que ve cerca (bandas de pulso, tensiómetros, pulsioxímetros y básculas; ni móviles ni auriculares); de esa lista se guarda solo la última, además de los aparatos que se hayan añadido.
 
 ## La huella
 

@@ -22,6 +22,7 @@ export function memoryDeviceRepository() {
         battery: null,
         nearby: null,
         band: null,
+        peripherals: null,
         revokedAt: null,
       };
       rows.push(row);
@@ -42,8 +43,8 @@ export function memoryDeviceRepository() {
       if (row) Object.assign(row, data);
       return Promise.resolve(!!row);
     },
-    setBand: (id: string, band: Peripheral | null) => {
-      rows.find((d) => d.id === id)!.band = band ? { ...band } : null;
+    setPeripherals: (id: string, list: Peripheral[]) => {
+      rows.find((d) => d.id === id)!.peripherals = list.map((p) => ({ ...p }));
       return Promise.resolve();
     },
     saveStatus: (id: string, data: DeviceStatus) => {

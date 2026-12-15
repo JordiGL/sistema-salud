@@ -24,6 +24,12 @@ export class DeviceMetricDto {
   @MaxLength(60)
   sourceName?: string;
 
+  /** Dirección Bluetooth del aparato, para saber si sus avisos están en pausa. No se guarda. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  address?: string;
+
   @IsOptional()
   @IsString()
   @Matches(/^\d+\/\d+$/)

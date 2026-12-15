@@ -1,7 +1,7 @@
-"""La base: lee la banda sin parar, decide qué enviar y lo envía (MEJORAS-11).
+"""La base: lee los aparatos que haya cerca, decide qué enviar y lo envía (MEJORAS-11 y 22).
 
     python -m vitalai_base /etc/vitalai/base.toml
-    python -m vitalai_base --scan        muestra las bandas que se ven
+    python -m vitalai_base --scan        muestra los aparatos que se ven
 """
 
 import asyncio
@@ -14,22 +14,32 @@ from bleak import BleakClient, BleakScanner
 
 from .api import Api
 from .config import load_local, settings_from
+from .health import BATTERY_LEVEL, HEART, KINDS, PARSERS, has_timestamp, kind_of
 from .heart_rate import is_usable, parse
 from .monitor import Monitor
 from .store import Store, iso
 
-HEART_RATE_SERVICE = "0000180d-0000-1000-8000-00805f9b34fb"
-HEART_RATE_MEASUREMENT = "00002a37-0000-1000-8000-00805f9b34fb"
-BATTERY_LEVEL = "00002a19-0000-1000-8000-00805f9b34fb"
-
 SEND_SECONDS = 20
 HEARTBEAT_SECONDS = 5 * 60
-#: Sin banda conectada se informa más a menudo: al elegirla en la web, llega enseguida.
+#: Mientras falte algo por conectar se informa más a menudo: al añadirlo en la web, llega enseguida.
 SEARCHING_SECONDS = 60
-#: Cuánto se escucha para saber qué bandas hay cerca.
+#: Cuánto se escucha para saber qué aparatos hay cerca.
 NEARBY_SECONDS = 10
-#: Conectada pero sin ninguna notificación: se vuelve a conectar.
+#: Cada búsqueda para conectar: corta, porque un tensiómetro se anuncia poco rato.
+SEARCH_SECONDS = 5
+#: Banda conectada pero sin ninguna notificación: se vuelve a conectar.
 SILENCE_SECONDS = 60
+RETRY_SECONDS = 10
+#: Aparato de una medición: la da por terminada tras este silencio...
+SETTLED_SECONDS = 5
+#: ...o, si no calla (pulsioxímetro), tras este rato de lectura.
+STABLE_SECONDS = 30
+#: Sin ninguna medición, se suelta.
+IDLE_SECONDS = 5 * 60
+COOLDOWN_SECONDS = 60
+#: Sin fecha, un paquete idéntico dentro de este tiempo es la misma medición.
+REPEAT_SECONDS = 10 * 60
+
 
 log = logging.getLogger("vitalai")
 
@@ -46,101 +56,211 @@ def clock_is_synced() -> bool:
     return out.strip() == "yes"
 
 
+def matches_entry(entry: dict, address: str, name: str) -> bool:
+    """El aparato añadido en la web, por dirección o por nombre (algunos cambian de dirección).
+
+    Escrito a mano no tiene dirección: vale una parte del nombre, o la dirección escrita.
+    La API usa la misma regla (`isSame`).
+    """
+    text = entry["name"].lower()
+    if entry["address"]:
+        return address == entry["address"] or name.lower() == text
+    return text in name.lower() or text == address.lower()
+
+
+def added_in(config: dict | None) -> list[dict]:
+    """Los aparatos añadidos en la web (una configuración antigua solo traía la banda)."""
+    config = config or {}
+    if "peripherals" in config:
+        return config["peripherals"]
+    return [{**config["band"], "type": HEART}] if config.get("band") else []
+
+
 class Base:
     def __init__(self, path: str):
         self.local = load_local(path)
         self.store = Store(self.local.data_path)
         self.api = Api(self.local.api_url, self.local.token)
         config = self.store.load_config()
-        self.monitor = Monitor(settings_from(config))
-        #: Banda elegida en la web ({address, name}); sin ella, la de base.toml o la primera.
-        self.chosen: dict | None = (config or {}).get("band")
-        #: La que está conectada ahora.
-        self.connected: dict | None = None
-        # El adaptador no admite dos búsquedas a la vez.
-        self.scanning = asyncio.Lock()
-        self.band_name = ""
+        self.settings = settings_from(config)
+        #: Lo añadido en la web: [{type, address, name}].
+        self.added = added_in(config)
+        #: Lo que la web permite apuntar del perfil.
+        self.measures: list[str] | None = (config or {}).get("measures")
+        #: Conectados ahora, por dirección: {type, address, name}.
+        self.connected: dict[str, dict] = {}
+        #: Vigilancia del pulso, una por banda.
+        self.monitors: dict[str, Monitor] = {}
+        self.names: dict[str, str] = {}
+        self.tasks: set[asyncio.Task] = set()
+        # El adaptador no admite dos búsquedas a la vez, ni conectar mientras busca.
+        self.radio = asyncio.Lock()
         self.battery: int | None = None
         self.last_reading: float | None = None
-        self.last_data = 0.0
         self.synced = False
 
-    def save(self, measurements) -> None:
+    def save(self, address: str, measurements) -> None:
         for m in measurements:
-            self.store.add(m.at, m.pulse, m.alert, self.band_name)
+            self.store.add(m.at, m.pulse, m.alert, self.names.get(address, ""), address)
             log.info("En cola: %s ppm%s", m.pulse, " (aviso)" if m.alert else "")
 
-    def on_data(self, _, data: bytearray) -> None:
-        self.last_data = time.time()
-        reading = parse(bytes(data))
+    def monitor_of(self, address: str) -> Monitor:
+        return self.monitors.setdefault(address, Monitor(self.settings))
+
+    def on_heart_data(self, address: str, data: bytes) -> None:
+        reading = parse(data)
         if reading is None or not self.synced:
             return
+        now = time.time()
         if is_usable(reading):
-            self.last_reading = self.last_data
-        self.save(self.monitor.add(reading, self.last_data))
+            self.last_reading = now
+        self.save(address, self.monitor_of(address).add(reading, now))
 
-    def wanted(self, address: str, name: str) -> bool:
-        """La elegida en la web, por dirección o por nombre (algunas cambian de dirección).
+    def on_measurement(self, kind: str, address: str, data: bytes) -> None:
+        """La medición final de un tensiómetro, pulsioxímetro o báscula."""
+        values = PARSERS[kind](data)
+        if values is None or not self.synced:
+            return
+        # La API rechaza entera una medición con algo que el perfil no apunta.
+        if self.measures is not None:
+            values = {key: value for key, value in values.items() if key in self.measures}
+        if not values:
+            return
+        now = time.time()
+        # Muchos vuelven a enviar la última que guardan cada vez que se conectan.
+        seconds = float("inf") if has_timestamp(kind, data) else REPEAT_SECONDS
+        if self.store.is_repeated(f"{address} {data.hex()}", now, seconds):
+            return
+        self.last_reading = now
+        self.store.add_measurement(now, values, self.names.get(address, ""), address)
+        log.info("En cola: %s", values)
 
-        Escrita a mano no tiene dirección: vale una parte del nombre, o la dirección escrita.
-        """
-        if self.chosen and not self.chosen["address"]:
-            text = self.chosen["name"].lower()
-            return text in name.lower() or text == address.lower()
-        if self.chosen:
-            return address == self.chosen["address"] or name.lower() == self.chosen["name"].lower()
+    def band_is_automatic(self) -> bool:
+        """Sin ninguna banda añadida (ni nada de tipo desconocido), la primera que aparezca."""
+        return not any(entry["type"] in (HEART, None) for entry in self.added)
+
+    def wanted(self, kind: str, address: str, name: str) -> bool:
+        if any(matches_entry(entry, address, name) for entry in self.added):
+            return True
+        if kind != HEART or not self.band_is_automatic():
+            return False
         local = self.local.band.lower()
         return not local or local in name.lower() or local == address.lower()
 
-    def matches(self, device, advertisement) -> bool:
-        if HEART_RATE_SERVICE not in advertisement.service_uuids:
-            return False
-        return self.wanted(device.address, advertisement.local_name or device.name or "")
+    def searching(self) -> bool:
+        """Si falta por conectar algo de lo que se espera."""
+        connected = self.connected.values()
+        if self.band_is_automatic() and not any(d["type"] == HEART for d in connected):
+            return True
+        return any(not any(matches_entry(entry, d["address"], d["name"]) for d in connected)
+                   for entry in self.added)
+
+    async def discover(self, seconds: float) -> list[tuple]:
+        """Los aparatos de salud que se anuncian: (aparato, tipo, nombre). El resto se ignora."""
+        async with self.radio:
+            found = await BleakScanner.discover(timeout=seconds, return_adv=True)
+        return [(device, kind, (adv.local_name or device.name or device.address)[:60])
+                for device, adv in found.values() if (kind := kind_of(adv.service_uuids))]
 
     async def nearby(self) -> list[dict]:
-        """Solo aparatos de pulso: lo demás que haya por casa no sale de la base."""
-        async with self.scanning:
-            found = await BleakScanner.discover(timeout=NEARBY_SECONDS, return_adv=True)
-        bands = {
-            device.address: (adv.local_name or device.name or device.address)[:60]
-            for device, adv in found.values()
-            if HEART_RATE_SERVICE in adv.service_uuids
-        }
-        # La conectada deja de anunciarse, pero se está viendo.
-        if self.connected:
-            bands[self.connected["address"]] = self.connected["name"]
-        return [{"address": address, "name": name} for address, name in bands.items()][:20]
+        seen = {device.address: {"type": kind, "address": device.address, "name": name}
+                for device, kind, name in await self.discover(NEARBY_SECONDS)}
+        # Los conectados dejan de anunciarse, pero se están viendo.
+        seen |= self.connected
+        return list(seen.values())[:20]
 
     def apply(self, remote: dict) -> None:
         """La configuración que llega de la API."""
         self.store.save_config(remote)
-        self.monitor.settings = settings_from(remote)
-        self.chosen = remote.get("band")
+        self.settings = settings_from(remote)
+        for monitor in self.monitors.values():
+            monitor.settings = self.settings
+        self.added = added_in(remote)
+        self.measures = remote.get("measures")
 
-    async def read_band(self) -> None:
+    async def connect_devices(self) -> None:
+        """Busca mientras falte algo y atiende cada aparato por separado."""
+        waiting: dict[str, float] = {}  # los sueltos, un rato sin volver a conectar
         while True:
             try:
-                async with self.scanning:
-                    device = await BleakScanner.find_device_by_filter(self.matches, timeout=15)
-                if device is None:
-                    await asyncio.sleep(10)
-                    continue
-                async with BleakClient(device) as client:
-                    self.band_name = device.name or "Banda"
-                    log.info("Conectada: %s", self.band_name)
-                    self.connected = {"address": device.address, "name": self.band_name[:60]}
-                    self.last_data = time.time()
-                    await client.start_notify(HEART_RATE_MEASUREMENT, self.on_data)
-                    await self.read_battery(client)
-                    # También se suelta si en la web se elige otra.
-                    while (client.is_connected and time.time() - self.last_data < SILENCE_SECONDS
-                           and self.wanted(device.address, self.band_name)):
-                        await asyncio.sleep(5)
-                log.info("Banda desconectada")
+                if self.searching():
+                    for device, kind, name in await self.discover(SEARCH_SECONDS):
+                        address = device.address
+                        # En automático solo una banda.
+                        if (address in self.connected or time.time() < waiting.get(address, 0)
+                                or not self.wanted(kind, address, name)
+                                or (not self.added_has(address, name)
+                                    and any(d["type"] == HEART for d in self.connected.values()))):
+                            continue
+                        self.connected[address] = {"type": kind, "address": address, "name": name}
+                        self.names[address] = name
+                        task = asyncio.create_task(self.read_device(device, kind, waiting))
+                        self.tasks.add(task)
+                        task.add_done_callback(self.tasks.discard)
             except Exception as error:  # el Bluetooth falla de muchas maneras: se reintenta
                 log.warning("Bluetooth: %s", error)
-            self.connected = None
             await asyncio.sleep(5)
+
+    def added_has(self, address: str, name: str) -> bool:
+        return any(matches_entry(entry, address, name) for entry in self.added)
+
+    async def read_device(self, device, kind: str, waiting: dict[str, float]) -> None:
+        address, name = device.address, self.names[device.address]
+        last: list[bytes] = []
+        last_data = time.time()
+
+        def on_data(_, data: bytearray) -> None:
+            nonlocal last_data
+            last_data = time.time()
+            if kind == HEART:
+                self.on_heart_data(address, bytes(data))
+            elif PARSERS[kind](bytes(data)) is not None:
+                # De las que lleguen seguidas, la última: antes van las que tenía guardadas
+                # o, en el pulsioxímetro, las de mientras se estabiliza.
+                last[:] = [bytes(data)]
+
+        try:
+            client = BleakClient(device)
+            async with self.radio:
+                await client.connect()
+            try:
+                log.info("Conectado: %s", name)
+                await self.subscribe(client, kind, on_data)
+                if kind == HEART:
+                    await self.read_battery(client)
+                started = last_data = time.time()
+                # También se suelta si en la web se quita.
+                while client.is_connected and self.wanted(kind, address, name):
+                    quiet = time.time() - last_data
+                    if kind == HEART and quiet >= SILENCE_SECONDS:
+                        break
+                    if kind != HEART and (quiet >= IDLE_SECONDS or
+                                          (last and (quiet >= SETTLED_SECONDS
+                                                     or time.time() - started >= STABLE_SECONDS))):
+                        break
+                    await asyncio.sleep(1)
+            finally:
+                await client.disconnect()
+        except Exception as error:
+            log.warning("Bluetooth (%s): %s", name, error)
+        finally:
+            if last:
+                self.on_measurement(kind, address, last[0])
+            self.connected.pop(address, None)
+            waiting[address] = time.time() + (RETRY_SECONDS if kind == HEART else COOLDOWN_SECONDS)
+            log.info("Desconectado: %s", name)
+
+    async def subscribe(self, client, kind: str, on_data) -> None:
+        available = next(c for c in KINDS[kind].characteristics
+                         if client.services.get_characteristic(c))
+        try:
+            await client.start_notify(available, on_data)
+        except Exception:
+            if kind == HEART:
+                raise
+            # Algunos tensiómetros exigen emparejarse antes.
+            await client.pair()
+            await client.start_notify(available, on_data)
 
     async def read_battery(self, client) -> None:
         try:
@@ -158,7 +278,8 @@ class Base:
                 self.synced = True
                 log.info("Hora sincronizada")
             if self.synced:
-                self.save(self.monitor.tick(now))
+                for address, monitor in self.monitors.items():
+                    self.save(address, monitor.tick(now))
             # Al arrancar; después llega con cada aviso de «sigo viva».
             if not configured and (remote := await self.api.config()):
                 self.apply(remote)
@@ -175,19 +296,19 @@ class Base:
                     log.warning("Bluetooth: %s", error)
                 if remote := await self.api.heartbeat(body):
                     self.apply(remote)
-                next_heartbeat = now + (HEARTBEAT_SECONDS if self.connected else SEARCHING_SECONDS)
+                next_heartbeat = now + (SEARCHING_SECONDS if self.searching() else HEARTBEAT_SECONDS)
             await self.api.flush(self.store)
             await asyncio.sleep(SEND_SECONDS)
 
     async def run(self) -> None:
-        await asyncio.gather(self.read_band(), self.talk_to_api())
+        await asyncio.gather(self.connect_devices(), self.talk_to_api())
 
 
 async def scan() -> None:
     found = await BleakScanner.discover(timeout=10, return_adv=True)
     for device, adv in found.values():
-        if HEART_RATE_SERVICE in adv.service_uuids:
-            print(f"{adv.local_name or device.name}  {device.address}")
+        if kind := kind_of(adv.service_uuids):
+            print(f"{KINDS[kind].name}: {adv.local_name or device.name}  {device.address}")
 
 
 def main() -> None:

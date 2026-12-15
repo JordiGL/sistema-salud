@@ -209,29 +209,46 @@ describe('bases en casa', () => {
     expect(row.lastReadingAt).not.toBeNull();
   });
 
-  it('la base cuenta qué bandas ve y en la web se elige una', async () => {
+  it('la base cuenta qué aparatos ve y en la web se añaden, pausan y quitan', async () => {
     const { id, auth } = await newDevice();
-    const seen = { address: 'AA:BB', name: 'TICKR 1' };
-    await api()
-      .post('/devices/heartbeat')
-      .set(auth)
-      .send({ nearby: [{ ...seen, extra: 1 }] })
-      .expect(400);
-    await api()
-      .post('/devices/heartbeat')
-      .set(auth)
-      .send({ nearby: [seen] })
-      .expect(200);
+    const band = { type: 'heart', address: 'AA:BB', name: 'TICKR 1' };
+    const heartbeat = (nearby: object[]) =>
+      api().post('/devices/heartbeat').set(auth).send({ nearby });
+    await heartbeat([{ ...band, extra: 1 }]).expect(400);
+    await heartbeat([{ ...band, type: 'nevera' }]).expect(400);
+    await heartbeat([band]).expect(200);
 
-    const url = `${base}/devices/${id}/band`;
-    await api().put(url).set(session).send({}).expect(400);
-    await api().put(url).set(session).send({ address: 'CC:DD' }).expect(400);
-    await api().put(url).set(session).send({ address: 'AA:BB' }).expect(204);
-    const config = await api().get('/devices/config').set(auth).expect(200);
-    expect((config.body as { band: unknown }).band).toEqual(seen);
-    await api().put(url).set(session).send({ address: null }).expect(204);
+    const url = `${base}/devices/${id}/peripherals`;
+    const add = (body: object) => api().post(url).set(session).send(body);
+    await add({}).expect(400);
+    await add({ address: 'CC:DD' }).expect(400);
+    await add({ address: 'AA:BB' }).expect(204);
+    await add({ address: 'AA:BB' }).expect(204);
+    await add({ name: 'Omron' }).expect(204);
+
+    const list = async () =>
+      (
+        (await api().get(`${base}/devices`).set(session).expect(200)).body as {
+          id: string;
+          peripherals: { id: string; name: string; paused: boolean }[];
+        }[]
+      ).find((d) => d.id === id)!.peripherals;
+    const [first, second] = await list();
+    expect([first, second]).toEqual([
+      expect.objectContaining({ ...band, paused: false }),
+      expect.objectContaining({ type: null, address: '', name: 'Omron' }),
+    ]);
+
+    await api()
+      .put(`${url}/${second.id}/pause`)
+      .set(session)
+      .send({ paused: true })
+      .expect(204);
+    expect((await list()).map((p) => p.paused)).toEqual([false, true]);
+    await api().delete(`${url}/${first.id}`).set(session).expect(204);
+    await api().delete(`${url}/${first.id}`).set(session).expect(404);
+    expect((await list()).map((p) => p.name)).toEqual(['Omron']);
   });
-
   it('la pausa de avisos es de cada base', async () => {
     const { id } = await newDevice();
     const url = `${base}/devices/${id}/pause`;

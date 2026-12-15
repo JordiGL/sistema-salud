@@ -1,6 +1,8 @@
 # Base de Vitalai
 
-Programa de la Raspberry Pi que lee la banda de pulso y envía las mediciones (MEJORAS-11).
+Programa de la Raspberry Pi que lee los aparatos Bluetooth y envía las mediciones (MEJORAS-11 y 22).
+
+Lee bandas de pulso, tensiómetros, pulsioxímetros y básculas que usen el **formato Bluetooth estándar**, varios a la vez. Solo la banda está probada con un aparato real; los demás, con datos de ejemplo. Muchos modelos usan un sistema propio del fabricante y no funcionarán.
 
 ## Preparar la Raspberry
 
@@ -26,12 +28,14 @@ npm run device -- add <id-del-perfil> "Casa"
 | Para | Orden |
 |---|---|
 | Ver qué hace | `journalctl -u vitalai-base -f` |
-| Ver las bandas cercanas | `.venv/bin/python -m vitalai_base --scan` |
-| Elegir la banda | En la web: Ajustes → Bases |
+| Ver los aparatos cercanos | `.venv/bin/python -m vitalai_base --scan` |
+| Añadir aparatos | En la web: Ajustes → Bases |
 | Actualizar | `git pull && sh instalar.sh` |
 | Parar | `sudo systemctl stop vitalai-base` |
 
 La banda solo admite **una conexión a la vez**: con la base en marcha, el móvil no la verá, y al revés.
+
+Sin ninguna banda añadida en la web, se conecta a la primera que encuentre. Algunos tensiómetros exigen emparejarse: la base lo intenta sola y, si no puede, se hace una vez con `bluetoothctl` (`pair <dirección>`).
 
 ## Tests
 

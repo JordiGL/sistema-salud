@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import {
   BadRequestException,
   Injectable,
@@ -17,7 +18,14 @@ import {
   type Device,
   type Nearby,
   type Peripheral,
+  type Seen,
 } from '../persistence/device.repository.js';
+import {
+  bandIsAutomatic,
+  isSame,
+  MAX_PERIPHERALS,
+  withTypes,
+} from './peripherals.js';
 import { DeviceMetricDto } from './device-metric.js';
 import { rangeStatus } from '../../settings/business/metric-status.js';
 import { NotificationsService } from '../../notifications/business/notifications.service.js';
@@ -55,8 +63,11 @@ const publicDevice = (d: Device) => ({
   lastReadingAt: d.lastReadingAt,
   battery: d.battery,
   nearby: d.nearby as Nearby | null,
-  band: d.band as Peripheral | null,
+  peripherals: peripheralsOf(d),
 });
+
+const peripheralsOf = (d: Device) =>
+  (d.peripherals as unknown as Peripheral[] | null) ?? [];
 
 @Injectable()
 export class DevicesService {
@@ -99,28 +110,87 @@ export class DevicesService {
   }
 
   /**
-   * Elige la banda de una base: una de las que ve (`address`), una escrita a mano (`name`:
-   * parte de su nombre o su código) o, con `address` null, la primera que aparezca.
+   * Añade un aparato a una base: uno de los que ve (`address`) o uno escrito a mano o buscado
+   * desde el navegador (`name`: parte de su nombre o su código).
    */
-  async chooseBand(
+  async addPeripheral(
     profileId: string,
     id: string,
-    { address, name }: { address?: string | null; name?: string },
+    { address, name }: { address?: string; name?: string },
   ) {
+    const device = await this.find(profileId, id);
+    const seen = (device.nearby as Nearby | null)?.devices ?? [];
+    const text = name?.trim();
+    let found: Pick<Peripheral, 'type' | 'address' | 'name'>;
+    if (text) {
+      const match = seen.find((s) => isSame({ address: '', name: text }, s));
+      found = { type: match?.type ?? null, address: '', name: text };
+    } else {
+      // El nombre y el tipo son los que ha enviado la base, no lo que diga la petición.
+      const match = seen.find((s) => s.address === address);
+      if (!match) throw new BadRequestException('UNKNOWN_PERIPHERAL');
+      found = match;
+    }
+
+    const list = peripheralsOf(device);
+    const already = list.some((p) =>
+      found.address
+        ? isSame(p, found)
+        : p.name.toLowerCase() === found.name.toLowerCase(),
+    );
+    if (already) return;
+    if (list.length >= MAX_PERIPHERALS) {
+      throw new BadRequestException('TOO_MANY_PERIPHERALS');
+    }
+    // Si la banda automática estaba en pausa, la que se añade también.
+    const paused =
+      (found.type === 'heart' || found.type === null) &&
+      bandIsAutomatic(list) &&
+      (await this.pausedDevices(profileId)).includes(id);
+    await this.devices.setPeripherals(id, [
+      ...list,
+      { ...found, id: randomUUID(), paused },
+    ]);
+  }
+
+  async removePeripheral(profileId: string, id: string, peripheralId: string) {
+    await this.changePeripheral(profileId, id, peripheralId, () => null);
+  }
+
+  async pausePeripheral(
+    profileId: string,
+    id: string,
+    peripheralId: string,
+    paused: boolean,
+  ) {
+    await this.changePeripheral(profileId, id, peripheralId, (p) => ({
+      ...p,
+      paused,
+    }));
+  }
+
+  private async changePeripheral(
+    profileId: string,
+    id: string,
+    peripheralId: string,
+    change: (p: Peripheral) => Peripheral | null,
+  ) {
+    const list = peripheralsOf(await this.find(profileId, id));
+    if (!list.some((p) => p.id === peripheralId)) {
+      throw new NotFoundException('Aparato no encontrado');
+    }
+    await this.devices.setPeripherals(
+      id,
+      list.flatMap((p) => (p.id === peripheralId ? (change(p) ?? []) : p)),
+    );
+  }
+
+  private async find(profileId: string, id: string) {
     const device = (await this.devices.findByProfile(profileId)).find(
       (d) => d.id === id,
     );
     if (!device) throw new NotFoundException('Base no encontrada');
-    let band: Peripheral | null = null;
-    if (name?.trim()) {
-      band = { address: '', name: name.trim() };
-    } else if (address) {
-      // El nombre es el que ha enviado la base, no lo que diga la petición.
-      const seen = (device.nearby as Nearby | null)?.devices ?? [];
-      band = seen.find((d) => d.address === address) ?? null;
-      if (!band) throw new BadRequestException('UNKNOWN_BAND');
-    }
-    await this.devices.setBand(device.id, band);
+    return device;
   }
 
   private async change(
@@ -152,7 +222,7 @@ export class DevicesService {
     return options;
   }
 
-  /** Bases del perfil con los avisos de su banda en pausa. */
+  /** Bases del perfil con los avisos de su banda automática en pausa. */
   private async pausedDevices(profileId: string): Promise<string[]> {
     const stored = (await this.values.getValue(profileId, PAUSE_KEY)) as {
       devices?: string[];
@@ -160,12 +230,9 @@ export class DevicesService {
     return stored?.devices ?? [];
   }
 
-  /** Pausa los avisos de la banda de una base, hasta que se quite. */
+  /** Pausa los avisos de la banda automática de una base, hasta que se quite. */
   async pause(profileId: string, id: string, paused: boolean) {
-    const devices = await this.devices.findByProfile(profileId);
-    if (!devices.some((d) => d.id === id)) {
-      throw new NotFoundException('Base no encontrada');
-    }
+    await this.find(profileId, id);
     const others = (await this.pausedDevices(profileId)).filter(
       (d) => d !== id,
     );
@@ -182,13 +249,27 @@ export class DevicesService {
   }
 
   /** Lo que la base necesita para vigilar: nada del historial. */
-  async config({ profileId, band }: Device) {
+  async config(device: Device) {
+    const { profileId } = device;
     const [thresholds, measures, options] = await Promise.all([
       this.settings.getThresholds(profileId),
       this.settings.getMeasures(profileId),
       this.getOptions(profileId),
     ]);
-    return { thresholds, measures, options, band: band as Peripheral | null };
+    const list = peripheralsOf(device);
+    const band = list.find((p) => p.type === 'heart');
+    return {
+      thresholds,
+      measures,
+      options,
+      peripherals: list.map(({ type, address, name }) => ({
+        type,
+        address,
+        name,
+      })),
+      // Para las bases sin actualizar, que solo leen una banda.
+      band: band ? { address: band.address, name: band.name } : null,
+    };
   }
 
   async heartbeat(
@@ -196,9 +277,14 @@ export class DevicesService {
     status: {
       lastReadingAt?: string;
       battery?: number;
-      nearby?: Peripheral[];
+      nearby?: (Omit<Seen, 'type'> & Partial<Pick<Seen, 'type'>>)[];
     },
   ) {
+    const nearby = status.nearby?.map(({ type = 'heart', address, name }) => ({
+      type,
+      address,
+      name,
+    }));
     // Antes de guardar: hace falta la batería anterior.
     const wasFine = device.battery === null || device.battery > LOW_BATTERY;
     await this.devices.saveStatus(device.id, {
@@ -207,18 +293,15 @@ export class DevicesService {
         ? { lastReadingAt: new Date(status.lastReadingAt) }
         : {}),
       ...(status.battery !== undefined ? { battery: status.battery } : {}),
-      ...(status.nearby
-        ? {
-            nearby: {
-              at: new Date().toISOString(),
-              devices: status.nearby.map(({ address, name }) => ({
-                address,
-                name,
-              })),
-            },
-          }
+      ...(nearby
+        ? { nearby: { at: new Date().toISOString(), devices: nearby } }
         : {}),
     });
+    const typed = nearby && withTypes(peripheralsOf(device), nearby);
+    if (typed) {
+      await this.devices.setPeripherals(device.id, typed);
+      device.peripherals = typed as unknown as Device['peripherals'];
+    }
     // Una sola vez, al bajar del límite.
     const { battery } = status;
     if (battery !== undefined && battery <= LOW_BATTERY && wasFine) {
@@ -276,12 +359,24 @@ export class DevicesService {
 
   /**
    * Reglas de MEJORAS-11 (puntos 6 y 7): nada atrasado y, como mucho, lo más reciente.
-   * La banda solo avisa con `alert`, con la pausa entre avisos y la puesta a mano; el resto
-   * de aparatos, como una medición hecha a mano.
+   * La banda solo avisa con `alert`, con la pausa entre avisos; el resto de aparatos, como
+   * una medición hecha a mano. Un aparato en pausa no avisa.
    */
-  private async alert({ id, profileId }: Device, saved: DeviceMetricDto[]) {
+  private async alert(device: Device, saved: DeviceMetricDto[]) {
+    const { id, profileId } = device;
+    const list = peripheralsOf(device);
+    const autoPaused =
+      bandIsAutomatic(list) &&
+      (await this.pausedDevices(profileId)).includes(id);
+    const isPaused = (m: DeviceMetricDto) => {
+      const source = { address: m.address, name: m.sourceName };
+      const added = list.find((p) => isSame(p, source));
+      // La pausa de la base es solo para su banda automática.
+      return added ? added.paused : !!m.continuous && autoPaused;
+    };
     const recent = saved
       .filter((m) => Date.now() - Date.parse(m.createdAt) <= STALE_MS)
+      .filter((m) => !isPaused(m))
       .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
 
     await this.notifyFirst(
@@ -291,7 +386,6 @@ export class DevicesService {
 
     const band = recent.filter((m) => m.continuous && m.alert);
     if (band.length === 0) return;
-    if ((await this.pausedDevices(profileId)).includes(id)) return;
     const [{ alertPauseMinutes }, { pulse }] = await Promise.all([
       this.getOptions(profileId),
       this.settings.getThresholds(profileId),

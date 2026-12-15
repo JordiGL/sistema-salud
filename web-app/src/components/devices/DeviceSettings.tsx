@@ -3,16 +3,17 @@
 import { useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { Activity, Bluetooth, ChevronsUpDown, Copy, KeyRound, Loader2, Pencil, Plus, Router, Save, Trash2 } from 'lucide-react';
+import { Activity, Bluetooth, Copy, KeyRound, Loader2, Pencil, Plus, Router, Save, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { SettingsCard, SettingsColumn, SettingsGrid, SettingsRows, StepperRow } from '@/components/settings/settings-card';
 import { useAbility } from '@/components/profiles/use-ability';
-import { deviceApi, type Device, type DeviceOptions } from '@/lib/api';
+import { deviceApi, type Device, type DeviceOptions, type Peripheral } from '@/lib/api';
 import { ago, isOffline } from './last-seen';
-import { BandDialog } from './BandDialog';
+import { AddPeripheralDialog } from './AddPeripheralDialog';
+import { PeripheralList } from './PeripheralList';
 
 /** Minutos: mínimo, máximo (los de la API) y salto de los botones − y +. */
 const STEPS = {
@@ -25,7 +26,7 @@ const STEPS = {
 const duration = (minutes: number) =>
   [minutes >= 60 && `${Math.floor(minutes / 60)} h`, minutes % 60 > 0 && `${minutes % 60} min`].filter(Boolean).join(' ');
 
-/** Con la lista de bandas abierta, cada cuánto se vuelve a pedir. */
+/** Con la lista de aparatos abierta, cada cuánto se vuelve a pedir. */
 const REFRESH_MS = 10_000;
 
 type Data = { devices: Device[]; options: DeviceOptions };
@@ -36,7 +37,8 @@ type Dialog =
   | { type: 'rename'; device: Device }
   | { type: 'revoke'; device: Device }
   | { type: 'token'; token: string }
-  | { type: 'band'; device: Device }
+  | { type: 'typed'; device: Device }
+  | { type: 'remove'; device: Device; peripheral: Peripheral }
   | null;
 
 async function fetchData(): Promise<Data> {
@@ -55,8 +57,8 @@ export function DeviceSettings() {
   const [dialog, setDialog] = useState<Dialog>(null);
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
-  /** Base de la que se está eligiendo la banda. */
-  const [bandOf, setBandOf] = useState<string | null>(null);
+  /** Base a la que se está añadiendo un aparato. */
+  const [addingTo, setAddingTo] = useState<string | null>(null);
 
   useEffect(() => {
     fetchData()
@@ -68,10 +70,10 @@ export function DeviceSettings() {
 
   // La base va contando qué ve: la lista se renueva mientras está abierta.
   useEffect(() => {
-    if (!bandOf) return;
+    if (!addingTo) return;
     const timer = setInterval(() => void fetchData().then(setData).catch(() => {}), REFRESH_MS);
     return () => clearInterval(timer);
-  }, [bandOf]);
+  }, [addingTo]);
 
   if (!data) {
     return (
@@ -127,13 +129,20 @@ export function DeviceSettings() {
       await load();
     });
 
-  const chooseBand = (id: string, choice: { address: string | null } | { name: string }) =>
+  const addPeripheral = (id: string, choice: { address: string } | { name: string }) =>
     run(async () => {
-      setBandOf(null);
+      setAddingTo(null);
       setDialog(null);
-      await deviceApi.chooseBand(id, choice);
+      await deviceApi.addPeripheral(id, choice);
       await load();
-      toast.success(t('band.saved'));
+      toast.success(t('peripherals.added'));
+    });
+
+  const removePeripheral = (id: string, peripheralId: string) =>
+    run(async () => {
+      await deviceApi.removePeripheral(id, peripheralId);
+      setDialog(null);
+      await load();
     });
 
   const save = () =>
@@ -144,9 +153,10 @@ export function DeviceSettings() {
       toast.success(t('saved'));
     });
 
-  const pause = (id: string, paused: boolean) =>
+  const pause = (id: string, peripheral: Peripheral | null, paused: boolean) =>
     run(async () => {
-      await deviceApi.pause(id, paused);
+      if (peripheral) await deviceApi.pausePeripheral(id, peripheral.id, paused);
+      else await deviceApi.pause(id, paused);
       await load();
     });
 
@@ -212,21 +222,14 @@ export function DeviceSettings() {
                     </div>
                   )}
                 </div>
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-3">
-                  {canEdit ? (
-                    <Button variant="outline" onClick={() => setBandOf(device.id)} aria-haspopup="dialog" className="w-full gap-2 sm:w-auto sm:min-w-56">
-                      <Bluetooth size={16} className="shrink-0 text-primary" />
-                      <span className="min-w-0 flex-1 truncate text-left">{t('band.current', { name: device.band?.name ?? t('band.auto') })}</span>
-                      <ChevronsUpDown size={16} className="shrink-0 text-muted-foreground" />
-                    </Button>
-                  ) : (
-                    <p className="text-sm text-muted-foreground">{t('band.current', { name: device.band?.name ?? t('band.auto') })}</p>
-                  )}
-                  <label className="flex items-center gap-2 text-sm font-medium">
-                    {t('pause')}
-                    <Switch checked={device.paused} disabled={!canEdit || busy} onCheckedChange={(next) => void pause(device.id, next)} />
-                  </label>
-                </div>
+                <PeripheralList
+                  device={device}
+                  canEdit={canEdit}
+                  busy={busy}
+                  onPause={(peripheral, paused) => void pause(device.id, peripheral, paused)}
+                  onRemove={(peripheral) => open({ type: 'remove', device, peripheral })}
+                  onAdd={() => setAddingTo(device.id)}
+                />
               </li>
             ))}
           </ul>
@@ -255,31 +258,43 @@ export function DeviceSettings() {
         </SettingsCard>
       </SettingsColumn>
 
-      <BandDialog
-        device={data.devices.find((device) => device.id === bandOf) ?? null}
-        onChoose={(address) => bandOf && chooseBand(bandOf, { address })}
-        onName={(name) => bandOf && chooseBand(bandOf, { name })}
+      <AddPeripheralDialog
+        device={data.devices.find((device) => device.id === addingTo) ?? null}
+        onChoose={(address) => addingTo && addPeripheral(addingTo, { address })}
+        onName={(name) => addingTo && addPeripheral(addingTo, { name })}
         onType={() => {
-          const device = data.devices.find((d) => d.id === bandOf);
-          setBandOf(null);
-          if (device) open({ type: 'band', device });
+          const device = data.devices.find((d) => d.id === addingTo);
+          setAddingTo(null);
+          if (device) open({ type: 'typed', device });
         }}
-        onClose={() => setBandOf(null)}
+        onClose={() => setAddingTo(null)}
       />
 
       <ConfirmDialog
-        open={dialog?.type === 'band'}
+        open={dialog?.type === 'typed'}
         icon={<Bluetooth size={22} />}
-        title={t('band.type')}
-        confirmLabel={t('save')}
+        title={t('peripherals.type')}
+        confirmLabel={t('add')}
         cancelLabel={t('cancel')}
         confirmDisabled={!name.trim() || busy}
         asForm
-        onConfirm={() => dialog?.type === 'band' && chooseBand(dialog.device.id, { name: name.trim() })}
+        onConfirm={() => dialog?.type === 'typed' && addPeripheral(dialog.device.id, { name: name.trim() })}
         onCancel={() => setDialog(null)}
       >
-        <Input autoFocus value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder={t('band.typePlaceholder')} aria-label={t('band.typeLabel')} />
+        <Input autoFocus value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder={t('peripherals.typePlaceholder')} aria-label={t('peripherals.typeLabel')} />
       </ConfirmDialog>
+
+      <ConfirmDialog
+        open={dialog?.type === 'remove'}
+        icon={<Trash2 size={22} />}
+        title={t('peripherals.removeTitle', { name: dialog?.type === 'remove' ? dialog.peripheral.name : '' })}
+        confirmLabel={t('peripherals.removeConfirm')}
+        cancelLabel={t('cancel')}
+        destructive
+        confirmDisabled={busy}
+        onConfirm={() => dialog?.type === 'remove' && removePeripheral(dialog.device.id, dialog.peripheral.id)}
+        onCancel={() => setDialog(null)}
+      />
 
       <ConfirmDialog
         open={dialog?.type === 'add'}

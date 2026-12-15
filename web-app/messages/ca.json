@@ -664,8 +664,7 @@
     "from": "Bluetooth · {name}"
   },
   "Devices": {
-    "description": "Llegeixen la teva banda a casa i envien el pols soles.",
-    "band": {"phone": "Cerca des d'aquí", "noName": "Aquesta banda no diu el nom: escriu-lo a mà", "type": "Escriu el nom o el codi", "typeLabel": "Nom o codi de la banda", "typePlaceholder": "Per exemple, TICKR 5581", "typed": "Escrita a mà", "current": "Pols: {name}", "choose": "Tria la banda", "hint": "La base canvia a la que triïs en uns minuts.", "none": "La base no veu cap banda. Posa-te-la i espera un moment.", "auto": "Automàtica", "autoHint": "La primera que trobi", "seen": "Vista {when}", "unseen": "Ara no es veu", "saved": "Banda desada"},
+    "description": "Llegeixen els teus aparells a casa i envien les mesures soles.",
     "title": "Les meves bases",
     "add": "Afegir",
     "addTitle": "Afegir base",
@@ -688,7 +687,7 @@
     "empty": "Encara no hi ha cap base.",
     "never": "Encara no s'ha connectat",
     "lastSeen": "Connectada {when}",
-    "lastReading": "banda llegida {when}",
+    "lastReading": "última lectura {when}",
     "battery": "bateria {percent} %",
     "offline": "La base «{name}» no envia dades des de {when}.",
     "pause": "Pausa els avisos",
@@ -699,6 +698,31 @@
       "sustainedMinutes": "Avisar després d'estar fora de rang",
       "alertPauseMinutes": "Temps mínim entre avisos",
       "offlineNotify": "Avisar si la base es desconnecta"
+    },
+    "peripherals": {
+      "listLabel": "Aparells de {name}",
+      "add": "Afegir aparell",
+      "hint": "La base s'hi connecta sola quan el veu.",
+      "none": "La base no veu aparells nous. Encén-lo o posa-te'l i espera un moment.",
+      "phone": "Cerca des d'aquí",
+      "noName": "Aquest aparell no diu el nom: escriu-lo a mà",
+      "type": "Escriu el nom o el codi",
+      "typeLabel": "Nom o codi de l'aparell",
+      "typePlaceholder": "Per exemple, TICKR 5581",
+      "added": "Aparell afegit",
+      "auto": "Automàtica: la primera que trobi",
+      "seen": "Vist {when}",
+      "unseen": "Ara no es veu",
+      "unknownType": "Tipus per detectar",
+      "remove": "Treure {name}",
+      "removeTitle": "Treure {name}?",
+      "removeConfirm": "Treure",
+      "types": {
+        "heart": "Banda de pols",
+        "blood_pressure": "Tensiòmetre",
+        "oximeter": "Pulsioxímetre",
+        "scale": "Bàscula"
+      }
     }
   }
 }

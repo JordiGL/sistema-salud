@@ -12,7 +12,9 @@ import { decryptBackup } from './backup-files.js';
 
 const [file, flag] = process.argv.slice(2);
 if (!file) {
-  console.error('Indica el archivo: npm run restore -- backups/backup-....json [--confirm]');
+  console.error(
+    'Indica el archivo: npm run restore -- backups/backup-....json [--confirm]',
+  );
   process.exit(1);
 }
 const confirm = flag === '--confirm';
@@ -30,7 +32,9 @@ const text = file.endsWith('.enc')
 const backup = JSON.parse(text);
 if (backup.app !== 'vital.ai' || backup.version !== 2) {
   // Las copias de versión 1 son de antes de los perfiles: no encajan en las tablas actuales.
-  console.error('El archivo no es una copia de Vital.ai compatible (hace falta la versión 2).');
+  console.error(
+    'El archivo no es una copia de Vital.ai compatible (hace falta la versión 2).',
+  );
   process.exit(1);
 }
 const {
@@ -49,32 +53,50 @@ const {
 } = backup.tables;
 
 console.log(`Copia del ${backup.createdAt}:`);
-for (const [table, rows] of Object.entries(backup.tables)) console.log(`  ${table}: ${(rows as unknown[]).length}`);
+for (const [table, rows] of Object.entries(backup.tables))
+  console.log(`  ${table}: ${(rows as unknown[]).length}`);
 
 if (!confirm) {
-  console.log('\nNo se ha cambiado nada. Para restaurar, repite el comando con --confirm.');
+  console.log(
+    '\nNo se ha cambiado nada. Para restaurar, repite el comando con --confirm.',
+  );
   process.exit(0);
 }
 
 const prisma = new PrismaClient({
-  adapter: new PrismaPg({ connectionString: process.env.DIRECT_URL ?? process.env.DATABASE_URL }),
+  adapter: new PrismaPg({
+    connectionString: process.env.DIRECT_URL ?? process.env.DATABASE_URL,
+  }),
 });
 
 // skipDuplicates: lo que ya existe se queda como está. En orden: primero lo que otros referencian.
 const results = await prisma.$transaction([
   prisma.user.createMany({ data: users, skipDuplicates: true }),
   prisma.profile.createMany({ data: profiles, skipDuplicates: true }),
-  prisma.profileMember.createMany({ data: profileMembers, skipDuplicates: true }),
+  prisma.profileMember.createMany({
+    data: profileMembers,
+    skipDuplicates: true,
+  }),
   prisma.profileAlert.createMany({ data: profileAlerts, skipDuplicates: true }),
   prisma.userModule.createMany({ data: userModules, skipDuplicates: true }),
   // Antes que las mediciones, que dicen de qué base vienen.
   prisma.device.createMany({
     // Una columna JSON vacía no se puede escribir como null: se omite.
     data: devices.map(
-      ({ nearby, band, ...device }: { nearby: unknown; band: unknown }) => ({
+      ({
+        nearby,
+        band,
+        peripherals,
+        ...device
+      }: {
+        nearby: unknown;
+        band: unknown;
+        peripherals: unknown;
+      }) => ({
         ...device,
         ...(nearby ? { nearby } : {}),
         ...(band ? { band } : {}),
+        ...(peripherals ? { peripherals } : {}),
       }),
     ),
     skipDuplicates: true,
@@ -83,11 +105,19 @@ const results = await prisma.$transaction([
   prisma.healthEvent.createMany({ data: healthEvents, skipDuplicates: true }),
   prisma.setting.createMany({
     data: settings.map(
-      (s: { profileId: string; key: string; value: Prisma.InputJsonValue; updatedAt: string }) => s,
+      (s: {
+        profileId: string;
+        key: string;
+        value: Prisma.InputJsonValue;
+        updatedAt: string;
+      }) => s,
     ),
     skipDuplicates: true,
   }),
-  prisma.pushSubscription.createMany({ data: pushSubscriptions, skipDuplicates: true }),
+  prisma.pushSubscription.createMany({
+    data: pushSubscriptions,
+    skipDuplicates: true,
+  }),
   prisma.passkey.createMany({ data: passkeys, skipDuplicates: true }),
 ]);
 await prisma.$disconnect();

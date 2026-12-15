@@ -799,7 +799,7 @@ test('medir el pulso con una banda Bluetooth rellena el formulario y guarda su o
   await expect(page.getByText(/con un aparato \(H6M 123\)/)).toBeVisible();
 });
 
-test('base en casa: añadirla muestra el token una vez, se ajusta, se pausa y se revoca', async ({ page }) => {
+test('base en casa: añadirla muestra el token una vez, se le añaden aparatos, se ajusta y se revoca', async ({ page }) => {
   await login(page);
   await page.goto('/es?seccion=ajustes&pestana=base');
   await page.getByRole('button', { name: 'Añadir' }).click();
@@ -811,29 +811,41 @@ test('base en casa: añadirla muestra el token una vez, se ajusta, se pausa y se
   await expect(page.getByRole('list', { name: 'Mis bases' })).toContainText('Salón');
   await expect(page.getByText('vtl_de-prueba')).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Pulso: Automática' }).click();
+  const aparatos = page.getByRole('list', { name: 'Aparatos de Salón' });
+  await expect(aparatos).toContainText('Automática: la primera que encuentre');
+  const addPeripheral = page.getByRole('button', { name: 'Añadir aparato' });
+  await addPeripheral.click();
+  await page.getByRole('dialog').getByRole('button', { name: /BP 7.*Tensiómetro/ }).click();
+  await expect(aparatos).toContainText('BP 7');
+  // Con solo un tensiómetro, la banda sigue siendo automática.
+  await expect(aparatos).toContainText('Automática');
+  await addPeripheral.click();
   await page.getByRole('dialog').getByRole('button', { name: /TICKR 1/ }).click();
-  await expect(page.getByRole('button', { name: 'Pulso: TICKR 1' })).toBeVisible();
+  await expect(aparatos).not.toContainText('Automática');
 
-  await page.getByRole('button', { name: 'Pulso: TICKR 1' }).click();
+  await addPeripheral.click();
   await page.getByRole('button', { name: 'Escribir nombre o código' }).click();
-  await page.getByLabel('Nombre o código de la banda').fill('5581');
-  await page.getByRole('dialog').getByRole('button', { name: 'Guardar' }).click();
-  await expect(page.getByRole('button', { name: 'Pulso: 5581' })).toBeVisible();
+  await page.getByLabel('Nombre o código del aparato').fill('5581');
+  await page.getByRole('dialog').getByRole('button', { name: 'Añadir' }).click();
+  await expect(aparatos).toContainText('Tipo por detectar');
 
-  // La lista de aparatos del navegador, imitada: se elige una banda.
+  // La lista de aparatos del navegador, imitada: se elige uno.
   await page.evaluate(() => {
-    Object.defineProperty(navigator, 'bluetooth', { configurable: true, value: { requestDevice: async () => ({ name: 'TICKR FIT 5581' }) } });
+    Object.defineProperty(navigator, 'bluetooth', { configurable: true, value: { requestDevice: async () => ({ name: 'Omron M7' }) } });
   });
-  await page.getByRole('button', { name: 'Pulso: 5581' }).click();
+  await addPeripheral.click();
   await page.getByRole('button', { name: 'Buscar desde aquí' }).click();
-  await expect(page.getByRole('button', { name: 'Pulso: TICKR FIT 5581' })).toBeVisible();
+  await expect(aparatos).toContainText('Omron M7');
+
+  await page.getByRole('button', { name: 'Quitar Omron M7' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Quitar' }).click();
+  await expect(aparatos).not.toContainText('Omron M7');
 
   await page.getByRole('button', { name: 'Más: Avisar tras estar fuera de rango' }).click();
   await expect(page.getByRole('group', { name: 'Avisar tras estar fuera de rango' })).toContainText('6 min');
   await page.getByRole('button', { name: 'Guardar', exact: true }).click();
   await expect(page.getByText('Opciones guardadas')).toBeVisible();
-  const pause = page.getByRole('switch', { name: 'Pausar avisos' });
+  const pause = page.getByRole('switch', { name: 'Pausar avisos: BP 7' });
   await pause.click();
   await expect(pause).toBeChecked();
   await pause.click();

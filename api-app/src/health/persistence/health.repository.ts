@@ -26,8 +26,15 @@ export interface MetricsFilter {
   deviceSince?: Date;
 }
 
-/** Lo que manda una base sola: pulso, sin tensión. Es lo único que crece sin parar. */
-const DEVICE_HISTORY = { source: 'device', bloodPressure: null } as const;
+/**
+ * Lo que manda una base sola: pulso y oxígeno, sin tensión ni peso. Es lo único que crece
+ * sin parar.
+ */
+const DEVICE_HISTORY = {
+  source: 'device',
+  bloodPressure: null,
+  weight: null,
+} as const;
 
 /**
  * Todas las consultas van filtradas por perfil, también las de un registro por su id:

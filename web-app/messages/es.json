@@ -664,8 +664,7 @@
     "from": "Bluetooth · {name}"
   },
   "Devices": {
-    "description": "Leen tu banda en casa y envían el pulso solas.",
-    "band": {"phone": "Buscar desde aquí", "noName": "Esa banda no dice su nombre: escríbelo a mano", "type": "Escribir nombre o código", "typeLabel": "Nombre o código de la banda", "typePlaceholder": "Por ejemplo, TICKR 5581", "typed": "Escrita a mano", "current": "Pulso: {name}", "choose": "Elegir banda", "hint": "La base cambia a la que elijas en unos minutos.", "none": "La base no ve ninguna banda. Póntela y espera un momento.", "auto": "Automática", "autoHint": "La primera que encuentre", "seen": "Vista {when}", "unseen": "Ahora no se ve", "saved": "Banda guardada"},
+    "description": "Leen tus aparatos en casa y envían las mediciones solas.",
     "title": "Mis bases",
     "add": "Añadir",
     "addTitle": "Añadir base",
@@ -688,7 +687,7 @@
     "empty": "Todavía no hay ninguna base.",
     "never": "Aún no se ha conectado",
     "lastSeen": "Conectada {when}",
-    "lastReading": "banda leída {when}",
+    "lastReading": "última lectura {when}",
     "battery": "batería {percent} %",
     "offline": "La base «{name}» no envía datos desde {when}.",
     "pause": "Pausar avisos",
@@ -699,6 +698,31 @@
       "sustainedMinutes": "Avisar tras estar fuera de rango",
       "alertPauseMinutes": "Tiempo mínimo entre avisos",
       "offlineNotify": "Avisar si la base se desconecta"
+    },
+    "peripherals": {
+      "listLabel": "Aparatos de {name}",
+      "add": "Añadir aparato",
+      "hint": "La base se conecta sola cuando lo ve.",
+      "none": "La base no ve aparatos nuevos. Enciéndelo o póntelo y espera un momento.",
+      "phone": "Buscar desde aquí",
+      "noName": "Ese aparato no dice su nombre: escríbelo a mano",
+      "type": "Escribir nombre o código",
+      "typeLabel": "Nombre o código del aparato",
+      "typePlaceholder": "Por ejemplo, TICKR 5581",
+      "added": "Aparato añadido",
+      "auto": "Automática: la primera que encuentre",
+      "seen": "Visto {when}",
+      "unseen": "Ahora no se ve",
+      "unknownType": "Tipo por detectar",
+      "remove": "Quitar {name}",
+      "removeTitle": "¿Quitar {name}?",
+      "removeConfirm": "Quitar",
+      "types": {
+        "heart": "Banda de pulso",
+        "blood_pressure": "Tensiómetro",
+        "oximeter": "Pulsioxímetro",
+        "scale": "Báscula"
+      }
     }
   }
 }

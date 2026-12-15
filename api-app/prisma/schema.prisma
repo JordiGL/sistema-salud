@@ -174,10 +174,12 @@ model Device {
   lastReadingAt DateTime?
   /// Batería de la banda (%), si la informa.
   battery       Int?
-  /// Bandas que ve la base, según su último aviso: { at, devices: [{ address, name }] }.
+  /// Aparatos que ve la base, según su último aviso: { at, devices: [{ type, address, name }] }.
   nearby        Json?
-  /// Banda elegida en la web: { address, name }. Sin elegir, la primera que aparezca.
+  /// Sustituida por `peripherals`. Se borrará en una migración posterior a su despliegue.
   band          Json?
+  /// Aparatos añadidos en la web: [{ id, type, address, name, paused }].
+  peripherals   Json?
   /// Revocada: su token deja de valer. La fila se conserva por sus mediciones.
   revokedAt     DateTime?
 

@@ -4,6 +4,7 @@ import {
   IsArray,
   IsBoolean,
   IsDateString,
+  IsIn,
   IsInt,
   IsNotEmpty,
   IsObject,
@@ -16,6 +17,10 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
+import {
+  PERIPHERAL_TYPES,
+  type PeripheralType,
+} from '../../business/peripherals.js';
 
 export class DeviceNameDto {
   @IsString()
@@ -38,7 +43,12 @@ export class DeviceBatchDto {
   measurements!: object[];
 }
 
-export class PeripheralDto {
+export class SeenDto {
+  /** Las bases sin actualizar no lo envían: solo veían bandas. */
+  @IsOptional()
+  @IsIn(PERIPHERAL_TYPES)
+  type?: PeripheralType;
+
   @IsString()
   @IsNotEmpty()
   @MaxLength(64)
@@ -50,19 +60,19 @@ export class PeripheralDto {
   name!: string;
 }
 
-/** La banda elegida para una base: su dirección (null quita la elección) o un texto. */
-export class BandDto {
+/** El aparato que se añade: la dirección de uno que la base ve, o un texto. */
+export class AddPeripheralDto {
   @IsOptional()
   @IsString()
   @IsNotEmpty()
   @MaxLength(60)
   name?: string;
 
-  @ValidateIf((dto: BandDto, value) => dto.name === undefined && value !== null)
+  @ValidateIf((dto: AddPeripheralDto) => dto.name === undefined)
   @IsString()
   @IsNotEmpty()
   @MaxLength(64)
-  address?: string | null;
+  address?: string;
 }
 
 export class HeartbeatDto {
@@ -70,8 +80,8 @@ export class HeartbeatDto {
   @IsArray()
   @ArrayMaxSize(20)
   @ValidateNested({ each: true })
-  @Type(() => PeripheralDto)
-  nearby?: PeripheralDto[];
+  @Type(() => SeenDto)
+  nearby?: SeenDto[];
 
   @IsOptional()
   @IsDateString()

@@ -19,7 +19,11 @@ import {
   type ProfileRequest,
 } from '../../permissions/ability.guard.js';
 import { DevicesService } from '../business/devices.service.js';
-import { BandDto, DeviceNameDto, PauseDto } from './dtos/device.dto.js';
+import {
+  AddPeripheralDto,
+  DeviceNameDto,
+  PauseDto,
+} from './dtos/device.dto.js';
 
 // Las bases de un perfil, gestionadas desde la web (módulo «Base en casa»).
 @Controller('profiles/:profileId/devices')
@@ -56,7 +60,7 @@ export class DevicesController {
     return this.devices.updateOptions(profileId, body);
   }
 
-  /** Pausa o reanuda los avisos de la banda de una base. */
+  /** Pausa o reanuda los avisos de la banda automática de una base. */
   @CheckAbility('update', 'Device')
   @Put(':id/pause')
   @HttpCode(204)
@@ -69,6 +73,45 @@ export class DevicesController {
   }
 
   @CheckAbility('update', 'Device')
+  @Post(':id/peripherals')
+  @HttpCode(204)
+  addPeripheral(
+    @Param('profileId') profileId: string,
+    @Param('id') id: string,
+    @Body() body: AddPeripheralDto,
+  ) {
+    return this.devices.addPeripheral(profileId, id, body);
+  }
+
+  @CheckAbility('update', 'Device')
+  @Put(':id/peripherals/:peripheralId/pause')
+  @HttpCode(204)
+  pausePeripheral(
+    @Param('profileId') profileId: string,
+    @Param('id') id: string,
+    @Param('peripheralId') peripheralId: string,
+    @Body() body: PauseDto,
+  ) {
+    return this.devices.pausePeripheral(
+      profileId,
+      id,
+      peripheralId,
+      body.paused,
+    );
+  }
+
+  @CheckAbility('update', 'Device')
+  @Delete(':id/peripherals/:peripheralId')
+  @HttpCode(204)
+  removePeripheral(
+    @Param('profileId') profileId: string,
+    @Param('id') id: string,
+    @Param('peripheralId') peripheralId: string,
+  ) {
+    return this.devices.removePeripheral(profileId, id, peripheralId);
+  }
+
+  @CheckAbility('update', 'Device')
   @Patch(':id')
   @HttpCode(204)
   rename(
@@ -77,18 +120,6 @@ export class DevicesController {
     @Body() body: DeviceNameDto,
   ) {
     return this.devices.rename(profileId, id, body.name);
-  }
-
-  /** Qué banda lee la base, entre las que ve. */
-  @CheckAbility('update', 'Device')
-  @Put(':id/band')
-  @HttpCode(204)
-  chooseBand(
-    @Param('profileId') profileId: string,
-    @Param('id') id: string,
-    @Body() body: BandDto,
-  ) {
-    return this.devices.chooseBand(profileId, id, body);
   }
 
   @CheckAbility('delete', 'Device')

@@ -28,6 +28,10 @@ export const hasBluetooth = () => !!api();
 /** Abre la lista de aparatos con pulso. Tiene que llamarse desde un toque. */
 export const chooseHeartRateDevice = () => api()!.requestDevice({ filters: [{ services: ['heart_rate'] }] });
 
+/** Abre la lista de los aparatos que sabe leer una base. Tiene que llamarse desde un toque. */
+export const chooseHealthDevice = () =>
+  api()!.requestDevice({ filters: ['heart_rate', 'blood_pressure', 'pulse_oximeter', 'weight_scale'].map((service) => ({ services: [service] })) });
+
 /** Conecta y avisa de cada dato que llega. Devuelve cómo dejar de escuchar y desconectar. */
 export async function listenHeartRate(
   device: HeartRateDevice,

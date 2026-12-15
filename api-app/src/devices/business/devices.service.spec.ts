@@ -115,30 +115,65 @@ describe('avisos de una base', () => {
     expect(sendToProfile).toHaveBeenCalledTimes(1);
   });
 
-  it('se elige entre las bandas que ve, y la elegida llega en el aviso de la base', async () => {
-    const seen = { address: 'AA:BB', name: 'TICKR 1' };
-    const reply = await service.heartbeat(device, { nearby: [seen] });
-    expect(reply.band).toBeNull();
+  const band = { type: 'heart' as const, address: 'AA:BB', name: 'TICKR 1' };
+  const cuff = {
+    type: 'blood_pressure' as const,
+    address: 'CC:DD',
+    name: 'BP 7',
+  };
+  const added = async () => (await service.list('p1'))[0].peripherals;
 
+  it('se añaden varios de los que ve y llegan en el aviso de la base', async () => {
+    await service.heartbeat(device, { nearby: [band, cuff] });
     await expect(
-      service.chooseBand('p1', device.id, { address: 'CC:DD' }),
-    ).rejects.toThrow('UNKNOWN_BAND');
+      service.addPeripheral('p1', device.id, { address: 'EE:FF' }),
+    ).rejects.toThrow('UNKNOWN_PERIPHERAL');
     await expect(
-      service.chooseBand('otro', device.id, { address: 'AA:BB' }),
+      service.addPeripheral('otro', device.id, { address: 'AA:BB' }),
     ).rejects.toThrow('Base no encontrada');
 
-    await service.chooseBand('p1', device.id, { address: 'AA:BB' });
-    expect((await service.heartbeat(device, {})).band).toEqual(seen);
-    const [listed] = await service.list('p1');
-    expect(listed.nearby?.devices).toEqual([seen]);
-
-    await service.chooseBand('p1', device.id, { address: null });
-    expect((await service.config(device)).band).toBeNull();
+    await service.addPeripheral('p1', device.id, { address: 'AA:BB' });
+    await service.addPeripheral('p1', device.id, { address: 'CC:DD' });
+    const reply = await service.heartbeat(device, {});
+    expect(reply.peripherals).toEqual([band, cuff]);
+    expect(reply.band).toEqual({ address: 'AA:BB', name: 'TICKR 1' });
   });
 
-  it('se puede escribir a mano una banda que la base aún no ve', async () => {
-    await service.chooseBand('p1', device.id, { name: ' 5581 ' });
-    const [listed] = await service.list('p1');
-    expect(listed.band).toEqual({ address: '', name: '5581' });
+  it('uno escrito a mano toma su tipo cuando la base lo ve', async () => {
+    await service.addPeripheral('p1', device.id, { name: ' bp ' });
+    expect(await added()).toEqual([
+      expect.objectContaining({ type: null, address: '', name: 'bp' }),
+    ]);
+    const reply = await service.heartbeat(device, { nearby: [cuff] });
+    expect(reply.peripherals[0].type).toBe('blood_pressure');
+  });
+
+  it('una base sin actualizar envía solo bandas, sin tipo', async () => {
+    const { address, name } = band;
+    await service.heartbeat(device, { nearby: [{ address, name }] });
+    expect((await service.list('p1'))[0].nearby?.devices).toEqual([band]);
+  });
+
+  it('un aparato en pausa no avisa; los demás sí', async () => {
+    await service.heartbeat(device, { nearby: [band, cuff] });
+    await service.addPeripheral('p1', device.id, { address: 'CC:DD' });
+    const [{ id }] = await added();
+    await service.pausePeripheral('p1', device.id, id, true);
+    await service.receive(device, [
+      reading(140, 0, {
+        continuous: false,
+        alert: undefined,
+        address: 'CC:DD',
+      }),
+      reading(130, 60_000, { address: 'AA:BB', sourceName: 'TICKR 1' }),
+    ]);
+    expect(sent).toEqual([130]);
+  });
+
+  it('al añadir una banda se conserva la pausa de la automática', async () => {
+    await service.pause('p1', device.id, true);
+    await service.heartbeat(device, { nearby: [band] });
+    await service.addPeripheral('p1', device.id, { address: 'AA:BB' });
+    expect((await added())[0].paused).toBe(true);
   });
 });
