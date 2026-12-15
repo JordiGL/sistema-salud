@@ -28,9 +28,21 @@ const inter = Inter({ subsets: ["latin"] });
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "App" });
+  const description = t("description");
   return {
+    metadataBase: new URL("https://vitalai.cat"),
     title: "Vitalai",
-    description: t("description"),
+    description,
+    // Lo que se ve al compartir el enlace (WhatsApp, Telegram, correo…).
+    openGraph: {
+      type: "website",
+      siteName: "Vitalai",
+      title: "Vitalai",
+      description,
+      locale: locale === "es" ? "es_ES" : "ca_ES",
+      images: [{ url: "/og.png", width: 1200, height: 630, alt: "Vitalai" }],
+    },
+    twitter: { card: "summary_large_image", title: "Vitalai", description, images: ["/og.png"] },
     appleWebApp: {
       capable: true,
       statusBarStyle: "default",

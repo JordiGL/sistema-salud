@@ -335,7 +335,7 @@
     "allEventTypes": "Tots els esdeveniments"
   },
   "App": {
-    "description": "Seguiment de tensió, pols, oxigen, pes i CA125, amb avisos segons els teus llindars.",
+    "description": "La teva salut i la de la teva família en un sol lloc: apunta les teves mesures, mira com evolucionen i rep avisos quan alguna cosa surt del normal.",
     "shortcutNew": "Nou registre",
     "shortcutCharts": "Gràfiques"
   },

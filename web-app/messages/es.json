@@ -335,7 +335,7 @@
     "allEventTypes": "Todos los eventos"
   },
   "App": {
-    "description": "Seguimiento de tensión, pulso, oxígeno, peso y CA125, con avisos según tus umbrales.",
+    "description": "Tu salud y la de tu familia en un solo sitio: apunta tus mediciones, mira cómo evolucionan y recibe avisos cuando algo se sale de lo normal.",
     "shortcutNew": "Nuevo registro",
     "shortcutCharts": "Gráficas"
   },
