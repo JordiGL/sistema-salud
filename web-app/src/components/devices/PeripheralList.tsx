@@ -1,5 +1,6 @@
 'use client';
 
+import { DELETE_BUTTON } from '@/components/ui/row-actions';
 import { useLocale, useTranslations } from 'next-intl';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -49,7 +50,7 @@ export function PeripheralList({ device, canEdit, busy, onPause, onRemove, onAdd
             />
           </label>
           {canEdit && (
-            <Button variant="ghost" size="icon" aria-label={t('peripherals.remove', { name })} title={t('peripherals.remove', { name })} onClick={() => onRemove(peripheral)}>
+            <Button variant="ghost" size="icon" aria-label={t('peripherals.remove', { name })} title={t('peripherals.remove', { name })} onClick={() => onRemove(peripheral)} className={DELETE_BUTTON}>
               <Trash2 size={16} />
             </Button>
           )}

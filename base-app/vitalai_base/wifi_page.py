@@ -1,4 +1,4 @@
-"""La página para poner la wifi: el mismo aspecto que la web de Vitalai, sin depender de internet.
+"""Las opciones de la base (hoy, la wifi): el mismo aspecto que la web de Vitalai, sin depender de internet.
 
 Todo va dentro del propio HTML (estilos, logo e iconos) porque la base la sirve sin conexión.
 Catalán o castellano, con el mismo selector ES/CA que la web.
@@ -8,6 +8,17 @@ import html
 
 # (catalán, castellano). Cada texto se muestra en el idioma elegido en la página.
 TEXT = {
+    "options": ("Opcions de la base", "Opciones de la base"),
+    "options_intro": ("Tria què vols canviar.", "Elige qué quieres cambiar."),
+    "wifi_option": ("Wifi", "Wifi"),
+    "wifi_option_hint": ("Canvia la xarxa a la qual es connecta la base.", "Cambia la red a la que se conecta la base."),
+    "exit": ("Sortir", "Salir"),
+    "bye": ("Xarxa tancada", "Red cerrada"),
+    "bye_hint": (
+        "La base tanca la seva xarxa i torna a la wifi de sempre. Ja pots tornar a la teva wifi.",
+        "La base cierra su red y vuelve a la wifi de siempre. Ya puedes volver a tu wifi.",
+    ),
+    "back": ("Enrere", "Atrás"),
     "title": ("Wifi de la base", "Wifi de la base"),
     "intro": ("Tria la wifi de la casa on estarà la base.", "Elige la wifi de la casa donde estará la base."),
     "code": ("Codi de la base", "Código de la base"),
@@ -62,6 +73,16 @@ input:focus,select:focus{outline:2px solid var(--primary);outline-offset:1px}
 .hint{margin:4px 0 0;font-size:12px;color:var(--muted)}
 button{display:block;width:100%;height:44px;margin-top:24px;border:0;border-radius:6px;background:var(--primary);color:var(--on-primary);font:inherit;font-weight:600;cursor:pointer}
 button:active{opacity:.9}
+button.exit{width:auto;min-width:96px;margin-left:auto;padding:0 20px;background:transparent;color:var(--fg);border:1px solid var(--input)}
+.option{display:flex;gap:12px;align-items:center;padding:14px;border:1px solid var(--border);border-radius:10px;color:inherit;text-decoration:none}
+.option:active{background:var(--soft)}
+.option strong{display:block}
+.option small{color:var(--muted);font-size:13px}
+.option .go{margin-left:auto;flex:none;width:20px;height:20px;color:var(--muted)}
+.actions{display:flex;gap:12px;margin-top:24px}
+.actions button,.actions a{margin-top:0}
+.back{display:grid;place-items:center;flex:none;width:35%;height:44px;border:1px solid var(--input);border-radius:6px;color:var(--fg);font-weight:600;text-decoration:none}
+.back:active{background:var(--soft)}
 .error{display:flex;gap:10px;margin:0 0 4px;padding:12px;border:1px solid var(--bad);border-radius:10px;background:var(--bad-bg);color:var(--bad);font-size:14px}
 .error svg{flex:none;width:18px;height:18px;margin-top:2px}
 .wait{text-align:center;padding:12px 0}
@@ -76,6 +97,8 @@ LOGO = """<svg viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap
 
 WIFI = """<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 <path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.86a10 10 0 0 1 14 0"/><path d="M8.5 16.43a5 5 0 0 1 7 0"/></svg>"""
+
+CHEVRON = """<svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>"""
 
 ALERT = """<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 <circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>"""
@@ -98,7 +121,8 @@ def pick_lang(chosen: str | None, accept_language: str = "") -> str:
 
 
 def page(networks: list[str], message: tuple[str, str] | str = "", connecting: bool = False,
-         lang: str = "ca") -> str:
+         lang: str = "ca", menu: bool = False, bye: bool = False) -> str:
+    """`menu`: la lista de opciones; si no, la de la wifi."""
     e = html.escape
     n = LANGS.index(lang)
 
@@ -106,9 +130,16 @@ def page(networks: list[str], message: tuple[str, str] | str = "", connecting: b
         return e(TEXT[key][n])
 
     switch = "".join(
-        f'<a href="/?lang={code}"{" aria-current=\"true\"" if code == lang else ""}>{code.upper()}</a>'
+        f'<a href="{"/" if menu else "/wifi"}?lang={code}"{" aria-current=\"true\"" if code == lang else ""}>{code.upper()}</a>'
         for code in ("es", "ca"))
-    if connecting:
+    if bye:
+        body = f"""<div class="wait"><h1>{t('bye')}</h1><p>{t('bye_hint')}</p></div>"""
+    elif menu:
+        body = f"""<div class="head"><div><h1>{t('options')}</h1><p>{t('options_intro')}</p></div></div>
+<a class="option" href="/wifi?lang={lang}"><span class="icon">{WIFI}</span>
+<span><strong>{t('wifi_option')}</strong><small>{t('wifi_option_hint')}</small></span>{CHEVRON}</a>
+<form method="post" action="/salir"><input type="hidden" name="lang" value="{lang}"><button class="exit">{t('exit')}</button></form>"""
+    elif connecting:
         body = f"""<div class="wait"><div class="spinner" role="status"></div>
 <h1>{t('connecting')}</h1><p>{t('connecting_hint')}</p></div>"""
     else:
@@ -128,10 +159,10 @@ if(s&&o){{var f=function(){{o.hidden=s.value!=="{OTHER}"}};s.onchange=f;f()}}</s
 <p class="hint">{t('code_hint')}</p>
 {chooser}
 <label>{t('password')}<input name="password" type="password" autocomplete="off" maxlength="63"></label>
-<button>{t('send')}</button></form>"""
+<div class="actions"><a class="back" href="/?lang={lang}">{t('back')}</a><button>{t('send')}</button></div></form>"""
     return f"""<!doctype html><html lang="{lang}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark">
-<title>Vitalai · {t('title')}</title><style>{STYLE}</style></head>
+<title>Vitalai · {t('options' if menu else 'title')}</title><style>{STYLE}</style></head>
 <body><main><div class="brand">{LOGO}<span class="word"><b>Vital</b><i>ai</i></span>
 <nav class="lang" aria-label="Idioma">{switch}</nav></div>
 <div class="card">{body}</div></main></body></html>"""

@@ -161,6 +161,8 @@ class Setup:
         self.locked_until = 0.0
         #: (ssid, contraseña) que se acaban de recibir.
         self.pending: tuple[str, str] | None = None
+        #: Se ha pulsado «Salir»: se cierra la red sin cambiar nada.
+        self.leaving = False
         self.server: asyncio.AbstractServer | None = None
 
     def submit(self, form: dict[str, str], now: float | None = None) -> str:
@@ -195,12 +197,19 @@ class Setup:
             accept = next((l.split(":", 1)[1] for l in lines if l.lower().startswith("accept-language:")), "")
             length = next((int(l.split(":", 1)[1]) for l in lines if l.lower().startswith("content-length:")), 0)
             body = await asyncio.wait_for(reader.readexactly(min(length, MAX_BODY)), timeout=10) if length else b""
-            if method == "POST":
+            if method == "POST" and rest.startswith("/salir"):
+                self.leaving = True
+                content = page(self.networks, lang=pick_lang(parse_qs(body.decode(errors="replace")).get("lang", [None])[0]),
+                               bye=True)
+            elif method == "POST":
                 form = {k: v[0] for k, v in parse_qs(body.decode(errors="replace")).items()}
                 content = self.submit(form)
             else:
-                # Cualquier dirección da la página: así el móvil la abre solo como «iniciar sesión».
-                content = page(self.networks, self.message, lang=pick_lang(query.get("lang", [None])[0], accept))
+                # Cualquier dirección da una página: así el móvil la abre solo como «iniciar sesión».
+                # Con un fallo pendiente se ve en la wifi, que es donde se corrige.
+                wifi = rest.startswith("/wifi") or bool(self.message)
+                content = page(self.networks, self.message, lang=pick_lang(query.get("lang", [None])[0], accept),
+                               menu=not wifi)
             data = content.encode()
             writer.write(b"HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n"
                          b"Cache-Control: no-store\r\nConnection: close\r\n"
@@ -215,6 +224,7 @@ class Setup:
         """Abre la red y la página hasta que se conecta a una wifi o se acaba el tiempo."""
         self.networks = await self.wifi.networks()  # antes de abrir la red: abierta no puede buscar
         self.pending = None
+        self.leaving = False
         joined = False
         try:
             await self.wifi.open_network()
@@ -223,6 +233,10 @@ class Setup:
             deadline = time.time() + max_seconds
             while time.time() < deadline and not joined:
                 await asyncio.sleep(1)
+                if self.leaving:
+                    await asyncio.sleep(2)  # que le llegue la respuesta al móvil
+                    log.info("Opciones cerradas desde el móvil")
+                    break
                 if self.pending:
                     ssid, password = self.pending
                     self.pending = None

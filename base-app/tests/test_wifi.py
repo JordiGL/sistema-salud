@@ -122,7 +122,7 @@ class SetupTest(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("Tria la wifi", spanish)
         self.assertIn("Tria la wifi de la casa", catalan)
         self.assertIn('name="lang" value="es"', spanish)
-        self.assertIn('<a href="/?lang=es" aria-current="true">ES</a>', spanish)
+        self.assertIn('<a href="/wifi?lang=es" aria-current="true">ES</a>', spanish)
         # El idioma elegido se mantiene en las respuestas.
         answer = self.setup.submit({"code": "ZZZZZZ", "ssid": "Casa", "lang": "es"})
         self.assertIn("Código incorrecto", answer)
@@ -178,11 +178,14 @@ class SetupTest(unittest.IsolatedAsyncioTestCase):
             await asyncio.sleep(0.05)
         port = setup.server.sockets[0].getsockname()[1]
         async with httpx.AsyncClient(base_url=f"http://127.0.0.1:{port}") as client:
-            self.assertIn("Casa Abuela", (await client.get("/generate_204")).text)
-            spanish = await client.get("/?lang=es", headers={"Accept-Language": "ca"})
+            # Cualquier dirección da las opciones; la wifi está en /wifi.
+            menu = await client.get("/generate_204", headers={"Accept-Language": "es-ES,es;q=0.9"})
+            self.assertIn("Opciones de la base", menu.text)
+            self.assertIn('href="/wifi?lang=es"', menu.text)
+            self.assertIn("Casa Abuela", (await client.get("/wifi")).text)
+            spanish = await client.get("/wifi?lang=es", headers={"Accept-Language": "ca"})
             self.assertIn("Elige la wifi", spanish.text)
-            phone = await client.get("/", headers={"Accept-Language": "es-ES,es;q=0.9"})
-            self.assertIn("Elige la wifi", phone.text)
+            self.assertIn('class="back" href="/?lang=es"', spanish.text)
             answer = await client.post("/conectar", data={"code": wifi_code(TOKEN), "ssid": "Casa Abuela", "password": "abc"})
             self.assertIn("Connectant", answer.text)
         self.assertTrue(await asyncio.wait_for(task, 20))
@@ -190,6 +193,23 @@ class SetupTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(added[added.index("ssid") + 1], "Casa Abuela")
         self.assertEqual(added[added.index("wifi-sec.psk") + 1], "abc")
         self.assertIsNone(setup.server)
+
+    async def test_exit_closes_the_network_without_changing_anything(self):
+        import httpx
+
+        nmcli = FakeNmcli()
+        setup = Setup(TOKEN, Wifi(nmcli))
+        task = asyncio.create_task(setup.session(60, host="127.0.0.1", port=0))
+        while setup.server is None:
+            await asyncio.sleep(0.05)
+        port = setup.server.sockets[0].getsockname()[1]
+        async with httpx.AsyncClient(base_url=f"http://127.0.0.1:{port}") as client:
+            self.assertIn('action="/salir"', (await client.get("/")).text)
+            answer = await client.post("/salir", data={"lang": "es"})
+            self.assertIn("Red cerrada", answer.text)
+        self.assertFalse(await asyncio.wait_for(task, 10))
+        self.assertIsNone(setup.server)
+        self.assertFalse(any(call[:2] == ("connection", "add") and PROFILE in call for call in nmcli.calls))
 
     async def test_when_it_cannot_connect_the_network_opens_again_with_the_reason(self):
         import httpx
