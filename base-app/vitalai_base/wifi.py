@@ -87,16 +87,20 @@ class Wifi:
 
     async def networks(self) -> list[str]:
         """Las wifis que se ven, de más a menos señal y sin repetir."""
-        try:
-            out = await self.run("-t", "-f", "SSID,SIGNAL", "device", "wifi", "list", "--rescan", "yes")
-        except WifiError as error:
-            log.warning("No se pudieron buscar redes: %s", error)
-            return []
+        out = ""
+        # NetworkManager no deja buscar de nuevo si se acaba de hacer: entonces vale la lista que ya tiene.
+        for rescan in ("yes", "no"):
+            try:
+                out = await self.run("-t", "-f", "SSID,SIGNAL", "device", "wifi", "list", "--rescan", rescan)
+                break
+            except WifiError as error:
+                log.warning("No se pudieron buscar redes (rescan %s): %s", rescan, error)
         found: dict[str, int] = {}
         for line in out.splitlines():
             fields = split_terse(line)
             if len(fields) > 1 and fields[0] and fields[0] != SSID:
                 found[fields[0]] = max(found.get(fields[0], 0), int(fields[1] or 0))
+        log.info("Redes wifi vistas: %d", len(found))
         return sorted(found, key=lambda name: -found[name])[:30]
 
     async def open_network(self) -> None:
@@ -143,6 +147,9 @@ TEXT = {
     "ssid": "Wifi",
     "password": "Contrasenya · Contraseña",
     "send": "Connectar · Conectar",
+    "choose": "Tria una xarxa · Elige una red",
+    "other": "O escriu-ne el nom · O escribe su nombre",
+    "none": "No s'ha trobat cap xarxa: escriu-ne el nom · No se ha encontrado ninguna red: escribe su nombre",
     "wrong": "Codi incorrecte · Código incorrecto",
     "locked": "Massa intents. Espera uns minuts · Demasiados intentos. Espera unos minutos",
     "failed": "No s'ha pogut connectar. Revisa la contrasenya · No se ha podido conectar. Revisa la contraseña",
@@ -157,13 +164,15 @@ def page(networks: list[str], message: str = "", connecting: bool = False) -> st
     if connecting:
         body = f"<p>{e(TEXT['connecting'])}</p>"
     else:
-        options = "".join(f'<option value="{e(name)}">' for name in networks)
+        options = "".join(f'<option value="{e(name)}">{e(name)}</option>' for name in networks)
+        chooser = (f"""<label>{e(TEXT['ssid'])}<select name="ssid"><option value="">{e(TEXT['choose'])}</option>{options}</select></label>"""
+                   if networks else f"<p>{e(TEXT['none'])}</p>")
         notice = f'<p class="error">{e(message)}</p>' if message else ""
         body = f"""<p>{e(TEXT['intro'])}</p>{notice}
 <form method="post" action="/conectar">
 <label>{e(TEXT['code'])}<input name="code" autocomplete="off" autocapitalize="characters" maxlength="12" required></label>
-<label>{e(TEXT['ssid'])}<input name="ssid" list="redes" autocomplete="off" maxlength="32" required></label>
-<datalist id="redes">{options}</datalist>
+{chooser}
+<label>{e(TEXT['other'])}<input name="other" autocomplete="off" autocapitalize="off" maxlength="32"></label>
 <label>{e(TEXT['password'])}<input name="password" type="password" autocomplete="off" maxlength="63"></label>
 <button>{e(TEXT['send'])}</button></form>"""
     return f"""<!doctype html><html><head><meta charset="utf-8">
@@ -192,7 +201,9 @@ class Setup:
         self.message = ""  # el del intento anterior ya se vio
         if now < self.locked_until:
             return page(self.networks, TEXT["locked"])
-        code, ssid = form.get("code", "").strip().upper(), form.get("ssid", "").strip()
+        # Escrita a mano o elegida de la lista.
+        code = form.get("code", "").strip().upper()
+        ssid = form.get("other", "").strip() or form.get("ssid", "").strip()
         if not code or not ssid:
             return page(self.networks, TEXT["missing"])
         if not hmac.compare_digest(code, self.code):

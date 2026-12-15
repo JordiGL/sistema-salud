@@ -87,6 +87,26 @@ class SetupTest(unittest.IsolatedAsyncioTestCase):
         self.setup.networks = ["Casa"]
         self.code = wifi_code(TOKEN)
 
+    def test_the_page_lists_the_networks_or_asks_for_the_name(self):
+        shown = page(["Casa", "Vecino"])
+        self.assertIn('<select name="ssid">', shown)
+        self.assertIn('<option value="Casa">Casa</option>', shown)
+        self.assertNotIn("<select", page([]))
+        self.assertIn('name="other"', page([]))
+
+    def test_a_typed_name_wins_over_the_list(self):
+        self.setup.submit({"code": self.code, "ssid": "Casa", "other": " Otra "})
+        self.assertEqual(self.setup.pending, ("Otra", ""))
+
+    async def test_without_a_new_scan_the_known_list_is_used(self):
+        class Limited(FakeNmcli):
+            async def __call__(self, *args):
+                if "--rescan" in args and args[args.index("--rescan") + 1] == "yes":
+                    raise WifiError("Scanning not allowed immediately following previous scan")
+                return await super().__call__(*args)
+
+        self.assertEqual(await Wifi(Limited()).networks(), ["Casa Abuela", "Vecino", "Con:dos"])
+
     def test_the_page_escapes_what_it_shows(self):
         self.assertIn("&lt;script&gt;", page(["<script>"]))
         self.assertNotIn("<script>", page(["<script>"]))
