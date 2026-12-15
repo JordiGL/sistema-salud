@@ -18,6 +18,7 @@ from .health import BATTERY_LEVEL, HEART, KINDS, PARSERS, has_timestamp, kind_of
 from .heart_rate import is_usable, parse
 from .monitor import Monitor
 from .store import Store, iso
+from .wifi import Setup
 
 SEND_SECONDS = 20
 HEARTBEAT_SECONDS = 5 * 60
@@ -30,6 +31,11 @@ SEARCH_SECONDS = 5
 #: Banda conectada pero sin ninguna notificación: se vuelve a conectar.
 SILENCE_SECONDS = 60
 RETRY_SECONDS = 10
+#: Sin wifi durante este tiempo, la base abre su red para que se ponga otra.
+NO_WIFI_SECONDS = 90
+#: Cuánto dura abierta cada vez, y cada cuánto se mira la wifi.
+SETUP_SECONDS = 10 * 60
+WIFI_CHECK_SECONDS = 10
 #: Aparato de una medición: la da por terminada tras este silencio...
 SETTLED_SECONDS = 5
 #: ...o, si no calla (pulsioxímetro), tras este rato de lectura.
@@ -73,6 +79,9 @@ class Base:
         self.local = load_local(path)
         self.store = Store(self.local.data_path)
         self.api = Api(self.local.api_url, self.local.token)
+        self.setup = Setup(self.local.token)
+        #: Se ha pedido desde la web cambiar la wifi.
+        self.wifi_requested = False
         config = self.store.load_config()
         self.settings = settings_from(config)
         #: Lo añadido en la web: [{type, address, name}].
@@ -158,6 +167,10 @@ class Base:
             monitor.settings = self.settings
         self.added = remote.get("peripherals", [])
         self.measures = remote.get("measures")
+        # Cada petición lleva su fecha: cada una abre la red una sola vez, aunque se reinicie.
+        request = remote.get("wifiRequest")
+        if request and not self.store.is_repeated(f"wifi {request}", time.time(), float("inf")):
+            self.wifi_requested = True
 
     async def connect_devices(self) -> None:
         """Busca mientras falte algo y atiende cada aparato por separado."""
@@ -244,6 +257,25 @@ class Base:
         except Exception:  # no todas la informan
             self.battery = None
 
+    async def watch_wifi(self) -> None:
+        """Abre la red de la base cuando no hay wifi o cuando se pide desde la web."""
+        offline_since: float | None = None
+        while True:
+            await asyncio.sleep(WIFI_CHECK_SECONDS)
+            try:
+                connected = await self.setup.wifi.connected()
+                if connected is None:
+                    return  # sin NetworkManager (pruebas en el ordenador)
+                now = time.time()
+                offline_since = None if connected else (offline_since or now)
+                if self.wifi_requested or (offline_since and now - offline_since > NO_WIFI_SECONDS):
+                    self.wifi_requested = False
+                    log.info("Sin wifi" if offline_since else "Cambio de wifi pedido desde la web")
+                    await self.setup.session(SETUP_SECONDS)
+                    offline_since = None
+            except Exception as error:  # no se debe caer por esto
+                log.warning("Wifi: %s", error)
+
     async def talk_to_api(self) -> None:
         configured = False
         next_heartbeat = 0.0
@@ -276,7 +308,7 @@ class Base:
             await asyncio.sleep(SEND_SECONDS)
 
     async def run(self) -> None:
-        await asyncio.gather(self.connect_devices(), self.talk_to_api())
+        await asyncio.gather(self.connect_devices(), self.talk_to_api(), self.watch_wifi())
 
 
 async def scan() -> None:

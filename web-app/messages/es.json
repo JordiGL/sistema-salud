@@ -440,7 +440,7 @@
     "error": "No se pudo guardar el recordatorio",
     "loadError": "No se pudo cargar el recordatorio",
     "needsPush": "Activa las notificaciones en este dispositivo para recibirlo aquí.",
-    "test": "Probar recordatorio",
+    "test": "Enviar prueba",
     "testSent": "Recordatorio enviado a {count, plural, one {# dispositivo} other {# dispositivos}}",
     "testNoDevices": "Ningún dispositivo tiene las notificaciones activadas",
     "testError": "No se pudo enviar el recordatorio de prueba"
@@ -723,6 +723,19 @@
         "scale": "Báscula"
       },
       "empty": "La base no lee nada: añade un aparato."
+    },
+    "wifi": {
+      "title": "Wifi de la base",
+      "code": "Código:",
+      "copy": "Copiar el código {code}",
+      "change": "Cambiar wifi",
+      "dialogTitle": "Cambiar la wifi de {name}",
+      "warning": "La base se desconectará y abrirá la red «Vitalai base» unos 10 minutos. Puede tardar hasta 5 minutos en hacerlo y, sin internet, no enviará mediciones hasta que alguien ponga la wifi nueva.",
+      "confirm": "Cambiar",
+      "requested": "Pedido: la base abrirá su red en unos minutos",
+      "step1": "Conecta un móvil, junto a la base, a la red «Vitalai base». Es abierta.",
+      "step2": "Si no se abre sola la página, entra en http://10.42.0.1",
+      "step3": "Escribe el código {code}, elige la wifi y pon su contraseña."
     }
   }
 }

@@ -106,13 +106,33 @@ describe('avisos de una base', () => {
     expect(sendToProfile).toHaveBeenCalledTimes(1);
   });
 
+  it('la web pide cambiar la wifi y la base lo recibe un rato, con el código solo para quien edita', async () => {
+    expect((await service.config(device)).wifiRequest).toBeNull();
+    await expect(service.requestWifi('otro', device.id)).rejects.toThrow(
+      'Base no encontrada',
+    );
+    await service.requestWifi('p1', device.id);
+    const { wifiRequest } = await service.config(device);
+    expect(wifiRequest).toMatch(/^\d{4}-\d\d-\d\dT/);
+    expect((await service.config(device)).wifiRequest).toBe(wifiRequest);
+
+    vi.useFakeTimers({ now: Date.now() + 31 * 60_000 });
+    expect((await service.config(device)).wifiRequest).toBeNull();
+    vi.useRealTimers();
+
+    const [editor] = await service.list('p1', true);
+    expect(editor.wifiCode).toBe(device.tokenHash.slice(0, 6).toUpperCase());
+    const [viewer] = await service.list('p1', false);
+    expect(viewer).not.toHaveProperty('wifiCode');
+  });
+
   const band = { type: 'heart' as const, address: 'AA:BB', name: 'TICKR 1' };
   const cuff = {
     type: 'blood_pressure' as const,
     address: 'CC:DD',
     name: 'BP 7',
   };
-  const added = async () => (await service.list('p1'))[0].peripherals;
+  const added = async () => (await service.list('p1', true))[0].peripherals;
 
   it('se añaden varios de los que ve y llegan en el aviso de la base', async () => {
     await service.heartbeat(device, { nearby: [band, cuff] });
@@ -141,7 +161,7 @@ describe('avisos de una base', () => {
   it('una base sin actualizar envía solo bandas, sin tipo', async () => {
     const { address, name } = band;
     await service.heartbeat(device, { nearby: [{ address, name }] });
-    expect((await service.list('p1'))[0].nearby?.devices).toEqual([band]);
+    expect((await service.list('p1', true))[0].nearby?.devices).toEqual([band]);
   });
 
   it('un aparato en pausa no avisa; los demás sí', async () => {

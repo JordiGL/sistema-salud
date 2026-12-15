@@ -209,6 +209,19 @@ describe('bases en casa', () => {
     expect(row.lastReadingAt).not.toBeNull();
   });
 
+  it('la web pide cambiar la wifi y la base lo recibe en su configuración', async () => {
+    const { id, auth } = await newDevice();
+    await api().post(`${base}/devices/nueva/wifi`).set(session).expect(404);
+    await api().post(`${base}/devices/${id}/wifi`).set(session).expect(204);
+    const config = await api().get('/devices/config').set(auth).expect(200);
+    expect((config.body as { wifiRequest: string }).wifiRequest).toBeTruthy();
+    const list = await api().get(`${base}/devices`).set(session).expect(200);
+    const device = (list.body as { id: string; wifiCode: string }[]).find(
+      (d) => d.id === id,
+    )!;
+    expect(device.wifiCode).toMatch(/^[0-9A-F]{6}$/);
+  });
+
   it('la base cuenta qué aparatos ve y en la web se añaden, pausan y quitan', async () => {
     const { id, auth } = await newDevice();
     const band = { type: 'heart', address: 'AA:BB', name: 'TICKR 1' };

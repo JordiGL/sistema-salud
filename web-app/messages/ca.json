@@ -440,7 +440,7 @@
     "error": "No s'ha pogut desar el recordatori",
     "loadError": "No s'ha pogut carregar el recordatori",
     "needsPush": "Activa les notificacions en aquest dispositiu per rebre'l aquí.",
-    "test": "Provar recordatori",
+    "test": "Envia una prova",
     "testSent": "Recordatori enviat a {count, plural, one {# dispositiu} other {# dispositius}}",
     "testNoDevices": "Cap dispositiu té les notificacions activades",
     "testError": "No s'ha pogut enviar el recordatori de prova"
@@ -723,6 +723,19 @@
         "scale": "Bàscula"
       },
       "empty": "La base no llegeix res: afegeix un aparell."
+    },
+    "wifi": {
+      "title": "Wifi de la base",
+      "code": "Codi:",
+      "copy": "Copiar el codi {code}",
+      "change": "Canviar wifi",
+      "dialogTitle": "Canviar la wifi de {name}",
+      "warning": "La base es desconnectarà i obrirà la xarxa «Vitalai base» uns 10 minuts. Pot trigar fins a 5 minuts a fer-ho i, sense internet, no enviarà mesures fins que algú posi la wifi nova.",
+      "confirm": "Canviar",
+      "requested": "Demanat: la base obrirà la seva xarxa en uns minuts",
+      "step1": "Connecta un mòbil, a prop de la base, a la xarxa «Vitalai base». És oberta.",
+      "step2": "Si la pàgina no s'obre sola, entra a http://10.42.0.1",
+      "step3": "Escriu el codi {code}, tria la wifi i posa'n la contrasenya."
     }
   }
 }

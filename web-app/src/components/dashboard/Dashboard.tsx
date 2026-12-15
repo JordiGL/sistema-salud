@@ -87,6 +87,10 @@ interface DashboardProps {
   initialThresholds: ThresholdConfig;
 }
 
+/** Cada cuánto se piden los datos nuevos mientras se mira la pantalla, y el mínimo entre dos. */
+const AUTO_REFRESH_MS = 60_000;
+const AUTO_REFRESH_MIN_MS = 15_000;
+
 export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initialSection, userId, modules, measures, initialMetrics, initialEvents, initialOlderMetrics, initialThresholds }: DashboardProps) {
   // Antes de que ningún hijo llame a la API (sus efectos se ejecutan antes que los de aquí).
   setCurrentProfile(profile.id, userId);
@@ -225,7 +229,7 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
     setServerProps({ initialMetrics, initialEvents });
   }
 
-  const refreshData = useCallback(async (change?: DataChange) => {
+  const refreshData = useCallback(async (change?: DataChange, silent = false) => {
     // Lo que acaba de cambiar se aplica aquí mismo, sin volver a pedirlo todo.
     if (change) {
       if ('deletedId' in change) {
@@ -250,7 +254,7 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
       setEvents(eventsData);
     } catch (error) {
       console.error("Error al recargar los datos:", error);
-      toast.error(t('Toast.loadError'));
+      if (!silent) toast.error(t('Toast.loadError'));
     }
   }, [older, t]);
 
@@ -278,6 +282,26 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
 
   const { isOnline, pendingCount } = useOfflineSync(refreshData);
   const justAdded = useHasAdded();
+
+  // Lo que llega solo (una base en casa, otro móvil) aparece sin recargar: al volver a la
+  // pestaña y, mientras se está mirando, cada minuto. Sin avisos de error: se reintenta.
+  useEffect(() => {
+    if (!isOnline) return;
+    let last = Date.now();
+    const refresh = () => {
+      if (document.visibilityState !== 'visible' || Date.now() - last < AUTO_REFRESH_MIN_MS) return;
+      last = Date.now();
+      void refreshData(undefined, true);
+    };
+    const timer = setInterval(refresh, AUTO_REFRESH_MS);
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('focus', refresh);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('focus', refresh);
+    };
+  }, [isOnline, refreshData]);
 
   // Lo que llega del formulario de nuevo registro es nuevo: se resalta en la lista.
   const addRecord = (change?: DataChange) => {

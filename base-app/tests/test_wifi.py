@@ -1,0 +1,151 @@
+import asyncio
+import unittest
+
+from vitalai_base.wifi import (LOCK_SECONDS, MAX_ATTEMPTS, Setup, Wifi, WifiError, page, split_terse,
+                               wifi_code)
+
+TOKEN = "vtl_ejemplo"
+
+
+class FakeNmcli:
+    """Responde como NetworkManager y apunta lo que se le pide."""
+
+    def __init__(self, known=("Casa",), fails_for=()):
+        self.calls: list[tuple] = []
+        self.known = set(known)
+        self.fails_for = set(fails_for)
+
+    async def __call__(self, *args):
+        self.calls.append(args)
+        if args[:3] == ("-t", "-f", "DEVICE,TYPE"):
+            return "lo:loopback\nwlan0:wifi"
+        if args[:3] == ("-t", "-f", "SSID,SIGNAL"):
+            return "Vecino:40\nCasa Abuela:80\n:70\nVitalai base:99\nVecino:60\nCon\\:dos:30"
+        if args[:2] == ("connection", "delete"):
+            if args[2] not in self.known:
+                raise WifiError("no existe")
+            self.known.discard(args[2])
+        if args[:3] == ("device", "wifi", "connect"):
+            if args[3] in self.fails_for:
+                raise WifiError("Secrets were required")
+            self.known.add(args[3])
+        return ""
+
+
+class WifiTest(unittest.IsolatedAsyncioTestCase):
+    def test_the_code_matches_the_web(self):
+        # api-app: createHash('sha256').update(token).digest('hex').slice(0, 6).toUpperCase()
+        import hashlib
+        self.assertEqual(wifi_code(TOKEN), hashlib.sha256(TOKEN.encode()).hexdigest()[:6].upper())
+        self.assertRegex(wifi_code(TOKEN), r"^[0-9A-F]{6}$")
+
+    def test_terse_lines_unescape_colons(self):
+        self.assertEqual(split_terse("Con\\:dos:30"), ["Con:dos", "30"])
+        self.assertEqual(split_terse("a:b\\\\c:"), ["a", "b\\c", ""])
+
+    async def test_networks_are_sorted_without_repeats_or_its_own(self):
+        wifi = Wifi(FakeNmcli())
+        self.assertEqual(await wifi.networks(), ["Casa Abuela", "Vecino", "Con:dos"])
+
+    async def test_connected_reads_the_wifi_state(self):
+        async def states(*_):
+            return "ethernet:connected\nwifi:connected"
+        self.assertTrue(await Wifi(states).connected())
+
+        async def off(*_):
+            return "wifi:disconnected\nwifi-p2p:disconnected"
+        self.assertFalse(await Wifi(off).connected())
+
+        async def missing(*_):
+            raise FileNotFoundError
+        self.assertIsNone(await Wifi(missing).connected())
+
+    async def test_the_open_network_is_shared_and_without_password(self):
+        nmcli = FakeNmcli()
+        await Wifi(nmcli).open_network()
+        added = next(call for call in nmcli.calls if call[:2] == ("connection", "add"))
+        self.assertIn("ipv4.method", added)
+        self.assertIn("shared", added)
+        self.assertNotIn("802-11-wireless-security.psk", added)
+        self.assertEqual(nmcli.calls[-1], ("connection", "up", "vitalai-setup"))
+
+    async def test_changing_the_password_replaces_the_old_network(self):
+        nmcli = FakeNmcli(known=("Casa",))
+        self.assertTrue(await Wifi(nmcli).join("Casa", "nueva"))
+        self.assertEqual(nmcli.calls[0], ("connection", "delete", "Casa"))
+        self.assertEqual(nmcli.calls[1], ("device", "wifi", "connect", "Casa", "password", "nueva"))
+
+    async def test_a_wrong_password_leaves_nothing_saved(self):
+        nmcli = FakeNmcli(known=(), fails_for=("Casa",))
+        self.assertFalse(await Wifi(nmcli).join("Casa", "mala"))
+        self.assertNotIn("Casa", nmcli.known)
+
+
+class SetupTest(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        self.setup = Setup(TOKEN, Wifi(FakeNmcli()))
+        self.setup.networks = ["Casa"]
+        self.code = wifi_code(TOKEN)
+
+    def test_the_page_escapes_what_it_shows(self):
+        self.assertIn("&lt;script&gt;", page(["<script>"]))
+        self.assertNotIn("<script>", page(["<script>"]))
+
+    def test_a_wrong_code_is_refused_and_five_lock_it(self):
+        form = {"code": "ZZZZZZ", "ssid": "Casa", "password": "x"}
+        for _ in range(MAX_ATTEMPTS - 1):
+            self.assertIn("incorrecte", self.setup.submit(form, now=100))
+        self.assertIn("Massa intents", self.setup.submit(form, now=100))
+        # Bloqueada, ni el código bueno vale...
+        self.assertIn("Massa intents", self.setup.submit({**form, "code": self.code}, now=100 + 10))
+        self.assertIsNone(self.setup.pending)
+        # ...hasta que pasa el tiempo.
+        self.setup.submit({**form, "code": self.code}, now=100 + LOCK_SECONDS + 1)
+        self.assertEqual(self.setup.pending, ("Casa", "x"))
+
+    def test_the_code_is_case_insensitive_and_needs_a_network(self):
+        self.assertIn("Falta", self.setup.submit({"code": self.code, "ssid": ""}))
+        self.setup.submit({"code": self.code.lower() + " ", "ssid": "Casa"})
+        self.assertEqual(self.setup.pending, ("Casa", ""))
+
+    async def test_a_whole_session_over_http(self):
+        import httpx
+
+        nmcli = FakeNmcli(known=())
+        setup = Setup(TOKEN, Wifi(nmcli))
+        task = asyncio.create_task(setup.session(30, host="127.0.0.1", port=0))
+        while setup.server is None:
+            await asyncio.sleep(0.05)
+        port = setup.server.sockets[0].getsockname()[1]
+        async with httpx.AsyncClient(base_url=f"http://127.0.0.1:{port}") as client:
+            self.assertIn("Casa Abuela", (await client.get("/generate_204")).text)
+            answer = await client.post("/conectar", data={"code": wifi_code(TOKEN), "ssid": "Casa Abuela", "password": "abc"})
+            self.assertIn("Connectant", answer.text)
+        self.assertTrue(await asyncio.wait_for(task, 20))
+        self.assertIn(("device", "wifi", "connect", "Casa Abuela", "password", "abc"), nmcli.calls)
+        self.assertIsNone(setup.server)
+
+    async def test_when_it_cannot_connect_the_network_opens_again_with_the_reason(self):
+        import httpx
+
+        nmcli = FakeNmcli(known=(), fails_for=("Mala",))
+        setup = Setup(TOKEN, Wifi(nmcli))
+        task = asyncio.create_task(setup.session(60, host="127.0.0.1", port=0))
+        while setup.server is None:
+            await asyncio.sleep(0.05)
+        port = setup.server.sockets[0].getsockname()[1]
+        form = {"code": wifi_code(TOKEN), "password": "x"}
+        async with httpx.AsyncClient(base_url=f"http://127.0.0.1:{port}") as client:
+            await client.post("/conectar", data={**form, "ssid": "Mala"})
+            while sum(call[:2] == ("connection", "add") for call in nmcli.calls) < 2:
+                await asyncio.sleep(0.1)  # la red se abre otra vez
+            # Se ve aunque el móvil vuelva a pedir la página por su cuenta.
+            for _ in range(2):
+                self.assertIn("No s&#x27;ha pogut connectar", (await client.get("/")).text)
+            await client.post("/conectar", data={**form, "ssid": "Buena"})
+        self.assertTrue(await asyncio.wait_for(task, 30))
+        self.assertEqual(nmcli.known, {"Buena"})
+
+
+if __name__ == "__main__":
+    unittest.main()

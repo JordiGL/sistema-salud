@@ -374,6 +374,8 @@ export interface Device {
   battery: number | null;
   /** Aparatos que ve la base, según su último aviso. */
   nearby: { at: string; devices: SeenDevice[] } | null;
+  /** Código para poner la wifi en la base; solo lo ven quienes pueden editarla. */
+  wifiCode?: string;
   /** Los añadidos: la base solo lee estos. */
   peripherals: Peripheral[];
 }
@@ -411,6 +413,7 @@ export const deviceApi = {
   rename: (id: string, name: string) =>
     httpClient<null>(deviceUrl(`/${encodeURIComponent(id)}`), { method: "PATCH", body: JSON.stringify({ name }) }),
   revoke: (id: string) => httpClient<null>(deviceUrl(`/${encodeURIComponent(id)}`), { method: "DELETE" }),
+  requestWifi: (id: string) => httpClient<null>(deviceUrl(`/${encodeURIComponent(id)}/wifi`), { method: "POST" }),
   addPeripheral: (id: string, choice: { address: string } | { name: string }) =>
     httpClient<null>(deviceUrl(`/${encodeURIComponent(id)}/peripherals`), { method: "POST", body: JSON.stringify(choice) }),
   removePeripheral: (id: string, peripheralId: string) =>

@@ -34,8 +34,11 @@ export class DevicesController {
 
   @CheckAbility('read', 'Device')
   @Get()
-  list(@Param('profileId') profileId: string) {
-    return this.devices.list(profileId);
+  list(@Param('profileId') profileId: string, @Req() request: ProfileRequest) {
+    return this.devices.list(
+      profileId,
+      !!request.ability?.can('update', 'Device'),
+    );
   }
 
   @CheckAbility('create', 'Device')
@@ -58,6 +61,14 @@ export class DevicesController {
   @Put('options')
   updateOptions(@Param('profileId') profileId: string, @Body() body: unknown) {
     return this.devices.updateOptions(profileId, body);
+  }
+
+  /** Que la base abra su red para cambiar la wifi. */
+  @CheckAbility('update', 'Device')
+  @Post(':id/wifi')
+  @HttpCode(204)
+  requestWifi(@Param('profileId') profileId: string, @Param('id') id: string) {
+    return this.devices.requestWifi(profileId, id);
   }
 
   @CheckAbility('update', 'Device')

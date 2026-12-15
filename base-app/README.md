@@ -23,6 +23,14 @@ npm run device -- list
 npm run device -- add <id-del-perfil> "Casa"
 ```
 
+## Cambiar la wifi
+
+Sin acceso a la Raspberry: en la web, Ajustes → Bases → «Cambiar wifi» (o, si se ha quedado sin wifi, sola al cabo de 90 s). La base abre la red **«Vitalai base»**; desde un móvil cercano se abre una página (o `http://10.42.0.1`) donde se escribe el código de la base (se ve en esa misma pantalla), la wifi y su contraseña. Solo wifi de 2,4 GHz.
+
+Con acceso: `sudo nmcli device wifi connect "RED" password "CLAVE"`.
+
+Sin probar en una Raspberry real. Si no funciona, `journalctl -u vitalai-base -f` dice por qué.
+
 ## Día a día
 
 | Para | Orden |

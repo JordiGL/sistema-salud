@@ -109,6 +109,18 @@ class BaseTest(unittest.TestCase):
         self.assertTrue(Client.released)
         self.assertEqual(self.base.connected, {})
 
+    def test_each_wifi_request_opens_the_network_once(self):
+        self.base.apply({**REMOTE, "wifiRequest": "2026-12-17T10:00:00.000Z"})
+        self.assertTrue(self.base.wifi_requested)
+        self.base.wifi_requested = False
+        self.base.apply({**REMOTE, "wifiRequest": "2026-12-17T10:00:00.000Z"})
+        self.assertFalse(self.base.wifi_requested)
+        self.base.apply({**REMOTE, "wifiRequest": "2026-12-17T11:00:00.000Z"})
+        self.assertTrue(self.base.wifi_requested)
+        self.base.wifi_requested = False
+        self.base.apply({**REMOTE, "wifiRequest": None})
+        self.assertFalse(self.base.wifi_requested)
+
     def test_nothing_until_the_clock_is_synced(self):
         self.feed(120, 130)
         self.assertEqual(self.base.store.pending(), [])

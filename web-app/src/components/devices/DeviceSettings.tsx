@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { Activity, Bluetooth, Copy, KeyRound, Loader2, Pencil, Plus, Router, Save, Trash2 } from 'lucide-react';
+import { Activity, Bluetooth, Copy, Wifi, KeyRound, Loader2, Pencil, Plus, Router, Save, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Input } from '@/components/ui/input';
@@ -14,6 +14,7 @@ import { deviceApi, type Device, type DeviceOptions, type Peripheral } from '@/l
 import { ago, isOffline } from './last-seen';
 import { AddPeripheralDialog } from './AddPeripheralDialog';
 import { PeripheralList } from './PeripheralList';
+import { WifiRow } from './WifiRow';
 
 /** Minutos: mínimo, máximo (los de la API) y salto de los botones − y +. */
 const STEPS = {
@@ -38,6 +39,7 @@ type Dialog =
   | { type: 'revoke'; device: Device }
   | { type: 'token'; token: string }
   | { type: 'typed'; device: Device }
+  | { type: 'wifi'; device: Device }
   | { type: 'remove'; device: Device; peripheral: Peripheral }
   | null;
 
@@ -138,6 +140,13 @@ export function DeviceSettings() {
       toast.success(t('peripherals.added'));
     });
 
+  const requestWifi = (id: string) =>
+    run(async () => {
+      await deviceApi.requestWifi(id);
+      setDialog(null);
+      toast.success(t('wifi.requested'));
+    });
+
   const removePeripheral = (id: string, peripheralId: string) =>
     run(async () => {
       await deviceApi.removePeripheral(id, peripheralId);
@@ -229,6 +238,7 @@ export function DeviceSettings() {
                   onRemove={(peripheral) => open({ type: 'remove', device, peripheral })}
                   onAdd={() => setAddingTo(device.id)}
                 />
+                <WifiRow device={device} busy={busy} onChange={() => open({ type: 'wifi', device })} />
               </li>
             ))}
           </ul>
@@ -281,6 +291,24 @@ export function DeviceSettings() {
         onCancel={() => setDialog(null)}
       >
         <Input autoFocus value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder={t('peripherals.typePlaceholder')} aria-label={t('peripherals.typeLabel')} />
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        open={dialog?.type === 'wifi'}
+        icon={<Wifi size={22} />}
+        title={t('wifi.dialogTitle', { name: dialog?.type === 'wifi' ? dialog.device.name : '' })}
+        description={t('wifi.warning')}
+        confirmLabel={t('wifi.confirm')}
+        cancelLabel={t('cancel')}
+        confirmDisabled={busy}
+        onConfirm={() => dialog?.type === 'wifi' && requestWifi(dialog.device.id)}
+        onCancel={() => setDialog(null)}
+      >
+        <ol className="list-decimal space-y-2 pl-5 text-sm">
+          <li>{t('wifi.step1')}</li>
+          <li>{t('wifi.step2')}</li>
+          <li>{t('wifi.step3', { code: dialog?.type === 'wifi' ? (dialog.device.wifiCode ?? '') : '' })}</li>
+        </ol>
       </ConfirmDialog>
 
       <ConfirmDialog

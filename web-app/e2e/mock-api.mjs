@@ -176,6 +176,7 @@ createServer(async (req, res) => {
     if (req.method === 'PUT') deviceOptions = await readBody(req);
     return json(res, 200, deviceOptions);
   }
+  if (req.method === 'POST' && pathname.startsWith(`${P}/devices/`) && pathname.endsWith('/wifi')) return json(res, 204);
   const peripheral = pathname.startsWith(`${P}/devices/`) && pathname.match(/\/devices\/([^/]+)\/peripherals(?:\/([^/]+))?(\/pause)?$/);
   if (peripheral) {
     const [, deviceId, peripheralId, pausing] = peripheral;
@@ -194,7 +195,7 @@ createServer(async (req, res) => {
   if (pathname === `${P}/devices`) {
     if (req.method === 'POST') {
       const { name } = await readBody(req);
-      const device = { id: `d${nextId++}`, name, createdAt: new Date().toISOString(), lastSeenAt: null, lastReadingAt: null, battery: null, peripherals: [], nearby: { at: new Date().toISOString(), devices: [{ type: 'heart', address: 'AA:BB', name: 'TICKR 1' }, { type: 'blood_pressure', address: 'CC:DD', name: 'BP 7' }] } };
+      const device = { id: `d${nextId++}`, name, createdAt: new Date().toISOString(), lastSeenAt: null, lastReadingAt: null, battery: null, peripherals: [], wifiCode: 'A1B2C3', nearby: { at: new Date().toISOString(), devices: [{ type: 'heart', address: 'AA:BB', name: 'TICKR 1' }, { type: 'blood_pressure', address: 'CC:DD', name: 'BP 7' }] } };
       devices.push(device);
       return json(res, 201, { device, token: 'vtl_de-prueba' });
     }

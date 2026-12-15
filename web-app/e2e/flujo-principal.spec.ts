@@ -839,6 +839,13 @@ test('base en casa: añadirla muestra el token una vez, se le añaden aparatos, 
   await page.getByRole('dialog').getByRole('button', { name: 'Quitar' }).click();
   await expect(aparatos).not.toContainText('Omron M7');
 
+  await expect(page.getByRole('button', { name: 'Copiar el código A1B2C3' })).toBeVisible();
+  await page.getByRole('button', { name: 'Cambiar wifi' }).click();
+  const wifi = page.getByRole('dialog', { name: 'Cambiar la wifi de Salón' });
+  await expect(wifi).toContainText('Escribe el código A1B2C3');
+  await wifi.getByRole('button', { name: 'Cambiar', exact: true }).click();
+  await expect(page.getByText('Pedido: la base abrirá su red en unos minutos')).toBeVisible();
+
   await page.getByRole('button', { name: 'Más: Avisar tras estar fuera de rango' }).click();
   await expect(page.getByRole('group', { name: 'Avisar tras estar fuera de rango' })).toContainText('6 min');
   await page.getByRole('button', { name: 'Guardar', exact: true }).click();

@@ -34,7 +34,15 @@ import { hashDeviceToken, newDeviceToken } from './device-token.js';
 
 export type { Device };
 
+/** Código corto para configurar la wifi de una base: lo conocen la web y la base (base-app, `wifi.py`). */
+export const wifiCode = (tokenHash: string) =>
+  tokenHash.slice(0, 6).toUpperCase();
+
 const OPTIONS_KEY = 'device_options';
+/** Bases a las que se ha pedido abrir su red para cambiar la wifi: { [id]: fecha ISO }. */
+const WIFI_KEY = 'device_wifi_request';
+/** La base mira cada 5 minutos como mucho: la petición vale un rato. */
+const WIFI_REQUEST_MS = 30 * 60_000;
 /** Cuándo se avisó por última vez del pulso de la banda. */
 const LAST_ALERT_KEY = 'device_last_alert';
 /** Más antiguas que esto (la base estuvo sin internet), ya no avisan. */
@@ -49,7 +57,7 @@ export interface BatchResult {
 }
 
 /** Lo que ve la web de una base (nunca el hash del token). */
-const publicDevice = (d: Device) => ({
+const publicDevice = (d: Device, withWifiCode = false) => ({
   id: d.id,
   name: d.name,
   createdAt: d.createdAt,
@@ -58,6 +66,8 @@ const publicDevice = (d: Device) => ({
   battery: d.battery,
   nearby: d.nearby as Nearby | null,
   peripherals: peripheralsOf(d),
+  // Con él se abre la configuración de la wifi en la base: solo para quien puede editarla.
+  ...(withWifiCode ? { wifiCode: wifiCode(d.tokenHash) } : {}),
 });
 
 const peripheralsOf = (d: Device) =>
@@ -75,8 +85,10 @@ export class DevicesService {
 
   // --- DESDE LA WEB ---
 
-  async list(profileId: string) {
-    return (await this.devices.findByProfile(profileId)).map(publicDevice);
+  async list(profileId: string, canEdit: boolean) {
+    return (await this.devices.findByProfile(profileId)).map((d) =>
+      publicDevice(d, canEdit),
+    );
   }
 
   /** El token solo se devuelve aquí: después ya no se puede recuperar. */
@@ -88,7 +100,22 @@ export class DevicesService {
       tokenHash: hashDeviceToken(token),
       createdById: userId,
     });
-    return { device: publicDevice(device), token };
+    return { device: publicDevice(device, true), token };
+  }
+
+  /** Pide a la base que abra su red «Vitalai base» para poner otra wifi. */
+  async requestWifi(profileId: string, id: string) {
+    await this.find(profileId, id);
+    const requests = await this.wifiRequests(profileId);
+    await this.values.setValue(profileId, WIFI_KEY, {
+      ...requests,
+      [id]: new Date().toISOString(),
+    });
+  }
+
+  private async wifiRequests(profileId: string) {
+    const stored = await this.values.getValue(profileId, WIFI_KEY);
+    return (stored ?? {}) as Record<string, string>;
   }
 
   async rename(profileId: string, id: string, name: string) {
@@ -222,10 +249,15 @@ export class DevicesService {
       this.settings.getMeasures(profileId),
       this.getOptions(profileId),
     ]);
+    const requested = (await this.wifiRequests(profileId))[device.id];
+    const recent =
+      requested && Date.now() - Date.parse(requested) < WIFI_REQUEST_MS;
     return {
       thresholds,
       measures,
       options,
+      // Cada petición lleva su fecha: la base solo abre la red una vez por cada una.
+      wifiRequest: recent ? requested : null,
       peripherals: peripheralsOf(device).map(({ type, address, name }) => ({
         type,
         address,
