@@ -812,16 +812,14 @@ test('base en casa: añadirla muestra el token una vez, se le añaden aparatos, 
   await expect(page.getByText('vtl_de-prueba')).toHaveCount(0);
 
   const aparatos = page.getByRole('list', { name: 'Aparatos de Salón' });
-  await expect(aparatos).toContainText('Automática: la primera que encuentre');
+  await expect(page.getByText('La base no lee nada: añade un aparato.')).toBeVisible();
   const addPeripheral = page.getByRole('button', { name: 'Añadir aparato' });
   await addPeripheral.click();
   await page.getByRole('dialog').getByRole('button', { name: /BP 7.*Tensiómetro/ }).click();
   await expect(aparatos).toContainText('BP 7');
-  // Con solo un tensiómetro, la banda sigue siendo automática.
-  await expect(aparatos).toContainText('Automática');
   await addPeripheral.click();
   await page.getByRole('dialog').getByRole('button', { name: /TICKR 1/ }).click();
-  await expect(aparatos).not.toContainText('Automática');
+  await expect(aparatos).toContainText('TICKR 1');
 
   await addPeripheral.click();
   await page.getByRole('button', { name: 'Escribir nombre o código' }).click();

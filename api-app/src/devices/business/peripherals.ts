@@ -38,7 +38,3 @@ export function withTypes(
   });
   return changed ? typed : null;
 }
-
-/** Si la banda se sigue eligiendo sola: no se ha añadido ninguna (ni nada sin tipo conocido). */
-export const bandIsAutomatic = (list: Peripheral[]) =>
-  !list.some((p) => p.type === 'heart' || p.type === null);

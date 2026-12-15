@@ -42,29 +42,21 @@ class BaseTest(unittest.TestCase):
         self.assertEqual([(m["pulse"], m["alert"], m["sourceName"], m["address"])
                           for m in self.base.store.pending()], [(130, True, "H6M 123", "AA")])
 
-    def test_what_is_added_in_the_web_wins(self):
-        self.assertTrue(self.base.wanted("heart", "AA", "H6M 1"))
-        self.assertFalse(self.base.wanted("scale", "AA", "Bascula"))
+    def test_only_what_is_added_in_the_web_is_read(self):
+        self.assertFalse(self.base.wanted("AA", "H6M 1"))
+        self.assertFalse(self.base.searching())
         band = {"type": "heart", "address": "BB", "name": "TICKR 2"}
         self.base.apply({**REMOTE, "peripherals": [band]})
-        self.assertFalse(self.base.wanted("heart", "AA", "H6M 1"))
-        self.assertTrue(self.base.wanted("heart", "BB", ""))
-        self.assertTrue(self.base.wanted("heart", "CC", "tickr 2"))
+        self.assertFalse(self.base.wanted("AA", "H6M 1"))
+        self.assertTrue(self.base.wanted("BB", ""))
+        self.assertTrue(self.base.wanted("CC", "tickr 2"))
+        self.assertTrue(self.base.searching())
+        self.base.connected["BB"] = band
+        self.assertFalse(self.base.searching())
         self.assertEqual(self.base.store.load_config()["peripherals"], [band])
         self.base.apply({**REMOTE, "peripherals": [{"type": None, "address": "", "name": "5581"}]})
-        self.assertTrue(self.base.wanted("heart", "DD", "TICKR FIT 5581"))
-        self.assertFalse(self.base.wanted("heart", "DD", "H6M 1"))
-
-    def test_adding_a_blood_pressure_monitor_keeps_the_automatic_band(self):
-        self.base.apply({**REMOTE, "peripherals": [
-            {"type": "blood_pressure", "address": "CC", "name": "BP 7"}]})
-        self.assertTrue(self.base.wanted("heart", "AA", "H6M 1"))
-        self.assertTrue(self.base.wanted("blood_pressure", "CC", "BP 7"))
-        self.assertFalse(self.base.wanted("blood_pressure", "EE", "Otro"))
-        self.base.connected["AA"] = {"type": "heart", "address": "AA", "name": "H6M 1"}
-        self.assertTrue(self.base.searching())
-        self.base.connected["CC"] = {"type": "blood_pressure", "address": "CC", "name": "BP 7"}
-        self.assertFalse(self.base.searching())
+        self.assertTrue(self.base.wanted("DD", "TICKR FIT 5581"))
+        self.assertFalse(self.base.wanted("DD", "H6M 1"))
 
     def test_a_saved_measurement_is_not_queued_twice(self):
         self.base.apply({**REMOTE, "measures": ["weight"]})

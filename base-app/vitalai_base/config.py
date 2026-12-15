@@ -10,8 +10,6 @@ from .monitor import Settings
 class Local:
     api_url: str
     token: str
-    #: Parte del nombre Bluetooth de la banda, o su dirección. Vacío: la primera que aparezca.
-    band: str
     data_path: str
 
 
@@ -22,7 +20,7 @@ def load_local(path: str) -> Local:
     # El token no puede viajar sin cifrar.
     if not api_url.startswith("https://") and not api_url.startswith("http://localhost"):
         raise ValueError("api_url tiene que empezar por https://")
-    return Local(api_url, raw["token"], raw.get("band", ""), raw.get("data_path", "vitalai.db"))
+    return Local(api_url, raw["token"], raw.get("data_path", "vitalai.db"))
 
 
 def settings_from(remote: dict | None) -> Settings:

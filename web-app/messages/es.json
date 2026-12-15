@@ -710,7 +710,6 @@
       "typeLabel": "Nombre o código del aparato",
       "typePlaceholder": "Por ejemplo, TICKR 5581",
       "added": "Aparato añadido",
-      "auto": "Automática: la primera que encuentre",
       "seen": "Visto {when}",
       "unseen": "Ahora no se ve",
       "unknownType": "Tipo por detectar",
@@ -722,7 +721,8 @@
         "blood_pressure": "Tensiómetro",
         "oximeter": "Pulsioxímetro",
         "scale": "Báscula"
-      }
+      },
+      "empty": "La base no lee nada: añade un aparato."
     }
   }
 }

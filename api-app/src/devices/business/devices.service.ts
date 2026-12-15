@@ -20,12 +20,7 @@ import {
   type Peripheral,
   type Seen,
 } from '../persistence/device.repository.js';
-import {
-  bandIsAutomatic,
-  isSame,
-  MAX_PERIPHERALS,
-  withTypes,
-} from './peripherals.js';
+import { isSame, MAX_PERIPHERALS, withTypes } from './peripherals.js';
 import { DeviceMetricDto } from './device-metric.js';
 import { rangeStatus } from '../../settings/business/metric-status.js';
 import { NotificationsService } from '../../notifications/business/notifications.service.js';
@@ -40,7 +35,6 @@ import { hashDeviceToken, newDeviceToken } from './device-token.js';
 export type { Device };
 
 const OPTIONS_KEY = 'device_options';
-const PAUSE_KEY = 'device_alert_pause';
 /** Cuándo se avisó por última vez del pulso de la banda. */
 const LAST_ALERT_KEY = 'device_last_alert';
 /** Más antiguas que esto (la base estuvo sin internet), ya no avisan. */
@@ -82,11 +76,7 @@ export class DevicesService {
   // --- DESDE LA WEB ---
 
   async list(profileId: string) {
-    const paused = await this.pausedDevices(profileId);
-    return (await this.devices.findByProfile(profileId)).map((d) => ({
-      ...publicDevice(d),
-      paused: paused.includes(d.id),
-    }));
+    return (await this.devices.findByProfile(profileId)).map(publicDevice);
   }
 
   /** El token solo se devuelve aquí: después ya no se puede recuperar. */
@@ -98,7 +88,7 @@ export class DevicesService {
       tokenHash: hashDeviceToken(token),
       createdById: userId,
     });
-    return { device: { ...publicDevice(device), paused: false }, token };
+    return { device: publicDevice(device), token };
   }
 
   async rename(profileId: string, id: string, name: string) {
@@ -142,14 +132,9 @@ export class DevicesService {
     if (list.length >= MAX_PERIPHERALS) {
       throw new BadRequestException('TOO_MANY_PERIPHERALS');
     }
-    // Si la banda automática estaba en pausa, la que se añade también.
-    const paused =
-      (found.type === 'heart' || found.type === null) &&
-      bandIsAutomatic(list) &&
-      (await this.pausedDevices(profileId)).includes(id);
     await this.devices.setPeripherals(id, [
       ...list,
-      { ...found, id: randomUUID(), paused },
+      { ...found, id: randomUUID(), paused: false },
     ]);
   }
 
@@ -222,25 +207,6 @@ export class DevicesService {
     return options;
   }
 
-  /** Bases del perfil con los avisos de su banda automática en pausa. */
-  private async pausedDevices(profileId: string): Promise<string[]> {
-    const stored = (await this.values.getValue(profileId, PAUSE_KEY)) as {
-      devices?: string[];
-    } | null;
-    return stored?.devices ?? [];
-  }
-
-  /** Pausa los avisos de la banda automática de una base, hasta que se quite. */
-  async pause(profileId: string, id: string, paused: boolean) {
-    await this.find(profileId, id);
-    const others = (await this.pausedDevices(profileId)).filter(
-      (d) => d !== id,
-    );
-    await this.values.setValue(profileId, PAUSE_KEY, {
-      devices: paused ? [...others, id] : others,
-    });
-  }
-
   // --- DESDE LA BASE ---
 
   /** La base activa de ese token, o null. */
@@ -256,19 +222,15 @@ export class DevicesService {
       this.settings.getMeasures(profileId),
       this.getOptions(profileId),
     ]);
-    const list = peripheralsOf(device);
-    const band = list.find((p) => p.type === 'heart');
     return {
       thresholds,
       measures,
       options,
-      peripherals: list.map(({ type, address, name }) => ({
+      peripherals: peripheralsOf(device).map(({ type, address, name }) => ({
         type,
         address,
         name,
       })),
-      // Para las bases sin actualizar, que solo leen una banda.
-      band: band ? { address: band.address, name: band.name } : null,
     };
   }
 
@@ -363,16 +325,11 @@ export class DevicesService {
    * una medición hecha a mano. Un aparato en pausa no avisa.
    */
   private async alert(device: Device, saved: DeviceMetricDto[]) {
-    const { id, profileId } = device;
+    const { profileId } = device;
     const list = peripheralsOf(device);
-    const autoPaused =
-      bandIsAutomatic(list) &&
-      (await this.pausedDevices(profileId)).includes(id);
     const isPaused = (m: DeviceMetricDto) => {
       const source = { address: m.address, name: m.sourceName };
-      const added = list.find((p) => isSame(p, source));
-      // La pausa de la base es solo para su banda automática.
-      return added ? added.paused : !!m.continuous && autoPaused;
+      return !!list.find((p) => isSame(p, source))?.paused;
     };
     const recent = saved
       .filter((m) => Date.now() - Date.parse(m.createdAt) <= STALE_MS)

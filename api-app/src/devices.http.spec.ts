@@ -249,22 +249,4 @@ describe('bases en casa', () => {
     await api().delete(`${url}/${first.id}`).set(session).expect(404);
     expect((await list()).map((p) => p.name)).toEqual(['Omron']);
   });
-  it('la pausa de avisos es de cada base', async () => {
-    const { id } = await newDevice();
-    const url = `${base}/devices/${id}/pause`;
-    const pause = (paused: unknown) =>
-      api().put(url).set(session).send({ paused });
-    const list = async () =>
-      (await api().get(`${base}/devices`).set(session).expect(200)).body as {
-        id: string;
-        paused: boolean;
-      }[];
-    await pause(true).expect(204);
-    expect((await list()).filter((d) => d.paused).map((d) => d.id)).toEqual([
-      id,
-    ]);
-    await pause(false).expect(204);
-    expect((await list()).some((d) => d.paused)).toBe(false);
-    await pause('si').expect(400);
-  });
 });

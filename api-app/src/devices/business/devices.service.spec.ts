@@ -91,15 +91,6 @@ describe('avisos de una base', () => {
     expect(sent).toEqual([110, 130]);
   });
 
-  it('en pausa, la banda no avisa; un tensiómetro sí', async () => {
-    await service.pause('p1', device.id, true);
-    await service.receive(device, [
-      reading(130),
-      reading(140, 0, { continuous: false, alert: undefined }),
-    ]);
-    expect(sent).toEqual([140]);
-  });
-
   it('reenviar lo ya guardado no vuelve a avisar', async () => {
     const one = reading(130, 0, { continuous: false });
     await service.receive(device, [one]);
@@ -136,7 +127,6 @@ describe('avisos de una base', () => {
     await service.addPeripheral('p1', device.id, { address: 'CC:DD' });
     const reply = await service.heartbeat(device, {});
     expect(reply.peripherals).toEqual([band, cuff]);
-    expect(reply.band).toEqual({ address: 'AA:BB', name: 'TICKR 1' });
   });
 
   it('uno escrito a mano toma su tipo cuando la base lo ve', async () => {
@@ -168,12 +158,5 @@ describe('avisos de una base', () => {
       reading(130, 60_000, { address: 'AA:BB', sourceName: 'TICKR 1' }),
     ]);
     expect(sent).toEqual([130]);
-  });
-
-  it('al añadir una banda se conserva la pausa de la automática', async () => {
-    await service.pause('p1', device.id, true);
-    await service.heartbeat(device, { nearby: [band] });
-    await service.addPeripheral('p1', device.id, { address: 'AA:BB' });
-    expect((await added())[0].paused).toBe(true);
   });
 });

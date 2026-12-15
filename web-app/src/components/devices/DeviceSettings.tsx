@@ -153,10 +153,9 @@ export function DeviceSettings() {
       toast.success(t('saved'));
     });
 
-  const pause = (id: string, peripheral: Peripheral | null, paused: boolean) =>
+  const pause = (id: string, peripheralId: string, paused: boolean) =>
     run(async () => {
-      if (peripheral) await deviceApi.pausePeripheral(id, peripheral.id, paused);
-      else await deviceApi.pause(id, paused);
+      await deviceApi.pausePeripheral(id, peripheralId, paused);
       await load();
     });
 
@@ -226,7 +225,7 @@ export function DeviceSettings() {
                   device={device}
                   canEdit={canEdit}
                   busy={busy}
-                  onPause={(peripheral, paused) => void pause(device.id, peripheral, paused)}
+                  onPause={(peripheral, paused) => void pause(device.id, peripheral.id, paused)}
                   onRemove={(peripheral) => open({ type: 'remove', device, peripheral })}
                   onAdd={() => setAddingTo(device.id)}
                 />

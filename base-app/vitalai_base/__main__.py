@@ -68,14 +68,6 @@ def matches_entry(entry: dict, address: str, name: str) -> bool:
     return text in name.lower() or text == address.lower()
 
 
-def added_in(config: dict | None) -> list[dict]:
-    """Los aparatos añadidos en la web (una configuración antigua solo traía la banda)."""
-    config = config or {}
-    if "peripherals" in config:
-        return config["peripherals"]
-    return [{**config["band"], "type": HEART}] if config.get("band") else []
-
-
 class Base:
     def __init__(self, path: str):
         self.local = load_local(path)
@@ -84,7 +76,7 @@ class Base:
         config = self.store.load_config()
         self.settings = settings_from(config)
         #: Lo añadido en la web: [{type, address, name}].
-        self.added = added_in(config)
+        self.added: list[dict] = (config or {}).get("peripherals", [])
         #: Lo que la web permite apuntar del perfil.
         self.measures: list[str] | None = (config or {}).get("measures")
         #: Conectados ahora, por dirección: {type, address, name}.
@@ -135,24 +127,13 @@ class Base:
         self.store.add_measurement(now, values, self.names.get(address, ""), address)
         log.info("En cola: %s", values)
 
-    def band_is_automatic(self) -> bool:
-        """Sin ninguna banda añadida (ni nada de tipo desconocido), la primera que aparezca."""
-        return not any(entry["type"] in (HEART, None) for entry in self.added)
-
-    def wanted(self, kind: str, address: str, name: str) -> bool:
-        if any(matches_entry(entry, address, name) for entry in self.added):
-            return True
-        if kind != HEART or not self.band_is_automatic():
-            return False
-        local = self.local.band.lower()
-        return not local or local in name.lower() or local == address.lower()
+    def wanted(self, address: str, name: str) -> bool:
+        """Solo se lee lo que se haya añadido en la web."""
+        return any(matches_entry(entry, address, name) for entry in self.added)
 
     def searching(self) -> bool:
-        """Si falta por conectar algo de lo que se espera."""
-        connected = self.connected.values()
-        if self.band_is_automatic() and not any(d["type"] == HEART for d in connected):
-            return True
-        return any(not any(matches_entry(entry, d["address"], d["name"]) for d in connected)
+        """Si falta por conectar algo de lo añadido."""
+        return any(not any(matches_entry(entry, d["address"], d["name"]) for d in self.connected.values())
                    for entry in self.added)
 
     async def discover(self, seconds: float) -> list[tuple]:
@@ -175,7 +156,7 @@ class Base:
         self.settings = settings_from(remote)
         for monitor in self.monitors.values():
             monitor.settings = self.settings
-        self.added = added_in(remote)
+        self.added = remote.get("peripherals", [])
         self.measures = remote.get("measures")
 
     async def connect_devices(self) -> None:
@@ -186,11 +167,8 @@ class Base:
                 if self.searching():
                     for device, kind, name in await self.discover(SEARCH_SECONDS):
                         address = device.address
-                        # En automático solo una banda.
                         if (address in self.connected or time.time() < waiting.get(address, 0)
-                                or not self.wanted(kind, address, name)
-                                or (not self.added_has(address, name)
-                                    and any(d["type"] == HEART for d in self.connected.values()))):
+                                or not self.wanted(address, name)):
                             continue
                         self.connected[address] = {"type": kind, "address": address, "name": name}
                         self.names[address] = name
@@ -200,9 +178,6 @@ class Base:
             except Exception as error:  # el Bluetooth falla de muchas maneras: se reintenta
                 log.warning("Bluetooth: %s", error)
             await asyncio.sleep(5)
-
-    def added_has(self, address: str, name: str) -> bool:
-        return any(matches_entry(entry, address, name) for entry in self.added)
 
     async def read_device(self, device, kind: str, waiting: dict[str, float]) -> None:
         address, name = device.address, self.names[device.address]
@@ -230,7 +205,7 @@ class Base:
                     await self.read_battery(client)
                 started = last_data = time.time()
                 # También se suelta si en la web se quita.
-                while client.is_connected and self.wanted(kind, address, name):
+                while client.is_connected and self.wanted(address, name):
                     quiet = time.time() - last_data
                     if kind == HEART and quiet >= SILENCE_SECONDS:
                         break

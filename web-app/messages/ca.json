@@ -710,7 +710,6 @@
       "typeLabel": "Nom o codi de l'aparell",
       "typePlaceholder": "Per exemple, TICKR 5581",
       "added": "Aparell afegit",
-      "auto": "Automàtica: la primera que trobi",
       "seen": "Vist {when}",
       "unseen": "Ara no es veu",
       "unknownType": "Tipus per detectar",
@@ -722,7 +721,8 @@
         "blood_pressure": "Tensiòmetre",
         "oximeter": "Pulsioxímetre",
         "scale": "Bàscula"
-      }
+      },
+      "empty": "La base no llegeix res: afegeix un aparell."
     }
   }
 }

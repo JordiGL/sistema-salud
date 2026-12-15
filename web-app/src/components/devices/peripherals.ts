@@ -1,5 +1,5 @@
 import { Activity, Gauge, HeartPulse, Scale, Bluetooth } from 'lucide-react';
-import type { Device, Peripheral, SeenDevice } from '@/lib/api';
+import type { Peripheral, SeenDevice } from '@/lib/api';
 
 export const PERIPHERAL_ICONS = { heart: HeartPulse, blood_pressure: Gauge, oximeter: Activity, scale: Scale, unknown: Bluetooth } as const;
 
@@ -11,5 +11,3 @@ export function isSame({ address, name }: Pick<Peripheral, 'address' | 'name'>, 
   return seenName.includes(text) || seen.address.toLowerCase() === text;
 }
 
-/** Si la banda se elige sola: no se ha añadido ninguna (ni nada de tipo por detectar). */
-export const bandIsAutomatic = (device: Device) => !device.peripherals.some((p) => p.type === 'heart' || p.type === null);

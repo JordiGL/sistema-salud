@@ -60,18 +60,6 @@ export class DevicesController {
     return this.devices.updateOptions(profileId, body);
   }
 
-  /** Pausa o reanuda los avisos de la banda automática de una base. */
-  @CheckAbility('update', 'Device')
-  @Put(':id/pause')
-  @HttpCode(204)
-  pause(
-    @Param('profileId') profileId: string,
-    @Param('id') id: string,
-    @Body() body: PauseDto,
-  ) {
-    return this.devices.pause(profileId, id, body.paused);
-  }
-
   @CheckAbility('update', 'Device')
   @Post(':id/peripherals')
   @HttpCode(204)

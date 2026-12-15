@@ -374,9 +374,7 @@ export interface Device {
   battery: number | null;
   /** Aparatos que ve la base, según su último aviso. */
   nearby: { at: string; devices: SeenDevice[] } | null;
-  /** Sin avisos de su banda automática hasta que se quite. */
-  paused: boolean;
-  /** Los añadidos; sin ninguna banda, la base lee la primera que aparezca. */
+  /** Los añadidos: la base solo lee estos. */
   peripherals: Peripheral[];
 }
 
@@ -422,8 +420,6 @@ export const deviceApi = {
   getOptions: () => httpClient<DeviceOptions>(deviceUrl("/options"), { cache: "no-store" }),
   updateOptions: (options: DeviceOptions) =>
     httpClient<DeviceOptions>(deviceUrl("/options"), { method: "PUT", body: JSON.stringify(options) }),
-  pause: (id: string, paused: boolean) =>
-    httpClient<null>(deviceUrl(`/${encodeURIComponent(id)}/pause`), { method: "PUT", body: JSON.stringify({ paused }) }),
 };
 
 export const thresholdsApi = {

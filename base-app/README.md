@@ -35,7 +35,7 @@ npm run device -- add <id-del-perfil> "Casa"
 
 La banda solo admite **una conexión a la vez**: con la base en marcha, el móvil no la verá, y al revés.
 
-Sin ninguna banda añadida en la web, se conecta a la primera que encuentre. Algunos tensiómetros exigen emparejarse: la base lo intenta sola y, si no puede, se hace una vez con `bluetoothctl` (`pair <dirección>`).
+Solo lee los aparatos añadidos en la web (Ajustes → Bases): sin ninguno, no se conecta a nada. Algunos tensiómetros exigen emparejarse: la base lo intenta sola y, si no puede, se hace una vez con `bluetoothctl` (`pair <dirección>`).
 
 ## Tests
 

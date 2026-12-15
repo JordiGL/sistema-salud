@@ -29,7 +29,7 @@ Con la base lejos, en otra casa, ninguna de las dos cosas sirve.
 - **Con el móvil** (Chrome en Android): «Buscar desde aquí» abre la lista del navegador y guarda el nombre de la elegida. El navegador no da la dirección Bluetooth, así que la base la encuentra por el nombre.
 - Solo el propietario y los editores pueden cambiarlo, como el resto de la base.
 - La base se queda con el elegido por su dirección; si no la encuentra (algunos aparatos la cambian), por el nombre.
-- **Sin nada elegido**, sigue como hoy: el `band` de `base.toml` y, si tampoco hay, la primera banda que aparezca.
+- **Sin nada elegido**, la base no lee nada (ver punto 5; antes leía la primera banda que aparecía).
 - La ventana para elegir sigue MODALES.md.
 
 ## 3. Los cambios llegan en minutos
@@ -62,9 +62,8 @@ En cada base se pueden añadir varios aparatos en la web. La base se conecta sol
 - **Añadir:** «Añadir aparato» en la base muestra los que ve, con su tipo. También se puede buscar desde el navegador o escribir el nombre o código.
 - **Pausar avisos:** en cada aparato.
 - **Todos envían al perfil de la base.** Dos personas no pueden compartir base: se mezclarían sus datos.
-- **Sin nada añadido**, sigue como hoy: la primera banda que aparezca.
+- **Sin nada añadido, la base no lee nada** (decidido el 15 dic, ya en uso): no hay modo automático, así que quitar un aparato basta para que deje de leerlo.
 - **Sin probar con aparatos reales** (salvo la banda): la lectura se programa siguiendo el estándar y se prueba con datos de ejemplo. Muchos modelos usan un sistema propio del fabricante y no funcionarán, y algunos tensiómetros exigen emparejarse antes.
-- **Banda automática:** mientras no se añada ninguna banda, la base sigue leyendo la primera que aparezca, aunque haya otros aparatos añadidos.
 - **Una medición por uso:** el tensiómetro, el pulsioxímetro y la báscula guardan una sola medición cada vez que se conectan.
 - **Esquema:** `peripherals` (lista: tipo, dirección, nombre y pausa). Migración `20261217100000_device_peripherals`, que copia la banda ya elegida. La columna `band` se borrará en una migración posterior, para no romper la API en marcha mientras se despliega.
 
