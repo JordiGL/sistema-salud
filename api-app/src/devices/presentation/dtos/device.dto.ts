@@ -2,6 +2,7 @@ import {
   ArrayMaxSize,
   ArrayNotEmpty,
   IsArray,
+  IsBoolean,
   IsDateString,
   IsInt,
   IsNotEmpty,
@@ -24,11 +25,8 @@ export class DeviceNameDto {
 }
 
 export class PauseDto {
-  /** 0 quita la pausa. Como mucho, 8 horas. */
-  @IsInt()
-  @Min(0)
-  @Max(480)
-  minutes!: number;
+  @IsBoolean()
+  paused!: boolean;
 }
 
 /** Lote de una base. Cada medición se valida por separado (ver DevicesService). */
@@ -52,13 +50,19 @@ export class PeripheralDto {
   name!: string;
 }
 
-/** La banda elegida para una base; null quita la elección. */
+/** La banda elegida para una base: su dirección (null quita la elección) o un texto. */
 export class BandDto {
-  @ValidateIf((_, value) => value !== null)
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(60)
+  name?: string;
+
+  @ValidateIf((dto: BandDto, value) => dto.name === undefined && value !== null)
   @IsString()
   @IsNotEmpty()
   @MaxLength(64)
-  address!: string | null;
+  address?: string | null;
 }
 
 export class HeartbeatDto {

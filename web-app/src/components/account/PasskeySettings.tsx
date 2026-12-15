@@ -20,6 +20,7 @@ import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { IconAction } from '@/components/ui/icon-action';
 import { Input } from '@/components/ui/input';
+import { SettingsCard } from '@/components/settings/settings-card';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
@@ -129,19 +130,18 @@ export function PasskeySettings({ userId }: { userId: string }) {
   };
 
   return (
-    <div className="p-5 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h3 className="font-semibold">{t('title')}</h3>
-          <p className="text-sm text-muted-foreground">{t(active ? 'activeHere' : 'hint')}</p>
-        </div>
-        {sensor && !active && (
+    <SettingsCard
+      icon={<Fingerprint size={18} />}
+      title={t('title')}
+      description={t(active ? 'activeHere' : 'hint')}
+      action={
+        sensor && !active && (
           <Button type="button" variant="outline" onClick={() => setAsking(true)}>
-            <Fingerprint size={16} /> {t('activate')}
+            {t('activate')}
           </Button>
-        )}
-      </div>
-
+        )
+      }
+    >
       {sensor && active && (
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-4">
@@ -244,6 +244,6 @@ export function PasskeySettings({ userId }: { userId: string }) {
         onConfirm={remove}
         onCancel={() => setRemoving(null)}
       />
-    </div>
+    </SettingsCard>
   );
 }

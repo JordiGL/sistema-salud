@@ -50,6 +50,9 @@ class BaseTest(unittest.TestCase):
         self.assertTrue(self.base.wanted("BB", ""))
         self.assertTrue(self.base.wanted("CC", "tickr 2"))
         self.assertEqual(self.base.store.load_config()["band"]["address"], "BB")
+        self.base.apply({**REMOTE, "band": {"address": "", "name": "5581"}})
+        self.assertTrue(self.base.wanted("DD", "TICKR FIT 5581"))
+        self.assertFalse(self.base.wanted("DD", "H6M 1"))
 
     def test_nothing_until_the_clock_is_synced(self):
         self.feed(120, 130)

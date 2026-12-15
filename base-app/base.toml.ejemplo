@@ -1,7 +1,7 @@
 # Copiar a /etc/vitalai/base.toml y rellenar. Lleva el token: no subirlo a git.
 api_url = "https://DIRECCION-DE-LA-API"
 token = "vtl_..."
-# Normalmente la banda se elige en la web (Ajustes → Base en casa). Esto solo se usa si allí no
+# Normalmente la banda se elige en la web (Ajustes → Bases). Esto solo se usa si allí no
 # se ha elegido ninguna: parte de su nombre Bluetooth, o vacío para la primera que aparezca.
 band = ""
 data_path = "/var/lib/vitalai/vitalai.db"

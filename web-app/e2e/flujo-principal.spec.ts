@@ -808,19 +808,36 @@ test('base en casa: añadirla muestra el token una vez, se ajusta, se pausa y se
   await add.getByRole('button', { name: 'Añadir' }).click();
   await expect(page.getByTestId('device-token')).toHaveText('vtl_de-prueba');
   await page.getByRole('dialog').getByRole('button', { name: 'Cerrar' }).click();
-  await expect(page.getByRole('list', { name: 'Bases' })).toContainText('Salón');
+  await expect(page.getByRole('list', { name: 'Mis bases' })).toContainText('Salón');
   await expect(page.getByText('vtl_de-prueba')).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Banda: Automática' }).click();
+  await page.getByRole('button', { name: 'Pulso: Automática' }).click();
   await page.getByRole('dialog').getByRole('button', { name: /TICKR 1/ }).click();
-  await expect(page.getByRole('button', { name: 'Banda: TICKR 1' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Pulso: TICKR 1' })).toBeVisible();
 
-  await page.getByLabel('Avisar tras estar fuera de rango').selectOption('10');
-  await page.getByRole('button', { name: 'Guardar' }).click();
+  await page.getByRole('button', { name: 'Pulso: TICKR 1' }).click();
+  await page.getByRole('button', { name: 'Escribir nombre o código' }).click();
+  await page.getByLabel('Nombre o código de la banda').fill('5581');
+  await page.getByRole('dialog').getByRole('button', { name: 'Guardar' }).click();
+  await expect(page.getByRole('button', { name: 'Pulso: 5581' })).toBeVisible();
+
+  // La lista de aparatos del navegador, imitada: se elige una banda.
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'bluetooth', { configurable: true, value: { requestDevice: async () => ({ name: 'TICKR FIT 5581' }) } });
+  });
+  await page.getByRole('button', { name: 'Pulso: 5581' }).click();
+  await page.getByRole('button', { name: 'Buscar desde aquí' }).click();
+  await expect(page.getByRole('button', { name: 'Pulso: TICKR FIT 5581' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Más: Avisar tras estar fuera de rango' }).click();
+  await expect(page.getByRole('group', { name: 'Avisar tras estar fuera de rango' })).toContainText('6 min');
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click();
   await expect(page.getByText('Opciones guardadas')).toBeVisible();
-  await page.getByRole('button', { name: 'Pausar 1 hora' }).click();
-  await expect(page.getByText(/Avisos en pausa hasta las/)).toBeVisible();
-
+  const pause = page.getByRole('switch', { name: 'Pausar avisos' });
+  await pause.click();
+  await expect(pause).toBeChecked();
+  await pause.click();
+  await expect(pause).not.toBeChecked();
   await page.getByRole('button', { name: 'Revocar' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Revocar' }).click();
   await expect(page.getByText('Todavía no hay ninguna base.')).toBeVisible();

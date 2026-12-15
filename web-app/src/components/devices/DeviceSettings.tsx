@@ -3,27 +3,32 @@
 import { useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { BellOff, Bluetooth, ChevronsUpDown, Copy, KeyRound, Loader2, Pencil, Plus, Router, Save, Trash2 } from 'lucide-react';
+import { Activity, Bluetooth, ChevronsUpDown, Copy, KeyRound, Loader2, Pencil, Plus, Router, Save, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
+import { SettingsCard, SettingsColumn, SettingsGrid, SettingsRows, StepperRow } from '@/components/settings/settings-card';
 import { useAbility } from '@/components/profiles/use-ability';
 import { deviceApi, type Device, type DeviceOptions } from '@/lib/api';
-import { APP_TIME_ZONE } from '@/config/time';
 import { ago, isOffline } from './last-seen';
-import { BandSheet } from './BandSheet';
+import { BandDialog } from './BandDialog';
 
-const CHOICES = {
-  historyMinutes: [5, 10, 15, 30, 60],
-  sustainedMinutes: [1, 3, 5, 10, 15, 30],
-  alertPauseMinutes: [30, 60, 120, 240, 720],
+/** Minutos: mínimo, máximo (los de la API) y salto de los botones − y +. */
+const STEPS = {
+  historyMinutes: { min: 5, max: 60, step: 5 },
+  sustainedMinutes: { min: 1, max: 30, step: 1 },
+  alertPauseMinutes: { min: 30, max: 720, step: 30 },
 } as const;
-const PAUSE_MINUTES = 60;
+
+/** 90 → «1 h 30 min». */
+const duration = (minutes: number) =>
+  [minutes >= 60 && `${Math.floor(minutes / 60)} h`, minutes % 60 > 0 && `${minutes % 60} min`].filter(Boolean).join(' ');
+
 /** Con la lista de bandas abierta, cada cuánto se vuelve a pedir. */
 const REFRESH_MS = 10_000;
 
-type Data = { devices: Device[]; options: DeviceOptions; until: string | null };
+type Data = { devices: Device[]; options: DeviceOptions };
 
 /** Ventana abierta: añadir, cambiar el nombre, revocar o enseñar el token. */
 type Dialog =
@@ -31,11 +36,12 @@ type Dialog =
   | { type: 'rename'; device: Device }
   | { type: 'revoke'; device: Device }
   | { type: 'token'; token: string }
+  | { type: 'band'; device: Device }
   | null;
 
 async function fetchData(): Promise<Data> {
-  const [devices, options, { until }] = await Promise.all([deviceApi.list(), deviceApi.getOptions(), deviceApi.getPause()]);
-  return { devices, options, until };
+  const [devices, options] = await Promise.all([deviceApi.list(), deviceApi.getOptions()]);
+  return { devices, options };
 }
 
 /** Bases en casa del perfil abierto: cuáles hay, cómo vigilan y la pausa de avisos. */
@@ -121,10 +127,11 @@ export function DeviceSettings() {
       await load();
     });
 
-  const chooseBand = (id: string, address: string | null) =>
+  const chooseBand = (id: string, choice: { address: string | null } | { name: string }) =>
     run(async () => {
       setBandOf(null);
-      await deviceApi.chooseBand(id, address);
+      setDialog(null);
+      await deviceApi.chooseBand(id, choice);
       await load();
       toast.success(t('band.saved'));
     });
@@ -137,10 +144,10 @@ export function DeviceSettings() {
       toast.success(t('saved'));
     });
 
-  const pause = (minutes: number) =>
+  const pause = (id: string, paused: boolean) =>
     run(async () => {
-      const { until } = await deviceApi.pause(minutes);
-      setData({ ...data, until });
+      await deviceApi.pause(id, paused);
+      await load();
     });
 
   const copy = (token: string) =>
@@ -149,22 +156,15 @@ export function DeviceSettings() {
       () => toast.error(t('error')),
     );
 
-  const field = (key: keyof typeof CHOICES) => (
-    <label className="flex flex-wrap items-center justify-between gap-2 text-sm">
-      <span className="font-medium">{t(`options.${key}`)}</span>
-      <select
-        value={options[key]}
-        disabled={!canEdit}
-        onChange={(e) => setDraft({ ...options, [key]: Number(e.target.value) })}
-        className="h-9 rounded-md border border-input bg-background px-2 [color-scheme:light] dark:[color-scheme:dark]"
-      >
-        {CHOICES[key].map((n) => (
-          <option key={n} value={n}>
-            {t('minutes', { count: n })}
-          </option>
-        ))}
-      </select>
-    </label>
+  const field = (key: keyof typeof STEPS) => (
+    <StepperRow
+      {...STEPS[key]}
+      label={t(`options.${key}`)}
+      value={options[key]}
+      format={duration}
+      disabled={!canEdit}
+      onChange={(value) => setDraft({ ...options, [key]: value })}
+    />
   );
 
   const nameField = (
@@ -172,90 +172,114 @@ export function DeviceSettings() {
   );
 
   return (
-    <div className="divide-y divide-border">
-      <section className="p-5 space-y-3">
-        <div className="flex items-center justify-between gap-3">
-          <h3 className="font-semibold">{t('title')}</h3>
-          {canEdit && (
-            <Button variant="outline" onClick={() => open({ type: 'add' })} className="gap-2">
-              <Plus size={16} /> {t('add')}
-            </Button>
-          )}
-        </div>
+    <SettingsGrid>
+      <SettingsColumn>
+        <SettingsCard
+          icon={<Router size={18} />}
+          title={t('title')}
+          description={t('description')}
+          action={
+            canEdit && (
+              <Button variant="outline" onClick={() => open({ type: 'add' })} className="gap-2">
+                <Plus size={16} /> {t('add')}
+              </Button>
+            )
+          }
+        >
         {data.devices.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t('empty')}</p>
         ) : (
-          <ul aria-label={t('title')} className="divide-y divide-border rounded-xl border border-border">
+          <ul aria-label={t('title')} className="space-y-3">
             {data.devices.map((device) => (
-              <li key={device.id} className="flex flex-wrap items-center gap-3 p-3">
-                <Router size={18} aria-hidden className={`shrink-0 ${isOffline(device.lastSeenAt) ? 'text-metric-alert' : 'text-muted-foreground'}`} />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium">{device.name}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {device.lastSeenAt ? t('lastSeen', { when: ago(device.lastSeenAt, locale) }) : t('never')}
-                    {device.lastReadingAt && ` · ${t('lastReading', { when: ago(device.lastReadingAt, locale) })}`}
-                    {device.battery !== null && ` · ${t('battery', { percent: device.battery })}`}
-                  </p>
-                </div>
-                {canEdit && (
-                  <div className="flex shrink-0 gap-1">
-                    <Button variant="ghost" size="icon" aria-label={t('rename')} title={t('rename')} onClick={() => open({ type: 'rename', device })}>
-                      <Pencil size={16} />
-                    </Button>
-                    <Button variant="ghost" size="icon" aria-label={t('revoke')} title={t('revoke')} onClick={() => open({ type: 'revoke', device })}>
-                      <Trash2 size={16} />
-                    </Button>
+              <li key={device.id} className="rounded-xl border border-border bg-muted/30">
+                <div className="flex items-start gap-3 p-4">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-medium">{device.name}</p>
+                    <p className={`text-xs ${isOffline(device.lastSeenAt) ? 'text-metric-alert' : 'text-muted-foreground'}`}>
+                      {device.lastSeenAt ? t('lastSeen', { when: ago(device.lastSeenAt, locale) }) : t('never')}
+                      {device.lastReadingAt && ` · ${t('lastReading', { when: ago(device.lastReadingAt, locale) })}`}
+                      {device.battery !== null && ` · ${t('battery', { percent: device.battery })}`}
+                    </p>
                   </div>
-                )}
-                {canEdit ? (
-                  <Button variant="outline" onClick={() => setBandOf(device.id)} aria-haspopup="dialog" className="w-full justify-between gap-2">
-                    <Bluetooth size={16} className="shrink-0 text-primary" />
-                    <span className="min-w-0 flex-1 truncate text-left">{t('band.current', { name: device.band?.name ?? t('band.auto') })}</span>
-                    <ChevronsUpDown size={16} className="shrink-0 text-muted-foreground" />
-                  </Button>
-                ) : (
-                  <p className="w-full text-xs text-muted-foreground">{t('band.current', { name: device.band?.name ?? t('band.auto') })}</p>
-                )}
+                  {canEdit && (
+                    <div className="-my-1 flex shrink-0 gap-1">
+                      <Button variant="ghost" size="icon" aria-label={t('rename')} title={t('rename')} onClick={() => open({ type: 'rename', device })}>
+                        <Pencil size={16} />
+                      </Button>
+                      <Button variant="ghost" size="icon" aria-label={t('revoke')} title={t('revoke')} onClick={() => open({ type: 'revoke', device })}>
+                        <Trash2 size={16} />
+                      </Button>
+                    </div>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-3">
+                  {canEdit ? (
+                    <Button variant="outline" onClick={() => setBandOf(device.id)} aria-haspopup="dialog" className="w-full gap-2 sm:w-auto sm:min-w-56">
+                      <Bluetooth size={16} className="shrink-0 text-primary" />
+                      <span className="min-w-0 flex-1 truncate text-left">{t('band.current', { name: device.band?.name ?? t('band.auto') })}</span>
+                      <ChevronsUpDown size={16} className="shrink-0 text-muted-foreground" />
+                    </Button>
+                  ) : (
+                    <p className="text-sm text-muted-foreground">{t('band.current', { name: device.band?.name ?? t('band.auto') })}</p>
+                  )}
+                  <label className="flex items-center gap-2 text-sm font-medium">
+                    {t('pause')}
+                    <Switch checked={device.paused} disabled={!canEdit || busy} onCheckedChange={(next) => void pause(device.id, next)} />
+                  </label>
+                </div>
               </li>
             ))}
           </ul>
         )}
-      </section>
+        </SettingsCard>
+      </SettingsColumn>
 
-      <section className="p-5 space-y-3">
-        <h3 className="font-semibold">{t('options.title')}</h3>
-        {field('historyMinutes')}
-        {field('sustainedMinutes')}
-        {field('alertPauseMinutes')}
-        <label className="flex items-center justify-between gap-3 text-sm font-medium">
-          {t('options.offlineNotify')}
-          <Switch checked={options.offlineNotify} disabled={!canEdit} onCheckedChange={(offlineNotify) => setDraft({ ...options, offlineNotify })} />
-        </label>
+      <SettingsColumn>
+        <SettingsCard icon={<Activity size={18} />} title={t('options.title')} description={t('options.description')}>
+        <SettingsRows>
+          {field('historyMinutes')}
+          {field('sustainedMinutes')}
+          {field('alertPauseMinutes')}
+          <label className="flex items-center justify-between gap-4 px-4 py-3 text-sm font-medium">
+            {t('options.offlineNotify')}
+            <Switch checked={options.offlineNotify} disabled={!canEdit} onCheckedChange={(offlineNotify) => setDraft({ ...options, offlineNotify })} />
+          </label>
+        </SettingsRows>
         {canEdit && (
-          <Button onClick={save} disabled={!dirty || busy} className="gap-2">
-            <Save size={16} /> {t('save')}
-          </Button>
+          <div className="flex justify-end">
+            <Button onClick={save} disabled={!dirty || busy} className="gap-2">
+              <Save size={16} /> {t('save')}
+            </Button>
+          </div>
         )}
-      </section>
+        </SettingsCard>
+      </SettingsColumn>
 
-      <section className="p-5 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm font-medium" role="status">
-          {data.until
-            ? t('pausedUntil', { time: new Date(data.until).toLocaleTimeString(locale, { timeZone: APP_TIME_ZONE, hour: '2-digit', minute: '2-digit' }) })
-            : t('pauseHint')}
-        </p>
-        {canEdit && (
-          <Button variant="outline" disabled={busy} onClick={() => pause(data.until ? 0 : PAUSE_MINUTES)} className="gap-2">
-            <BellOff size={16} /> {data.until ? t('resume') : t('pause')}
-          </Button>
-        )}
-      </section>
-
-      <BandSheet
+      <BandDialog
         device={data.devices.find((device) => device.id === bandOf) ?? null}
-        onChoose={(address) => bandOf && chooseBand(bandOf, address)}
+        onChoose={(address) => bandOf && chooseBand(bandOf, { address })}
+        onName={(name) => bandOf && chooseBand(bandOf, { name })}
+        onType={() => {
+          const device = data.devices.find((d) => d.id === bandOf);
+          setBandOf(null);
+          if (device) open({ type: 'band', device });
+        }}
         onClose={() => setBandOf(null)}
       />
+
+      <ConfirmDialog
+        open={dialog?.type === 'band'}
+        icon={<Bluetooth size={22} />}
+        title={t('band.type')}
+        confirmLabel={t('save')}
+        cancelLabel={t('cancel')}
+        confirmDisabled={!name.trim() || busy}
+        asForm
+        onConfirm={() => dialog?.type === 'band' && chooseBand(dialog.device.id, { name: name.trim() })}
+        onCancel={() => setDialog(null)}
+      >
+        <Input autoFocus value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder={t('band.typePlaceholder')} aria-label={t('band.typeLabel')} />
+      </ConfirmDialog>
 
       <ConfirmDialog
         open={dialog?.type === 'add'}
@@ -315,6 +339,6 @@ export function DeviceSettings() {
           </code>
         </p>
       </ConfirmDialog>
-    </div>
+    </SettingsGrid>
   );
 }

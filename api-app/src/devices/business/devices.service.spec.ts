@@ -91,8 +91,8 @@ describe('avisos de una base', () => {
     expect(sent).toEqual([110, 130]);
   });
 
-  it('en pausa por ejercicio, la banda no avisa; un tensiómetro sí', async () => {
-    await service.pause('p1', 60);
+  it('en pausa, la banda no avisa; un tensiómetro sí', async () => {
+    await service.pause('p1', device.id, true);
     await service.receive(device, [
       reading(130),
       reading(140, 0, { continuous: false, alert: undefined }),
@@ -120,19 +120,25 @@ describe('avisos de una base', () => {
     const reply = await service.heartbeat(device, { nearby: [seen] });
     expect(reply.band).toBeNull();
 
-    await expect(service.chooseBand('p1', device.id, 'CC:DD')).rejects.toThrow(
-      'UNKNOWN_BAND',
-    );
     await expect(
-      service.chooseBand('otro', device.id, 'AA:BB'),
+      service.chooseBand('p1', device.id, { address: 'CC:DD' }),
+    ).rejects.toThrow('UNKNOWN_BAND');
+    await expect(
+      service.chooseBand('otro', device.id, { address: 'AA:BB' }),
     ).rejects.toThrow('Base no encontrada');
 
-    await service.chooseBand('p1', device.id, 'AA:BB');
+    await service.chooseBand('p1', device.id, { address: 'AA:BB' });
     expect((await service.heartbeat(device, {})).band).toEqual(seen);
     const [listed] = await service.list('p1');
     expect(listed.nearby?.devices).toEqual([seen]);
 
-    await service.chooseBand('p1', device.id, null);
+    await service.chooseBand('p1', device.id, { address: null });
     expect((await service.config(device)).band).toBeNull();
+  });
+
+  it('se puede escribir a mano una banda que la base aún no ve', async () => {
+    await service.chooseBand('p1', device.id, { name: ' 5581 ' });
+    const [listed] = await service.list('p1');
+    expect(listed.band).toEqual({ address: '', name: '5581' });
   });
 });

@@ -260,10 +260,6 @@ describe('permisos por ruta', () => {
       ['ver opciones de la base', 'get', (c) => `${c.base}/devices/options`],
     ],
     [
-      MEMBERS,
-      ['ver la pausa de avisos', 'get', (c) => `${c.base}/devices/pause`],
-    ],
-    [
       WRITERS,
       ['añadir base', 'post', (c) => `${c.base}/devices`, { name: 'Casa' }],
     ],
@@ -274,15 +270,6 @@ describe('permisos por ruta', () => {
         'put',
         (c) => `${c.base}/devices/options`,
         {},
-      ],
-    ],
-    [
-      WRITERS,
-      [
-        'pausar avisos',
-        'put',
-        (c) => `${c.base}/devices/pause`,
-        { minutes: 60 },
       ],
     ],
   ];

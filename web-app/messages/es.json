@@ -358,9 +358,11 @@
     "denied": "Las notificaciones están bloqueadas para esta web. Permítelas en los ajustes del navegador y recarga la página."
   },
   "Settings": {
+    "less": "Menos: {name}",
+    "more": "Más: {name}",
     "title": "Ajustes",
     "tabs": {
-      "devices": "Base en casa",
+      "devices": "Bases",
       "thresholds": "Umbrales",
       "notifications": "Notificaciones",
       "appearance": "Apariencia",
@@ -428,12 +430,11 @@
     "code": "Código: {code}"
   },
   "Reminder": {
+    "daysLabel": "Días sin registros",
+    "hourLabel": "A partir de las",
     "title": "Recordatorio",
     "description": "Un aviso en todos los dispositivos con notificaciones activadas si pasan unos días sin ningún registro.",
     "enabled": "Activar recordatorio",
-    "everyDays": "Avisar si pasan",
-    "days": "días sin registros",
-    "hour": "a partir de las",
     "save": "Guardar",
     "saved": "Recordatorio guardado",
     "error": "No se pudo guardar el recordatorio",
@@ -506,7 +507,7 @@
       "report": "Informe",
       "thresholds": "Umbrales",
       "charts": "Gráficas",
-      "devices": "Base en casa"
+      "devices": "Bases"
     },
     "moduleDescriptions": {
       "alerts": "Notificaciones en el móvil y recordatorio diario",
@@ -663,8 +664,9 @@
     "from": "Bluetooth · {name}"
   },
   "Devices": {
-    "band": {"current": "Banda: {name}", "choose": "Elegir banda", "hint": "La base cambia a la que elijas en unos minutos.", "none": "La base no ve ninguna banda. Póntela y espera un momento.", "auto": "Automática", "autoHint": "La primera que encuentre", "seen": "Vista {when}", "unseen": "Ahora no se ve", "saved": "Banda guardada"},
-    "title": "Bases",
+    "description": "Leen tu banda en casa y envían el pulso solas.",
+    "band": {"phone": "Buscar desde aquí", "noName": "Esa banda no dice su nombre: escríbelo a mano", "type": "Escribir nombre o código", "typeLabel": "Nombre o código de la banda", "typePlaceholder": "Por ejemplo, TICKR 5581", "typed": "Escrita a mano", "current": "Pulso: {name}", "choose": "Elegir banda", "hint": "La base cambia a la que elijas en unos minutos.", "none": "La base no ve ninguna banda. Póntela y espera un momento.", "auto": "Automática", "autoHint": "La primera que encuentre", "seen": "Vista {when}", "unseen": "Ahora no se ve", "saved": "Banda guardada"},
+    "title": "Mis bases",
     "add": "Añadir",
     "addTitle": "Añadir base",
     "name": "Nombre de la base",
@@ -689,12 +691,9 @@
     "lastReading": "banda leída {when}",
     "battery": "batería {percent} %",
     "offline": "La base «{name}» no envía datos desde {when}.",
-    "minutes": "{count, plural, one {# minuto} other {# minutos}}",
-    "pause": "Pausar 1 hora",
-    "resume": "Reanudar",
-    "pauseHint": "Pausa los avisos de la banda al hacer ejercicio.",
-    "pausedUntil": "Avisos en pausa hasta las {time}",
+    "pause": "Pausar avisos",
     "options": {
+      "description": "Cuándo guarda la base las mediciones y cuándo avisa.",
       "title": "Vigilancia del pulso",
       "historyMinutes": "Guardar en el historial cada",
       "sustainedMinutes": "Avisar tras estar fuera de rango",

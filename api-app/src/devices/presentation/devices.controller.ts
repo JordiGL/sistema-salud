@@ -56,17 +56,16 @@ export class DevicesController {
     return this.devices.updateOptions(profileId, body);
   }
 
-  @CheckAbility('read', 'Device')
-  @Get('pause')
-  getPause(@Param('profileId') profileId: string) {
-    return this.devices.getPause(profileId);
-  }
-
-  /** Pausa los avisos un rato (ejercicio). 0 la quita. */
+  /** Pausa o reanuda los avisos de la banda de una base. */
   @CheckAbility('update', 'Device')
-  @Put('pause')
-  pause(@Param('profileId') profileId: string, @Body() body: PauseDto) {
-    return this.devices.pause(profileId, body.minutes);
+  @Put(':id/pause')
+  @HttpCode(204)
+  pause(
+    @Param('profileId') profileId: string,
+    @Param('id') id: string,
+    @Body() body: PauseDto,
+  ) {
+    return this.devices.pause(profileId, id, body.paused);
   }
 
   @CheckAbility('update', 'Device')
@@ -89,7 +88,7 @@ export class DevicesController {
     @Param('id') id: string,
     @Body() body: BandDto,
   ) {
-    return this.devices.chooseBand(profileId, id, body.address);
+    return this.devices.chooseBand(profileId, id, body);
   }
 
   @CheckAbility('delete', 'Device')

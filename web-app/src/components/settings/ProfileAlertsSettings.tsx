@@ -3,9 +3,10 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { UserRound } from 'lucide-react';
+import { UserRound, Users } from 'lucide-react';
 import { profilesApi } from '@/lib/api';
 import type { Profile } from '@/types/profile';
+import { SettingsCard } from './settings-card';
 import { Switch } from '@/components/ui/switch';
 import { useProfiles } from '@/components/profiles/profile-context';
 
@@ -38,11 +39,7 @@ export function ProfileAlertsSettings() {
   }
 
   return (
-    <div className="p-5 space-y-4">
-      <div>
-        <h3 className="font-semibold">{t('title')}</h3>
-        <p className="text-sm text-muted-foreground">{t('hint')}</p>
-      </div>
+    <SettingsCard icon={<Users size={18} />} title={t('title')} description={t('hint')}>
       {profiles.length > 0 && (
         <ul className="divide-y divide-border rounded-xl border border-border">
           {profiles.map((profile) => (
@@ -65,6 +62,6 @@ export function ProfileAlertsSettings() {
           ))}
         </ul>
       )}
-    </div>
+    </SettingsCard>
   );
 }

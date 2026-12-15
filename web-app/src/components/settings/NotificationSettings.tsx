@@ -7,6 +7,7 @@ import { Bell, BellOff, Loader2, Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { notificationsApi } from '@/lib/api';
+import { SettingsCard, SettingsColumn, SettingsGrid } from './settings-card';
 import { ReminderSettings } from './ReminderSettings';
 import { ProfileAlertsSettings } from './ProfileAlertsSettings';
 import { useAbility } from '@/components/profiles/use-ability';
@@ -76,18 +77,9 @@ export function NotificationSettings() {
     }, 'testError');
 
   return (
-    <section className="divide-y divide-border">
-    <div className="p-5 space-y-4">
-      <div className="flex items-start gap-3">
-        <div className="p-2 rounded-lg bg-primary/10 text-primary">
-          {state === 'on' ? <Bell size={18} /> : <BellOff size={18} />}
-        </div>
-        <div className="flex-1">
-          <h3 className="font-semibold">{t('title')}</h3>
-          <p className="text-sm text-muted-foreground">{t('description')}</p>
-        </div>
-      </div>
-
+    <SettingsGrid>
+      <SettingsColumn>
+        <SettingsCard icon={state === 'on' ? <Bell size={18} /> : <BellOff size={18} />} title={t('title')} description={t('description')}>
       {state === null && <Loader2 size={16} className="animate-spin text-muted-foreground" />}
 
       {(state === 'unsupported' || state === 'needs-install' || state === 'denied') && (
@@ -124,10 +116,15 @@ export function NotificationSettings() {
           )}
         </div>
       )}
-    </div>
-    <ProfileAlertsSettings />
-    {/* El recordatorio es del perfil abierto: lo configura quien puede editarlo. */}
-    {canEdit && <ReminderSettings pushEnabled={state === 'on'} />}
-    </section>
+        </SettingsCard>
+        <ProfileAlertsSettings />
+      </SettingsColumn>
+      {/* El recordatorio es del perfil abierto: lo configura quien puede editarlo. */}
+      {canEdit && (
+        <SettingsColumn>
+          <ReminderSettings pushEnabled={state === 'on'} />
+        </SettingsColumn>
+      )}
+    </SettingsGrid>
   );
 }

@@ -2,7 +2,7 @@
 
 Objetivo: que la base de casa (MEJORAS-11) se configure entera desde vitalai.cat, sin entrar en la Raspberry, y se pueda cambiar desde cualquier sitio.
 
-**Punto de partida (15 dic 2026):** MEJORAS-11 está en producción hasta su fase 5. La base lee la banda, vigila el pulso, avisa al móvil y se gestiona desde Ajustes → Base en casa. Pero:
+**Punto de partida (15 dic 2026):** MEJORAS-11 está en producción hasta su fase 5. La base lee la banda, vigila el pulso, avisa al móvil y se gestiona desde Ajustes → Bases. Pero:
 - La banda se elige escribiendo su nombre en `/etc/vitalai/base.toml` por SSH.
 - Los cambios de opciones y umbrales tardan hasta una hora en llegar a la base, o hay que reiniciarla.
 
@@ -21,10 +21,12 @@ Con la base lejos, en otra casa, ninguna de las dos cosas sirve.
 - Mientras no tenga ningún aparato conectado, el heartbeat va cada minuto en vez de cada 5: al configurarla, la lista aparece enseguida.
 - Hay que probar que buscar con la banda conectada no la desconecta (en la Raspberry, el wifi y el Bluetooth comparten antena).
 
-## 2. Se eligen en Ajustes → Base en casa
+## 2. Se eligen en Ajustes → Bases
 
 - En cada base, **«Aparatos»**: el elegido y la lista de los que ve, con «Visto hace 2 min». Se toca uno para elegirlo y se puede quitar.
 - Una banda por base.
+- También se puede escribir a mano una que la base aún no vea: parte de su nombre o su código Bluetooth.
+- **Con el móvil** (Chrome en Android): «Buscar desde aquí» abre la lista del navegador y guarda el nombre de la elegida. El navegador no da la dirección Bluetooth, así que la base la encuentra por el nombre.
 - Solo el propietario y los editores pueden cambiarlo, como el resto de la base.
 - La base se queda con el elegido por su dirección; si no la encuentra (algunos aparatos la cambian), por el nombre.
 - **Sin nada elegido**, sigue como hoy: el `band` de `base.toml` y, si tampoco hay, la primera banda que aparezca.
@@ -43,11 +45,34 @@ No se puede hacer desde vitalai.cat: sin wifi, la base no llega a la API.
 - **Si se sabe la contraseña**, se añade antes de llevarla (`nmcli`). La Raspberry guarda varias redes y se conecta a la que encuentre.
 - **Si no**, más adelante: cuando no encuentre ninguna red conocida, la base crea la suya («Vitalai base») con una página para elegir la wifi. Es lo único que necesitaría una web en la Raspberry, y solo en ese momento. No entra en esta fase.
 
-## 5. Fases
+## 5. Varios aparatos por base
 
-1. **Elegir los aparatos desde la web** (puntos 1 a 3; hecha, falta la migración, desplegar y probar en la Raspberry): API, migración, base y Ajustes → Base en casa, con sus tests. Prueba con tu Raspberry y la banda.
+En cada base se pueden añadir varios aparatos en la web. La base se conecta sola a cada uno cuando lo ve, y a varios a la vez.
 
-## 6. Decisiones
+- **Tipos**, solo con el formato Bluetooth estándar:
+
+| Aparato | Servicio | Qué envía |
+|---|---|---|
+| Banda de pulso | `0x180D` | Pulso continuo, como hoy |
+| Tensiómetro | `0x1810` | Tensión y pulso, una medición por uso |
+| Pulsioxímetro | `0x1822` | Oxígeno y pulso |
+| Báscula | `0x181D` | Peso, una medición por uso |
+
+- **El tipo se detecta solo** por el servicio que anuncia el aparato: no se asigna a mano.
+- **Añadir:** «Añadir aparato» en la base muestra los que ve, con su tipo. También se puede buscar desde el navegador o escribir el nombre o código.
+- **Pausar avisos:** en cada aparato.
+- **Todos envían al perfil de la base.** Dos personas no pueden compartir base: se mezclarían sus datos.
+- **Sin nada añadido**, sigue como hoy: la primera banda que aparezca.
+- **Sin probar con aparatos reales** (salvo la banda): la lectura se programa siguiendo el estándar y se prueba con datos de ejemplo. Muchos modelos usan un sistema propio del fabricante y no funcionarán, y algunos tensiómetros exigen emparejarse antes.
+- **Esquema:** `band` pasa a ser una lista (`peripherals`: tipo, dirección y nombre). Migración nueva.
+
+## 6. Fases
+
+1. **Elegir los aparatos desde la web** (puntos 1 a 3; hecha, falta la migración, desplegar y probar en la Raspberry): API, migración, base y Ajustes → Bases, con sus tests. Prueba con tu Raspberry y la banda.
+2. **Varios aparatos** (punto 5): API, migración, base y web, con sus tests.
+
+## 7. Decisiones
 
 1. **Dónde se configura:** en vitalai.cat (decidido el 15 dic).
 2. **Wifi sin contraseña conocida:** la red propia de la base queda para más adelante.
+3. **Pausa de avisos** (15 dic): un interruptor en cada base, junto a su banda, sin tiempo límite, no «1 hora para hacer ejercicio»; se pausa por cualquier motivo y dura hasta que se quite.

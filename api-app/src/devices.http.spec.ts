@@ -232,14 +232,22 @@ describe('bases en casa', () => {
     await api().put(url).set(session).send({ address: null }).expect(204);
   });
 
-  it('la pausa de avisos caduca y se puede quitar', async () => {
-    const pause = (minutes: number) =>
-      api().put(`${base}/devices/pause`).set(session).send({ minutes });
-    const get = () => api().get(`${base}/devices/pause`).set(session);
-    await pause(60).expect(200);
-    expect((await get()).body).toEqual({ until: expect.any(String) as string });
-    await pause(0).expect(200);
-    expect((await get()).body).toEqual({ until: null });
-    await pause(481).expect(400);
+  it('la pausa de avisos es de cada base', async () => {
+    const { id } = await newDevice();
+    const url = `${base}/devices/${id}/pause`;
+    const pause = (paused: unknown) =>
+      api().put(url).set(session).send({ paused });
+    const list = async () =>
+      (await api().get(`${base}/devices`).set(session).expect(200)).body as {
+        id: string;
+        paused: boolean;
+      }[];
+    await pause(true).expect(204);
+    expect((await list()).filter((d) => d.paused).map((d) => d.id)).toEqual([
+      id,
+    ]);
+    await pause(false).expect(204);
+    expect((await list()).some((d) => d.paused)).toBe(false);
+    await pause('si').expect(400);
   });
 });

@@ -13,7 +13,6 @@ let nextId = 1;
 let reminder = { enabled: false, everyDays: 1, hour: 20, minute: 0 };
 const devices = [];
 let deviceOptions = { historyMinutes: 15, sustainedMinutes: 5, alertPauseMinutes: 120, offlineNotify: false };
-let pauseUntil = null;
 const metrics = [
   { id: `m${nextId++}`, createdAt: new Date(Date.now() - 2 * 86400000).toISOString(), bloodPressure: '118/76', pulse: 72, spo2: 98 },
 ];
@@ -177,17 +176,14 @@ createServer(async (req, res) => {
     if (req.method === 'PUT') deviceOptions = await readBody(req);
     return json(res, 200, deviceOptions);
   }
-  if (pathname === `${P}/devices/pause`) {
-    if (req.method === 'PUT') {
-      const { minutes } = await readBody(req);
-      pauseUntil = minutes ? new Date(Date.now() + minutes * 60_000).toISOString() : null;
-    }
-    return json(res, 200, { until: pauseUntil });
+  if (req.method === 'PUT' && pathname.startsWith(`${P}/devices/`) && pathname.endsWith('/pause')) {
+    devices.find((d) => d.id === pathname.split('/').at(-2)).paused = (await readBody(req)).paused;
+    return json(res, 204);
   }
   if (pathname === `${P}/devices`) {
     if (req.method === 'POST') {
       const { name } = await readBody(req);
-      const device = { id: `d${nextId++}`, name, createdAt: new Date().toISOString(), lastSeenAt: null, lastReadingAt: null, battery: null, band: null, nearby: { at: new Date().toISOString(), devices: [{ address: 'AA:BB', name: 'TICKR 1' }] } };
+      const device = { id: `d${nextId++}`, name, createdAt: new Date().toISOString(), lastSeenAt: null, lastReadingAt: null, battery: null, band: null, paused: false, nearby: { at: new Date().toISOString(), devices: [{ address: 'AA:BB', name: 'TICKR 1' }] } };
       devices.push(device);
       return json(res, 201, { device, token: 'vtl_de-prueba' });
     }
@@ -195,8 +191,8 @@ createServer(async (req, res) => {
   }
   if (req.method === 'PUT' && pathname.startsWith(`${P}/devices/`) && pathname.endsWith('/band')) {
     const device = devices.find((d) => d.id === pathname.split('/').at(-2));
-    const { address } = await readBody(req);
-    device.band = device.nearby.devices.find((b) => b.address === address) ?? null;
+    const { address, name } = await readBody(req);
+    device.band = name ? { address: '', name } : (device.nearby.devices.find((b) => b.address === address) ?? null);
     return json(res, 204);
   }
   if (req.method === 'DELETE' && pathname.startsWith(`${P}/devices/`)) {

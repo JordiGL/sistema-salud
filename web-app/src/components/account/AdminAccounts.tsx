@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { AlertTriangle, Check, Copy, KeyRound, LayoutGrid, Loader2, ShieldCheck, ShieldMinus, ShieldPlus, UserCheck, UserPlus, UserX, X } from 'lucide-react';
+import { AlertTriangle, Check, Copy, KeyRound, LayoutGrid, Loader2, ShieldCheck, ShieldMinus, ShieldPlus, UserCheck, UserPlus, Users, UserX, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { ApiError, adminApi, type Account } from '@/lib/api';
 import { APP_TIME_ZONE } from '@/config/time';
@@ -11,6 +11,7 @@ import { ModulesDialog } from './ModulesDialog';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { SettingsCard } from '@/components/settings/settings-card';
 import { Label } from '@/components/ui/label';
 import { IconAction } from '@/components/ui/icon-action';
 
@@ -110,12 +111,7 @@ export function AdminAccounts({ myId }: { myId: string }) {
     act(() => adminApi.setModule(account.id, module, !account.modules.includes(module)));
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h3 className="font-semibold">{t('title')}</h3>
-        <p className="text-sm text-muted-foreground">{t('hint')}</p>
-      </div>
-
+    <SettingsCard icon={<Users size={18} />} title={t('title')} description={t('hint')}>
       {shown && (
         <div role="status" className="rounded-xl border border-primary/30 bg-primary/5 p-4 space-y-3">
           <p className="text-sm">{t('tempText', { email: shown.email })}</p>
@@ -138,7 +134,7 @@ export function AdminAccounts({ myId }: { myId: string }) {
         </div>
       )}
 
-      <form onSubmit={create} className="grid gap-3 sm:grid-cols-[minmax(0,18rem)_minmax(0,18rem)_auto] sm:items-end sm:justify-start">
+      <form onSubmit={create} className="grid gap-3 sm:grid-cols-2 sm:items-end">
         <div className="space-y-1.5">
           <Label htmlFor="new-account-email">{t('email')}</Label>
           <Input id="new-account-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
@@ -147,7 +143,7 @@ export function AdminAccounts({ myId }: { myId: string }) {
           <Label htmlFor="new-account-name">{t('name')}</Label>
           <Input id="new-account-name" value={name} onChange={(e) => setName(e.target.value)} />
         </div>
-        <Button type="submit" disabled={busy || !email}>
+        <Button type="submit" disabled={busy || !email} className="sm:col-span-2 sm:justify-self-end">
           {busy ? <Loader2 className="animate-spin" /> : <UserPlus size={16} />} {t('create')}
         </Button>
       </form>
@@ -279,7 +275,7 @@ export function AdminAccounts({ myId }: { myId: string }) {
           </p>
         )}
       </ConfirmDialog>
-    </div>
+    </SettingsCard>
   );
 }
 

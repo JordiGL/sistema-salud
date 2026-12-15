@@ -71,7 +71,11 @@ export class DevicesService {
   // --- DESDE LA WEB ---
 
   async list(profileId: string) {
-    return (await this.devices.findByProfile(profileId)).map(publicDevice);
+    const paused = await this.pausedDevices(profileId);
+    return (await this.devices.findByProfile(profileId)).map((d) => ({
+      ...publicDevice(d),
+      paused: paused.includes(d.id),
+    }));
   }
 
   /** El token solo se devuelve aquí: después ya no se puede recuperar. */
@@ -83,7 +87,7 @@ export class DevicesService {
       tokenHash: hashDeviceToken(token),
       createdById: userId,
     });
-    return { device: publicDevice(device), token };
+    return { device: { ...publicDevice(device), paused: false }, token };
   }
 
   async rename(profileId: string, id: string, name: string) {
@@ -94,14 +98,23 @@ export class DevicesService {
     await this.change(profileId, id, { revokedAt: new Date() });
   }
 
-  /** Elige la banda de una base entre las que ve; null: la primera que aparezca. */
-  async chooseBand(profileId: string, id: string, address: string | null) {
+  /**
+   * Elige la banda de una base: una de las que ve (`address`), una escrita a mano (`name`:
+   * parte de su nombre o su código) o, con `address` null, la primera que aparezca.
+   */
+  async chooseBand(
+    profileId: string,
+    id: string,
+    { address, name }: { address?: string | null; name?: string },
+  ) {
     const device = (await this.devices.findByProfile(profileId)).find(
       (d) => d.id === id,
     );
     if (!device) throw new NotFoundException('Base no encontrada');
     let band: Peripheral | null = null;
-    if (address) {
+    if (name?.trim()) {
+      band = { address: '', name: name.trim() };
+    } else if (address) {
       // El nombre es el que ha enviado la base, no lo que diga la petición.
       const seen = (device.nearby as Nearby | null)?.devices ?? [];
       band = seen.find((d) => d.address === address) ?? null;
@@ -139,21 +152,26 @@ export class DevicesService {
     return options;
   }
 
-  /** Hasta cuándo están en pausa los avisos de las bases (null: no lo están). */
-  async getPause(profileId: string): Promise<{ until: string | null }> {
+  /** Bases del perfil con los avisos de su banda en pausa. */
+  private async pausedDevices(profileId: string): Promise<string[]> {
     const stored = (await this.values.getValue(profileId, PAUSE_KEY)) as {
-      until: string | null;
+      devices?: string[];
     } | null;
-    const until = stored?.until;
-    return { until: until && Date.parse(until) > Date.now() ? until : null };
+    return stored?.devices ?? [];
   }
 
-  async pause(profileId: string, minutes: number) {
-    const until = minutes
-      ? new Date(Date.now() + minutes * 60_000).toISOString()
-      : null;
-    await this.values.setValue(profileId, PAUSE_KEY, { until });
-    return { until };
+  /** Pausa los avisos de la banda de una base, hasta que se quite. */
+  async pause(profileId: string, id: string, paused: boolean) {
+    const devices = await this.devices.findByProfile(profileId);
+    if (!devices.some((d) => d.id === id)) {
+      throw new NotFoundException('Base no encontrada');
+    }
+    const others = (await this.pausedDevices(profileId)).filter(
+      (d) => d !== id,
+    );
+    await this.values.setValue(profileId, PAUSE_KEY, {
+      devices: paused ? [...others, id] : others,
+    });
   }
 
   // --- DESDE LA BASE ---
@@ -252,16 +270,16 @@ export class DevicesService {
     }
 
     await this.devices.saveStatus(device.id, { lastSeenAt: new Date() });
-    await this.alert(device.profileId, fresh);
+    await this.alert(device, fresh);
     return result;
   }
 
   /**
    * Reglas de MEJORAS-11 (puntos 6 y 7): nada atrasado y, como mucho, lo más reciente.
-   * La banda solo avisa con `alert`, con la pausa entre avisos y la de ejercicio; el resto
+   * La banda solo avisa con `alert`, con la pausa entre avisos y la puesta a mano; el resto
    * de aparatos, como una medición hecha a mano.
    */
-  private async alert(profileId: string, saved: DeviceMetricDto[]) {
+  private async alert({ id, profileId }: Device, saved: DeviceMetricDto[]) {
     const recent = saved
       .filter((m) => Date.now() - Date.parse(m.createdAt) <= STALE_MS)
       .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
@@ -272,7 +290,8 @@ export class DevicesService {
     );
 
     const band = recent.filter((m) => m.continuous && m.alert);
-    if (band.length === 0 || (await this.getPause(profileId)).until) return;
+    if (band.length === 0) return;
+    if ((await this.pausedDevices(profileId)).includes(id)) return;
     const [{ alertPauseMinutes }, { pulse }] = await Promise.all([
       this.getOptions(profileId),
       this.settings.getThresholds(profileId),

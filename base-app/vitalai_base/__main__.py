@@ -80,7 +80,13 @@ class Base:
         self.save(self.monitor.add(reading, self.last_data))
 
     def wanted(self, address: str, name: str) -> bool:
-        """La elegida en la web, por dirección o por nombre (algunas cambian de dirección)."""
+        """La elegida en la web, por dirección o por nombre (algunas cambian de dirección).
+
+        Escrita a mano no tiene dirección: vale una parte del nombre, o la dirección escrita.
+        """
+        if self.chosen and not self.chosen["address"]:
+            text = self.chosen["name"].lower()
+            return text in name.lower() or text == address.lower()
         if self.chosen:
             return address == self.chosen["address"] or name.lower() == self.chosen["name"].lower()
         local = self.local.band.lower()

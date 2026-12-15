@@ -7,6 +7,7 @@ import { KeyRound } from 'lucide-react';
 import { meApi, type Me } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { AdminAccounts } from './AdminAccounts';
+import { SettingsCard, SettingsColumn, SettingsGrid } from '@/components/settings/settings-card';
 import { PasskeySettings } from './PasskeySettings';
 import { defineAbility } from '@/lib/permissions/abilities';
 
@@ -21,26 +22,25 @@ export function AccountSettings() {
   }, []);
 
   return (
-    <section className="divide-y divide-border">
-      <div className="p-5 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h3 className="font-semibold">{t('changePassword')}</h3>
-          <p className="text-sm text-muted-foreground">
-            {me ? t('signedInAs', { email: me.email }) : t('changePasswordHint')}
-          </p>
-        </div>
-        <Button asChild variant="outline">
-          <Link href={`/${locale}/cambiar-contrasena`}>
-            <KeyRound size={16} /> {t('save')}
-          </Link>
-        </Button>
-      </div>
-      {me && <PasskeySettings userId={me.id} />}
+    <SettingsGrid>
+      <SettingsColumn>
+        <SettingsCard
+          icon={<KeyRound size={18} />}
+          title={t('changePassword')}
+          description={me ? t('signedInAs', { email: me.email }) : t('changePasswordHint')}
+          action={
+            <Button asChild variant="outline">
+              <Link href={`/${locale}/cambiar-contrasena`}>{t('save')}</Link>
+            </Button>
+          }
+        />
+        {me && <PasskeySettings userId={me.id} />}
+      </SettingsColumn>
       {me && defineAbility(me, null).can('read', 'Account') && (
-        <div className="p-5">
+        <SettingsColumn>
           <AdminAccounts myId={me.id} />
-        </div>
+        </SettingsColumn>
       )}
-    </section>
+    </SettingsGrid>
   );
 }

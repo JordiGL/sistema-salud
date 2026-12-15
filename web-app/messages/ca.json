@@ -358,9 +358,11 @@
     "denied": "Les notificacions estan bloquejades per a aquest web. Permet-les a la configuració del navegador i torna a carregar la pàgina."
   },
   "Settings": {
+    "less": "Menys: {name}",
+    "more": "Més: {name}",
     "title": "Configuració",
     "tabs": {
-      "devices": "Base a casa",
+      "devices": "Bases",
       "thresholds": "Llindars",
       "notifications": "Notificacions",
       "appearance": "Aparença",
@@ -428,12 +430,11 @@
     "code": "Codi: {code}"
   },
   "Reminder": {
+    "daysLabel": "Dies sense registres",
+    "hourLabel": "A partir de les",
     "title": "Recordatori",
     "description": "Un avís a tots els dispositius amb notificacions activades si passen uns dies sense cap registre.",
     "enabled": "Activar recordatori",
-    "everyDays": "Avisar si passen",
-    "days": "dies sense registres",
-    "hour": "a partir de les",
     "save": "Desar",
     "saved": "Recordatori desat",
     "error": "No s'ha pogut desar el recordatori",
@@ -506,7 +507,7 @@
       "report": "Informe",
       "thresholds": "Llindars",
       "charts": "Gràfiques",
-      "devices": "Base a casa"
+      "devices": "Bases"
     },
     "moduleDescriptions": {
       "alerts": "Notificacions al mòbil i recordatori diari",
@@ -663,8 +664,9 @@
     "from": "Bluetooth · {name}"
   },
   "Devices": {
-    "band": {"current": "Banda: {name}", "choose": "Tria la banda", "hint": "La base canvia a la que triïs en uns minuts.", "none": "La base no veu cap banda. Posa-te-la i espera un moment.", "auto": "Automàtica", "autoHint": "La primera que trobi", "seen": "Vista {when}", "unseen": "Ara no es veu", "saved": "Banda desada"},
-    "title": "Bases",
+    "description": "Llegeixen la teva banda a casa i envien el pols soles.",
+    "band": {"phone": "Cerca des d'aquí", "noName": "Aquesta banda no diu el nom: escriu-lo a mà", "type": "Escriu el nom o el codi", "typeLabel": "Nom o codi de la banda", "typePlaceholder": "Per exemple, TICKR 5581", "typed": "Escrita a mà", "current": "Pols: {name}", "choose": "Tria la banda", "hint": "La base canvia a la que triïs en uns minuts.", "none": "La base no veu cap banda. Posa-te-la i espera un moment.", "auto": "Automàtica", "autoHint": "La primera que trobi", "seen": "Vista {when}", "unseen": "Ara no es veu", "saved": "Banda desada"},
+    "title": "Les meves bases",
     "add": "Afegir",
     "addTitle": "Afegir base",
     "name": "Nom de la base",
@@ -689,12 +691,9 @@
     "lastReading": "banda llegida {when}",
     "battery": "bateria {percent} %",
     "offline": "La base «{name}» no envia dades des de {when}.",
-    "minutes": "{count, plural, one {# minut} other {# minuts}}",
-    "pause": "Pausar 1 hora",
-    "resume": "Reprendre",
-    "pauseHint": "Pausa els avisos de la banda en fer exercici.",
-    "pausedUntil": "Avisos en pausa fins a les {time}",
+    "pause": "Pausa els avisos",
     "options": {
+      "description": "Quan desa la base les mesures i quan avisa.",
       "title": "Vigilància del pols",
       "historyMinutes": "Desar a l'historial cada",
       "sustainedMinutes": "Avisar després d'estar fora de rang",

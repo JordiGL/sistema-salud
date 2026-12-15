@@ -374,6 +374,8 @@ export interface Device {
   battery: number | null;
   /** Bandas que ve la base, según su último aviso. */
   nearby: { at: string; devices: Peripheral[] } | null;
+  /** Sin avisos de su banda hasta que se quite. */
+  paused: boolean;
   /** Banda elegida; null: la primera que aparezca. */
   band: Peripheral | null;
 }
@@ -399,14 +401,13 @@ export const deviceApi = {
   rename: (id: string, name: string) =>
     httpClient<null>(deviceUrl(`/${encodeURIComponent(id)}`), { method: "PATCH", body: JSON.stringify({ name }) }),
   revoke: (id: string) => httpClient<null>(deviceUrl(`/${encodeURIComponent(id)}`), { method: "DELETE" }),
-  chooseBand: (id: string, address: string | null) =>
-    httpClient<null>(deviceUrl(`/${encodeURIComponent(id)}/band`), { method: "PUT", body: JSON.stringify({ address }) }),
+  chooseBand: (id: string, choice: { address: string | null } | { name: string }) =>
+    httpClient<null>(deviceUrl(`/${encodeURIComponent(id)}/band`), { method: "PUT", body: JSON.stringify(choice) }),
   getOptions: () => httpClient<DeviceOptions>(deviceUrl("/options"), { cache: "no-store" }),
   updateOptions: (options: DeviceOptions) =>
     httpClient<DeviceOptions>(deviceUrl("/options"), { method: "PUT", body: JSON.stringify(options) }),
-  getPause: () => httpClient<{ until: string | null }>(deviceUrl("/pause"), { cache: "no-store" }),
-  pause: (minutes: number) =>
-    httpClient<{ until: string | null }>(deviceUrl("/pause"), { method: "PUT", body: JSON.stringify({ minutes }) }),
+  pause: (id: string, paused: boolean) =>
+    httpClient<null>(deviceUrl(`/${encodeURIComponent(id)}/pause`), { method: "PUT", body: JSON.stringify({ paused }) }),
 };
 
 export const thresholdsApi = {

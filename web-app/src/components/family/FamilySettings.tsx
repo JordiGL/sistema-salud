@@ -9,6 +9,7 @@ import { ApiError, getCurrentContext, profilesApi } from '@/lib/api';
 import type { Profile } from '@/types/profile';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { SettingsCard, SettingsColumn, SettingsGrid } from '@/components/settings/settings-card';
 import { Label } from '@/components/ui/label';
 import { IconAction } from '@/components/ui/icon-action';
 import { MembersDialog } from './MembersDialog';
@@ -91,65 +92,67 @@ export function FamilySettings() {
   }
 
   return (
-    <section className="p-5 space-y-5">
-      <div>
-        <h3 className="font-semibold">{t('title')}</h3>
-        <p className="text-sm text-muted-foreground">{t('hint')}</p>
-      </div>
-
-      <form onSubmit={create} className="flex flex-wrap items-end gap-3">
-        <div className="space-y-1.5 flex-1 min-w-48 sm:max-w-xs">
-          <Label htmlFor="new-profile-name">{t('newProfile')}</Label>
-          <Input
-            id="new-profile-name"
-            value={name}
-            maxLength={60}
-            placeholder={t('namePlaceholder')}
-            onChange={(e) => setName(e.target.value)}
-          />
-        </div>
-        <Button type="submit" disabled={busy || !name.trim()}>
-          {busy ? <Loader2 className="animate-spin" /> : <Plus size={16} />} {t('create')}
-        </Button>
-      </form>
-
-      {profiles === null ? (
-        <Loader2 className="animate-spin text-muted-foreground" />
-      ) : (
-        <ul className="divide-y divide-border rounded-xl border border-border">
-          {profiles.map((profile) => (
-            <MotionItem key={profile.id} id={profile.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
-              <div className="min-w-0">
-                <p className="font-medium truncate">{profile.name}</p>
-                <p className="text-xs text-muted-foreground">{t(`roles.${profile.role}`)}</p>
-              </div>
-              <div className="flex gap-2">
-                <IconAction label={t('members')} onClick={() => setMembersOf(profile)}>
-                  <Users />
-                </IconAction>
-                {abilityFor(profile.role).can('update', 'Measures') && (
-                  <IconAction label={t('measures')} onClick={() => setMeasuresOf(profile)}>
-                    <Ruler />
-                  </IconAction>
-                )}
-                {abilityFor(profile.role).can('update', 'Profile') && (
-                  <IconAction label={t('rename')} onClick={() => setRenaming(profile)}>
-                    <Pencil />
-                  </IconAction>
-                )}
-                <IconAction label={t('leave')} destructive onClick={() => setLeaving(profile)}>
-                  <LogOut />
-                </IconAction>
-                {abilityFor(profile.role).can('delete', 'Profile') && (
-                  <IconAction label={t('delete')} destructive onClick={() => setDeleting(profile)}>
-                    <Trash2 />
-                  </IconAction>
-                )}
-              </div>
-            </MotionItem>
-          ))}
-        </ul>
-      )}
+    <SettingsGrid>
+      <SettingsColumn>
+        <SettingsCard icon={<Users size={18} />} title={t('title')} description={t('hint')}>
+          {profiles === null ? (
+            <Loader2 className="animate-spin text-muted-foreground" />
+          ) : (
+            <ul className="divide-y divide-border rounded-xl border border-border">
+              {profiles.map((profile) => (
+                <MotionItem key={profile.id} id={profile.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
+                  <div className="min-w-0">
+                    <p className="font-medium truncate">{profile.name}</p>
+                    <p className="text-xs text-muted-foreground">{t(`roles.${profile.role}`)}</p>
+                  </div>
+                  <div className="flex gap-2">
+                    <IconAction label={t('members')} onClick={() => setMembersOf(profile)}>
+                      <Users />
+                    </IconAction>
+                    {abilityFor(profile.role).can('update', 'Measures') && (
+                      <IconAction label={t('measures')} onClick={() => setMeasuresOf(profile)}>
+                        <Ruler />
+                      </IconAction>
+                    )}
+                    {abilityFor(profile.role).can('update', 'Profile') && (
+                      <IconAction label={t('rename')} onClick={() => setRenaming(profile)}>
+                        <Pencil />
+                      </IconAction>
+                    )}
+                    <IconAction label={t('leave')} destructive onClick={() => setLeaving(profile)}>
+                      <LogOut />
+                    </IconAction>
+                    {abilityFor(profile.role).can('delete', 'Profile') && (
+                      <IconAction label={t('delete')} destructive onClick={() => setDeleting(profile)}>
+                        <Trash2 />
+                      </IconAction>
+                    )}
+                  </div>
+                </MotionItem>
+              ))}
+            </ul>
+          )}
+        </SettingsCard>
+      </SettingsColumn>
+      <SettingsColumn>
+        <SettingsCard icon={<Plus size={18} />} title={t('newProfile')}>
+          <form onSubmit={create} className="flex flex-wrap items-end gap-3">
+            <div className="space-y-1.5 flex-1 min-w-48">
+              <Label htmlFor="new-profile-name" className="sr-only">{t('newProfile')}</Label>
+              <Input
+                id="new-profile-name"
+                value={name}
+                maxLength={60}
+                placeholder={t('namePlaceholder')}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </div>
+            <Button type="submit" disabled={busy || !name.trim()}>
+              {busy ? <Loader2 className="animate-spin" /> : <Plus size={16} />} {t('create')}
+            </Button>
+          </form>
+        </SettingsCard>
+      </SettingsColumn>
 
       <MembersDialog profile={membersOf} onClose={() => setMembersOf(null)} />
       <ConfirmDialog
@@ -182,6 +185,6 @@ export function FamilySettings() {
           reload();
         }}
       />
-    </section>
+    </SettingsGrid>
   );
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { Check, Monitor, Moon, Sun } from 'lucide-react';
+import { Check, Contrast, Image as ImageIcon, Languages, Monitor, Moon, Palette, Sun, SunMoon } from 'lucide-react';
 import { useTheme } from '@/components/theme-provider';
 import { LOCALES, type Locale } from '@/config/locales';
 import { useSwitchLocale } from '@/components/locale-provider';
@@ -9,19 +9,21 @@ import { BACKGROUNDS } from '@/config/background';
 import { ACCENTS } from '@/config/accent';
 import { TONES } from '@/config/tone';
 import { Segmented } from '@/components/ui/segmented';
+import { SettingsCard, SettingsColumn, SettingsGrid } from './settings-card';
 
-// Los tres selectores de una opción, con el mismo aspecto.
+// Los tres selectores de una opción, con el mismo aspecto: al lado del título, con el ancho justo.
+// En el móvil bajan debajo y lo ocupan todo, para tocarlos bien.
 const SELECTOR = {
   variant: 'primary',
-  className: 'bg-background',
-  optionClassName: 'h-9 gap-2 px-4 text-sm font-bold rounded-sm',
+  className: 'w-full bg-background sm:w-auto',
+  optionClassName: 'h-9 flex-1 gap-2 px-2 sm:flex-none sm:px-3 text-sm font-bold rounded-sm',
   indicatorClassName: 'rounded-sm',
 } as const;
 
 const THEME_OPTIONS = [
-  { value: 'system', Icon: Monitor },
   { value: 'light', Icon: Sun },
   { value: 'dark', Icon: Moon },
+  { value: 'system', Icon: Monitor },
 ] as const;
 
 /** Idioma, tema (los dos están también en la barra lateral), tono, color y fondo. */
@@ -32,59 +34,52 @@ export function AppearanceSettings() {
   const switchLocale = useSwitchLocale();
 
   return (
-    <section className="divide-y divide-border">
-      <div className="p-5 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h3 className="font-semibold">{t('language')}</h3>
-          <p className="text-sm text-muted-foreground">{t('languageHint')}</p>
-        </div>
-        <Segmented
-          {...SELECTOR}
-          label={t('language')}
-          value={locale}
-          onChange={(code) => switchLocale(code as Locale)}
-          options={LOCALES.map((code) => ({ value: code, label: t(`languages.${code}`) }))}
+    <SettingsGrid>
+      <SettingsColumn>
+      <SettingsCard icon={<Languages size={18} />} title={t('language')} description={t('languageHint')}
+          compact
+          action={
+            <Segmented
+              {...SELECTOR}
+              label={t('language')}
+              value={locale}
+              onChange={(code) => switchLocale(code as Locale)}
+              options={LOCALES.map((code) => ({ value: code, label: code.toUpperCase(), title: t(`languages.${code}`) }))}
+            />
+          }
         />
-      </div>
 
-      <div className="p-5 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h3 className="font-semibold">{t('theme')}</h3>
-          <p className="text-sm text-muted-foreground">{t('themeHint')}</p>
-        </div>
-        <Segmented
-          {...SELECTOR}
-          label={t('theme')}
-          value={preference}
-          onChange={setTheme}
-          className="w-full bg-background sm:w-auto"
-          optionClassName={`${SELECTOR.optionClassName} max-sm:px-1 max-sm:[&>svg]:hidden`}
-          options={THEME_OPTIONS.map(({ value, Icon }) => ({ value, label: <><Icon size={16} /> {t(`themes.${value}`)}</> }))}
+      <SettingsCard icon={<SunMoon size={18} />} title={t('theme')} description={t('themeHint')}
+          compact
+          action={
+            <Segmented
+              {...SELECTOR}
+              label={t('theme')}
+              value={preference}
+              onChange={setTheme}
+              options={THEME_OPTIONS.map(({ value, Icon }) => ({ value, label: <Icon size={16} />, title: t(`themes.${value}`) }))}
+            />
+          }
         />
-      </div>
 
-      <div className="p-5 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h3 className="font-semibold">{t('tone')}</h3>
-          <p className="text-sm text-muted-foreground">{t('toneHint')}</p>
-        </div>
-        <Segmented
-          {...SELECTOR}
-          label={t('tone')}
-          value={tone}
-          onChange={setTone}
-          className="w-full bg-background sm:w-auto"
-          optionClassName={`${SELECTOR.optionClassName} max-sm:px-1`}
-          options={TONES.map((name) => ({ value: name, label: t(`tones.${name}`) }))}
+      <SettingsCard icon={<Contrast size={18} />} title={t('tone')} description={t('toneHint')}
+          compact
+          action={
+            <Segmented
+              {...SELECTOR}
+              label={t('tone')}
+              value={tone}
+              onChange={setTone}
+              optionClassName={`${SELECTOR.optionClassName} max-sm:px-1`}
+              options={TONES.map((name) => ({ value: name, label: t(`tones.${name}`) }))}
+            />
+          }
         />
-      </div>
+      </SettingsColumn>
 
-      <div className="p-5 space-y-4">
-        <div>
-          <h3 className="font-semibold">{t('accent')}</h3>
-          <p className="text-sm text-muted-foreground">{t('accentHint')}</p>
-        </div>
-        <div className="grid grid-cols-4 gap-3 sm:grid-cols-8">
+      <SettingsColumn>
+      <SettingsCard icon={<Palette size={18} />} title={t('accent')} description={t('accentHint')}>
+        <div className="grid grid-cols-4 gap-3">
           {ACCENTS.map((name) => (
             <button
               key={name}
@@ -106,13 +101,9 @@ export function AppearanceSettings() {
             </button>
           ))}
         </div>
-      </div>
+      </SettingsCard>
 
-      <div className="p-5 space-y-4">
-        <div>
-          <h3 className="font-semibold">{t('background')}</h3>
-          <p className="text-sm text-muted-foreground">{t('backgroundHint')}</p>
-        </div>
+      <SettingsCard icon={<ImageIcon size={18} />} title={t('background')} description={t('backgroundHint')}>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {BACKGROUNDS.map((name) => (
             <button
@@ -134,7 +125,8 @@ export function AppearanceSettings() {
             </button>
           ))}
         </div>
-      </div>
-    </section>
+      </SettingsCard>
+      </SettingsColumn>
+    </SettingsGrid>
   );
 }
