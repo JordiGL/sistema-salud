@@ -60,6 +60,24 @@ export class SeenDto {
   name!: string;
 }
 
+/** La batería de un dispositivo, leída por la base. */
+export class BatteryDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(64)
+  address!: string;
+
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(60)
+  name!: string;
+
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  level!: number;
+}
+
 /** El aparato que se añade: la dirección de uno que la base ve, o un texto. */
 export class AddPeripheralDto {
   @IsOptional()
@@ -87,9 +105,18 @@ export class HeartbeatDto {
   @IsDateString()
   lastReadingAt?: string;
 
+  /** Solo las bases sin actualizar: la batería de su banda. */
   @IsOptional()
   @IsInt()
   @Min(0)
   @Max(100)
   battery?: number;
+
+  /** La batería de cada dispositivo que la informa. */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @ValidateNested({ each: true })
+  @Type(() => BatteryDto)
+  batteries?: BatteryDto[];
 }

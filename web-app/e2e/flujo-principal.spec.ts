@@ -419,6 +419,17 @@ test('perfiles: crear un perfil y darle acceso a otra cuenta', async ({ page }) 
 
 test('medidas: lo que el perfil no lleva desaparece de la pantalla', async ({ page }) => {
   await login(page);
+  // Sin ningún registro de una medida, no tiene pantalla en el menú: se pone uno de CA-125.
+  await expect(page.getByRole('button', { name: 'CA125' })).toHaveCount(0);
+  const ca125Id = await page.evaluate(async () => {
+    const response = await fetch('/api/backend/profiles/p1/metrics', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ createdAt: new Date().toISOString(), ca125: 20 }),
+    });
+    return ((await response.json()) as { id: string }).id;
+  });
+  await page.reload();
   await expect(page.getByRole('button', { name: 'CA125' }).first()).toBeAttached();
   await page.getByRole('button', { name: 'Ajustes' }).click();
   await page.getByRole('tab', { name: 'Perfiles' }).click();
@@ -441,6 +452,20 @@ test('medidas: lo que el perfil no lleva desaparece de la pantalla', async ({ pa
   await row.getByRole('button', { name: 'Medidas' }).click();
   await dialog.getByRole('switch', { name: 'CA-125' }).click();
   await expect(dialog.getByRole('switch', { name: 'CA-125' })).toBeChecked();
+  await page.evaluate((id) => fetch(`/api/backend/profiles/p1/metrics/${id}`, { method: 'DELETE' }), ca125Id);
+});
+
+test('el menú solo lleva las gráficas de las medidas con registros', async ({ page }) => {
+  await login(page);
+  const menu = page.locator('aside');
+  // El registro de prueba tiene tensión, pulso y oxígeno; no tiene peso ni CA-125.
+  for (const name of ['Tensión', 'Pulso', 'Oxígeno']) await expect(menu.getByRole('button', { name })).toBeVisible();
+  for (const name of ['Peso', 'CA125']) await expect(menu.getByRole('button', { name })).toHaveCount(0);
+
+  // Una dirección a una gráfica sin registros abre Registros y se corrige.
+  await page.goto('/es?seccion=peso');
+  await expect(page).toHaveTitle(/^Registros/);
+  await expect(page).not.toHaveURL(/seccion=/);
 });
 
 test('con varios perfiles se elige cuál se ve y el informe lleva su nombre', async ({ page }) => {
@@ -463,7 +488,7 @@ test('con varios perfiles se elige cuál se ve y el informe lleva su nombre', as
   await expect(page).toHaveURL(/perfil=p1/);
   await page.getByRole('combobox', { name: 'Perfil abierto' }).click();
   await page.getByRole('option', { name: 'Tío' }).click();
-  await expect(page).toHaveURL(/perfil=(?!p1)/);
+  await expect(page).toHaveURL(/perfil=(?!p1(?:&|$))/);
   await expect(page.getByRole('cell', { name: /118.*76/ })).toHaveCount(0);
 
   // Se recuerda el último abierto.
@@ -494,8 +519,9 @@ test('el título de la pestaña dice la pantalla y cambiar de perfil la mantiene
   // Cambiar de perfil mantiene la gráfica.
   await page.getByRole('combobox', { name: 'Perfil abierto' }).click();
   await page.getByRole('option', { name: 'Sobrino' }).click();
-  await expect(page).toHaveURL(/perfil=(?!p1)[^&]+&seccion=pulso/);
-  await expect(page).toHaveTitle('Pulso (BPM) · Sobrino · Vitalai');
+  // Un perfil nuevo no tiene registros de pulso: sin su gráfica, se abre Registros.
+  await expect(page).toHaveTitle('Registros · Sobrino · Vitalai');
+  await expect(page).not.toHaveURL(/seccion=pulso/);
 
   // Una pantalla que no existe se corrige en la dirección.
   await page.goto('/es?perfil=p1&seccion=nada');
@@ -551,7 +577,7 @@ test('en el móvil, con varios perfiles, se ve cuál está abierto sin abrir el 
   // Elegir el otro cierra la hoja y cambia de perfil, sin abrir el menú.
   await header.getByRole('button', { name: 'Perfil abierto' }).click();
   await sheet.getByRole('button', { name: /Primo/ }).click();
-  await expect(page).toHaveURL(/perfil=(?!p1)/);
+  await expect(page).toHaveURL(/perfil=(?!p1(?:&|$))/);
   await expect(header.getByRole('button', { name: 'Perfil abierto' })).toContainText('Primo');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
@@ -796,14 +822,14 @@ test('medir el pulso con una banda Bluetooth rellena el formulario y guarda su o
   await expect(about).toBeHidden();
   await page.getByTitle('Informe para el médico (PDF)').click();
   await page.getByRole('button', { name: 'Generar', exact: true }).click();
-  await expect(page.getByText(/con un aparato \(H6M 123\)/)).toBeVisible();
+  await expect(page.getByText(/con un dispositivo \(H6M 123\)/)).toBeVisible();
 });
 
 test('base en casa: añadirla muestra el token una vez, se le añaden aparatos, se ajusta y se revoca', async ({ page }) => {
   await login(page);
   await page.goto('/es?seccion=ajustes&pestana=base');
-  await page.getByRole('button', { name: 'Añadir' }).click();
-  const add = page.getByRole('dialog', { name: 'Añadir base' });
+  await page.getByRole('button', { name: 'Nueva base' }).click();
+  const add = page.getByRole('dialog', { name: 'Nueva base' });
   await add.getByLabel('Nombre de la base').fill('Salón');
   await add.getByRole('button', { name: 'Añadir' }).click();
   await expect(page.getByTestId('device-token')).toHaveText('vtl_de-prueba');
@@ -811,19 +837,23 @@ test('base en casa: añadirla muestra el token una vez, se le añaden aparatos, 
   await expect(page.getByRole('list', { name: 'Mis bases' })).toContainText('Salón');
   await expect(page.getByText('vtl_de-prueba')).toHaveCount(0);
 
-  const aparatos = page.getByRole('list', { name: 'Aparatos de Salón' });
-  await expect(page.getByText('La base no lee nada: añade un aparato.')).toBeVisible();
-  const addPeripheral = page.getByRole('button', { name: 'Añadir aparato' });
+  const aparatos = page.getByRole('list', { name: 'Dispositivos de Salón' });
+  await expect(page.getByText('La base no lee nada: añade un dispositivo.')).toBeVisible();
+  const addPeripheral = page.getByRole('button', { name: 'Añadir dispositivo' });
   await addPeripheral.click();
   await page.getByRole('dialog').getByRole('button', { name: /BP 7.*Tensiómetro/ }).click();
   await expect(aparatos).toContainText('BP 7');
   await addPeripheral.click();
   await page.getByRole('dialog').getByRole('button', { name: /TICKR 1/ }).click();
   await expect(aparatos).toContainText('TICKR 1');
+  // La batería va con la banda, no con la base ni con el tensiómetro.
+  await expect(aparatos.getByRole('listitem').filter({ hasText: 'TICKR 1' })).toContainText('batería 36 %');
+  await expect(aparatos.getByRole('listitem').filter({ hasText: 'BP 7' })).not.toContainText('batería');
+  await expect(page.getByRole('list', { name: 'Mis bases' }).locator('> li > div').first()).not.toContainText('batería');
 
   await addPeripheral.click();
   await page.getByRole('button', { name: 'Escribir nombre o código' }).click();
-  await page.getByLabel('Nombre o código del aparato').fill('5581');
+  await page.getByLabel('Nombre o código del dispositivo').fill('5581');
   await page.getByRole('dialog').getByRole('button', { name: 'Añadir' }).click();
   await expect(aparatos).toContainText('Tipo por detectar');
 
@@ -839,11 +869,11 @@ test('base en casa: añadirla muestra el token una vez, se le añaden aparatos, 
   await page.getByRole('dialog').getByRole('button', { name: 'Quitar' }).click();
   await expect(aparatos).not.toContainText('Omron M7');
 
-  await expect(page.getByRole('button', { name: 'Copiar el código A1B2C3' })).toBeVisible();
-  await page.getByRole('button', { name: 'Cambiar wifi' }).click();
-  const wifi = page.getByRole('dialog', { name: 'Cambiar la wifi de Salón' });
+  await page.getByRole('button', { name: 'Opciones de Salón' }).click();
+  const wifi = page.getByRole('dialog', { name: 'Opciones de Salón' });
+  await expect(wifi.getByRole('button', { name: 'Copiar el código A1B2C3' })).toBeVisible();
   await expect(wifi).toContainText('Escribe el código A1B2C3');
-  await wifi.getByRole('button', { name: 'Cambiar', exact: true }).click();
+  await wifi.getByRole('button', { name: 'Cambiar wifi' }).click();
   await expect(page.getByText('Pedido: la base abrirá su red en unos minutos')).toBeVisible();
 
   await page.getByRole('button', { name: 'Más: Avisar tras estar fuera de rango' }).click();

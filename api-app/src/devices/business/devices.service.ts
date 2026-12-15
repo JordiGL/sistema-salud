@@ -271,6 +271,7 @@ export class DevicesService {
     status: {
       lastReadingAt?: string;
       battery?: number;
+      batteries?: { address: string; name: string; level: number }[];
       nearby?: (Omit<Seen, 'type'> & Partial<Pick<Seen, 'type'>>)[];
     },
   ) {
@@ -291,10 +292,37 @@ export class DevicesService {
         ? { nearby: { at: new Date().toISOString(), devices: nearby } }
         : {}),
     });
-    const typed = nearby && withTypes(peripheralsOf(device), nearby);
+    let list = peripheralsOf(device);
+    let changed = false;
+    const typed = nearby && withTypes(list, nearby);
     if (typed) {
-      await this.devices.setPeripherals(device.id, typed);
-      device.peripherals = typed as unknown as Device['peripherals'];
+      list = typed;
+      changed = true;
+    }
+    const low: { name: string; level: number }[] = [];
+    if (status.batteries) {
+      list = list.map((p) => {
+        const reported = status.batteries!.find((b) => isSame(p, b));
+        if (!reported || reported.level === p.battery) return p;
+        changed = true;
+        // Una sola vez, al bajar del límite.
+        const wasFine = p.battery == null || p.battery > LOW_BATTERY;
+        if (reported.level <= LOW_BATTERY && wasFine) {
+          low.push({ name: p.name, level: reported.level });
+        }
+        return { ...p, battery: reported.level };
+      });
+    }
+    if (changed) {
+      await this.devices.setPeripherals(device.id, list);
+      device.peripherals = list as unknown as Device['peripherals'];
+    }
+    for (const { name, level } of low) {
+      await this.notifications.sendToProfile(
+        device.profileId,
+        'alerts',
+        (locale, profile) => buildBatteryMessage(level, locale, profile, name),
+      );
     }
     // Una sola vez, al bajar del límite.
     const { battery } = status;

@@ -395,6 +395,8 @@ export interface Peripheral {
   address: string;
   name: string;
   paused: boolean;
+  /** Batería (%) si el dispositivo la informa. */
+  battery?: number | null;
 }
 
 export interface DeviceOptions {

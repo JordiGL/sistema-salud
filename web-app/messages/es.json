@@ -204,7 +204,7 @@
     "danger": "Alerta"
   },
   "Report": {
-    "fromDevice": "{count, plural, one {# medición del periodo se tomó} other {# mediciones del periodo se tomaron}} con un aparato ({devices}).",
+    "fromDevice": "{count, plural, one {# medición del periodo se tomó} other {# mediciones del periodo se tomaron}} con un dispositivo ({devices}).",
     "button": "Informe",
     "buttonTitle": "Informe para el médico (PDF)",
     "dialogTitle": "Informe para el médico",
@@ -515,7 +515,7 @@
       "report": "Informe para el médico en PDF",
       "thresholds": "Ver y cambiar los límites de aviso y alerta",
       "charts": "Pestañas Tensión, Pulso, Oxígeno…",
-      "devices": "Aparatos que envían las mediciones solos"
+      "devices": "Dispositivos que envían las mediciones solos"
     },
     "modulesOf": "Módulos de {name}",
     "cancel": "Cancelar",
@@ -657,17 +657,17 @@
     "keepStill": "Quédate quieto: quedan {seconds} s",
     "noContact": "Ajusta la banda: no toca la piel",
     "noSignal": "No llega ninguna lectura. Revisa la banda.",
-    "failed": "No se ha podido conectar con el aparato",
+    "failed": "No se ha podido conectar con el dispositivo",
     "lost": "Se ha perdido la conexión",
     "retry": "Repetir",
     "cancel": "Cancelar",
     "from": "Bluetooth · {name}"
   },
   "Devices": {
-    "description": "Leen tus aparatos en casa y envían las mediciones solas.",
+    "description": "Leen tus dispositivos en casa y envían las mediciones solas.",
     "title": "Mis bases",
     "add": "Añadir",
-    "addTitle": "Añadir base",
+    "addTitle": "Nueva base",
     "name": "Nombre de la base",
     "namePlaceholder": "Casa",
     "rename": "Cambiar nombre",
@@ -697,19 +697,20 @@
       "historyMinutes": "Guardar en el historial cada",
       "sustainedMinutes": "Avisar tras estar fuera de rango",
       "alertPauseMinutes": "Tiempo mínimo entre avisos",
-      "offlineNotify": "Avisar si la base se desconecta"
+      "offlineNotify": "Avisar si la base se desconecta",
+      "baseOptions": "Opciones de {name}"
     },
     "peripherals": {
-      "listLabel": "Aparatos de {name}",
-      "add": "Añadir aparato",
+      "listLabel": "Dispositivos de {name}",
+      "add": "Añadir dispositivo",
       "hint": "La base se conecta sola cuando lo ve.",
-      "none": "La base no ve aparatos nuevos. Enciéndelo o póntelo y espera un momento.",
+      "none": "La base no ve dispositivos nuevos. Enciéndelo o póntelo y espera un momento.",
       "phone": "Buscar desde aquí",
-      "noName": "Ese aparato no dice su nombre: escríbelo a mano",
+      "noName": "Ese dispositivo no dice su nombre: escríbelo a mano",
       "type": "Escribir nombre o código",
-      "typeLabel": "Nombre o código del aparato",
+      "typeLabel": "Nombre o código del dispositivo",
       "typePlaceholder": "Por ejemplo, TICKR 5581",
-      "added": "Aparato añadido",
+      "added": "Dispositivo añadido",
       "seen": "Visto {when}",
       "unseen": "Ahora no se ve",
       "unknownType": "Tipo por detectar",
@@ -722,20 +723,19 @@
         "oximeter": "Pulsioxímetro",
         "scale": "Báscula"
       },
-      "empty": "La base no lee nada: añade un aparato."
+      "empty": "La base no lee nada: añade un dispositivo."
     },
     "wifi": {
-      "title": "Wifi de la base",
       "code": "Código:",
       "copy": "Copiar el código {code}",
       "change": "Cambiar wifi",
-      "dialogTitle": "Cambiar la wifi de {name}",
       "warning": "La base se desconectará y abrirá la red «Vitalai base» unos 10 minutos. Puede tardar hasta 5 minutos en hacerlo y, sin internet, no enviará mediciones hasta que alguien ponga la wifi nueva.",
-      "confirm": "Cambiar",
       "requested": "Pedido: la base abrirá su red en unos minutos",
       "step1": "Conecta un móvil, junto a la base, a la red «Vitalai base». Es abierta.",
       "step2": "Si no se abre sola la página, entra en http://10.42.0.1",
-      "step3": "Escribe el código {code}, elige la wifi y pon su contraseña."
-    }
+      "step3": "Escribe el código {code}, elige la wifi y pon su contraseña.",
+      "section": "Wifi"
+    },
+    "newBase": "Nueva base"
   }
 }

@@ -18,7 +18,7 @@ import { ProfileProvider } from '@/components/profiles/profile-context';
 import { abilityFor } from '@/components/profiles/use-ability';
 import { AuthorsProvider } from '@/components/profiles/authors-context';
 import { PROFILE_COOKIE } from '@/lib/profile-choice';
-import { onlyMeasures, type Measure } from '@/lib/measures';
+import { measuresWithData, onlyMeasures, type Measure } from '@/lib/measures';
 import { LAYER_KEY } from '@/lib/close-on-back';
 import { ProfileSheet } from '@/components/profiles/ProfileSheet';
 import { NEW_ENTRY_PARAM, SECTION_PARAM, SETTINGS_TAB_PARAM, parseSection, sectionValue } from '@/lib/section';
@@ -115,11 +115,15 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
   const [events, setEvents] = useState<HealthEvent[]>(initialEvents);
   const [older, setOlder] = useState(initialOlderMetrics);
   const [loadingOlder, setLoadingOlder] = useState(false);
+  // Solo tienen pantalla en el menú las medidas con algún registro. Se mantiene la misma lista
+  // mientras no cambie, para no repetir los efectos que dependen de ella.
+  const chartKey = measuresWithData(allMetrics, measures, older).join(',');
+  const chartMeasures = useMemo(() => (chartKey ? (chartKey.split(',') as Measure[]) : []), [chartKey]);
 
   const [menuOpen, setMenuOpen] = useState(false);
   // Móvil: hoja para elegir el perfil.
   const [profilesOpen, setProfilesOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<DashboardTab>(parseSection(initialSection, measures, modules));
+  const [activeTab, setActiveTab] = useState<DashboardTab>(parseSection(initialSection, chartMeasures, modules));
   // Pantalla en la que se estaba antes de abrir Umbrales, para volver al pulsar otra vez.
   const [previousTab, setPreviousTab] = useState<DashboardTab>('history');
 
@@ -192,7 +196,7 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
         return;
       }
       const value = new URL(window.location.href).searchParams.get(SECTION_PARAM);
-      const target = parseSection(value, measures, modules);
+      const target = parseSection(value, chartMeasures, modules);
       const { activeTab: current, thresholdsDirty: dirty } = latest.current;
       if (current === 'settings' && dirty && target !== 'settings') {
         // «Atrás» no se puede impedir: se deshace y se pregunta.
@@ -206,7 +210,7 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
     fromUrl();
     window.addEventListener('popstate', fromUrl);
     return () => window.removeEventListener('popstate', fromUrl);
-  }, [measures, modules]);
+  }, [chartMeasures, modules]);
   // Tarjetas o tabla: se recuerda en el dispositivo (en móvil empieza con tarjetas).
   const [viewMode, setViewMode] = useViewMode();
   const [showFilters, setShowFilters] = useState(false);
@@ -387,12 +391,12 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
   useEffect(() => {
     const url = new URL(window.location.href);
     const asked = url.searchParams.get(SECTION_PARAM);
-    if (asked && sectionValue(parseSection(asked, measures, modules)) !== asked) {
+    if (asked && sectionValue(parseSection(asked, chartMeasures, modules)) !== asked) {
       url.searchParams.delete(SECTION_PARAM);
       url.searchParams.delete(SETTINGS_TAB_PARAM);
       window.history.replaceState(window.history.state, '', url.pathname + url.search);
     }
-  }, [measures, modules]);
+  }, [chartMeasures, modules]);
 
   return (
     <ModulesProvider modules={modules}>
@@ -409,6 +413,7 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
           activeTab={activeTab}
           setActiveTab={changeTab}
           onLogout={handleLogout}
+          chartMeasures={chartMeasures}
         />
       </aside>
 
@@ -425,6 +430,7 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
               activeTab={activeTab}
               setActiveTab={changeTab}
               onLogout={handleLogout}
+              chartMeasures={chartMeasures}
             />
 
             <div className="flex min-w-0 flex-1 items-center justify-between gap-3">

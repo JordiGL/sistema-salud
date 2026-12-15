@@ -103,21 +103,27 @@ export function buildAlertMessage(
   };
 }
 
-const BATTERY: Record<NotificationLocale, (percent: number) => string> = {
-  es: (n) => `A la banda le queda poca batería (${n} %).`,
-  ca: (n) => `A la banda li queda poca bateria (${n} %).`,
+const BATTERY: Record<
+  NotificationLocale,
+  (percent: number, device?: string) => string
+> = {
+  es: (n, device) =>
+    `${device ? `A «${device}»` : 'A la banda'} le queda poca batería (${n} %).`,
+  ca: (n, device) =>
+    `${device ? `A «${device}»` : 'A la banda'} li queda poca bateria (${n} %).`,
 };
 
 export function buildBatteryMessage(
   percent: number,
   locale: NotificationLocale,
   profile: ProfileLabel,
+  device?: string,
 ): PushPayload {
   return {
     title: `${TEXTS[locale].warning} · ${profile.name ?? 'Vitalai'}`,
-    body: BATTERY[locale](percent),
+    body: BATTERY[locale](percent, device),
     url: profileUrl(locale, profile),
-    tag: `battery-${profile.id}`,
+    tag: `battery-${profile.id}${device ? `-${device}` : ''}`,
   };
 }
 

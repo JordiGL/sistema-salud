@@ -37,6 +37,8 @@ export interface Peripheral {
   name: string;
   /** Sin avisos de sus mediciones hasta que se quite. */
   paused: boolean;
+  /** Batería (%) según lo último que leyó la base; null o ausente: no la informa. */
+  battery?: number | null;
 }
 
 export interface Nearby {

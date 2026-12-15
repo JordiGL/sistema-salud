@@ -23,7 +23,9 @@ export function PeripheralList({ device, canEdit, busy, onPause, onRemove, onAdd
   const detail = (peripheral: Peripheral) => {
     const seen = device.nearby?.devices.some((s) => isSame(peripheral, s));
     const type = peripheral.type ? t(`peripherals.types.${peripheral.type}`) : t('peripherals.unknownType');
-    return `${type} · ${seen ? t('peripherals.seen', { when: ago(device.nearby!.at, locale) }) : t('peripherals.unseen')}`;
+    const state = seen ? t('peripherals.seen', { when: ago(device.nearby!.at, locale) }) : t('peripherals.unseen');
+    const { battery } = peripheral;
+    return [type, state, battery != null && t('battery', { percent: battery })].filter(Boolean).join(' · ');
   };
 
   const row = (peripheral: Peripheral) => {

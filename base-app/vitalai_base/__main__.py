@@ -30,6 +30,7 @@ NEARBY_SECONDS = 10
 SEARCH_SECONDS = 5
 #: Banda conectada pero sin ninguna notificación: se vuelve a conectar.
 SILENCE_SECONDS = 60
+BATTERY_SECONDS = 30 * 60  # cada cuánto se vuelve a leer la batería de una banda conectada
 RETRY_SECONDS = 10
 #: Sin wifi durante este tiempo, la base abre su red para que se ponga otra.
 NO_WIFI_SECONDS = 90
@@ -96,7 +97,8 @@ class Base:
         self.tasks: set[asyncio.Task] = set()
         # El adaptador no admite dos búsquedas a la vez, ni conectar mientras busca.
         self.radio = asyncio.Lock()
-        self.battery: int | None = None
+        # Batería (%) de cada dispositivo que la informa, por dirección.
+        self.batteries: dict[str, tuple[str, int]] = {}
         self.last_reading: float | None = None
         self.synced = False
 
@@ -214,12 +216,15 @@ class Base:
             try:
                 log.info("Conectado: %s", name)
                 await self.subscribe(client, kind, on_data)
-                if kind == HEART:
-                    await self.read_battery(client)
+                await self.read_battery(client, address, name)
                 started = last_data = time.time()
+                battery_at = started
                 # También se suelta si en la web se quita.
                 while client.is_connected and self.wanted(address, name):
                     quiet = time.time() - last_data
+                    if kind == HEART and time.time() - battery_at >= BATTERY_SECONDS:
+                        battery_at = time.time()
+                        await self.read_battery(client, address, name)
                     if kind == HEART and quiet >= SILENCE_SECONDS:
                         break
                     if kind != HEART and (quiet >= IDLE_SECONDS or
@@ -250,12 +255,14 @@ class Base:
             await client.pair()
             await client.start_notify(available, on_data)
 
-    async def read_battery(self, client) -> None:
+    async def read_battery(self, client, address: str, name: str) -> None:
         try:
-            self.battery = (await client.read_gatt_char(BATTERY_LEVEL))[0]
-            log.info("Batería de la banda: %s %%", self.battery)
-        except Exception:  # no todas la informan
-            self.battery = None
+            level = (await client.read_gatt_char(BATTERY_LEVEL))[0]
+        except Exception:  # no todos la informan
+            return
+        if 0 <= level <= 100:
+            self.batteries[address] = (name, level)
+            log.info("Batería de %s: %s %%", name, level)
 
     async def watch_wifi(self) -> None:
         """Abre la red de la base cuando no hay wifi o cuando se pide desde la web."""
@@ -295,8 +302,9 @@ class Base:
                 body = {}
                 if self.last_reading:
                     body["lastReadingAt"] = iso(self.last_reading)
-                if self.battery is not None:
-                    body["battery"] = self.battery
+                if self.batteries:
+                    body["batteries"] = [{"address": a, "name": n, "level": v}
+                                         for a, (n, v) in list(self.batteries.items())[:20]]
                 try:
                     body["nearby"] = await self.nearby()
                 except Exception as error:  # sin la lista, el aviso va igual

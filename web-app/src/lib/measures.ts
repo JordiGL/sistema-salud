@@ -19,6 +19,16 @@ export function isMeasure(value: string): value is Measure {
 }
 
 /**
+ * Medidas de las que hay algún registro: solo esas tienen pantalla en el menú. `older` son los
+ * registros de pulso de una base que aún no se han cargado.
+ */
+export function measuresWithData(metrics: Metric[], measures: readonly Measure[], older = 0): Measure[] {
+  return measures.filter(
+    (m) => (m === 'pulse' && older > 0) || metrics.some((metric) => metric[m] != null && metric[m] !== ''),
+  );
+}
+
+/**
  * Quita de los registros las medidas que el perfil ya no lleva (desactivarlas no borra
  * nada), y los registros que se quedan sin ninguna.
  */

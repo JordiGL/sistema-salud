@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { Activity, Bluetooth, Copy, Wifi, KeyRound, Loader2, Pencil, Plus, Router, Save, Trash2 } from 'lucide-react';
+import { Activity, Bluetooth, Copy, Wifi, KeyRound, Loader2, Pencil, Plus, Router, Save, Settings as SettingsIcon, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Input } from '@/components/ui/input';
@@ -14,7 +14,6 @@ import { deviceApi, type Device, type DeviceOptions, type Peripheral } from '@/l
 import { ago, isOffline } from './last-seen';
 import { AddPeripheralDialog } from './AddPeripheralDialog';
 import { PeripheralList } from './PeripheralList';
-import { WifiRow } from './WifiRow';
 
 /** Minutos: mínimo, máximo (los de la API) y salto de los botones − y +. */
 const STEPS = {
@@ -39,7 +38,7 @@ type Dialog =
   | { type: 'revoke'; device: Device }
   | { type: 'token'; token: string }
   | { type: 'typed'; device: Device }
-  | { type: 'wifi'; device: Device }
+  | { type: 'options'; device: Device }
   | { type: 'remove'; device: Device; peripheral: Peripheral }
   | null;
 
@@ -199,7 +198,7 @@ export function DeviceSettings() {
           action={
             canEdit && (
               <Button variant="outline" onClick={() => open({ type: 'add' })} className="gap-2">
-                <Plus size={16} /> {t('add')}
+                <Plus size={16} /> {t('newBase')}
               </Button>
             )
           }
@@ -216,11 +215,15 @@ export function DeviceSettings() {
                     <p className={`text-xs ${isOffline(device.lastSeenAt) ? 'text-metric-alert' : 'text-muted-foreground'}`}>
                       {device.lastSeenAt ? t('lastSeen', { when: ago(device.lastSeenAt, locale) }) : t('never')}
                       {device.lastReadingAt && ` · ${t('lastReading', { when: ago(device.lastReadingAt, locale) })}`}
-                      {device.battery !== null && ` · ${t('battery', { percent: device.battery })}`}
                     </p>
                   </div>
                   {canEdit && (
                     <div className="-my-1 flex shrink-0 gap-1">
+                      {device.wifiCode && (
+                        <Button variant="ghost" size="icon" aria-label={t('options.baseOptions', { name: device.name })} title={t('options.baseOptions', { name: device.name })} aria-haspopup="dialog" onClick={() => open({ type: 'options', device })}>
+                          <SettingsIcon size={16} />
+                        </Button>
+                      )}
                       <Button variant="ghost" size="icon" aria-label={t('rename')} title={t('rename')} onClick={() => open({ type: 'rename', device })}>
                         <Pencil size={16} />
                       </Button>
@@ -238,7 +241,6 @@ export function DeviceSettings() {
                   onRemove={(peripheral) => open({ type: 'remove', device, peripheral })}
                   onAdd={() => setAddingTo(device.id)}
                 />
-                <WifiRow device={device} busy={busy} onChange={() => open({ type: 'wifi', device })} />
               </li>
             ))}
           </ul>
@@ -294,21 +296,34 @@ export function DeviceSettings() {
       </ConfirmDialog>
 
       <ConfirmDialog
-        open={dialog?.type === 'wifi'}
-        icon={<Wifi size={22} />}
-        title={t('wifi.dialogTitle', { name: dialog?.type === 'wifi' ? dialog.device.name : '' })}
-        description={t('wifi.warning')}
-        confirmLabel={t('wifi.confirm')}
+        open={dialog?.type === 'options'}
+        icon={<SettingsIcon size={22} />}
+        title={t('options.baseOptions', { name: dialog?.type === 'options' ? dialog.device.name : '' })}
+        confirmLabel={t('wifi.change')}
         cancelLabel={t('cancel')}
         confirmDisabled={busy}
-        onConfirm={() => dialog?.type === 'wifi' && requestWifi(dialog.device.id)}
+        onConfirm={() => dialog?.type === 'options' && requestWifi(dialog.device.id)}
         onCancel={() => setDialog(null)}
       >
-        <ol className="list-decimal space-y-2 pl-5 text-sm">
-          <li>{t('wifi.step1')}</li>
-          <li>{t('wifi.step2')}</li>
-          <li>{t('wifi.step3', { code: dialog?.type === 'wifi' ? (dialog.device.wifiCode ?? '') : '' })}</li>
-        </ol>
+        <section aria-label={t('wifi.section')} className="space-y-3">
+          <h3 className="flex items-center gap-2 text-sm font-semibold">
+            <Wifi size={16} aria-hidden className="text-primary" /> {t('wifi.section')}
+          </h3>
+          <p className="text-sm text-muted-foreground">{t('wifi.warning')}</p>
+          {dialog?.type === 'options' && dialog.device.wifiCode && (
+            <p className="text-sm text-muted-foreground">
+              {t('wifi.code')}{' '}
+              <button type="button" onClick={() => void copy(dialog.device.wifiCode!)} aria-label={t('wifi.copy', { code: dialog.device.wifiCode })} title={t('wifi.copy', { code: dialog.device.wifiCode })} className="inline-flex items-center gap-1 rounded font-mono font-semibold text-foreground hover:text-primary">
+                {dialog.device.wifiCode} <Copy size={12} aria-hidden />
+              </button>
+            </p>
+          )}
+          <ol className="list-decimal space-y-2 pl-5 text-sm">
+            <li>{t('wifi.step1')}</li>
+            <li>{t('wifi.step2')}</li>
+            <li>{t('wifi.step3', { code: dialog?.type === 'options' ? (dialog.device.wifiCode ?? '') : '' })}</li>
+          </ol>
+        </section>
       </ConfirmDialog>
 
       <ConfirmDialog

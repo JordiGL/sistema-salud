@@ -126,6 +126,32 @@ describe('avisos de una base', () => {
     expect(viewer).not.toHaveProperty('wifiCode');
   });
 
+  it('guarda la batería de cada dispositivo y avisa una vez al bajar del 15 %', async () => {
+    const seen = [band, cuff];
+    await service.heartbeat(device, { nearby: seen });
+    await service.addPeripheral('p1', device.id, { address: 'AA:BB' });
+    await service.addPeripheral('p1', device.id, { address: 'CC:DD' });
+    const levels = (a: number, b: number) => [
+      { address: 'AA:BB', name: 'TICKR 1', level: a },
+      { address: 'CC:DD', name: 'BP 7', level: b },
+    ];
+    await service.heartbeat(device, { batteries: levels(40, 90) });
+    expect(
+      (await service.list('p1', true))[0].peripherals.map((p) => p.battery),
+    ).toEqual([40, 90]);
+    expect(sendToProfile).not.toHaveBeenCalled();
+
+    await service.heartbeat(device, { batteries: levels(14, 90) });
+    await service.heartbeat(device, { batteries: levels(13, 90) });
+    expect(sendToProfile).toHaveBeenCalledTimes(1);
+    // Otro dispositivo que no se ha añadido no se guarda.
+    await service.heartbeat(device, {
+      batteries: [{ address: 'ZZ', name: 'Otro', level: 5 }],
+    });
+    expect(sendToProfile).toHaveBeenCalledTimes(1);
+    expect((await service.list('p1', true))[0].peripherals).toHaveLength(2);
+  });
+
   const band = { type: 'heart' as const, address: 'AA:BB', name: 'TICKR 1' };
   const cuff = {
     type: 'blood_pressure' as const,
