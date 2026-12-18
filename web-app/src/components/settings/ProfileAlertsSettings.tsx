@@ -19,6 +19,9 @@ const KINDS: Kind[] = ['alerts', 'reminders'];
  * De qué perfiles recibe avisos esta cuenta. Al recibir acceso a un perfil están
  * desactivados: compartir un perfil no llena de notificaciones el móvil de nadie.
  */
+/** Nombre y una columna fija por tipo de aviso: los interruptores quedan alineados entre filas. */
+const ROW = 'grid grid-cols-[minmax(0,1fr)_4.5rem_5.25rem] items-center gap-x-2 px-3';
+
 export function ProfileAlertsSettings() {
   const t = useTranslations('ProfileAlerts');
   // Los perfiles los carga el servidor (se refrescan al crear o dejar uno); aquí solo
@@ -41,26 +44,30 @@ export function ProfileAlertsSettings() {
   return (
     <SettingsCard icon={<Users size={18} />} title={t('title')} description={t('hint')}>
       {profiles.length > 0 && (
-        <ul className="divide-y divide-border rounded-xl border border-border">
+        // Una columna por tipo de aviso, con su nombre una sola vez arriba: cada perfil, una fila.
+        <div className="divide-y divide-border rounded-xl border border-border">
+          <div aria-hidden className={`${ROW} pb-2 pt-3 text-center text-xs font-medium leading-tight text-muted-foreground`}>
+            <span />
+            {KINDS.map((kind) => <span key={kind}>{t(kind)}</span>)}
+          </div>
           {profiles.map((profile) => (
-            <li key={profile.id} className="flex flex-wrap items-center gap-x-6 gap-y-2 p-3">
-              <p className="flex items-center gap-2 flex-1 min-w-32 font-medium">
-                <UserRound size={16} className="text-muted-foreground shrink-0" />
+            <div key={profile.id} className={`${ROW} py-3`}>
+              <p className="flex min-w-0 items-center gap-2 font-medium">
+                <UserRound size={16} className="shrink-0 text-muted-foreground" />
                 <span className="truncate">{profile.name}</span>
               </p>
               {KINDS.map((kind) => (
-                <label key={kind} className="flex items-center gap-2 text-sm">
+                <span key={kind} className="flex justify-center">
                   <Switch
                     checked={profile[kind]}
                     onCheckedChange={() => toggle(profile, kind)}
                     aria-label={t(`${kind}Of`, { name: profile.name })}
                   />
-                  {t(kind)}
-                </label>
+                </span>
               ))}
-            </li>
+            </div>
           ))}
-        </ul>
+        </div>
       )}
     </SettingsCard>
   );

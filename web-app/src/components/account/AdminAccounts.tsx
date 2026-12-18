@@ -143,7 +143,7 @@ export function AdminAccounts({ myId }: { myId: string }) {
           <Label htmlFor="new-account-name">{t('name')}</Label>
           <Input id="new-account-name" value={name} onChange={(e) => setName(e.target.value)} />
         </div>
-        <Button type="submit" disabled={busy || !email} className="sm:col-span-2 sm:justify-self-end">
+        <Button type="submit" disabled={busy || !email} className="sm:col-span-2 justify-self-end">
           {busy ? <Loader2 className="animate-spin" /> : <UserPlus size={16} />} {t('create')}
         </Button>
       </form>
@@ -164,7 +164,7 @@ export function AdminAccounts({ myId }: { myId: string }) {
                   {account.name && <p className="text-sm text-muted-foreground truncate">{account.email}</p>}
                   <p className="text-xs text-muted-foreground flex flex-wrap gap-x-2">
                     {account.isAdmin && (
-                      <span className="inline-flex items-center gap-1 text-primary">
+                      <span className="inline-flex items-center gap-1 font-medium text-foreground">
                         <ShieldCheck size={12} /> {t('admin')}
                       </span>
                     )}

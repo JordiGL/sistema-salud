@@ -42,6 +42,7 @@
     "holdToClear": "Mantingues premut per netejar"
   },
   "Charts": {
+    "chartLabel": "Gràfica: {name}",
     "bpTitle": "Tensió Arterial",
     "pulseTitle": "Pulsacions (BPM)",
     "weightTitle": "Control de Pes (kg)",
@@ -77,6 +78,7 @@
     "ca125": "CA125"
   },
   "History": {
+    "tableLabel": "Taula de registres",
     "older": "{count, plural, one {Falta # mesura} other {Falten # mesures}} de la base de fa més de {days} dies.",
     "loadAll": "Carregar-ho tot",
     "view": "Vista",
@@ -432,9 +434,9 @@
   "Reminder": {
     "daysLabel": "Dies sense registres",
     "hourLabel": "A partir de les",
-    "title": "Recordatori",
-    "description": "Un avís a tots els dispositius amb notificacions activades si passen uns dies sense cap registre.",
-    "enabled": "Activar recordatori",
+    "title": "Recordatori del perfil",
+    "description": "Un avís si passen uns dies sense cap registre. Els arriba a qui el tingui activat a «Avisos de cada perfil».",
+    "enabled": "Recordar si passen dies sense registres",
     "save": "Desar",
     "saved": "Recordatori desat",
     "error": "No s'ha pogut desar el recordatori",
@@ -602,8 +604,8 @@
   "ProfileAlerts": {
     "title": "Avisos de cada perfil",
     "hint": "Tria de quines persones vols rebre avisos als teus dispositius. En rebre accés a un perfil nou, comencen desactivats.",
-    "alerts": "Alertes",
-    "reminders": "Recordatori",
+    "alerts": "Rebre alertes",
+    "reminders": "Rebre recordatori",
     "alertsOf": "Alertes de {name}",
     "remindersOf": "Recordatori de {name}",
     "error": "No s'han pogut canviar els avisos."

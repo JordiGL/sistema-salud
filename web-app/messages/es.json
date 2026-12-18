@@ -42,6 +42,7 @@
     "holdToClear": "Mantén presionado para limpiar"
   },
   "Charts": {
+    "chartLabel": "Gráfica: {name}",
     "bpTitle": "Tensión Arterial",
     "pulseTitle": "Pulso (BPM)",
     "weightTitle": "Control de Peso (kg)",
@@ -77,6 +78,7 @@
     "ca125": "CA125"
   },
   "History": {
+    "tableLabel": "Tabla de registros",
     "older": "{count, plural, one {Falta # medición} other {Faltan # mediciones}} de la base de hace más de {days} días.",
     "loadAll": "Cargar todo",
     "view": "Vista",
@@ -432,9 +434,9 @@
   "Reminder": {
     "daysLabel": "Días sin registros",
     "hourLabel": "A partir de las",
-    "title": "Recordatorio",
-    "description": "Un aviso en todos los dispositivos con notificaciones activadas si pasan unos días sin ningún registro.",
-    "enabled": "Activar recordatorio",
+    "title": "Recordatorio del perfil",
+    "description": "Un aviso si pasan unos días sin ningún registro. Les llega a quienes lo tengan activado en «Avisos de cada perfil».",
+    "enabled": "Recordar si pasan días sin registros",
     "save": "Guardar",
     "saved": "Recordatorio guardado",
     "error": "No se pudo guardar el recordatorio",
@@ -602,8 +604,8 @@
   "ProfileAlerts": {
     "title": "Avisos de cada perfil",
     "hint": "Elige de qué personas quieres recibir avisos en tus dispositivos. Al recibir acceso a un perfil nuevo, empiezan desactivados.",
-    "alerts": "Alertas",
-    "reminders": "Recordatorio",
+    "alerts": "Recibir alertas",
+    "reminders": "Recibir recordatorio",
     "alertsOf": "Alertas de {name}",
     "remindersOf": "Recordatorio de {name}",
     "error": "No se han podido cambiar los avisos."

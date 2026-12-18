@@ -166,7 +166,7 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
                   />
                 )}
                 <ChartContainer config={chartConfig} className="w-full h-[400px]">
-                  <LineChart data={plotData} margin={{ top: 10, right: PLOT_RIGHT, left: 0, bottom: 0 }}>
+                  <LineChart title={tCharts('chartLabel', { name: series.map(s => tCharts(s.labelKey)).join(' / ') })} data={plotData} margin={{ top: 10, right: PLOT_RIGHT, left: 0, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" opacity={0.25} vertical={false} stroke="var(--muted-foreground)" />
                     <XAxis
                       dataKey="timestamp"

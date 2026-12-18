@@ -20,6 +20,9 @@ const SELECTOR = {
   indicatorClassName: 'rounded-sm',
 } as const;
 
+// El del tema es de iconos: un poco más grande que los de texto.
+const THEME_SELECTOR = { ...SELECTOR, optionClassName: 'h-10 flex-1 gap-2 px-3 sm:flex-none sm:px-4 text-sm font-bold rounded-sm' } as const;
+
 const THEME_OPTIONS = [
   { value: 'light', Icon: Sun },
   { value: 'dark', Icon: Moon },
@@ -53,11 +56,11 @@ export function AppearanceSettings() {
           compact
           action={
             <Segmented
-              {...SELECTOR}
+              {...THEME_SELECTOR}
               label={t('theme')}
               value={preference}
               onChange={setTheme}
-              options={THEME_OPTIONS.map(({ value, Icon }) => ({ value, label: <Icon size={16} />, title: t(`themes.${value}`) }))}
+              options={THEME_OPTIONS.map(({ value, Icon }) => ({ value, label: <Icon size={18} />, title: t(`themes.${value}`) }))}
             />
           }
         />

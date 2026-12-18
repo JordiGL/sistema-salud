@@ -108,7 +108,7 @@ export function HistoryTableView({ data, readOnly = false, onRefresh, embedded =
           <MoveHorizontal size={14} className="animate-pulse [animation-iteration-count:3]" /> <span>{t('History.scrollHint')}</span>{' '}
           <MoveHorizontal size={14} className="animate-pulse [animation-iteration-count:3]" />
         </div>
-        <Table>
+        <Table aria-label={t('History.tableLabel')}>
           <HistoryTableHeader
             sortConfig={sortConfig}
             onSort={handleSort}

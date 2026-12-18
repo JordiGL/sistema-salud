@@ -69,7 +69,6 @@ export async function generateViewport() {
         : colors[theme],
     width: "device-width",
     initialScale: 1,
-    maximumScale: 1,
   };
 }
 

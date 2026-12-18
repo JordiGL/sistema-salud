@@ -117,14 +117,12 @@ export function NotificationSettings() {
         </div>
       )}
         </SettingsCard>
+        {/* El recordatorio es del perfil abierto: lo configura quien puede editarlo. */}
+        {canEdit && <ReminderSettings pushEnabled={state === 'on'} />}
+      </SettingsColumn>
+      <SettingsColumn>
         <ProfileAlertsSettings />
       </SettingsColumn>
-      {/* El recordatorio es del perfil abierto: lo configura quien puede editarlo. */}
-      {canEdit && (
-        <SettingsColumn>
-          <ReminderSettings pushEnabled={state === 'on'} />
-        </SettingsColumn>
-      )}
     </SettingsGrid>
   );
 }

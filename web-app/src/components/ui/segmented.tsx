@@ -53,7 +53,7 @@ export function Segmented<T extends string>({
             key={option.value}
             type="button"
             aria-pressed={index === selected}
-            aria-label={option.title}
+            aria-label={option.title && typeof option.label === 'string' ? `${option.label}, ${option.title}` : option.title}
             title={option.title}
             onClick={() => onChange(option.value)}
             className={cn(

@@ -5,7 +5,13 @@ const Table = React.forwardRef<
     HTMLTableElement,
     React.HTMLAttributes<HTMLTableElement>
 >(({ className, ...props }, ref) => (
-    <div className="relative w-full overflow-auto">
+    // Si no cabe, se desplaza de lado: enfocable para poder hacerlo con las flechas del teclado.
+    <div
+        role="region"
+        tabIndex={0}
+        aria-label={props["aria-label"]}
+        className="relative w-full overflow-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
         <table
             ref={ref}
             className={cn("w-full caption-bottom text-sm", className)}

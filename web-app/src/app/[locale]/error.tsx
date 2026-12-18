@@ -17,7 +17,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
         <h1 className="text-lg font-semibold">{t('title')}</h1>
         <p className="text-sm text-muted-foreground">{t('description')}</p>
         {/* Código para encontrar el error en los logs del servidor */}
-        {error.digest && <p className="text-xs text-muted-foreground/70 font-mono">{t('code', { code: error.digest })}</p>}
+        {error.digest && <p className="text-xs text-muted-foreground font-mono">{t('code', { code: error.digest })}</p>}
         <Button onClick={reset} className="gap-2">
           <RotateCcw size={16} /> {t('retry')}
         </Button>

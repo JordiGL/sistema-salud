@@ -147,7 +147,7 @@ export function FamilySettings() {
                 onChange={(e) => setName(e.target.value)}
               />
             </div>
-            <Button type="submit" disabled={busy || !name.trim()}>
+            <Button type="submit" disabled={busy || !name.trim()} className="ml-auto">
               {busy ? <Loader2 className="animate-spin" /> : <Plus size={16} />} {t('create')}
             </Button>
           </form>

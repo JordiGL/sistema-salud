@@ -120,7 +120,7 @@ export function HealthReport({ type, eventsMode = 'all', metrics, events, thresh
         {/* Solo se muestran los apartados con información. */}
         {summary.length > 0 && (
           <Section title={t('summary')}>
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" role="region" tabIndex={0} aria-label={t('summary')}>
                 <table className="w-full text-left border-collapse break-inside-avoid">
                   <thead>
                     <tr className="border-b border-border text-xs text-muted-foreground">
@@ -201,7 +201,7 @@ export function HealthReport({ type, eventsMode = 'all', metrics, events, thresh
 
         {outOfRange.length > 0 && (
           <Section title={full ? t('outTitle') : t('recentAlerts')}>
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" role="region" tabIndex={0} aria-label={full ? t('outTitle') : t('recentAlerts')}>
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="border-b border-border text-xs text-muted-foreground">
