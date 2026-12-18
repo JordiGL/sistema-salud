@@ -23,7 +23,8 @@ test('credenciales incorrectas muestran un error', async ({ page }) => {
   await page.getByLabel('Correo electrónico...').fill(USER.email);
   await page.getByLabel(/contraseña/i).fill('incorrecta');
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-  await expect(page.getByRole('alert')).toBeVisible();
+  // El anunciador de rutas de Next también es un "alert" (vacío).
+  await expect(page.getByRole('alert').filter({ hasText: /\S/ })).toBeVisible();
   await expect(page).toHaveURL(/\/es\/login$/);
 });
 
