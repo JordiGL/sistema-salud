@@ -47,7 +47,7 @@ Por grupos, los mismos de «Nuevo registro», con una línea vertical al empezar
 | — | Fecha |
 | Constantes | Tensión, Pulso, Oxígeno, Glucosa, Temperatura y las propias de este grupo |
 | Análisis | CA-125, HbA1c y las propias de este grupo |
-| Cuerpo | Peso, Lugar, Grasa corporal, Masa muscular, Agua corporal, Metabolismo basal y las propias de este grupo |
+| Composición | Peso, Lugar, Grasa corporal, Masa muscular, Agua corporal, Metabolismo basal y las propias de este grupo |
 | — | Contexto, Nota, Acciones |
 
 Solo se mueven dos de las de ahora: CA-125 pasa a Análisis y Contexto pasa al final, junto a la Nota.
@@ -56,7 +56,7 @@ Fecha, Contexto, Nota y Acciones no son de ningún grupo: no se pliegan.
 
 ## 3. Los grupos sobre la cabecera
 
-Encima de los nombres de las columnas hay una fila con un botón por grupo: **Constantes**, **Análisis** y **Cuerpo**.
+Encima de los nombres de las columnas hay una fila con un botón por grupo: **Constantes**, **Análisis** y **Composición**.
 
 - **Al pulsar un grupo**, sus columnas se despliegan hacia la derecha. Al volver a pulsar, se pliegan.
 - **Puede haber varios abiertos** a la vez, para comparar.

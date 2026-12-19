@@ -430,7 +430,7 @@
       "group": "Dónde sale al apuntar",
       "groups": {
         "vitals": "Constantes",
-        "body": "Cuerpo",
+        "body": "Composición",
         "lab": "Análisis"
       },
       "name": "Nombre de {name}",
