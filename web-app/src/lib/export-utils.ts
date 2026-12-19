@@ -2,6 +2,8 @@ import { fromDevice } from '@/lib/source';
 import type { HealthEvent, Metric } from "@/types/metrics";
 import type { ThresholdConfig } from "@/types/thresholds";
 import { APP_TIME_ZONE } from "@/config/time";
+import { EXTRA_KEYS, EXTRA_MEASURES, type ExtraMeasure } from "./extra-measures";
+import type { CustomKey, CustomMeasure } from "./custom-measures";
 
 /** Lo que se puede exportar: mediciones y eventos (en el historial van juntos). */
 export type ExportItem = Metric | HealthEvent;
@@ -44,12 +46,19 @@ const sanitizeXMLTag = (key: string): string => {
   return safe;
 };
 
-const formatDataForExport = (data: ExportItem[], t: Translate, locale?: string): Record<string, string>[] => {
+const formatDataForExport = (data: ExportItem[], t: Translate, locale?: string, custom: readonly CustomMeasure[] = []): Record<string, string>[] => {
   // Más reciente primero, mediciones y eventos mezclados por fecha.
   const sorted = [...data].sort((a, b) => new Date(itemDate(b)).getTime() - new Date(itemDate(a)).getTime());
   const hasEvents = sorted.some(isEvent);
   const fromSensor = (row: ExportItem) => !isEvent(row) && fromDevice(row);
   const hasSensor = sorted.some(fromSensor);
+  // Una columna por cada medida de serie nueva que tenga algún dato.
+  // Y una por cada medida propia con datos.
+  const extraColumns = [...EXTRA_KEYS, ...custom.map((m) => m.key)].filter((key) => sorted.some((row) => !isEvent(row) && row.values?.[key] != null));
+  const extraName = (key: ExtraMeasure | CustomKey) => {
+    const own = custom.find((m) => m.key === key);
+    return own ? `${own.name}${own.unit ? ` (${own.unit})` : ''}` : `${t(`ExtraMeasures.${key}`)} (${EXTRA_MEASURES[key as ExtraMeasure].unit})`;
+  };
   const clean = (notes?: string | null) => (notes ? notes.replace(/(\r\n|\n|\r)/gm, " ") : "-");
 
   return sorted.map((row) => {
@@ -78,6 +87,7 @@ const formatDataForExport = (data: ExportItem[], t: Translate, locale?: string):
         [t("Export.context")]: "-",
         [t("Export.weight")]: "-",
         [t("Export.location")]: "-",
+        ...Object.fromEntries(extraColumns.map((key) => [extraName(key), "-"])),
         [t("Export.notes")]: clean(row.notes),
       };
     }
@@ -90,13 +100,14 @@ const formatDataForExport = (data: ExportItem[], t: Translate, locale?: string):
       [t("Export.context")]: row.measurementContext ? t(`ContextOptions.${row.measurementContext}`) : "-",
       [t("Export.weight")]: row.weight ? row.weight.toString() : "-",
       [t("Export.location")]: row.weightLocation ? t(`LocationOptions.${row.weightLocation}`) : "-",
+      ...Object.fromEntries(extraColumns.map((key) => [extraName(key), row.values?.[key]?.toString() ?? "-"])),
       [t("Export.notes")]: clean(row.notes),
     };
   });
 };
 
-export const buildCSV = (data: ExportItem[], t: Translate, locale?: string): string | null => {
-  const rows = formatDataForExport(data, t, locale);
+export const buildCSV = (data: ExportItem[], t: Translate, locale?: string, custom: readonly CustomMeasure[] = []): string | null => {
+  const rows = formatDataForExport(data, t, locale, custom);
   if (rows.length === 0) return null;
 
   const headers = Object.keys(rows[0]);
@@ -106,8 +117,8 @@ export const buildCSV = (data: ExportItem[], t: Translate, locale?: string): str
   ].join("\r\n");
 };
 
-export const buildXML = (data: ExportItem[], t: Translate, locale?: string): string | null => {
-  const rows = formatDataForExport(data, t, locale);
+export const buildXML = (data: ExportItem[], t: Translate, locale?: string, custom: readonly CustomMeasure[] = []): string | null => {
+  const rows = formatDataForExport(data, t, locale, custom);
   if (rows.length === 0) return null;
 
   let xml = '<?xml version="1.0" encoding="UTF-8"?>\n<registros>\n';
@@ -136,13 +147,13 @@ const downloadFile = (content: string, filename: string, extension: string, mime
 };
 
 /** `locale`: idioma de la app, para el formato de la fecha. */
-export const downloadCSV = (data: ExportItem[], filename: string, t: Translate, locale?: string) => {
-  const csv = buildCSV(data, t, locale);
+export const downloadCSV = (data: ExportItem[], filename: string, t: Translate, locale?: string, custom: readonly CustomMeasure[] = []) => {
+  const csv = buildCSV(data, t, locale, custom);
   if (csv) downloadFile(csv, filename, "csv", "text/csv");
 };
 
-export const downloadXML = (data: ExportItem[], filename: string, t: Translate, locale?: string) => {
-  const xml = buildXML(data, t, locale);
+export const downloadXML = (data: ExportItem[], filename: string, t: Translate, locale?: string, custom: readonly CustomMeasure[] = []) => {
+  const xml = buildXML(data, t, locale, custom);
   if (xml) downloadFile(xml, filename, "xml", "text/xml");
 };
 

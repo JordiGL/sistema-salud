@@ -8,14 +8,17 @@ import type { HealthEvent, Metric } from '@/types/metrics';
 import type { ThresholdConfig } from '@/types/thresholds';
 import { computeStatuses, type MetricStatuses } from '@/lib/thresholds';
 import {
-  REPORT_CHARTS, REPORT_MEASURES, SIMPLE_ALERTS, changePct, filterPeriod, lastEventPerType, summarize,
+  REPORT_CHARTS, SIMPLE_ALERTS, reportMeasures, changePct, filterPeriod, lastEventPerType, summarize,
   type ReportEvents, type ReportPeriod, type ReportSection, type ReportType,
 } from '@/lib/report';
 import { fromDevice } from '@/lib/source';
 import { APP_TIME_ZONE } from '@/config/time';
-import { CHART_CONFIGS } from '@/components/charts/chart-configs';
+import { chartConfigFor } from '@/components/charts/chart-configs';
+import { isCustomKey, type CustomMeasure } from '@/lib/custom-measures';
 import { StatusValue } from '@/components/ui/StatusValue';
 import { Button } from '@/components/ui/button';
+import { isExtraMeasure } from '@/lib/extra-measures';
+import { useOptions } from '@/components/options-provider';
 import { useMetricManager } from '@/hooks/useMetricManager';
 import { ReportChart } from './ReportChart';
 
@@ -34,7 +37,9 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
  * Informe de un periodo. Sencillo: resumen, eventos y las últimas alertas.
  * Completo: además las gráficas y todas las mediciones fuera de rango.
  */
-export function HealthReport({ type, eventsMode = 'all', metrics, events, thresholds, period, sections, profileName }: {
+export function HealthReport({ type, eventsMode = 'all', metrics, events, thresholds, period, sections, profileName, custom = [] }: {
+  /** Medidas propias del perfil (nombre, unidad y límites). */
+  custom?: CustomMeasure[];
   /** De quién es (con varios perfiles). */
   profileName?: string;
   metrics: Metric[];
@@ -47,6 +52,7 @@ export function HealthReport({ type, eventsMode = 'all', metrics, events, thresh
 }) {
   const t = useTranslations('Report');
   const tAll = useTranslations();
+  const options = useOptions();
   const locale = useLocale();
   const { renderContext } = useMetricManager();
 
@@ -58,11 +64,11 @@ export function HealthReport({ type, eventsMode = 'all', metrics, events, thresh
     return () => { if (wasDark) html.classList.add('dark'); };
   }, []);
 
-  const charts = REPORT_CHARTS.filter(c => sections.includes(c));
-  const statuses = useMemo(() => computeStatuses(metrics, thresholds), [metrics, thresholds]);
+  const charts = [...REPORT_CHARTS, ...custom.map(m => m.key)].filter(c => sections.includes(c));
+  const statuses = useMemo(() => computeStatuses(metrics, thresholds, custom), [metrics, thresholds, custom]);
   const inPeriod = useMemo(() => filterPeriod(metrics, events, period), [metrics, events, period]);
-  const summary = useMemo(() => summarize(inPeriod.metrics, statuses, charts), [inPeriod.metrics, statuses, charts]);
-  const measures = REPORT_MEASURES.filter(m => charts.includes(m.chart));
+  const summary = useMemo(() => summarize(inPeriod.metrics, statuses, charts, custom), [inPeriod.metrics, statuses, charts, custom]);
+  const measures = reportMeasures(custom).filter(m => charts.includes(m.chart));
 
   const num = (value: number, decimals: number) => value.toLocaleString(locale, { maximumFractionDigits: decimals });
   const day = (date: string) =>
@@ -71,8 +77,8 @@ export function HealthReport({ type, eventsMode = 'all', metrics, events, thresh
     new Date(value).toLocaleString(locale, { timeZone: APP_TIME_ZONE, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   const shortDate = (value: string) =>
     new Date(value).toLocaleDateString(locale, { timeZone: APP_TIME_ZONE, day: '2-digit', month: '2-digit', year: '2-digit' });
-  const measureName = (key: keyof MetricStatuses) => tAll(`Thresholds.metrics.${key}`);
-  const eventName = (type: string) => { try { return tAll(`HealthEvents.types.${type}`); } catch { return type; } };
+  const measureName = (key: keyof MetricStatuses) => custom.find(m => m.key === key)?.name ?? (isExtraMeasure(key) ? tAll(`ExtraMeasures.${key}`) : tAll(`Thresholds.metrics.${key}`));
+  const eventName = (type: string) => options.label('event', type);
 
   // Cuántas de las mediciones del periodo se tomaron con un aparato, y con cuáles.
   const measured = inPeriod.metrics.filter(m => fromDevice(m) && measures.some(ms => ms.getValue(m) !== null));
@@ -161,13 +167,14 @@ export function HealthReport({ type, eventsMode = 'all', metrics, events, thresh
           <Section title={t('charts')}>
             <div className="space-y-6">
               {charts.map(chart => {
-                const config = CHART_CONFIGS[chart];
+                const config = chartConfigFor(chart, custom);
+                if (!config) return null;
                 const chartMetrics = inPeriod.metrics.filter(m => config.series[0].getValue(m) !== null);
                 if (chartMetrics.length === 0) return null;
                 const rows = summary.filter(s => s.measure.chart === chart);
                 return (
                   <figure key={chart} className="break-inside-avoid">
-                    <figcaption className="font-semibold mb-1">{tAll(`Charts.${CHART_TITLES[chart]}`)}</figcaption>
+                    <figcaption className="font-semibold mb-1">{isCustomKey(chart) ? measureName(chart) : isExtraMeasure(chart) ? tAll(`ExtraMeasures.${chart}`) : tAll(`Charts.${CHART_TITLES[chart]}`)}</figcaption>
                     <ReportChart config={config} metrics={chartMetrics} allMetrics={metrics} events={inPeriod.events} statuses={statuses} thresholds={thresholds} />
                     <p className="mt-1 text-xs text-muted-foreground">
                       {rows.map(({ measure, first, last }) => {

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '../../generated/prisma/client.js';
+import type { CustomMeasureRow } from './custom-measure-row.js';
 import { PrismaService } from '../../database/persistence/prisma.service.js';
 
 /** Acceso a la tabla Setting (perfil + clave → JSON). */
@@ -43,5 +44,33 @@ export class SettingsRepository {
       where: { key },
       select: { profileId: true, value: true },
     });
+  }
+
+  /** Medidas propias del perfil, las más antiguas primero. */
+  listCustomMeasures(profileId: string): Promise<CustomMeasureRow[]> {
+    return this.prisma.customMeasure.findMany({
+      where: { profileId },
+      orderBy: { createdAt: 'asc' },
+    });
+  }
+
+  async createCustomMeasure(
+    profileId: string,
+    row: CustomMeasureRow,
+  ): Promise<CustomMeasureRow> {
+    return this.prisma.customMeasure.create({ data: { ...row, profileId } });
+  }
+
+  async updateCustomMeasure(
+    profileId: string,
+    id: string,
+    data: Partial<Omit<CustomMeasureRow, 'id'>>,
+  ): Promise<CustomMeasureRow | null> {
+    const result = await this.prisma.customMeasure.updateMany({
+      where: { id, profileId },
+      data,
+    });
+    if (result.count === 0) return null;
+    return this.prisma.customMeasure.findUnique({ where: { id } });
   }
 }

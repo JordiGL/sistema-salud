@@ -1,17 +1,22 @@
 import type { Metric } from '@/types/metrics';
 import type { LevelRanges, Range, ThresholdConfig } from '@/types/thresholds';
 import type { HealthStatus } from './health-criteria';
+import type { CustomMeasure } from './custom-measures';
+import { EXTRA_KEYS, type ExtraMeasure } from './extra-measures';
 
-export interface MetricStatuses {
+export interface MetricStatuses extends Record<ExtraMeasure, HealthStatus> {
   systolic: HealthStatus;
   diastolic: HealthStatus;
   pulse: HealthStatus;
   spo2: HealthStatus;
   ca125: HealthStatus;
   weight: HealthStatus;
+  /** Las medidas propias, por su clave `custom:<id>`. */
+  [custom: `custom:${string}`]: HealthStatus;
 }
 
 const NORMAL: MetricStatuses = {
+  ...(Object.fromEntries(EXTRA_KEYS.map(k => [k, 'normal'])) as Record<ExtraMeasure, HealthStatus>),
   systolic: 'normal',
   diastolic: 'normal',
   pulse: 'normal',
@@ -54,7 +59,7 @@ const isNumber = (v: unknown): v is number => typeof v === 'number' && !Number.i
  * Estado de cada medida de cada registro. El peso y la subida de CA125 dependen
  * de los registros anteriores, por eso se calcula sobre toda la lista.
  */
-export function computeStatuses(metrics: Metric[], config: ThresholdConfig): Map<string, MetricStatuses> {
+export function computeStatuses(metrics: Metric[], config: ThresholdConfig, custom: readonly CustomMeasure[] = []): Map<string, MetricStatuses> {
   const sorted = [...metrics].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
   const result = new Map<string, MetricStatuses>();
 
@@ -72,6 +77,17 @@ export function computeStatuses(metrics: Metric[], config: ThresholdConfig): Map
     }
     statuses.pulse = rangeStatus(m.pulse, config.pulse);
     statuses.spo2 = rangeStatus(m.spo2, config.spo2);
+
+    const extra = (m.values ?? {}) as Record<string, unknown>;
+    for (const key of EXTRA_KEYS) {
+      const value = extra[key];
+      if (isNumber(value)) statuses[key] = rangeStatus(value, config[key]);
+    }
+
+    for (const measure of custom) {
+      const value = extra[measure.key];
+      if (isNumber(value)) statuses[measure.key] = rangeStatus(value, measure);
+    }
 
     if (isNumber(m.ca125)) {
       statuses.ca125 = rangeStatus(m.ca125, config.ca125);

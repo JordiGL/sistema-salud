@@ -10,6 +10,13 @@ async function login(page: Page) {
   await expect(page).toHaveURL(/\/es(\?perfil=[^&]+)?$/);
 }
 
+/** Abre la pantalla «Nuevo registro» con el botón de la cabecera de «Registros», yendo antes si hace falta. */
+async function openNew(page: Page) {
+  const button = page.getByRole('button', { name: 'Nuevo registro' }).filter({ visible: true });
+  if ((await button.count()) === 0) await page.getByRole('button', { name: 'Registros' }).filter({ visible: true }).first().click();
+  await button.first().click();
+}
+
 test('sin sesión no se ven datos: cualquier página lleva al login', async ({ page }) => {
   for (const path of ['/es', '/ca', '/']) {
     await page.goto(path);
@@ -36,13 +43,8 @@ test('iniciar sesión, añadir un registro y verlo en la tabla con su estado', a
   await expect(page).toHaveURL(/\/es(\?perfil=[^&]+)?$/);
 
   // Abre el formulario y guarda un registro con el pulso en alerta (> 120).
-  await page.getByTitle('Desplegar para añadir datos').click();
+  await openNew(page);
   await page.getByPlaceholder('120/80').fill('121/79');
-  // Plegado, los campos no se ven; al desplegar sigue lo escrito.
-  await page.getByTitle('Contraer').click();
-  await expect(page.getByPlaceholder('120/80')).toBeHidden();
-  await page.getByTitle('Desplegar para añadir datos').click();
-  await expect(page.getByPlaceholder('120/80')).toHaveValue('121/79');
   await page.getByPlaceholder('80', { exact: true }).fill('130');
   await page.getByRole('button', { name: 'Guardar', exact: true }).click();
 
@@ -156,6 +158,7 @@ test('«atrás» cierra primero el menú y las ventanas, sin cambiar de pantalla
 test('salir de Ajustes con «atrás» y umbrales sin guardar pregunta antes', async ({ page }) => {
   await login(page);
   await page.getByRole('button', { name: 'Ajustes' }).click();
+  await page.getByRole('tab', { name: 'Umbrales' }).click();
   const high = page.getByLabel('Pulso · Aviso · Si es mayor que');
   await high.fill('105');
 
@@ -451,6 +454,9 @@ test('medidas: lo que el perfil no lleva desaparece de la pantalla', async ({ pa
   await page.getByRole('button', { name: 'Ajustes' }).click();
   await page.getByRole('tab', { name: 'Perfiles' }).click();
   await row.getByRole('button', { name: 'Medidas' }).click();
+  // Apagada, ahora está entre las otras, plegadas.
+  await expect(dialog.getByRole('switch', { name: 'CA-125' })).toHaveCount(0);
+  await dialog.getByRole('button', { name: /^Otras medidas/ }).click();
   await dialog.getByRole('switch', { name: 'CA-125' }).click();
   await expect(dialog.getByRole('switch', { name: 'CA-125' })).toBeChecked();
   await page.evaluate((id) => fetch(`/api/backend/profiles/p1/metrics/${id}`, { method: 'DELETE' }), ca125Id);
@@ -532,16 +538,30 @@ test('el título de la pestaña dice la pantalla y cambiar de perfil la mantiene
   await page.goto('/es?perfil=p1');
 });
 
-test('?nuevo=1 abre el formulario de nuevo registro una sola vez', async ({ page }) => {
+test('?nuevo=1 abre «Nuevo registro» y su dirección; guardar vuelve a Registros', async ({ page }) => {
   await login(page);
-  // Cerrado por defecto.
-  await expect(page.getByPlaceholder('120/80')).toBeHidden();
+  // Registros no tiene el formulario.
+  await expect(page.getByPlaceholder('120/80')).toHaveCount(0);
   await page.goto('/es?perfil=p1&nuevo=1');
   await expect(page.getByPlaceholder('120/80')).toBeVisible();
-  // El parámetro se quita: recargar no lo vuelve a abrir.
-  await expect(page).not.toHaveURL(/nuevo=/);
+  // `nuevo` se cambia por la pantalla: recargar se queda en ella, sin repetir el parámetro.
+  await expect(page).toHaveURL(/seccion=nuevo/);
+  await expect(page).not.toHaveURL(/nuevo=1/);
   await page.reload();
-  await expect(page.getByPlaceholder('120/80')).toBeHidden();
+  await expect(page.getByPlaceholder('120/80')).toBeVisible();
+
+  // Solo salen los campos de lo elegido, y se recuerda para la próxima vez.
+  const chips = page.getByRole('group', { name: /¿Qué quieres apuntar\?/ });
+  await chips.getByRole('button', { name: 'Peso' }).click();
+  await expect(page.getByLabel('kg')).toBeVisible();
+  await chips.getByRole('button', { name: 'Tensión arterial' }).click();
+  await expect(page.getByPlaceholder('120/80')).toHaveCount(0);
+
+  // «Atrás» no vuelve al formulario tras guardar.
+  await page.getByLabel('kg').fill('71.5');
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+  await expect(page.getByText('Registro guardado correctamente')).toBeVisible();
+  await expect(page).not.toHaveURL(/seccion=nuevo/);
 });
 
 test('en el móvil, con varios perfiles, se ve cuál está abierto sin abrir el menú', async ({ page }) => {
@@ -565,8 +585,10 @@ test('en el móvil, con varios perfiles, se ve cuál está abierto sin abrir el 
   await page.goto('/es?perfil=p1');
   const header = page.locator('header');
   await expect(header.getByRole('button', { name: 'Perfil abierto' })).toContainText('Principal');
-  // Y en el formulario de nuevo registro.
-  await expect(page.getByText('· Principal')).toBeVisible();
+  // Y en «Nuevo registro».
+  await page.getByRole('button', { name: 'Nuevo registro' }).filter({ visible: true }).first().click();
+  await expect(page.getByText('· Principal', { exact: true })).toBeVisible();
+  await page.goBack();
   // Al tocarlo sube la hoja de perfiles; «atrás» la cierra sin cambiar.
   const sheet = page.getByRole('dialog', { name: 'Elegir perfil' });
   await header.getByRole('button', { name: 'Perfil abierto' }).click();
@@ -750,7 +772,7 @@ test.describe('con animaciones', () => {
 
   test('borrar un registro: su fila se funde y desaparece', async ({ page }) => {
     await login(page);
-    await page.getByTitle('Desplegar para añadir datos').click();
+    await openNew(page);
     await page.getByPlaceholder('80', { exact: true }).fill('144');
     await page.getByRole('button', { name: 'Guardar', exact: true }).click();
     const row = page.getByRole('row').filter({ hasText: '144' });
@@ -799,7 +821,7 @@ test('medir el pulso con una banda Bluetooth rellena el formulario y guarda su o
   });
   await page.clock.install();
   await login(page);
-  await page.getByTitle('Desplegar para añadir datos').click();
+  await openNew(page);
   await page.getByRole('button', { name: 'Medir con Bluetooth' }).click();
   const dialog = page.getByRole('dialog', { name: 'Medir el pulso' });
   await expect(dialog).toBeVisible();
@@ -916,4 +938,173 @@ test('las mediciones antiguas de la base se cargan al pedirlas', async ({ page }
   await expect(old).toHaveCount(1);
 
   await page.evaluate((metricId) => fetch(`/api/backend/profiles/p1/metrics/${metricId}`, { method: 'DELETE' }), id);
+});
+
+test('listas propias: se añade un tipo de evento, se renombra y se archiva', async ({ page }) => {
+  await login(page);
+  await page.getByRole('button', { name: 'Ajustes' }).click();
+  await expect(page.getByRole('tab', { name: 'Tipos y medidas' })).toHaveAttribute('aria-selected', 'true');
+
+  await page.getByLabel('Nuevo tipo de evento').fill('Mareo');
+  await page.getByRole('button', { name: 'Añadir' }).first().click();
+  const name = page.getByLabel('Nombre de Mareo');
+  await expect(name).toHaveValue('Mareo');
+
+  await name.fill('Mareo fuerte');
+  await name.blur();
+  await expect(page.getByLabel('Nombre de Mareo fuerte')).toHaveValue('Mareo fuerte');
+
+  await page.getByRole('button', { name: 'Archivar Mareo fuerte' }).click();
+  await expect(page.getByRole('button', { name: 'Recuperar Mareo fuerte' })).toBeVisible();
+});
+
+test('medidas nuevas: se activa la glucosa, se apunta y sale en su pantalla', async ({ page }) => {
+  await login(page);
+  // Vienen desactivadas: ni campo ni pantalla.
+  await expect(page.getByLabel(/^Glucosa/)).toHaveCount(0);
+  await page.getByRole('button', { name: 'Ajustes' }).click();
+  await page.getByRole('tab', { name: 'Perfiles' }).click();
+  await page.getByRole('listitem').filter({ hasText: 'Principal' }).getByRole('button', { name: 'Medidas' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Medidas de Principal' });
+  await dialog.getByRole('button', { name: /^Otras medidas/ }).click();
+  await dialog.getByRole('switch', { name: 'Glucosa' }).click();
+  await expect(dialog.getByRole('switch', { name: 'Glucosa' })).toBeChecked();
+  await dialog.getByRole('button', { name: 'Hecho' }).click();
+
+  // Se apunta una glucosa fuera de rango (aviso).
+  await page.goto('/es');
+  await openNew(page);
+  await page.getByRole('group', { name: /¿Qué quieres apuntar\?/ }).getByRole('button', { name: 'Glucosa' }).click();
+  await page.getByLabel(/^Glucosa/).fill('200');
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+  await expect(page.getByText('Registro guardado correctamente')).toBeVisible();
+  await expect(page.getByRole('row').filter({ hasText: '200' })).toBeVisible();
+
+  // Con un registro, la medida tiene su pantalla en el menú.
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Glucosa' }).first()).toBeAttached();
+
+  // Se deja como estaba para las demás pruebas.
+  await page.getByRole('button', { name: 'Ajustes' }).click();
+  await page.getByRole('tab', { name: 'Perfiles' }).click();
+  await page.getByRole('listitem').filter({ hasText: 'Principal' }).getByRole('button', { name: 'Medidas' }).click();
+  await dialog.getByRole('switch', { name: 'Glucosa' }).click();
+  await expect(dialog.getByRole('switch', { name: 'Glucosa' })).not.toBeChecked();
+});
+
+test('glucosa y temperatura: «Leer con el aparato» rellena el campo con el valor del glucómetro', async ({ page }) => {
+  // Glucómetro de mentira: una lectura de 100 mg/dL (0,001 kg/L) al activar las notificaciones.
+  await page.addInitScript(() => {
+    const reading = new Uint8Array([0x02, 1, 0, 0xea, 0x07, 12, 15, 9, 30, 0, 100, 0xb0, 0x11]);
+    const measurement = Object.assign(new EventTarget(), {
+      value: new DataView(reading.buffer),
+      async startNotifications() {},
+    });
+    const control = Object.assign(new EventTarget(), {
+      async startNotifications() {},
+      // Al pedir la última lectura, el aparato la envía.
+      async writeValue() {
+        setTimeout(() => measurement.dispatchEvent(new Event('characteristicvaluechanged')), 50);
+      },
+    });
+    const device = Object.assign(new EventTarget(), {
+      name: 'Glucómetro 1',
+      gatt: {
+        connect: async () => ({
+          getPrimaryService: async () => ({
+            getCharacteristic: async (name: string) => (name === 'glucose_measurement' ? measurement : control),
+          }),
+        }),
+        disconnect: () => {},
+      },
+    });
+    Object.defineProperty(navigator, 'bluetooth', { value: { requestDevice: async () => device } });
+  });
+  await login(page);
+  await page.getByRole('button', { name: 'Ajustes' }).click();
+  await page.getByRole('tab', { name: 'Perfiles' }).click();
+  await page.getByRole('listitem').filter({ hasText: 'Principal' }).getByRole('button', { name: 'Medidas' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Medidas de Principal' });
+  await dialog.getByRole('button', { name: /^Otras medidas/ }).click();
+  await dialog.getByRole('switch', { name: 'Glucosa' }).click();
+  await dialog.getByRole('button', { name: 'Hecho' }).click();
+
+  await openNew(page);
+  await page.getByRole('group', { name: /¿Qué quieres apuntar\?/ }).getByRole('button', { name: 'Glucosa' }).click();
+  await page.getByRole('button', { name: 'Leer con el aparato' }).click();
+  await expect(page.getByLabel(/^Glucosa/)).toHaveValue('100');
+
+  // Se deja como estaba para las demás pruebas.
+  await page.getByRole('button', { name: 'Ajustes' }).click();
+  await page.getByRole('tab', { name: 'Perfiles' }).click();
+  await page.getByRole('listitem').filter({ hasText: 'Principal' }).getByRole('button', { name: 'Medidas' }).click();
+  await dialog.getByRole('switch', { name: 'Glucosa' }).click();
+  await expect(dialog.getByRole('switch', { name: 'Glucosa' })).not.toBeChecked();
+});
+
+test('medidas propias: se crea el colesterol, se apunta en Análisis y sale en el historial', async ({ page }) => {
+  await login(page);
+  await page.getByRole('button', { name: 'Ajustes' }).click();
+  await page.getByRole('tab', { name: 'Tipos y medidas' }).click();
+  await page.getByRole('button', { name: 'Nueva medida' }).click();
+  await page.getByLabel('Nombre', { exact: true }).fill('Colesterol');
+  await page.getByLabel('Unidad', { exact: true }).fill('mg/dL');
+  await page.getByLabel('Mínimo posible').fill('50');
+  await page.getByLabel('Máximo posible').fill('500');
+  await page.getByLabel('Aviso: Más de').fill('200');
+  await page.getByRole('button', { name: 'Crear' }).click();
+  await expect(page.getByLabel('Nombre de Colesterol')).toHaveValue('Colesterol');
+
+  // Su campo sale en el bloque de análisis, con los límites que se pusieron.
+  await page.goto('/es');
+  await openNew(page);
+  await page.getByRole('group', { name: /¿Qué quieres apuntar\?/ }).getByRole('button', { name: 'Colesterol' }).click();
+  await expect(page.getByText('Análisis', { exact: true })).toBeVisible();
+  const field = page.getByLabel(/^Colesterol \(mg\/dL\)/);
+  await field.fill('9');
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+  await expect(page.getByText('Registro guardado correctamente')).toHaveCount(0);
+  await field.fill('237');
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+  await expect(page.getByText('Registro guardado correctamente')).toBeVisible();
+  await expect(page.getByRole('row').filter({ hasText: '237' })).toBeVisible();
+
+  // Con un registro, tiene su pantalla en el menú, con su gráfica.
+  await page.reload();
+  await page.getByRole('button', { name: 'Colesterol' }).filter({ visible: true }).first().click();
+  await expect(page).toHaveURL(/seccion=custom/);
+  await expect(page.getByText('237').filter({ visible: true }).first()).toBeVisible();
+});
+
+test('historial: las columnas se eligen desde la cabecera y se recuerdan', async ({ page }) => {
+  await login(page);
+  await page.getByRole('button', { name: 'Vista Lista' }).click();
+  const pulse = page.getByRole('columnheader', { name: 'Pulso' });
+  await expect(pulse).toBeVisible();
+
+  const button = page.getByRole('button', { name: 'Columnas' });
+  await button.click();
+  await page.getByRole('group', { name: 'Columnas' }).getByText('Pulso').click();
+  await expect(pulse).toHaveCount(0);
+  await expect(page.getByTestId('columns-hidden')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(button).toHaveAttribute('aria-expanded', 'false');
+
+  await page.reload();
+  await expect(page.getByRole('columnheader', { name: 'Tensión' })).toBeVisible();
+  await expect(pulse).toHaveCount(0);
+  await button.click();
+  await page.getByRole('button', { name: 'Mostrar todas' }).click();
+  await expect(pulse).toBeVisible();
+});
+
+test('medidas propias: una sugerencia rellena la unidad y los rangos', async ({ page }) => {
+  await login(page);
+  await page.getByRole('button', { name: 'Ajustes' }).click();
+  await page.getByRole('tab', { name: 'Tipos y medidas' }).click();
+  await page.getByRole('button', { name: 'Nueva medida' }).click();
+  await page.getByRole('combobox', { name: 'Ejemplos' }).click();
+  await page.getByRole('option', { name: 'Triglicéridos' }).click();
+  await expect(page.getByLabel('Unidad', { exact: true })).toHaveValue('mg/dL');
+  await expect(page.getByLabel('Mínimo posible')).toHaveValue('20');
 });

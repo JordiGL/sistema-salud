@@ -1,18 +1,18 @@
 import {
   IsDateString,
-  IsIn,
+  Matches,
   IsNotEmpty,
   IsOptional,
   IsString,
   MaxLength,
   IsUUID,
 } from 'class-validator';
-import { EVENT_TYPES } from '../../business/metric-options.js';
+import { OPTION_VALUE } from '../../business/metric-options.js';
 
 export class CreateEventDto {
   @IsNotEmpty()
   @IsString()
-  @IsIn(EVENT_TYPES, { message: 'Tipo de evento no válido' })
+  @Matches(OPTION_VALUE, { message: 'Tipo de evento no válido' })
   type: string;
 
   @IsOptional()

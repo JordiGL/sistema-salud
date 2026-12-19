@@ -14,11 +14,15 @@ const dir = process.env.BACKUP_DIR?.trim();
 const password = process.env.BACKUP_PASSWORD ?? '';
 if (dir && password.length < 12) {
   // Nunca se sube nada sin cifrar.
-  console.error('Con BACKUP_DIR hace falta BACKUP_PASSWORD de al menos 12 caracteres.');
+  console.error(
+    'Con BACKUP_DIR hace falta BACKUP_PASSWORD de al menos 12 caracteres.',
+  );
   process.exit(1);
 }
 const prisma = new PrismaClient({
-  adapter: new PrismaPg({ connectionString: process.env.DIRECT_URL ?? process.env.DATABASE_URL }),
+  adapter: new PrismaPg({
+    connectionString: process.env.DIRECT_URL ?? process.env.DATABASE_URL,
+  }),
 });
 
 // Se lee con SQL y no con los modelos de Prisma, para que funcione con la base de datos tal y
@@ -31,6 +35,7 @@ const TABLES = {
   profileAlerts: 'profile_alerts',
   userModules: 'user_modules',
   devices: 'devices',
+  customMeasures: 'custom_measures',
   healthMetrics: 'health_metrics',
   healthEvents: 'health_events',
   settings: 'Setting',
@@ -48,7 +53,9 @@ const tables: Record<string, unknown[]> = {};
 for (const [name, table] of Object.entries(TABLES)) {
   if (!existing.has(table)) continue;
   // Nombre fijo de la lista de arriba, nunca de fuera.
-  tables[name] = await prisma.$queryRawUnsafe<unknown[]>(`SELECT * FROM "${table}"`);
+  tables[name] = await prisma.$queryRawUnsafe<unknown[]>(
+    `SELECT * FROM "${table}"`,
+  );
 }
 await prisma.$disconnect();
 
@@ -67,11 +74,14 @@ if (dir) {
   writeFileSync(file, encryptBackup(JSON.stringify(backup), password));
   const old = backupsToDelete(readdirSync(dir), now);
   for (const name of old) rmSync(join(dir, name));
-  console.log(`${backup.createdAt} Copia cifrada guardada en ${file} (borradas ${old.length} antiguas)`);
+  console.log(
+    `${backup.createdAt} Copia cifrada guardada en ${file} (borradas ${old.length} antiguas)`,
+  );
 } else {
   mkdirSync('backups', { recursive: true });
   const file = `backups/backup-${backup.createdAt.replace(/[:.]/g, '-')}.json`;
   writeFileSync(file, JSON.stringify(backup, null, 2));
   console.log(`Copia guardada en api-app/${file}`);
 }
-for (const [table, rows] of Object.entries(backup.tables)) console.log(`  ${table}: ${rows.length}`);
+for (const [table, rows] of Object.entries(backup.tables))
+  console.log(`  ${table}: ${rows.length}`);

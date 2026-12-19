@@ -19,6 +19,7 @@ import { useMeasures } from '@/components/measures-provider';
 import { useAbility } from '@/components/profiles/use-ability';
 import { isMeasure } from '@/lib/measures';
 import { useModalTarget } from '@/hooks/useModalTarget';
+import { useHiddenColumns } from '@/lib/hidden-columns';
 
 type HistoryItem = Metric | HealthEvent;
 
@@ -76,10 +77,18 @@ export function HistoryTableView({ data, readOnly = false, onRefresh, embedded =
   const [sortConfig, setSortConfig] = useState<SortConfig>({ key: 'createdAt', direction: 'desc' });
 
   const measures = useMeasures();
+  const [hiddenColumns] = useHiddenColumns();
+  const hasExtraValues = useMemo(
+    () => data.some((item) => 'values' in item && item.values && Object.keys(item.values).length > 0),
+    [data],
+  );
   // Las columnas de las medidas que el perfil no lleva, nunca.
   const isColumnVisible = (key: string) => {
     const measure = key === 'weightLocation' ? 'weight' : key;
     if (isMeasure(measure) && !measures.includes(measure)) return false;
+    // Una sola columna para las medidas de serie nuevas: solo si el perfil lleva alguna y hay datos.
+    if (key === 'values' && !hasExtraValues) return false;
+    if (!visibleColumns && hiddenColumns.includes(key)) return false;
     return !visibleColumns || visibleColumns.includes(key);
   };
   // Un lector solo ve.

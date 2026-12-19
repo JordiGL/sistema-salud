@@ -6,14 +6,14 @@ import {
   IsString,
   Matches,
   IsIn,
+  IsObject,
   IsDateString,
   MaxLength,
   IsUUID,
 } from 'class-validator';
 
 import {
-  CONTEXT_KEYS,
-  LOCATION_KEYS,
+  OPTION_VALUE,
   SESSION_SOURCES,
 } from '../../business/metric-options.js';
 
@@ -25,15 +25,15 @@ export class CreateMetricDto {
 
   @IsOptional()
   @IsString()
-  @IsIn(CONTEXT_KEYS, {
-    message: 'Contexto no válido (use keys: exercise, drainage...)',
+  @Matches(OPTION_VALUE, {
+    message: 'Contexto no válido (use keys: exercise, drainage, custom:...)',
   })
   measurementContext?: string;
 
   @IsOptional()
   @IsString()
-  @IsIn(LOCATION_KEYS, {
-    message: 'Ubicación no válida (use keys: home, pharmacy...)',
+  @Matches(OPTION_VALUE, {
+    message: 'Ubicación no válida (use keys: home, pharmacy, custom:...)',
   })
   weightLocation?: string;
 
@@ -64,6 +64,11 @@ export class CreateMetricDto {
   @IsNumber()
   @Min(0)
   ca125?: number;
+
+  /** Medidas nuevas: `{ "glucose": 104 }`; al editar, null borra una. Se valida en el servicio. */
+  @IsOptional()
+  @IsObject()
+  values?: Record<string, number | null>;
 
   @IsOptional()
   @IsDateString()

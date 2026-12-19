@@ -50,6 +50,7 @@ const {
   // Las copias anteriores a las huellas y a las bases no las tienen.
   passkeys = [],
   devices = [],
+  customMeasures = [],
 } = backup.tables;
 
 console.log(`Copia del ${backup.createdAt}:`);
@@ -101,7 +102,19 @@ const results = await prisma.$transaction([
     ),
     skipDuplicates: true,
   }),
-  prisma.healthMetric.createMany({ data: healthMetrics, skipDuplicates: true }),
+  // Antes que las mediciones, que llevan sus valores con la clave de la medida.
+  prisma.customMeasure.createMany({
+    data: customMeasures,
+    skipDuplicates: true,
+  }),
+  prisma.healthMetric.createMany({
+    // Una columna JSON vacía no se puede escribir como null: se omite.
+    data: healthMetrics.map(({ values, ...metric }: { values: unknown }) => ({
+      ...metric,
+      ...(values ? { values } : {}),
+    })),
+    skipDuplicates: true,
+  }),
   prisma.healthEvent.createMany({ data: healthEvents, skipDuplicates: true }),
   prisma.setting.createMany({
     data: settings.map(
@@ -129,6 +142,7 @@ const names = [
   'profileAlerts',
   'userModules',
   'devices',
+  'customMeasures',
   'healthMetrics',
   'healthEvents',
   'settings',

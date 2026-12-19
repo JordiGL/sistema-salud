@@ -25,7 +25,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
-import { EVENT_TYPES } from '@/lib/options';
+import { useOptions } from '@/components/options-provider';
 import { metricApi, ApiError } from '@/lib/api';
 import { HealthEvent } from '@/types/metrics';
 import { fromAppDateTime, toAppDateTime } from '@/lib/app-time';
@@ -41,6 +41,7 @@ interface EditEventModalProps {
 
 export function EditEventModal({ isOpen, onClose, event, onSuccess }: EditEventModalProps) {
     const t = useTranslations();
+    const options = useOptions();
 
     const form = useForm<EventFormValues>({
         resolver: zodResolver(eventSchema),
@@ -112,9 +113,9 @@ export function EditEventModal({ isOpen, onClose, event, onSuccess }: EditEventM
                                             </SelectTrigger>
                                         </FormControl>
                                         <SelectContent>
-                                            {EVENT_TYPES.map(type => (
-                                                <SelectItem key={type} value={type}>
-                                                    {t(`HealthEvents.types.${type}`)}
+                                            {options.choices('event', field.value).map(o => (
+                                                <SelectItem key={o.key} value={o.key}>
+                                                    {o.label}
                                                 </SelectItem>
                                             ))}
                                         </SelectContent>

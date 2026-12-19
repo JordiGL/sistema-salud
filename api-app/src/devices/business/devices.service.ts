@@ -7,11 +7,12 @@ import {
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { HealthRepository } from '../../health/persistence/health.repository.js';
+import { parseValues } from '../../settings/business/extra-values.js';
 import { SettingsRepository } from '../../settings/persistence/settings.repository.js';
 import { SettingsService } from '../../settings/business/settings.service.js';
 import {
   disabledWithValue,
-  type Measure,
+  type ProfileMeasure,
 } from '../../settings/business/measures.js';
 import {
   DeviceRepository,
@@ -417,6 +418,7 @@ export class DevicesService {
           pulse: dto.pulse,
           spo2: dto.spo2,
           weight: dto.weight,
+          ...(dto.values ? { values: dto.values } : {}),
           source: 'device',
           sourceName: dto.sourceName,
           deviceId: device.id,
@@ -494,7 +496,7 @@ export class DevicesService {
   private async reasonToReject(
     device: Device,
     dto: DeviceMetricDto,
-    enabled: readonly Measure[],
+    enabled: readonly ProfileMeasure[],
   ): Promise<string | null> {
     const errors = await validate(dto, {
       whitelist: true,
@@ -506,12 +508,25 @@ export class DevicesService {
     if (at > Date.now() + CLOCK_MARGIN_MS) return 'FUTURE_DATE';
     if (at < device.createdAt.getTime() - CLOCK_MARGIN_MS) return 'TOO_OLD';
 
+    if (dto.values !== undefined) {
+      try {
+        dto.values = parseValues(dto.values, false) as Record<string, number>;
+      } catch {
+        return 'INVALID: values';
+      }
+    }
     const values = [dto.bloodPressure, dto.pulse, dto.spo2, dto.weight];
-    if (values.every((v) => v === undefined || v === null)) return 'NO_VALUES';
+    const extra = Object.keys(dto.values ?? {});
+    if (values.every((v) => v === undefined || v === null) && !extra.length) {
+      return 'NO_VALUES';
+    }
     const [sys, dia] = (dto.bloodPressure ?? '').split('/').map(Number);
     if (dto.bloodPressure && sys < dia) return 'INVALID: bloodPressure';
 
-    const disabled = disabledWithValue(dto, enabled);
+    const disabled: string[] = disabledWithValue(dto, enabled);
+    for (const key of extra) {
+      if (!(enabled as string[]).includes(key)) disabled.push(key);
+    }
     return disabled.length ? `MEASURE_DISABLED: ${disabled.join(', ')}` : null;
   }
 }

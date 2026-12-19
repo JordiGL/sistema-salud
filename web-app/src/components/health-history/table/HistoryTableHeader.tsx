@@ -23,6 +23,9 @@ const SORTABLE_COLUMNS: { key: SortKey; label: string; className: string }[] = [
   { key: 'weightLocation', label: 'site', className: 'min-w-[120px]' },
 ];
 
+/** Columna única con las medidas de serie nuevas (no se ordena). */
+export const EXTRA_COLUMN = 'values';
+
 function SortIcon({ active }: { active: boolean }) {
   return (
     <ArrowUpDown
@@ -61,6 +64,7 @@ export function HistoryTableHeader({
             </div>
           </TableHead>
         ))}
+        {isColumnVisible(EXTRA_COLUMN) && <TableHead className="min-w-[120px] border-l">{t('others')}</TableHead>}
         {isColumnVisible('notes') && <TableHead className="min-w-[50px] border-l">{t('note')}</TableHead>}
         {showActions && <TableHead className="min-w-[70px] border-l text-right">{t('actions')}</TableHead>}
       </TableRow>

@@ -2,11 +2,13 @@ import type { HealthEvent, Metric } from '@/types/metrics';
 import { toAppDateTime } from './app-time';
 import { calculateStats } from './stats';
 import { numeric } from './chart-utils';
+import { EXTRA_KEYS, EXTRA_MEASURES } from './extra-measures';
+import { isCustomKey, type CustomKey, type CustomMeasure } from './custom-measures';
 import { parseBloodPressure, type MetricStatuses } from './thresholds';
 
 /** Gráficas que se pueden incluir en el informe (las mismas pestañas de la app). */
-export const REPORT_CHARTS = ['bp', 'pulse', 'spo2', 'ca125', 'weight'] as const;
-export type ReportChart = (typeof REPORT_CHARTS)[number];
+export const REPORT_CHARTS = ['bp', 'pulse', 'spo2', 'ca125', 'weight', ...EXTRA_KEYS] as const;
+export type ReportChart = (typeof REPORT_CHARTS)[number] | CustomKey;
 export type ReportSection = ReportChart | 'events';
 export const REPORT_SECTIONS: ReportSection[] = [...REPORT_CHARTS, 'events'];
 
@@ -62,7 +64,7 @@ export function parseReportParams(params: Record<string, string | string[] | und
   const period = from && to && DATE_RE.test(from) && DATE_RE.test(to) && from <= to ? { from, to } : presetPeriod('3m', now);
   const type: ReportType = one('tipo') === 'completo' ? 'full' : 'simple';
   const events: ReportEvents = one('eventos') === 'ultimo' ? 'last' : 'all';
-  const asked = one('incluir')?.split(',').filter((s): s is ReportSection => (REPORT_SECTIONS as string[]).includes(s));
+  const asked = one('incluir')?.split(',').filter((s): s is ReportSection => (REPORT_SECTIONS as string[]).includes(s) || isCustomKey(s));
   return { type, events, period, sections: asked && asked.length > 0 ? asked : REPORT_SECTIONS };
 }
 
@@ -108,6 +110,25 @@ export const REPORT_MEASURES: ReportMeasure[] = [
   { key: 'spo2', chart: 'spo2', unit: '%', decimals: 0, getValue: m => numeric(m.spo2) },
   { key: 'ca125', chart: 'ca125', unit: 'U/ml', decimals: 1, getValue: m => numeric(m.ca125), noAvg: true },
   { key: 'weight', chart: 'weight', unit: 'kg', decimals: 1, getValue: m => numeric(m.weight), noAvg: true },
+  ...EXTRA_KEYS.map((key): ReportMeasure => ({
+    key,
+    chart: key,
+    unit: EXTRA_MEASURES[key].unit,
+    decimals: EXTRA_MEASURES[key].decimals,
+    getValue: m => numeric(m.values?.[key]),
+  })),
+];
+
+/** Las medidas del informe: las de serie y las propias del perfil. */
+export const reportMeasures = (custom: readonly CustomMeasure[]): ReportMeasure[] => [
+  ...REPORT_MEASURES,
+  ...custom.map((m): ReportMeasure => ({
+    key: m.key,
+    chart: m.key,
+    unit: m.unit,
+    decimals: m.decimals,
+    getValue: x => numeric(x.values?.[m.key]),
+  })),
 ];
 
 export interface MeasureSummary {
@@ -124,8 +145,8 @@ export interface MeasureSummary {
 }
 
 /** Resumen de cada medida con datos en el periodo (`metrics` ya ordenados del más antiguo al más reciente). */
-export function summarize(metrics: Metric[], statuses: Map<string, MetricStatuses>, charts: ReportChart[]): MeasureSummary[] {
-  return REPORT_MEASURES.filter(m => charts.includes(m.chart)).flatMap(measure => {
+export function summarize(metrics: Metric[], statuses: Map<string, MetricStatuses>, charts: ReportChart[], custom: readonly CustomMeasure[] = []): MeasureSummary[] {
+  return reportMeasures(custom).filter(m => charts.includes(m.chart)).flatMap(measure => {
     const rows = metrics
       .map(m => ({ value: measure.getValue(m), at: m.createdAt, status: statuses.get(m.id)?.[measure.key] ?? 'normal' }))
       .filter((r): r is { value: number; at: string; status: MetricStatuses[keyof MetricStatuses] } => r.value !== null && r.value > 0);

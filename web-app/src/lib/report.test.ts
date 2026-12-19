@@ -38,7 +38,7 @@ describe('parseReportParams', () => {
     expect(result.type).toBe('simple');
     expect(result.period).toEqual({ from: '2026-09-08', to: '2026-12-08' });
     expect(result.sections).toContain('events');
-    expect(result.sections).toHaveLength(6);
+    expect(result.sections).toHaveLength(13);
   });
 
   it('es lo contrario de reportQuery', () => {

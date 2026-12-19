@@ -20,6 +20,8 @@ model HealthMetric {
   measurementContext String?
   notes              String?
   weightLocation     String?
+  /// Medidas de serie nuevas y propias: `{ "glucose": 104 }` (MEJORAS-25). Null si no tiene ninguna.
+  values             Json?
   /// De dónde viene: manual, bluetooth (aparato leído por la app) o device (una base).
   source             String   @default("manual")
   /// Nombre del aparato que la midió (null en las hechas a mano).
@@ -40,13 +42,13 @@ model HealthMetric {
 }
 
 model HealthEvent {
-  id        String   @id @default(uuid())
-  createdAt DateTime @default(now())
-  date      DateTime @default(now()) // Event date might differ from creation date
-  type      String   @default("CHEMOTHERAPY")
-  notes     String?
-  profileId String
-  profile   Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  id          String   @id @default(uuid())
+  createdAt   DateTime @default(now())
+  date        DateTime @default(now()) // Event date might differ from creation date
+  type        String   @default("CHEMOTHERAPY")
+  notes       String?
+  profileId   String
+  profile     Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
   /// Cuenta que apuntó el evento (null: anterior a esta columna, o cuenta borrada).
   createdById String?
   createdBy   User?    @relation("EventAuthor", fields: [createdById], references: [id], onDelete: SetNull)
@@ -76,8 +78,8 @@ model User {
   memberships       ProfileMember[]
   pushSubscriptions PushSubscription[]
   disabledModules   UserModule[]
-  metricsAuthored   HealthMetric[] @relation("MetricAuthor")
-  eventsAuthored    HealthEvent[]  @relation("EventAuthor")
+  metricsAuthored   HealthMetric[]     @relation("MetricAuthor")
+  eventsAuthored    HealthEvent[]      @relation("EventAuthor")
   passkeys          Passkey[]
 }
 
@@ -107,11 +109,12 @@ model Profile {
   name      String
   createdAt DateTime @default(now())
 
-  members  ProfileMember[]
-  metrics  HealthMetric[]
-  events   HealthEvent[]
-  settings Setting[]
-  devices  Device[]
+  members        ProfileMember[]
+  metrics        HealthMetric[]
+  events         HealthEvent[]
+  settings       Setting[]
+  customMeasures CustomMeasure[]
+  devices        Device[]
 
   @@map("profiles")
 }
@@ -228,4 +231,29 @@ model LoginAttempt {
 
   @@index([key, createdAt])
   @@map("login_attempts")
+}
+
+// Medidas que crea el usuario en un perfil (colesterol, dolor...). Sus valores van en
+// health_metrics.values con la clave `custom:<id>`. Archivar no borra: los registros la conservan.
+model CustomMeasure {
+  id         String   @id
+  profileId  String
+  name       String
+  unit       String
+  decimals   Int      @default(0)
+  min        Float
+  max        Float
+  warningMin Float?
+  warningMax Float?
+  dangerMin  Float?
+  dangerMax  Float?
+  // Dónde sale en «Nuevo registro»: vitals, body o lab (análisis).
+  group      String   @default("vitals")
+  archived   Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@index([profileId])
+  @@map("custom_measures")
 }

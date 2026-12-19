@@ -19,14 +19,9 @@
     "button": "Entrar"
   },
   "Form": {
-    "entryType": "Tipus de registre",
-    "newEntry": "Nou registre",
-    "tabMetric": "Mesura",
-    "tabEvent": "Esdeveniment",
-    "toggleCollapse": "Contraure",
-    "toggleExpand": "Desplegar per afegir dades",
     "physiologicalData": "Dades Fisiològiques",
     "weightControl": "Control de Pes",
+    "labData": "Anàlisis",
     "notes": "Notes addicionals",
     "contextLabel": "Context",
     "contextPlaceholder": "Context General",
@@ -70,6 +65,7 @@
     "trendNote": "Els punts són les teves mesures. La línia és la tendència: la mitjana de {days} dies."
   },
   "Tabs": {
+    "new": "Nou registre",
     "history": "Registres",
     "bp": "Tensió",
     "pulse": "Pulsacions",
@@ -78,6 +74,10 @@
     "ca125": "CA125"
   },
   "History": {
+    "columns": "Columnes",
+    "columnsMeasures": "Mesures",
+    "columnsDetails": "Detalls",
+    "columnsShowAll": "Mostrar-les totes",
     "tableLabel": "Taula de registres",
     "older": "{count, plural, one {Falta # mesura} other {Falten # mesures}} de la base de fa més de {days} dies.",
     "loadAll": "Carregar-ho tot",
@@ -105,7 +105,8 @@
       "site": "Lloc",
       "note": "Nota",
       "actions": "Accions",
-      "ca125": "CA125"
+      "ca125": "CA125",
+      "others": "Altres mesures"
     },
     "recordedBy": "Apuntat per {name}",
     "you": "tu"
@@ -269,6 +270,7 @@
     "synced": "{count, plural, one {# registre enviat} other {# registres enviats}} en recuperar la connexió"
   },
   "Thresholds": {
+    "orientative": "Els límits de glucosa, HbA1c i temperatura són orientatius: cadascú els fixa amb el seu metge.",
     "title": "Llindars",
     "warning": "Avís",
     "danger": "Alerta",
@@ -359,11 +361,113 @@
     "needs-install": "A l'iPhone i l'iPad les notificacions només funcionen amb l'app instal·lada: Comparteix → Afegeix a la pantalla d'inici.",
     "denied": "Les notificacions estan bloquejades per a aquest web. Permet-les a la configuració del navegador i torna a carregar la pàgina."
   },
+  "ExtraMeasures": {
+    "glucose": "Glucosa",
+    "hba1c": "HbA1c",
+    "temperature": "Temperatura",
+    "bodyFat": "Greix corporal",
+    "muscleMass": "Massa muscular",
+    "bodyWater": "Aigua corporal",
+    "basalMetabolism": "Metabolisme basal"
+  },
+  "NewEntry": {
+    "measures": "Mesura",
+    "what": "Què vols apuntar?",
+    "whatHint": "Marca'n una o diverses: un registre és un moment, amb tot el que has mesurat alhora.",
+    "event": "Esdeveniment",
+    "nothing": "Marca alguna cosa per apuntar-la."
+  },
+  "OptionLists": {
+    "intro": "Afegeix els teus propis tipus d'esdeveniment, contextos i llocs. Surten als desplegables al costat dels de sempre. Si ja no els vols, arxiva'ls: deixen d'oferir-se, però els registres que els fan servir els conserven.",
+    "event": {
+      "title": "Tipus d'esdeveniment",
+      "description": "Per al que apuntes al calendari: una cita, una prova, un canvi de medicació…",
+      "new": "Nou tipus d'esdeveniment"
+    },
+    "context": {
+      "title": "Contextos",
+      "description": "Com estaves en mesurar: després de caminar, en dejú…",
+      "new": "Nou context"
+    },
+    "location": {
+      "title": "Llocs",
+      "description": "On mesures: casa, la feina, la consulta…",
+      "new": "Nou lloc"
+    },
+    "measures": {
+      "title": "Mesures pròpies",
+      "description": "El que no ve de sèrie: colesterol, dolor del 0 al 10… Tenen avisos per rang, però no Bluetooth. Fins a {max} per perfil.",
+      "new": "Nova mesura",
+      "newName": "Nom",
+      "namePlaceholder": "Colesterol LDL",
+      "newUnit": "Unitat",
+      "decimals": "Decimals",
+      "min": "Mínim possible",
+      "max": "Màxim possible",
+      "examples": "Exemples",
+      "examplesPlaceholder": "Tria’n un (opcional)",
+      "possible": "Valors possibles",
+      "low": "Mínim",
+      "high": "Màxim",
+      "warning": "Avís",
+      "danger": "Alerta",
+      "less": "Menys de",
+      "more": "Més de",
+      "shownIn": "Surt a",
+      "suggestionsHint": "Orientatius: revisa’ls amb el teu metge.",
+      "suggestions": {
+        "cholesterol": "Colesterol total",
+        "hdl": "Colesterol HDL",
+        "ldl": "Colesterol LDL",
+        "triglycerides": "Triglicèrids",
+        "respiratoryRate": "Freqüència respiratòria",
+        "pain": "Dolor"
+      },
+      "thresholdsHint": "Opcionals: fora d’aquests límits, el valor surt en color. Els fixa cadascú amb el seu metge.",
+      "group": "On surt en apuntar",
+      "groups": {
+        "vitals": "Constants",
+        "body": "Cos",
+        "lab": "Anàlisis"
+      },
+      "limitsOf": "{group} · de {min} a {max} · avisos",
+      "name": "Nom de {name}",
+      "unit": "Unitat de {name}",
+      "archive": "Arxivar {name}",
+      "restore": "Recuperar {name}",
+      "add": "Crear",
+      "cancel": "Cancel·lar",
+      "errors": {
+        "MEASURE_LIMIT": "Has arribat al màxim de mesures pròpies. Arxiva'n alguna per crear-ne més.",
+        "MEASURE_DUPLICATED": "Ja tens una mesura amb aquest nom.",
+        "MEASURE_NAME": "Escriu un nom (fins a 40 lletres).",
+        "MEASURE_UNIT": "La unitat és massa llarga.",
+        "MEASURE_LIMITS": "El mínim ha de ser menor que el màxim.",
+        "MEASURE_DECIMALS": "Els decimals van de 0 a 3.",
+        "MEASURE_THRESHOLDS": "En els avisos, el mínim no pot superar el màxim.",
+        "MEASURE_GROUP": "Tria on surt la mesura.",
+        "generic": "No s'ha pogut desar. Torna-ho a provar."
+      }
+    },
+    "add": "Afegeix",
+    "color": "Color de {name}",
+    "newColor": "Color del nou tipus",
+    "name": "Nom de {name}",
+    "archive": "Arxiva {name}",
+    "restore": "Recupera {name}",
+    "errors": {
+      "OPTION_LIMIT": "Has arribat al màxim de 30 en aquesta llista. Arxiva'n alguna per afegir-ne més.",
+      "OPTION_DUPLICATED": "Ja n'hi ha una amb aquest nom.",
+      "OPTION_NAME_REQUIRED": "Escriu un nom.",
+      "generic": "No s'ha pogut desar. Torna-ho a provar."
+    }
+  },
   "Settings": {
     "less": "Menys: {name}",
     "more": "Més: {name}",
     "title": "Configuració",
     "tabs": {
+      "lists": "Tipus i mesures",
       "devices": "Bases",
       "thresholds": "Llindars",
       "notifications": "Notificacions",
@@ -577,6 +681,7 @@
     "cancel": "Cancel·lar",
     "save": "Desar",
     "measures": "Mesures",
+    "otherMeasures": "Altres mesures ({count})",
     "measuresOf": "Mesures de {name}",
     "measureNames": {
       "bloodPressure": "Tensió arterial",
@@ -663,7 +768,11 @@
     "lost": "S'ha perdut la connexió",
     "retry": "Repetir",
     "cancel": "Cancel·lar",
-    "from": "Bluetooth · {name}"
+    "from": "Bluetooth · {name}",
+    "read": "Llegeix amb l'aparell",
+    "reading": "Llegint…",
+    "readFailed": "No s'ha pogut llegir. Encén l'aparell, fes una mesura i torna-ho a provar.",
+    "readDone": "Llegit de {name}"
   },
   "Devices": {
     "description": "Es queden a casa, es connecten per Bluetooth als teus dispositius (banda, tensiòmetre, bàscula…) i apunten les mesures per tu.",
@@ -732,7 +841,9 @@
         "heart": "Banda de pols",
         "blood_pressure": "Tensiòmetre",
         "oximeter": "Pulsioxímetre",
-        "scale": "Bàscula"
+        "scale": "Bàscula",
+        "glucose": "Glucòmetre",
+        "thermometer": "Termòmetre"
       },
       "empty": "La base no llegeix res: afegeix un dispositiu."
     },

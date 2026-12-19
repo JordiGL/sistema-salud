@@ -1,6 +1,17 @@
-import { Body, Controller, Get, Param, Put, UseGuards } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Put,
+  UseGuards,
+} from '@nestjs/common';
 import { IsArray, IsString } from 'class-validator';
 import { SettingsService } from '../business/settings.service.js';
+import { isOptionKind } from '../business/custom-options.js';
 import { AuthGuard } from '../../auth/auth.guard.js';
 import { AbilityGuard, CheckAbility } from '../../permissions/ability.guard.js';
 import { ModuleGuard, RequireModule } from '../../auth/module.guard.js';
@@ -32,6 +43,73 @@ export class SettingsController {
     @Body() body: MeasuresDto,
   ) {
     return this.settingsService.updateMeasures(profileId, body.measures);
+  }
+
+  /** Tipos de evento, contextos y lugares propios (los de serie van en el código). */
+  @CheckAbility('read', 'Options')
+  @Get('options')
+  getOptions(@Param('profileId') profileId: string) {
+    return this.settingsService.getCustomOptions(profileId);
+  }
+
+  @CheckAbility('create', 'Options')
+  @Post('options/:kind')
+  addOption(
+    @Param('profileId') profileId: string,
+    @Param('kind') kind: string,
+    @Body() body: { name?: unknown; color?: unknown },
+  ) {
+    if (!isOptionKind(kind)) throw new BadRequestException('OPTION_KIND');
+    return this.settingsService.addCustomOption(profileId, kind, body ?? {});
+  }
+
+  @CheckAbility('update', 'Options')
+  @Patch('options/:kind/:id')
+  updateOption(
+    @Param('profileId') profileId: string,
+    @Param('kind') kind: string,
+    @Param('id') id: string,
+    @Body() body: { name?: unknown; color?: unknown; archived?: unknown },
+  ) {
+    if (!isOptionKind(kind)) throw new BadRequestException('OPTION_KIND');
+    return this.settingsService.updateCustomOption(
+      profileId,
+      kind,
+      // El id lleva `custom:`; en la dirección va sin él.
+      id.startsWith('custom:') ? id : `custom:${id}`,
+      body ?? {},
+    );
+  }
+
+  /** Medidas propias del perfil (archivadas incluidas). */
+  @CheckAbility('read', 'Options')
+  @Get('custom-measures')
+  getCustomMeasures(@Param('profileId') profileId: string) {
+    return this.settingsService.getCustomMeasures(profileId);
+  }
+
+  @CheckAbility('create', 'Options')
+  @Post('custom-measures')
+  addCustomMeasure(
+    @Param('profileId') profileId: string,
+    @Body() body: unknown,
+  ) {
+    return this.settingsService.addCustomMeasure(profileId, body);
+  }
+
+  @CheckAbility('update', 'Options')
+  @Patch('custom-measures/:id')
+  updateCustomMeasure(
+    @Param('profileId') profileId: string,
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ) {
+    return this.settingsService.updateCustomMeasure(
+      profileId,
+      // El id lleva `custom:`; en la dirección va sin él.
+      id.startsWith('custom:') ? id : `custom:${id}`,
+      body,
+    );
   }
 
   @CheckAbility('read', 'Thresholds')

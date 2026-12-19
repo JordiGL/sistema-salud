@@ -1,4 +1,9 @@
 // Sin dependencias: la web lo importa en un test para comprobar que sus valores coinciden.
+import {
+  EXTRA_KEYS,
+  EXTRA_MEASURES,
+  type ExtraMeasure,
+} from './extra-measures.js';
 
 /**
  * Límites de una medida. Un valor está fuera si es menor que `min` o mayor que `max`.
@@ -14,7 +19,7 @@ export interface LevelRanges {
   danger: Range;
 }
 
-export interface ThresholdConfig {
+export interface ThresholdConfig extends Record<ExtraMeasure, LevelRanges> {
   systolic: LevelRanges;
   diastolic: LevelRanges;
   pulse: LevelRanges;
@@ -33,6 +38,9 @@ export interface ThresholdConfig {
 
 /** Valores por defecto: los mismos que tenía la app fijos en el código. */
 export const DEFAULT_THRESHOLDS: ThresholdConfig = {
+  ...(Object.fromEntries(
+    EXTRA_KEYS.map((key) => [key, EXTRA_MEASURES[key].thresholds]),
+  ) as Record<ExtraMeasure, LevelRanges>),
   systolic: {
     warning: { min: null, max: 129 },
     danger: { min: null, max: 139 },

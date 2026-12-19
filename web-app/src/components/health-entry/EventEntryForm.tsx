@@ -6,7 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { eventSchema, EventFormValues } from '@/lib/schemas';
 import { metricApi, ApiError } from '@/lib/api';
-import { EVENT_TYPES } from '@/lib/options';
+import { useOptions } from '@/components/options-provider';
 import { fromAppDateTime, toAppDateTime } from '@/lib/app-time';
 import { newClientId } from '@/lib/client-id';
 import { enqueue } from '@/lib/offline-queue';
@@ -32,6 +32,7 @@ const emptyEvent = (): EventFormValues => ({
 
 export function EventEntryForm({ onSuccess }: { onSuccess: (change?: DataChange) => void }) {
   const t = useTranslations();
+  const options = useOptions();
 
   const form = useForm<EventFormValues>({
     resolver: zodResolver(eventSchema),
@@ -84,8 +85,8 @@ export function EventEntryForm({ onSuccess }: { onSuccess: (change?: DataChange)
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
-                    {EVENT_TYPES.map(type => (
-                      <SelectItem key={type} value={type}>{t(`HealthEvents.types.${type}`)}</SelectItem>
+                    {options.choices('event').map(o => (
+                      <SelectItem key={o.key} value={o.key}>{o.label}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>

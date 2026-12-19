@@ -65,6 +65,14 @@ class BaseTest(unittest.TestCase):
         self.base.on_measurement("scale", "AA", bytes([0x00, 0x20, 0x4E]))
         self.assertEqual([m["weight"] for m in self.base.store.pending()], [100.0])
 
+    def test_body_composition_goes_with_the_weight(self):
+        self.base.apply({**REMOTE, "measures": ["weight", "bodyFat"]})
+        self.base.synced = True
+        body = bytes([0x00, 0x00, 0xC8, 0x00])
+        self.base.on_measurement("scale", "AA", bytes([0x00, 0x20, 0x4E]), body)
+        sent = self.base.store.pending()
+        self.assertEqual([(m["weight"], m["values"]) for m in sent], [(100.0, {"bodyFat": 20.0})])
+
     def test_only_the_measures_of_the_profile_are_sent(self):
         self.base.apply({**REMOTE, "measures": ["bloodPressure"]})
         self.base.synced = True
@@ -72,6 +80,18 @@ class BaseTest(unittest.TestCase):
         [sent] = self.base.store.pending()
         self.assertEqual(sent["bloodPressure"], "120/80")
         self.assertNotIn("pulse", sent)
+
+    def test_new_measures_go_together_in_values_and_only_if_the_profile_has_them(self):
+        date = bytes([0xEA, 0x07, 12, 15, 9, 30, 0])
+        glucose = bytes([0x02, 1, 0]) + date + bytes([100, 0xB0, 0x11])
+        self.base.synced = True
+        self.base.apply({**REMOTE, "measures": ["pulse"]})
+        self.base.on_measurement("glucose", "GG", glucose)
+        self.assertEqual(self.base.store.pending(), [])
+        self.base.apply({**REMOTE, "measures": ["pulse", "glucose"]})
+        self.base.on_measurement("glucose", "GG", glucose)
+        [sent] = self.base.store.pending()
+        self.assertEqual(sent["values"], {"glucose": 100})
 
     def test_a_blood_pressure_monitor_is_read_once_and_released(self):
         import asyncio

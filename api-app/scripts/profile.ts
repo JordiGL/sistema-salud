@@ -40,21 +40,23 @@ async function list() {
 async function exportProfile(profileId: string) {
   const profile = await prisma.profile.findUnique({ where: { id: profileId } });
   if (!profile) throw new Error(`No existe el perfil ${profileId}`);
-  const [members, metrics, events, settings] = await Promise.all([
-    prisma.profileMember.findMany({
-      where: { profileId },
-      include: { user: { select: { email: true, name: true } }, alert: true },
-    }),
-    prisma.healthMetric.findMany({
-      where: { profileId },
-      orderBy: { createdAt: 'asc' },
-    }),
-    prisma.healthEvent.findMany({
-      where: { profileId },
-      orderBy: { date: 'asc' },
-    }),
-    prisma.setting.findMany({ where: { profileId } }),
-  ]);
+  const [members, metrics, events, settings, customMeasures] =
+    await Promise.all([
+      prisma.profileMember.findMany({
+        where: { profileId },
+        include: { user: { select: { email: true, name: true } }, alert: true },
+      }),
+      prisma.healthMetric.findMany({
+        where: { profileId },
+        orderBy: { createdAt: 'asc' },
+      }),
+      prisma.healthEvent.findMany({
+        where: { profileId },
+        orderBy: { date: 'asc' },
+      }),
+      prisma.setting.findMany({ where: { profileId } }),
+      prisma.customMeasure.findMany({ where: { profileId } }),
+    ]);
   const data = {
     app: 'vital.ai',
     kind: 'profile',
@@ -64,6 +66,7 @@ async function exportProfile(profileId: string) {
     metrics,
     events,
     settings,
+    customMeasures,
   };
   mkdirSync('backups', { recursive: true });
   const safeName = profile.name.replace(/[^\p{L}\p{N}-]+/gu, '_').slice(0, 40);

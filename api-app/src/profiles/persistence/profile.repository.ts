@@ -58,13 +58,18 @@ export class ProfileRepository {
     }));
   }
 
-  /** Crea el perfil con quien lo crea como propietario. */
+  /** Crea el perfil con quien lo crea como propietario y sus primeros ajustes. */
   async create(
     name: string,
     ownerId: string,
+    settings: { key: string; value: string[] }[] = [],
   ): Promise<{ id: string; name: string }> {
     return this.prisma.profile.create({
-      data: { name, members: { create: { userId: ownerId, role: 'owner' } } },
+      data: {
+        name,
+        members: { create: { userId: ownerId, role: 'owner' } },
+        settings: { create: settings },
+      },
       select: { id: true, name: true },
     });
   }

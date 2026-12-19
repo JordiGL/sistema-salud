@@ -3,11 +3,13 @@
 import * as React from "react"
 import { useTranslations, useLocale } from 'next-intl';
 import { useSwitchLocale } from '@/components/locale-provider';
-import type { Measure } from '@/lib/measures';
+import type { ProfileMeasure } from '@/lib/measures';
 import { CHART_MEASURE } from '@/lib/measures';
+import { useCustomMeasures } from '@/components/custom-measures-provider';
+import { EXTRA_KEYS, type ExtraMeasure } from '@/lib/extra-measures';
 import { ProfileSwitcher } from '@/components/profiles/ProfileSwitcher';
 import {
-    Menu, Activity, Heart, Scale, Droplets, TestTube,
+    Menu, Activity, Heart, Scale, Droplets, TestTube, Droplet, Percent, Thermometer, Dumbbell, Waves, Flame, Ruler,
     LogOut, Settings, ClipboardList,
 } from 'lucide-react';
 
@@ -30,12 +32,22 @@ interface SidebarProps {
     setActiveTab: (tab: DashboardTab) => void;
     onLogout: () => void;
     /** Medidas con algún registro: solo esas tienen gráfica en el menú. */
-    chartMeasures: readonly Measure[];
+    chartMeasures: readonly ProfileMeasure[];
 }
 
 interface SidebarContentProps extends SidebarProps {
     onClose?: () => void;
 }
+
+const EXTRA_TAB_ICONS: Record<ExtraMeasure, typeof Activity> = {
+    glucose: Droplet,
+    hba1c: Percent,
+    temperature: Thermometer,
+    bodyFat: Scale,
+    muscleMass: Dumbbell,
+    bodyWater: Waves,
+    basalMetabolism: Flame,
+};
 
 export function SidebarContent({ activeTab, setActiveTab, onLogout, onClose, chartMeasures }: SidebarContentProps) {
     const t = useTranslations();
@@ -43,6 +55,7 @@ export function SidebarContent({ activeTab, setActiveTab, onLogout, onClose, cha
     const switchLocale = useSwitchLocale();
 
     const charts = useHasModule('charts');
+    const { custom } = useCustomMeasures();
     const tabs: { id: DashboardTab; label: string; icon: typeof Activity }[] = [
         { id: 'history', label: t('Tabs.history'), icon: ClipboardList },
         // Sin el módulo de gráficas, o sin registros de una medida, no hay pantalla para ella.
@@ -53,7 +66,12 @@ export function SidebarContent({ activeTab, setActiveTab, onLogout, onClose, cha
                   { id: 'spo2', label: t('Tabs.spo2'), icon: Droplets },
                   { id: 'ca125', label: t('Tabs.ca125'), icon: TestTube },
                   { id: 'weight', label: t('Tabs.weight'), icon: Scale },
+                  ...EXTRA_KEYS.map((key) => ({ id: key, label: t(`ExtraMeasures.${key}`), icon: EXTRA_TAB_ICONS[key] })),
               ] as const).filter((tab) => chartMeasures.includes(CHART_MEASURE[tab.id]))
+            : []),
+        // Las medidas propias con registros, tras las de serie.
+        ...(charts
+            ? custom.filter((m) => !m.archived && chartMeasures.includes(m.key)).map((m) => ({ id: m.key, label: m.name, icon: Ruler }))
             : []),
     ];
 

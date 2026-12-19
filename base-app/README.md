@@ -2,7 +2,7 @@
 
 Programa de la Raspberry Pi que lee los aparatos Bluetooth y envía las mediciones (MEJORAS-11 y 22).
 
-Lee bandas de pulso, tensiómetros, pulsioxímetros y básculas que usen el **formato Bluetooth estándar**, varios a la vez. Solo la banda está probada con un aparato real; los demás, con datos de ejemplo. Muchos modelos usan un sistema propio del fabricante y no funcionarán.
+Lee bandas de pulso, tensiómetros, pulsioxímetros, básculas (también las de composición corporal), glucómetros y termómetros que usen el **formato Bluetooth estándar**, varios a la vez. Glucosa, temperatura y composición corporal solo se guardan si el perfil tiene activadas esas medidas. Solo la banda está probada con un aparato real; los demás, con datos de ejemplo. Muchos modelos usan un sistema propio del fabricante y no funcionarán.
 
 ## Preparar la Raspberry
 

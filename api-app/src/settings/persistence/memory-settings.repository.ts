@@ -1,7 +1,10 @@
+import type { CustomMeasureRow } from './custom-measure-row.js';
+
 /** Solo para tests: SettingsRepository en memoria. */
 export function memorySettingsRepository() {
   const rows = new Map<string, { value: unknown; updatedAt: Date }>();
   const id = (profileId: string, key: string) => `${profileId}/${key}`;
+  const measures = new Map<string, CustomMeasureRow[]>();
   return {
     getValue: (profileId: string, key: string) =>
       Promise.resolve(rows.get(id(profileId, key))?.value ?? null),
@@ -10,6 +13,24 @@ export function memorySettingsRepository() {
     setValue: (profileId: string, key: string, value: unknown) => {
       rows.set(id(profileId, key), { value, updatedAt: new Date() });
       return Promise.resolve();
+    },
+    listCustomMeasures: (profileId: string) =>
+      Promise.resolve([...(measures.get(profileId) ?? [])]),
+    createCustomMeasure: (profileId: string, row: CustomMeasureRow) => {
+      measures.set(profileId, [...(measures.get(profileId) ?? []), row]);
+      return Promise.resolve(row);
+    },
+    updateCustomMeasure: (
+      profileId: string,
+      measureId: string,
+      data: Partial<Omit<CustomMeasureRow, 'id'>>,
+    ) => {
+      const row = (measures.get(profileId) ?? []).find(
+        (m) => m.id === measureId,
+      );
+      if (!row) return Promise.resolve(null);
+      Object.assign(row, data);
+      return Promise.resolve(row);
     },
     findAllByKey: (key: string) =>
       Promise.resolve(

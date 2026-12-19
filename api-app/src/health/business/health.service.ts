@@ -3,6 +3,11 @@ import { HealthRepository } from '../persistence/health.repository.js';
 import { NotificationsService } from '../../notifications/business/notifications.service.js';
 import { SettingsService } from '../../settings/business/settings.service.js';
 import { disabledWithValue } from '../../settings/business/measures.js';
+import {
+  parseValues,
+  storedValues,
+} from '../../settings/business/extra-values.js';
+import { isKnownOption } from '../../settings/business/custom-options.js';
 
 export interface CreateHealthData {
   bloodPressure?: string;
@@ -10,6 +15,8 @@ export interface CreateHealthData {
   spo2?: number;
   weight?: number;
   ca125?: number;
+  /** Medidas nuevas (glucosa, temperatura…); al editar, null borra una. */
+  values?: Record<string, number | null>;
   measurementContext?: string;
   weightLocation?: string;
   notes?: string;
@@ -70,9 +77,14 @@ const VALUE_FIELDS = [
 
 /** true si el registro tiene al menos una medición. */
 function hasAnyValue(
-  data: Partial<Record<(typeof VALUE_FIELDS)[number], unknown>>,
+  data: Partial<Record<(typeof VALUE_FIELDS)[number], unknown>> & {
+    values?: unknown;
+  },
 ) {
-  return VALUE_FIELDS.some((field) => (data[field] ?? '') !== '');
+  return (
+    VALUE_FIELDS.some((field) => (data[field] ?? '') !== '') ||
+    Object.keys(storedValues(data.values)).length > 0
+  );
 }
 
 const NO_VALUES = 'Indica al menos una medición.';
@@ -90,12 +102,41 @@ export class HealthService {
     profileId: string,
     data: Partial<CreateHealthData>,
   ) {
-    const disabled = disabledWithValue(
-      data,
-      await this.settings.getMeasures(profileId),
-    );
+    const enabled = await this.settings.getMeasures(profileId);
+    const disabled: string[] = disabledWithValue(data, enabled);
+    for (const [key, value] of Object.entries(data.values ?? {})) {
+      if (value !== null && !(enabled as string[]).includes(key)) {
+        disabled.push(key);
+      }
+    }
     if (disabled.length) {
       throw new BadRequestException(`MEASURE_DISABLED: ${disabled.join(', ')}`);
+    }
+  }
+
+  /** El contexto, el lugar y el tipo de evento: de serie o propios del perfil. */
+  private async assertOptions(
+    profileId: string,
+    data: {
+      measurementContext?: string | null;
+      weightLocation?: string | null;
+      type?: string;
+    },
+  ) {
+    const checks = [
+      ['context', data.measurementContext, 'INVALID_CONTEXT'],
+      ['location', data.weightLocation, 'INVALID_LOCATION'],
+      ['event', data.type, 'INVALID_EVENT_TYPE'],
+    ] as const;
+    const used = checks.filter(
+      ([, value]) => typeof value === 'string' && value,
+    );
+    if (!used.length) return;
+    const custom = await this.settings.getCustomOptions(profileId);
+    for (const [kind, value, error] of used) {
+      if (!isKnownOption(kind, value as string, custom)) {
+        throw new BadRequestException(error);
+      }
     }
   }
 
@@ -106,11 +147,19 @@ export class HealthService {
     data: CreateHealthData,
     authorId?: string,
   ) {
+    if (data.values !== undefined) {
+      data.values = parseValues(
+        data.values,
+        false,
+        await this.settings.getCustomMeasures(profileId),
+      );
+    }
     if (!hasAnyValue(data)) {
       throw new BadRequestException(NO_VALUES);
     }
     assertBloodPressureOrder(data.bloodPressure);
     await this.assertMeasuresEnabled(profileId, data);
+    await this.assertOptions(profileId, data);
 
     // Reenvío de un registro que ya se guardó: se devuelve, sin duplicar ni volver a avisar.
     // Si el id ya existe en otro perfil, la base de datos lo rechaza (409).
@@ -169,13 +218,44 @@ export class HealthService {
     delete rest.source;
     delete rest.sourceName;
     assertBloodPressureOrder(rest.bloodPressure);
+    if (rest.values !== undefined) {
+      rest.values = parseValues(
+        rest.values,
+        true,
+        await this.settings.getCustomMeasures(profileId),
+      );
+    }
     await this.assertMeasuresEnabled(profileId, rest);
+    await this.assertOptions(profileId, rest);
     await this.assertKeepsAValue(profileId, id, rest);
+    const { values, ...columns } = rest;
     return this.repository.updateMetric(profileId, id, {
-      ...rest,
+      ...columns,
+      ...(values === undefined
+        ? {}
+        : { values: await this.mergedValues(profileId, id, values) }),
       ...(await this.manualIfValueChanged(profileId, id, rest)),
       ...(createdAt ? { createdAt: new Date(createdAt) } : {}),
     });
+  }
+
+  /** Las medidas nuevas del registro con los cambios (null borra); sin ninguna, null. */
+  private async mergedValues(
+    profileId: string,
+    id: string,
+    changes: Record<string, number | null>,
+  ) {
+    const current = await this.repository.findMetric(profileId, id);
+    const merged: Record<string, number | null> = {
+      ...storedValues(current?.values),
+      ...changes,
+    };
+    for (const key of Object.keys(merged)) {
+      if (merged[key] === null) delete merged[key];
+    }
+    return Object.keys(merged).length
+      ? (merged as Record<string, number>)
+      : null;
   }
 
   /** Si se corrige un valor medido con un aparato, la medición pasa a ser manual. */
@@ -184,13 +264,23 @@ export class HealthService {
     id: string,
     changes: Partial<CreateHealthData>,
   ) {
-    if (VALUE_FIELDS.every((field) => changes[field] === undefined)) return {};
+    if (
+      VALUE_FIELDS.every((field) => changes[field] === undefined) &&
+      changes.values === undefined
+    ) {
+      return {};
+    }
     const current = await this.repository.findMetric(profileId, id);
     if (!current || (current.source ?? 'manual') === 'manual') return {};
-    const changed = VALUE_FIELDS.some(
-      (field) =>
-        changes[field] !== undefined && changes[field] !== current[field],
-    );
+    const before = storedValues(current.values) as Record<string, number>;
+    const changed =
+      VALUE_FIELDS.some(
+        (field) =>
+          changes[field] !== undefined && changes[field] !== current[field],
+      ) ||
+      Object.entries(changes.values ?? {}).some(
+        ([key, value]) => (value ?? undefined) !== before[key],
+      );
     return changed ? { source: 'manual', sourceName: null } : {};
   }
 
@@ -201,7 +291,9 @@ export class HealthService {
     changes: Partial<CreateHealthData>,
   ) {
     // Solo puede quedarse vacío si se está borrando algún valor (null).
-    if (!VALUE_FIELDS.some((field) => changes[field] === null)) return;
+    const clearsExtra = Object.values(changes.values ?? {}).includes(null);
+    if (!clearsExtra && !VALUE_FIELDS.some((field) => changes[field] === null))
+      return;
     const current = await this.repository.findMetric(profileId, id);
     // Si no existe, la actualización responderá 404.
     if (!current) return;
@@ -212,7 +304,13 @@ export class HealthService {
         changes[field] === undefined ? current[field] : changes[field],
       ]),
     );
-    if (!hasAnyValue(result)) throw new BadRequestException(NO_VALUES);
+    const values = {
+      ...storedValues(current.values),
+      ...(changes.values ?? {}),
+    };
+    if (!hasAnyValue({ ...result, values })) {
+      throw new BadRequestException(NO_VALUES);
+    }
   }
 
   // --- HEALTH EVENTS ---
@@ -226,6 +324,7 @@ export class HealthService {
     const existing =
       clientId && (await this.repository.findEvent(profileId, clientId));
     if (existing) return existing;
+    await this.assertOptions(profileId, { type: data.type });
 
     const eventDate = data.date ? new Date(data.date) : new Date();
     return this.repository.createEvent(profileId, {
@@ -253,6 +352,7 @@ export class HealthService {
     data: Partial<CreateEventData>,
   ) {
     const { date, ...rest } = data;
+    await this.assertOptions(profileId, { type: rest.type });
     return this.repository.updateEvent(profileId, id, {
       ...rest,
       ...(date ? { date: new Date(date) } : {}),

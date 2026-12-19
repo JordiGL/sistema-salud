@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { APP_TIME_ZONE } from '@/config/time';
 import { useIsMobile } from '@/hooks/useMediaQuery';
 import { useMeasures } from '@/components/measures-provider';
+import { EXTRA_KEYS, EXTRA_MEASURES, isExtraMeasure } from '@/lib/extra-measures';
 
 const RANGE_METRICS: { key: RangeMetric; unit: string }[] = [
   { key: 'systolic', unit: 'mmHg' },
@@ -19,6 +20,7 @@ const RANGE_METRICS: { key: RangeMetric; unit: string }[] = [
   { key: 'pulse', unit: 'bpm' },
   { key: 'spo2', unit: '%' },
   { key: 'ca125', unit: 'U/ml' },
+  ...EXTRA_KEYS.map((key) => ({ key, unit: EXTRA_MEASURES[key].unit })),
 ];
 
 const LEVELS = ['warning', 'danger'] as const;
@@ -55,6 +57,9 @@ export function ThresholdsSettings({ onDirtyChange }: {
   onDirtyChange?: (dirty: boolean) => void;
 } = {}) {
   const t = useTranslations('Thresholds');
+  const tExtra = useTranslations('ExtraMeasures');
+  // Nombre de una medida: las de serie nuevas tienen el suyo propio.
+  const metricName = (key: RangeMetric) => (isExtraMeasure(key) ? tExtra(key) : t(`metrics.${key}`));
   const measures = useMeasures();
   // Solo las medidas que lleva el perfil.
   const rangeMetrics = RANGE_METRICS.filter(({ key }) =>
@@ -103,7 +108,7 @@ export function ThresholdsSettings({ onDirtyChange }: {
   const validationMessage = (err: ApiError) => {
     const { code, metric } = (err.data ?? {}) as { code?: string; metric?: string };
     if (!code || !t.has(`errors.${code}`)) return t('saveError');
-    const metricLabel = metric && t.has(`metrics.${metric}`) ? t(`metrics.${metric}`) : '';
+    const metricLabel = metric && isExtraMeasure(metric) ? tExtra(metric) : metric && t.has(`metrics.${metric}`) ? t(`metrics.${metric}`) : '';
     return t(`errors.${code}`, { metric: metricLabel });
   };
 
@@ -122,13 +127,16 @@ export function ThresholdsSettings({ onDirtyChange }: {
 
   return (
     <section className="divide-y divide-border animate-in fade-in duration-200">
+      {rangeMetrics.some(({ key }) => isExtraMeasure(key)) && (
+        <p className="px-5 py-3 text-xs text-muted-foreground">{t('orientative')}</p>
+      )}
       {/* LÍMITES POR MEDIDA: en móvil un bloque por medida; en pantallas anchas, tabla */}
       {rangeMetrics.length === 0 ? null : isMobile ? (
         <div className="divide-y divide-border">
           {rangeMetrics.map(({ key, unit }) => (
             <div key={key} className="p-5 space-y-3">
               <h3 className="font-medium text-foreground">
-                {t(`metrics.${key}`)} <span className="ml-1 text-xs text-muted-foreground font-normal">{unit}</span>
+                {metricName(key)} <span className="ml-1 text-xs text-muted-foreground font-normal">{unit}</span>
               </h3>
               <div className="grid grid-cols-[4.5rem_1fr_1fr] items-center gap-x-2 gap-y-2">
                 {/* Cabecera una sola vez: "si es menor que" / "si es mayor que" */}
@@ -143,7 +151,7 @@ export function ThresholdsSettings({ onDirtyChange }: {
                   ...SIDES.map(side => (
                     <NumberInput
                       key={`${level}-${side}`}
-                      label={`${t(`metrics.${key}`)} · ${t(level)} · ${sideLabel(side)}`}
+                      label={`${metricName(key)} · ${t(level)} · ${sideLabel(side)}`}
                       value={draft[key][level][side]}
                       onChange={v => update(c => { c[key][level][side] = v; })}
                     />
@@ -179,14 +187,14 @@ export function ThresholdsSettings({ onDirtyChange }: {
                 {rangeMetrics.map(({ key, unit }) => (
                   <tr key={key} className="border-b border-border last:border-0 hover:bg-hover/50 transition-colors">
                     <td className="px-5 py-3 whitespace-nowrap">
-                      <span className="font-medium text-foreground">{t(`metrics.${key}`)}</span>
+                      <span className="font-medium text-foreground">{metricName(key)}</span>
                       <span className="ml-2 text-xs text-muted-foreground">{unit}</span>
                     </td>
                     {LEVELS.flatMap(level =>
                       SIDES.map(side => (
                         <td key={`${level}-${side}`} className="px-3 py-3 text-center">
                           <NumberInput
-                            label={`${t(`metrics.${key}`)} · ${t(level)} · ${sideLabel(side)}`}
+                            label={`${metricName(key)} · ${t(level)} · ${sideLabel(side)}`}
                             value={draft[key][level][side]}
                             onChange={v => update(c => { c[key][level][side] = v; })}
                           />

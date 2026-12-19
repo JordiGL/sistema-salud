@@ -1,3 +1,6 @@
+import type { ExtraMeasure } from '@/lib/extra-measures';
+import type { CustomKey } from '@/lib/custom-measures';
+
 export type MeasurementContext = 'exercise' | 'drainage' | 'chemo' | 'stress';
 export type WeightLocation = 'home' | 'pharmacy' | 'cap' | 'ico' | 'other';
 
@@ -10,6 +13,8 @@ export interface CreateMetricDto {
     spo2?: number;
     weight?: number;
     ca125?: number;
+    /** Medidas de serie nuevas (glucosa, temperatura…): `{ glucose: 104 }`. */
+    values?: Partial<Record<ExtraMeasure | CustomKey, number>>;
     /** «bluetooth»: medida con un aparato desde la app. Sin indicar, a mano. */
     source?: 'manual' | 'bluetooth' | 'device';
     sourceName?: string | null;

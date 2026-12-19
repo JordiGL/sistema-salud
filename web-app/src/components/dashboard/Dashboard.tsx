@@ -14,11 +14,14 @@ import { metricApi, authApi, setCurrentProfile } from '@/lib/api';
 import type { Profile } from '@/types/profile';
 import { ModulesProvider, type AppModule } from '@/components/modules-provider';
 import { MeasuresProvider } from '@/components/measures-provider';
+import { OptionsProvider } from '@/components/options-provider';
+import { CustomMeasuresProvider } from '@/components/custom-measures-provider';
+import type { CustomMeasure } from '@/lib/custom-measures';
 import { ProfileProvider } from '@/components/profiles/profile-context';
 import { abilityFor } from '@/components/profiles/use-ability';
 import { AuthorsProvider } from '@/components/profiles/authors-context';
 import { PROFILE_COOKIE } from '@/lib/profile-choice';
-import { measuresWithData, onlyMeasures, type Measure } from '@/lib/measures';
+import { measuresWithData, onlyMeasures, type ProfileMeasure } from '@/lib/measures';
 import { LAYER_KEY } from '@/lib/close-on-back';
 import { ProfileSheet } from '@/components/profiles/ProfileSheet';
 import { NEW_ENTRY_PARAM, SECTION_PARAM, SETTINGS_TAB_PARAM, parseSection, sectionValue } from '@/lib/section';
@@ -27,23 +30,24 @@ import { NEW_ENTRY_PARAM, SECTION_PARAM, SETTINGS_TAB_PARAM, parseSection, secti
 const APP_ENTRY = 'vitalaiScreen';
 import { clearSessionData } from '@/lib/clear-session-data';
 import { useOfflineSync } from '@/hooks/useOfflineSync';
-import { WifiOff, CloudUpload, Search, UserRound, ChevronsUpDown, SlidersHorizontal } from 'lucide-react';
+import { WifiOff, CloudUpload, Search, UserRound, ChevronsUpDown, SlidersHorizontal, Plus } from 'lucide-react';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import type { Metric, HealthEvent, DataChange } from '@/types/metrics';
 import { ExportButtons } from '@/components/health-history/ExportButtons';
+import { ColumnChooser } from '@/components/health-history/ColumnChooser';
 import { DeviceOfflineNotice } from '@/components/devices/DeviceOfflineNotice';
 import { OlderMetricsNotice, OlderMetricsProvider } from '@/components/health-history/older-metrics';
 import { DEVICE_HISTORY_DAYS } from '@/lib/constants';
 import { useViewMode } from '@/hooks/useViewMode';
 
 // Componentes
-import { CHART_CONFIGS, DashboardTab } from '@/components/charts/chart-configs';
+import { DashboardTab } from '@/components/charts/chart-configs';
 import { ThresholdsProvider } from '@/components/thresholds/ThresholdsContext';
 import { ChartSkeleton } from '@/components/charts/ChartSkeleton';
 import type { ThresholdConfig } from '@/types/thresholds';
 import { HistoryBody } from '@/components/health-history/HistoryBody';
 import { withViewTransition } from '@/lib/view-transition';
-import { HealthDataForm } from '@/components/health-entry/HealthDataForm';
+import { NewEntryScreen } from '@/components/health-entry/NewEntryScreen';
 import { Button } from "@/components/ui/button";
 
 import { Sidebar, SidebarContent } from '@/components/dashboard/Sidebar';
@@ -51,9 +55,9 @@ import { Segmented } from '@/components/ui/segmented';
 import { markAdded, markLeaving, useHasAdded } from '@/lib/item-motion';
 
 // Gráficas y Ajustes se descargan aparte, al abrirlos: Registros no necesita su código.
-const loadChart = () => import('@/components/charts/MetricChart');
+const loadChart = () => import('@/components/charts/ActiveChart');
 const loadSettings = () => import('@/components/settings/SettingsScreen');
-const MetricChart = dynamic(() => loadChart().then(m => m.MetricChart), { ssr: false, loading: () => <ChartSkeleton /> });
+const ActiveChart = dynamic(() => loadChart().then(m => m.ActiveChart), { ssr: false, loading: () => <ChartSkeleton /> });
 const SettingsScreen = dynamic(() => loadSettings().then(m => m.SettingsScreen), { ssr: false });
 
 /** Sustituye (o añade) un registro y deja la lista del más reciente al más antiguo, como la API. */
@@ -79,7 +83,7 @@ interface DashboardProps {
   initialSection?: string;
   modules: readonly AppModule[];
   /** Medidas que lleva el perfil. */
-  measures: readonly Measure[];
+  measures: readonly ProfileMeasure[];
   initialMetrics: Metric[];
   initialEvents: HealthEvent[];
   /** Mediciones antiguas de una base que no vienen en initialMetrics. */
@@ -118,12 +122,20 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
   // Solo tienen pantalla en el menú las medidas con algún registro. Se mantiene la misma lista
   // mientras no cambie, para no repetir los efectos que dependen de ella.
   const chartKey = measuresWithData(allMetrics, measures, older).join(',');
-  const chartMeasures = useMemo(() => (chartKey ? (chartKey.split(',') as Measure[]) : []), [chartKey]);
+  const chartMeasures = useMemo(() => (chartKey ? (chartKey.split(',') as ProfileMeasure[]) : []), [chartKey]);
 
   const [menuOpen, setMenuOpen] = useState(false);
   // Móvil: hoja para elegir el perfil.
   const [profilesOpen, setProfilesOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<DashboardTab>(parseSection(initialSection, chartMeasures, modules));
+  // «Nuevo registro» solo para quien puede apuntar; con `?nuevo=1` se abre ya.
+  const guard = useCallback((tab: DashboardTab): DashboardTab => (tab === 'new' && !canEdit ? 'history' : tab), [canEdit]);
+  const [startNew] = useState(Boolean(openNewEntry) && canEdit);
+  const pendingNew = useRef(startNew);
+  // Las carga el proveedor; aquí solo para el título de su gráfica.
+  const [ownMeasures, setOwnMeasures] = useState<readonly CustomMeasure[]>([]);
+  const [activeTab, setActiveTab] = useState<DashboardTab>(
+    startNew && !initialSection ? 'new' : guard(parseSection(initialSection, chartMeasures, modules)),
+  );
   // Pantalla en la que se estaba antes de abrir Umbrales, para volver al pulsar otra vez.
   const [previousTab, setPreviousTab] = useState<DashboardTab>('history');
 
@@ -195,8 +207,16 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
         ignorePop.current -= 1;
         return;
       }
-      const value = new URL(window.location.href).searchParams.get(SECTION_PARAM);
-      const target = parseSection(value, chartMeasures, modules);
+      let value = new URL(window.location.href).searchParams.get(SECTION_PARAM);
+      // `?nuevo=1`: la primera vez abre «Nuevo registro» y su dirección.
+      if (value === null && pendingNew.current) {
+        pendingNew.current = false;
+        value = sectionValue('new');
+        const url = new URL(window.location.href);
+        url.searchParams.set(SECTION_PARAM, value as string);
+        window.history.replaceState(window.history.state, '', url.pathname + url.search);
+      }
+      const target = guard(parseSection(value, chartMeasures, modules));
       const { activeTab: current, thresholdsDirty: dirty } = latest.current;
       if (current === 'settings' && dirty && target !== 'settings') {
         // «Atrás» no se puede impedir: se deshace y se pregunta.
@@ -210,7 +230,7 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
     fromUrl();
     window.addEventListener('popstate', fromUrl);
     return () => window.removeEventListener('popstate', fromUrl);
-  }, [chartMeasures, modules]);
+  }, [chartMeasures, modules, guard]);
   // Tarjetas o tabla: se recuerda en el dispositivo (en móvil empieza con tarjetas).
   const [viewMode, setViewMode] = useViewMode();
   const [showFilters, setShowFilters] = useState(false);
@@ -359,8 +379,11 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
       case 'weight': return t('Charts.weightTitle');
       case 'spo2': return t('Charts.spo2Title');
       case 'ca125': return t('Charts.ca125Title');
+      case 'new': return t('Tabs.new');
       case 'settings': return t('Settings.title');
-      default: return 'Vitalai';
+      case 'glucose': case 'hba1c': case 'temperature': case 'bodyFat': case 'muscleMass': case 'bodyWater': case 'basalMetabolism':
+        return t(`ExtraMeasures.${activeTab}`);
+      default: return ownMeasures.find((m) => m.key === activeTab)?.name ?? 'Vitalai';
     }
   };
 
@@ -391,17 +414,19 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
   useEffect(() => {
     const url = new URL(window.location.href);
     const asked = url.searchParams.get(SECTION_PARAM);
-    if (asked && sectionValue(parseSection(asked, chartMeasures, modules)) !== asked) {
+    if (asked && sectionValue(guard(parseSection(asked, chartMeasures, modules))) !== asked) {
       url.searchParams.delete(SECTION_PARAM);
       url.searchParams.delete(SETTINGS_TAB_PARAM);
       window.history.replaceState(window.history.state, '', url.pathname + url.search);
     }
-  }, [chartMeasures, modules]);
+  }, [chartMeasures, modules, guard]);
 
   return (
     <ModulesProvider modules={modules}>
     <MeasuresProvider measures={measures}>
     <ProfileProvider profile={profile} profiles={profiles}>
+    <OptionsProvider>
+    <CustomMeasuresProvider onChange={setOwnMeasures}>
     <AuthorsProvider>
     <ThresholdsProvider initialThresholds={initialThresholds} metrics={metrics}>
     <OlderMetricsProvider value={olderMetrics}>
@@ -471,13 +496,9 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
           )}
 
 
-          {/* --- FORMULARIO --- */}
-          {/* Registros no se desmonta al abrir una gráfica: volver a él es inmediato. */}
-          {/* Un lector no añade registros. */}
-          {canEdit && (
-            <div className="mb-8" hidden={activeTab !== 'history'}>
-              <HealthDataForm onSuccess={addRecord} initialOpen={openNewEntry} />
-            </div>
+          {/* --- NUEVO REGISTRO (un lector no añade registros) --- */}
+          {activeTab === 'new' && canEdit && (
+            <NewEntryScreen onSaved={(change) => { addRecord(change); showTab('history', true); }} />
           )}
 
           {/* --- CONTENIDO --- */}
@@ -489,11 +510,11 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
                 <OlderMetricsNotice className="mb-6" />
 
                 {/* Contenedor del historial */}
-                <div className="bg-card border border-border rounded-xl shadow-sm overflow-hidden flex flex-col">
+                <div className="bg-card border border-border rounded-xl shadow-sm flex flex-col">
 
                   {/* CABECERA DEL HISTORIAL */}
                   {/* En móvil: contador y vista en la primera línea, exportar debajo a todo el ancho. */}
-                  <div className="p-4 border-b border-border bg-muted/30 flex flex-wrap items-center justify-between gap-3">
+                  <div className="rounded-t-xl p-4 border-b border-border bg-muted/30 flex flex-wrap items-center justify-between gap-3">
                     {/* Total de registros; con filtros, cuántos se ven de ese total ("12 de 291"). */}
                     <span className={`order-1 text-xs font-bold bg-primary/10 px-2.5 py-1 rounded-md border border-primary/20 ${justAdded ? 'count-pop' : ''}`}>
                       {shownCount !== null && shownCount !== metrics.length + events.length + olderCount
@@ -511,6 +532,7 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
 
                     {/* Filtros (ocultos de entrada) y vista: tarjetas o tabla */}
                     <div className="order-2 sm:order-3 flex items-center gap-2">
+                    {viewMode === 'table' && metrics.length + events.length > 0 && <ColumnChooser metrics={metrics} />}
                     <Button
                       variant="ghost"
                       size="icon"
@@ -533,11 +555,24 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
                         { value: 'table', label: <List size={16} />, title: t('History.tableView') },
                       ]}
                     />
+                    {/* Junto a la lista donde aparecerá lo apuntado; en el móvil, solo el «+». */}
+                    {canEdit && (
+                      <Button
+                        type="button"
+                        onClick={() => changeTab('new')}
+                        aria-label={t('Tabs.new')}
+                        title={t('Tabs.new')}
+                        className="h-10 w-10 gap-2 rounded-lg p-0 sm:w-auto sm:px-4"
+                      >
+                        <Plus size={18} />
+                        <span className="hidden sm:inline">{t('Tabs.new')}</span>
+                      </Button>
+                    )}
                     </div>
                   </div>
 
                   {/* BODY: filtros y registros */}
-                  <div>
+                  <div className="overflow-hidden rounded-b-xl">
                     <HistoryBody
                       metrics={metrics}
                       events={events}
@@ -553,10 +588,10 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
 
             {activeTab === 'settings' && <SettingsScreen onDirtyChange={setThresholdsDirty} initialTab={settingsTab} />}
 
-            {activeTab !== 'history' && activeTab !== 'settings' && (
+            {activeTab !== 'history' && activeTab !== 'settings' && activeTab !== 'new' && (
               <>
                 {activeTab === 'pulse' && <OlderMetricsNotice className="mb-6" />}
-                <MetricChart key={activeTab} config={CHART_CONFIGS[activeTab]} data={metrics} events={events} />
+                <ActiveChart tab={activeTab} data={metrics} events={events} />
               </>
             )}
           </div>
@@ -578,6 +613,8 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
     </OlderMetricsProvider>
     </ThresholdsProvider>
     </AuthorsProvider>
+    </CustomMeasuresProvider>
+    </OptionsProvider>
     </ProfileProvider>
     </MeasuresProvider>
     </ModulesProvider>

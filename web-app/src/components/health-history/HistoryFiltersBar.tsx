@@ -8,13 +8,14 @@ import {
   type HistoryKind,
   type HistoryPeriod,
 } from '@/lib/history-filter';
-import { CONTEXT_OPTIONS, EVENT_TYPES } from '@/lib/options';
-import { useMetricManager } from '@/hooks/useMetricManager';
+import { useOptions } from '@/components/options-provider';
 import { useMeasures } from '@/components/measures-provider';
-import { isMeasure } from '@/lib/measures';
+import { useCustomMeasures } from '@/components/custom-measures-provider';
+import { isProfileMeasure } from '@/lib/measures';
+import { isExtraMeasure, EXTRA_KEYS } from '@/lib/extra-measures';
 
 const PERIODS: HistoryPeriod[] = ['all', '7d', '30d', '90d'];
-const KINDS: HistoryKind[] = ['all', 'bloodPressure', 'pulse', 'spo2', 'ca125', 'weight', 'events'];
+const KINDS: HistoryKind[] = ['all', 'bloodPressure', 'pulse', 'spo2', 'ca125', 'weight', ...EXTRA_KEYS, 'events'];
 
 const triggerClass = 'h-9 w-auto min-w-[170px] grow xl:grow-0 shrink-0 gap-2 whitespace-nowrap [&>span]:line-clamp-none text-xs font-medium border-border bg-muted/40 hover:bg-muted';
 
@@ -26,10 +27,17 @@ export function HistoryFiltersBar({
   onChange: (filters: HistoryFilters) => void;
 }) {
   const t = useTranslations('HistoryFilters');
-  const tEvents = useTranslations('HealthEvents.types');
-  const { renderContext } = useMetricManager();
+  const tExtra = useTranslations('ExtraMeasures');
+  const options = useOptions();
   const measures = useMeasures();
-  const kinds = KINDS.filter((k) => !isMeasure(k) || measures.includes(k));
+  const { custom } = useCustomMeasures();
+  // Las propias activas, y las archivadas con registros no hacen falta: salen en «Todo».
+  const kinds: HistoryKind[] = [
+    ...KINDS.filter((k) => !isProfileMeasure(k) || measures.includes(k)).filter((k) => k !== 'events'),
+    ...custom.filter((m) => !m.archived && measures.includes(m.key)).map((m) => m.key),
+    'events',
+  ];
+  const kindLabel = (k: HistoryKind) => custom.find((m) => m.key === k)?.name ?? (isExtraMeasure(k) ? tExtra(k) : t(`kinds.${k}`));
   const set = (patch: Partial<HistoryFilters>) => onChange({ ...filters, ...patch });
 
   return (
@@ -63,7 +71,7 @@ export function HistoryFiltersBar({
         </SelectTrigger>
         <SelectContent>
           {kinds.map((k) => (
-            <SelectItem key={k} value={k}>{t(`kinds.${k}`)}</SelectItem>
+            <SelectItem key={k} value={k}>{kindLabel(k)}</SelectItem>
           ))}
         </SelectContent>
       </Select>
@@ -76,8 +84,8 @@ export function HistoryFiltersBar({
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">{t('allEventTypes')}</SelectItem>
-            {EVENT_TYPES.map((type) => (
-              <SelectItem key={type} value={type}>{tEvents(type)}</SelectItem>
+            {options.choices('event', 'all').map((o) => (
+              <SelectItem key={o.key} value={o.key}>{o.label}</SelectItem>
             ))}
           </SelectContent>
         </Select>
@@ -88,8 +96,8 @@ export function HistoryFiltersBar({
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">{t('allContexts')}</SelectItem>
-            {CONTEXT_OPTIONS.map((o) => (
-              <SelectItem key={o.key} value={o.key}>{renderContext(o.key)}</SelectItem>
+            {options.choices('context', 'all').map((o) => (
+              <SelectItem key={o.key} value={o.key}>{o.label}</SelectItem>
             ))}
           </SelectContent>
         </Select>

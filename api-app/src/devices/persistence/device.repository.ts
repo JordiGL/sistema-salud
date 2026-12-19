@@ -17,6 +17,8 @@ export const PERIPHERAL_TYPES = [
   'blood_pressure',
   'oximeter',
   'scale',
+  'glucose',
+  'thermometer',
 ] as const;
 export type PeripheralType = (typeof PERIPHERAL_TYPES)[number];
 

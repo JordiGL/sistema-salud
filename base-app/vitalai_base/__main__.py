@@ -14,7 +14,7 @@ from bleak import BleakClient, BleakScanner
 
 from .api import Api
 from .config import load_local, settings_from
-from .health import BATTERY_LEVEL, HEART, KINDS, PARSERS, has_timestamp, kind_of
+from .health import BATTERY_LEVEL, BODY_COMPOSITION, GLUCOSE, SCALE, parse_body_composition, HEART, KINDS, RECORD_ACCESS_CONTROL_POINT, PARSERS, has_timestamp, kind_of
 from .heart_rate import is_usable, parse
 from .monitor import Monitor
 from .store import Store, iso
@@ -122,20 +122,28 @@ class Base:
             self.last_reading = now
         self.save(address, self.monitor_of(address).add(reading, now))
 
-    def on_measurement(self, kind: str, address: str, data: bytes) -> None:
-        """La medición final de un tensiómetro, pulsioxímetro o báscula."""
-        values = PARSERS[kind](data)
+    def on_measurement(self, kind: str, address: str, data: bytes | None, body: bytes | None = None) -> None:
+        """La medición final de un tensiómetro, pulsioxímetro o báscula (con su composición corporal)."""
+        values = PARSERS[kind](data) if data is not None else None
+        composition = parse_body_composition(body) if body is not None else None
+        if composition:
+            # El peso de la báscula manda; el del paquete de composición, si falta.
+            values = {**composition, **(values or {})}
         if values is None or not self.synced:
             return
         # La API rechaza entera una medición con algo que el perfil no apunta.
         if self.measures is not None:
+            # Las medidas nuevas van juntas en `values`: se filtran una a una.
+            extra = {key: value for key, value in values.get("values", {}).items() if key in self.measures}
             values = {key: value for key, value in values.items() if key in self.measures}
+            if extra:
+                values["values"] = extra
         if not values:
             return
         now = time.time()
         # Muchos vuelven a enviar la última que guardan cada vez que se conectan.
-        seconds = float("inf") if has_timestamp(kind, data) else REPEAT_SECONDS
-        if self.store.is_repeated(f"{address} {data.hex()}", now, seconds):
+        seconds = float("inf") if data is not None and has_timestamp(kind, data) else REPEAT_SECONDS
+        if self.store.is_repeated(f"{address} {(data or b'').hex()} {(body or b'').hex()}", now, seconds):
             return
         self.last_reading = now
         self.store.add_measurement(now, values, self.names.get(address, ""), address)
@@ -201,7 +209,12 @@ class Base:
     async def read_device(self, device, kind: str, waiting: dict[str, float]) -> None:
         address, name = device.address, self.names[device.address]
         last: list[bytes] = []
+        body: list[bytes] = []
         last_data = time.time()
+
+        def on_body(_, data: bytearray) -> None:
+            if parse_body_composition(bytes(data)) is not None:
+                body[:] = [bytes(data)]
 
         def on_data(_, data: bytearray) -> None:
             nonlocal last_data
@@ -220,6 +233,8 @@ class Base:
             try:
                 log.info("Conectado: %s", name)
                 await self.subscribe(client, kind, on_data)
+                if kind == SCALE:
+                    await self.subscribe_body(client, on_body)
                 await self.read_battery(client, address, name)
                 started = last_data = time.time()
                 battery_at = started
@@ -232,7 +247,7 @@ class Base:
                     if kind == HEART and quiet >= SILENCE_SECONDS:
                         break
                     if kind != HEART and (quiet >= IDLE_SECONDS or
-                                          (last and (quiet >= SETTLED_SECONDS
+                                          ((last or body) and (quiet >= SETTLED_SECONDS
                                                      or time.time() - started >= STABLE_SECONDS))):
                         break
                     await asyncio.sleep(1)
@@ -241,8 +256,8 @@ class Base:
         except Exception as error:
             log.warning("Bluetooth (%s): %s", name, error)
         finally:
-            if last:
-                self.on_measurement(kind, address, last[0])
+            if last or body:
+                self.on_measurement(kind, address, last[0] if last else None, body[0] if body else None)
             self.connected.pop(address, None)
             waiting[address] = time.time() + (RETRY_SECONDS if kind == HEART else COOLDOWN_SECONDS)
             log.info("Desconectado: %s", name)
@@ -258,6 +273,24 @@ class Base:
             # Algunos tensiómetros exigen emparejarse antes.
             await client.pair()
             await client.start_notify(available, on_data)
+        if kind == GLUCOSE:
+            await self.request_last_glucose(client)
+
+    async def subscribe_body(self, client, on_body) -> None:
+        """Si la báscula también da composición corporal, se escucha junto al peso."""
+        try:
+            if client.services.get_characteristic(BODY_COMPOSITION):
+                await client.start_notify(BODY_COMPOSITION, on_body)
+        except Exception as error:  # sin composición corporal, solo el peso
+            log.info("La báscula no da composición corporal: %s", error)
+
+    async def request_last_glucose(self, client) -> None:
+        """Un glucómetro guarda sus lecturas: se le pide la última (control de acceso a los registros)."""
+        try:
+            await client.start_notify(RECORD_ACCESS_CONTROL_POINT, lambda *_: None)
+            await client.write_gatt_char(RECORD_ACCESS_CONTROL_POINT, bytes([0x01, 0x06]), response=True)
+        except Exception as error:  # algunos solo envían al medir
+            log.info("El glucómetro no da su última lectura: %s", error)
 
     async def read_battery(self, client, address: str, name: str) -> None:
         try:

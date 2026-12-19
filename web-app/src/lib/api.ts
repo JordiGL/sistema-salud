@@ -7,15 +7,21 @@ import {
 } from "@simplewebauthn/browser";
 import type { Profile, ProfileRole } from "@/types/profile";
 import type { AppModule } from "@/components/modules-provider";
-import type { Measure } from "@/lib/measures";
+import type { ProfileMeasure } from "@/lib/measures";
+import { EXTRA_KEYS, type ExtraMeasure } from "@/lib/extra-measures";
+import type { CustomMeasure, MeasureGroup } from "@/lib/custom-measures";
 import { Metric, MetricsFilters, HealthEvent } from "@/types/metrics";
 import type { ThresholdConfig } from "@/types/thresholds";
 
 /** Datos de un registro tal y como salen del formulario (texto, número o vacío). */
 export type MetricInput = {
-  [K in "bloodPressure" | "measurementContext" | "weightLocation" | "notes" | "pulse" | "spo2" | "weight" | "ca125"]?:
+  [K in "bloodPressure" | "measurementContext" | "weightLocation" | "notes" | "pulse" | "spo2" | "weight" | "ca125" | ExtraMeasure]?:
     string | number | null;
-} & { createdAt?: string; clientId?: string; source?: 'bluetooth'; sourceName?: string };
+} & {
+  createdAt?: string; clientId?: string; source?: 'bluetooth'; sourceName?: string;
+  /** Medidas propias: valor por su identificador (sin `custom:`). */
+  custom?: Record<string, string | number | null | undefined>;
+};
 
 /** Datos de un evento para crearlo o editarlo. */
 export type EventInput = Partial<Pick<HealthEvent, "type" | "date" | "notes">> & { clientId?: string };
@@ -99,8 +105,8 @@ async function httpClient<T>(
 }
 
 // Convierte cadenas vacías y NaN en null antes de enviar a la API.
-function preparePayload(data: MetricInput): Record<string, string | number | null> {
-  const clean: Record<string, string | number | null> = {};
+function preparePayload(data: MetricInput): Record<string, string | number | Record<string, number | null> | null> {
+  const clean: Record<string, string | number | Record<string, number | null> | null> = {};
 
   const cleanNumber = (val: unknown) => {
     if (val === '' || val === null || val === undefined) return null;
@@ -137,6 +143,20 @@ function preparePayload(data: MetricInput): Record<string, string | number | nul
   clean.spo2 = cleanNumber(data.spo2);
   clean.weight = cleanNumber(data.weight);
   clean.ca125 = cleanNumber(data.ca125);
+
+  // Las medidas nuevas van juntas en `values`. Al crear (con clientId) solo las que tienen
+  // valor; al editar, una vacía va como null y se borra.
+  const creating = Boolean(data.clientId);
+  const values: Record<string, number | null> = {};
+  for (const key of EXTRA_KEYS) {
+    const value = cleanNumber(data[key]);
+    if (value !== null || !creating) values[key] = value;
+  }
+  for (const [id, raw] of Object.entries(data.custom ?? {})) {
+    const value = cleanNumber(raw);
+    if (value !== null || !creating) values[`custom:${id}`] = value;
+  }
+  if (Object.keys(values).length) clean.values = values;
 
   return clean;
 }
@@ -382,7 +402,7 @@ export interface Device {
   peripherals: Peripheral[];
 }
 
-export type PeripheralType = "heart" | "blood_pressure" | "oximeter" | "scale";
+export type PeripheralType = "heart" | "blood_pressure" | "oximeter" | "scale" | "glucose" | "thermometer";
 
 export interface SeenDevice {
   type: PeripheralType;
@@ -508,10 +528,44 @@ export const profilesApi = {
 /** Medidas que lleva un perfil (no tiene por qué ser el abierto). */
 export const measuresApi = {
   get: (profileId: string) =>
-    httpClient<Measure[]>(profileUrl(profileId, "/settings/measures"), { cache: "no-store" }),
-  update: (profileId: string, measures: Measure[]) =>
-    httpClient<Measure[]>(profileUrl(profileId, "/settings/measures"), {
+    httpClient<ProfileMeasure[]>(profileUrl(profileId, "/settings/measures"), { cache: "no-store" }),
+  update: (profileId: string, measures: ProfileMeasure[]) =>
+    httpClient<ProfileMeasure[]>(profileUrl(profileId, "/settings/measures"), {
       method: "PUT",
       body: JSON.stringify({ measures }),
     }),
 };
+
+/** Tipos de evento, contextos y lugares que añade el usuario (MEJORAS-25). */
+export type OptionKind = "event" | "context" | "location";
+export interface CustomOption { id: string; name: string; color?: string; archived: boolean }
+export type CustomOptions = Record<OptionKind, CustomOption[]>;
+
+export const optionsApi = {
+  get: () => httpClient<CustomOptions>(profilePath("/settings/options"), { cache: "no-store" }),
+  add: (kind: OptionKind, data: { name: string; color?: string }) =>
+    httpClient<CustomOption>(profilePath(`/settings/options/${kind}`), { method: "POST", body: JSON.stringify(data) }),
+  update: (kind: OptionKind, id: string, data: { name?: string; color?: string; archived?: boolean }) =>
+    httpClient<CustomOption>(profilePath(`/settings/options/${kind}/${id}`), { method: "PATCH", body: JSON.stringify(data) }),
+};
+
+export const customMeasuresApi = {
+  /** Sin profileId, en el perfil actual. */
+  list: (profileId?: string) =>
+    httpClient<CustomMeasure[]>(profilePath("/settings/custom-measures", profileId), { cache: "no-store" }),
+  add: (data: NewCustomMeasure) =>
+    httpClient<CustomMeasure>(profilePath("/settings/custom-measures"), { method: "POST", body: JSON.stringify(data) }),
+  update: (key: string, data: Partial<Pick<NewCustomMeasure, "name" | "unit" | "warning" | "danger" | "group">> & { archived?: boolean }) =>
+    httpClient<CustomMeasure>(profilePath(`/settings/custom-measures/${key}`), { method: "PATCH", body: JSON.stringify(data) }),
+};
+
+export interface NewCustomMeasure {
+  name: string;
+  unit: string;
+  decimals: number;
+  min: number;
+  max: number;
+  warning: { min: number | null; max: number | null };
+  danger: { min: number | null; max: number | null };
+  group: MeasureGroup;
+}

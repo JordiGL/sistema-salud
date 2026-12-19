@@ -7,6 +7,9 @@ import { parseBloodPressure, worstStatus } from '@/lib/thresholds';
 import { useMetricStatuses } from '@/components/thresholds/ThresholdsContext';
 import { StatusValue, BloodPressureValue } from '@/components/ui/StatusValue';
 import { useMetricManager } from '@/hooks/useMetricManager';
+import { useMeasureName } from '@/hooks/useMeasureName';
+import { EXTRA_KEYS } from '@/lib/extra-measures';
+import { useCustomMeasures, useValueInfo } from '@/components/custom-measures-provider';
 import { TableCell, TableRow } from '@/components/ui/table';
 import { ActionsCell, DateCell, Empty, NoteCell } from './RowParts';
 import { SourceMark } from '@/components/ui/SourceMark';
@@ -33,7 +36,11 @@ export function MetricRow({
   className?: string;
 }) {
   const { renderContext, renderLocation } = useMetricManager();
+  const measureName = useMeasureName();
   const s = useMetricStatuses(metric.id);
+  const info = useValueInfo();
+  // Las de serie nuevas y las propias, todas en la columna «Otras».
+  const valueKeys = [...EXTRA_KEYS, ...useCustomMeasures().custom.map((m) => m.key)];
   const motion = useItemMotion(metric.id);
 
   const bp = parseBloodPressure(metric.bloodPressure);
@@ -46,6 +53,7 @@ export function MetricRow({
     ...(isColumnVisible('spo2') ? [status('spo2')] : []),
     ...(isColumnVisible('ca125') ? [status('ca125')] : []),
     ...(isColumnVisible('weight') ? [status('weight')] : []),
+    ...(isColumnVisible('values') ? valueKeys.map((key) => status(key)) : []),
   ];
   const rowStyles = STATUS_COLORS[worstStatus(visibleStatuses)];
 
@@ -102,6 +110,21 @@ export function MetricRow({
             <span className={`${pill} flex items-center gap-1 w-fit`}>
               <MapPin size={10} /> {renderLocation(metric.weightLocation)}
             </span>
+          ) : <Empty />}
+        </TableCell>
+      )}
+      {isColumnVisible('values') && (
+        <TableCell className="border-l border-border">
+          {metric.values && Object.keys(metric.values).length ? (
+            <div className="flex flex-col gap-0.5">
+              {valueKeys.filter((key) => metric.values?.[key] != null).map((key) => (
+                <span key={key} className="whitespace-nowrap text-sm">
+                  <span className="text-muted-foreground">{measureName(key)} </span>
+                  <span className="font-medium"><StatusValue value={metric.values?.[key]} status={status(key)} /></span>
+                  <span className="text-xs text-muted-foreground"> {info(key)?.unit}</span>
+                </span>
+              ))}
+            </div>
           ) : <Empty />}
         </TableCell>
       )}

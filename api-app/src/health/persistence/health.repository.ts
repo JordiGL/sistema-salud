@@ -113,11 +113,20 @@ export class HealthRepository {
   async updateMetric(
     profileId: string,
     id: string,
-    data: Prisma.HealthMetricUpdateInput,
+    data: Omit<Prisma.HealthMetricUpdateInput, 'values'> & {
+      /** null: el registro se queda sin medidas nuevas. */
+      values?: Prisma.InputJsonValue | null;
+    },
   ): Promise<HealthMetric> {
+    const { values, ...rest } = data;
     return this.prisma.healthMetric.update({
       where: { id, profileId },
-      data,
+      data: {
+        ...rest,
+        ...(values === undefined
+          ? {}
+          : { values: values === null ? Prisma.DbNull : values }),
+      },
     });
   }
 

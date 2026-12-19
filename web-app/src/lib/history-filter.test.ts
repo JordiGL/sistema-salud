@@ -13,6 +13,7 @@ const event = (id: string, days: number, notes = ''): HealthEvent =>
 
 const normal: MetricStatuses = {
   systolic: 'normal', diastolic: 'normal', pulse: 'normal', spo2: 'normal', ca125: 'normal', weight: 'normal',
+  glucose: 'normal', hba1c: 'normal', temperature: 'normal', bodyFat: 'normal', muscleMass: 'normal', bodyWater: 'normal', basalMetabolism: 'normal',
 };
 
 const items = [

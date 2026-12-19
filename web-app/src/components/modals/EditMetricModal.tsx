@@ -5,6 +5,9 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { Loader2, Pencil } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { EXTRA_KEYS } from '@/lib/extra-measures';
+import { customOutOfRange } from '@/lib/custom-measures';
+import { useCustomMeasures } from '@/components/custom-measures-provider';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { metricSchema, MetricFormInput, MetricFormValues } from '@/lib/schemas';
 import {
@@ -32,6 +35,7 @@ interface EditMetricModalProps {
 
 export function EditMetricModal({ isOpen, onClose, metric, onSuccess }: EditMetricModalProps) {
   const t = useTranslations();
+  const { custom } = useCustomMeasures();
 
   const form = useForm<MetricFormInput, unknown, MetricFormValues>({
     resolver: zodResolver(metricSchema),
@@ -44,6 +48,7 @@ export function EditMetricModal({ isOpen, onClose, metric, onSuccess }: EditMetr
       notes: '',
       measurementContext: '',
       weightLocation: '',
+      custom: {},
       createdAt: '',
       editDate: '',
       editTime: ''
@@ -58,6 +63,11 @@ export function EditMetricModal({ isOpen, onClose, metric, onSuccess }: EditMetr
         spo2: metric.spo2?.toString() || '',
         ca125: metric.ca125?.toString() || '',
         weight: metric.weight?.toString() || '',
+        ...Object.fromEntries(EXTRA_KEYS.map((key) => [key, metric.values?.[key]?.toString() ?? ''])),
+        // Las propias archivadas no se editan: su valor se conserva tal cual.
+        custom: Object.fromEntries(
+          custom.filter((m) => !m.archived).map((m) => [m.key.slice('custom:'.length), metric.values?.[m.key]?.toString() ?? '']),
+        ),
         notes: metric.notes || '',
         measurementContext: metric.measurementContext || '',
         weightLocation: metric.weightLocation || '',
@@ -67,9 +77,14 @@ export function EditMetricModal({ isOpen, onClose, metric, onSuccess }: EditMetr
         editTime: metric.createdAt ? toAppDateTime(metric.createdAt).time : '',
       });
     }
-  }, [metric, isOpen, form]);
+  }, [metric, isOpen, form, custom]);
 
   const handleSubmit = async (data: MetricFormValues) => {
+    const bad = customOutOfRange(data.custom, custom);
+    if (bad) {
+      form.setError(`custom.${bad.id}`, { message: bad.message });
+      return;
+    }
     try {
       // editDate/editTime son campos del formulario; a la API solo va createdAt.
       const { editDate, editTime, createdAt, ...rest } = data;

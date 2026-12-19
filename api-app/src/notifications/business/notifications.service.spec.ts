@@ -58,7 +58,10 @@ describe('NotificationsService.notifyNewMetric', () => {
     };
     service = new NotificationsService(
       repository as unknown as PushSubscriptionRepository,
-      { getThresholds } as unknown as SettingsService,
+      {
+        getThresholds,
+        getCustomMeasures: vi.fn().mockResolvedValue([]),
+      } as unknown as SettingsService,
       {
         getName: () => Promise.resolve('Abuela'),
       } as unknown as ProfilesService,
@@ -171,6 +174,13 @@ describe('buildAlertMessage', () => {
         spo2: 'normal',
         ca125: 'normal',
         weight: 'normal',
+        glucose: 'normal',
+        hba1c: 'normal',
+        temperature: 'normal',
+        bodyFat: 'normal',
+        muscleMass: 'normal',
+        bodyWater: 'normal',
+        basalMetabolism: 'normal',
       },
       'danger',
       'ca',

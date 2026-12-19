@@ -1,9 +1,11 @@
 import type { HealthEvent, Metric } from '@/types/metrics';
 import type { MetricStatuses } from '@/lib/thresholds';
 import { overallStatus } from '@/lib/thresholds';
+import { isExtraMeasure, type ExtraMeasure } from '@/lib/extra-measures';
+import { isCustomKey, type CustomKey } from '@/lib/custom-measures';
 
 export type HistoryPeriod = 'all' | '7d' | '30d' | '90d';
-export type HistoryKind = 'all' | 'bloodPressure' | 'pulse' | 'spo2' | 'weight' | 'ca125' | 'events';
+export type HistoryKind = 'all' | 'bloodPressure' | 'pulse' | 'spo2' | 'weight' | 'ca125' | ExtraMeasure | CustomKey | 'events';
 
 export interface HistoryFilters {
   period: HistoryPeriod;
@@ -50,7 +52,7 @@ export function filterHistory(
     if (filters.kind === 'events' && !event) return false;
     if (filters.kind !== 'all' && filters.kind !== 'events') {
       if (event) return false;
-      const value = item[filters.kind];
+      const value = isExtraMeasure(filters.kind) || isCustomKey(filters.kind) ? item.values?.[filters.kind] : item[filters.kind];
       if (value === null || value === undefined || value === '') return false;
     }
 

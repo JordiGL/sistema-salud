@@ -1,5 +1,6 @@
 'use client';
 
+import { useOptions } from '@/components/options-provider';
 import { useState } from 'react';
 import { Activity, CalendarClock, Droplets, FileText, Heart, Loader2, Scale, TestTube, Trash2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
@@ -22,6 +23,7 @@ interface DeleteMetricModalProps {
 
 export function DeleteMetricModal({ isOpen, onClose, record, onSuccess, type = 'metric' }: DeleteMetricModalProps) {
   const t = useTranslations();
+  const options = useOptions();
   const locale = useLocale();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -82,7 +84,7 @@ export function DeleteMetricModal({ isOpen, onClose, record, onSuccess, type = '
           >
             <CalendarClock size={20} className="shrink-0 text-muted-foreground" style={color ? { color } : undefined} />
             <div className="min-w-0">
-              {event && <p className="font-bold text-foreground">{t(`HealthEvents.types.${event.type}`)}</p>}
+              {event && <p className="font-bold text-foreground">{options.label('event', event.type)}</p>}
               <p className={`first-letter:uppercase ${event ? 'text-xs text-muted-foreground' : 'font-semibold text-foreground'}`}>{day}</p>
               <p className="text-xs text-muted-foreground">{time}</p>
             </div>

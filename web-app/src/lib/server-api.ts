@@ -3,11 +3,12 @@ import { redirect } from 'next/navigation';
 import { cookies } from 'next/headers';
 import { chooseProfile, PROFILE_COOKIE } from './profile-choice';
 import { API_URL, getSessionToken, getSessionUserId } from './session';
-import { MEASURES, type Measure } from '@/lib/measures';
+import { MEASURES, type ProfileMeasure } from '@/lib/measures';
 import { DEVICE_HISTORY_DAYS } from '@/lib/constants';
 import { DEFAULT_THRESHOLDS, type ThresholdConfig } from '@/types/thresholds';
 import type { HealthEvent, Metric } from '@/types/metrics';
 import type { Profile } from '@/types/profile';
+import type { CustomMeasure } from '@/lib/custom-measures';
 import type { Me } from './api';
 
 /**
@@ -43,7 +44,7 @@ async function loadProfileContent(profileId: string, locale: string, allHistory:
   // Todo lo apuntado, desde siempre (el estado del peso depende de los anteriores). De las
   // mediciones de pulso de una base, salvo que se pida todo, solo las recientes.
   const window = allHistory ? '' : `?deviceDays=${DEVICE_HISTORY_DAYS}`;
-  const [metrics, events, thresholds, measures, older] = await Promise.all([
+  const [metrics, events, thresholds, measures, older, customMeasures] = await Promise.all([
     fetchWithSession<Metric[]>(profilePath(profileId, `/metrics${window}`), locale),
     fetchWithSession<HealthEvent[]>(profilePath(profileId, '/metrics/events'), locale),
     fetchWithSession<ThresholdConfig>(profilePath(profileId, '/settings/thresholds'), locale).catch(
@@ -53,8 +54,8 @@ async function loadProfileContent(profileId: string, locale: string, allHistory:
         throw error;
       },
     ),
-    fetchWithSession<Measure[]>(profilePath(profileId, '/settings/measures'), locale).catch((error: unknown) => {
-      if (error instanceof Error && error.message.startsWith('API ')) return [...MEASURES];
+    fetchWithSession<ProfileMeasure[]>(profilePath(profileId, '/settings/measures'), locale).catch((error: unknown) => {
+      if (error instanceof Error && error.message.startsWith('API ')) return [...MEASURES] as ProfileMeasure[];
       throw error;
     }),
     allHistory
@@ -65,8 +66,12 @@ async function loadProfileContent(profileId: string, locale: string, allHistory:
             throw error;
           },
         ),
+    // Las medidas propias solo hacen falta para el informe: sin ellas, solo las de serie.
+    allHistory
+      ? fetchWithSession<CustomMeasure[]>(profilePath(profileId, '/settings/custom-measures'), locale).catch(() => [] as CustomMeasure[])
+      : ([] as CustomMeasure[]),
   ]);
-  return { metrics, events, thresholds, measures, olderMetrics: older.count };
+  return { metrics, events, thresholds, measures, olderMetrics: older.count, customMeasures };
 }
 
 /**

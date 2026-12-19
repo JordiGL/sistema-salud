@@ -21,8 +21,11 @@ const PROFILE = { id: 'p1', name: 'Principal', role: 'owner', alerts: true, remi
 const P = `/profiles/${PROFILE.id}`;
 const profiles = [PROFILE];
 const members = { [PROFILE.id]: [{ userId: 'test', email: USER.email, name: null, role: 'owner' }] };
-const ALL_MEASURES = ['bloodPressure', 'pulse', 'spo2', 'ca125', 'weight'];
+const DEFAULT_MEASURES = ['bloodPressure', 'pulse', 'spo2', 'ca125', 'weight'];
+const ALL_MEASURES = [...DEFAULT_MEASURES, 'glucose', 'hba1c', 'temperature', 'bodyFat', 'muscleMass', 'bodyWater', 'basalMetabolism'];
 const measures = {};
+const customOptions = {};
+const customMeasures = {};
 const ALL_MODULES = ['alerts', 'exports', 'report', 'thresholds', 'charts', 'devices'];
 const accounts = [
   { id: 'test', email: USER.email, name: null, isAdmin: true, disabled: false, mustChangePassword: false, lastLoginAt: new Date().toISOString(), createdAt: new Date().toISOString(), modules: ALL_MODULES, passkeys: 0 },
@@ -129,9 +132,49 @@ createServer(async (req, res) => {
     if (req.method === 'PUT') {
       const { measures: list } = await readBody(req);
       if (!list.length) return json(res, 400, { message: 'NO_MEASURES' });
-      measures[id] = ALL_MEASURES.filter((m) => list.includes(m));
+      const own = (customMeasures[id] ?? []).map((m) => m.key);
+      measures[id] = [...ALL_MEASURES, ...own].filter((m) => list.includes(m));
     }
-    return json(res, 200, measures[id] ?? ALL_MEASURES);
+    return json(res, 200, measures[id] ?? DEFAULT_MEASURES);
+  }
+  // Medidas propias de cada perfil: al crearla se activa sola.
+  const ownMatch = pathname.match(/^\/profiles\/([^/]+)\/settings\/custom-measures(?:\/([^/]+))?$/);
+  if (ownMatch) {
+    const [, id, key] = ownMatch;
+    const list = (customMeasures[id] ??= []);
+    if (req.method === 'POST') {
+      const body = await readBody(req);
+      const created = { ...body, key: `custom:${(list.length + 1).toString(16).padStart(8, '0')}`, archived: false };
+      list.push(created);
+      measures[id] = [...(measures[id] ?? DEFAULT_MEASURES), created.key];
+      return json(res, 201, created);
+    }
+    if (req.method === 'PATCH') {
+      const found = list.find((m) => m.key === decodeURIComponent(key) || m.key === `custom:${key}`);
+      if (!found) return json(res, 404, { message: 'MEASURE_NOT_FOUND' });
+      Object.assign(found, await readBody(req));
+      return json(res, 200, found);
+    }
+    return json(res, 200, list);
+  }
+  // Tipos de evento, contextos y lugares propios de cada perfil.
+  const optionsMatch = pathname.match(/^\/profiles\/([^/]+)\/settings\/options(?:\/(event|context|location)(?:\/([^/]+))?)?$/);
+  if (optionsMatch) {
+    const [, id, kind, optionId] = optionsMatch;
+    const all = (customOptions[id] ??= { event: [], context: [], location: [] });
+    if (req.method === 'POST' && kind) {
+      const { name, color } = await readBody(req);
+      const option = { id: `custom:${(all[kind].length + 1).toString(16).padStart(8, '0')}`, name, ...(color ? { color } : {}), archived: false };
+      all[kind].push(option);
+      return json(res, 201, option);
+    }
+    if (req.method === 'PATCH' && kind) {
+      const option = all[kind].find((o) => o.id === decodeURIComponent(optionId) || o.id === `custom:${optionId}`);
+      if (!option) return json(res, 404, { message: 'OPTION_NOT_FOUND' });
+      Object.assign(option, await readBody(req));
+      return json(res, 200, option);
+    }
+    return json(res, 200, all);
   }
   const membersMatch = pathname.match(/^\/profiles\/([^/]+)\/members(?:\/([^/]+))?$/);
   if (membersMatch) {

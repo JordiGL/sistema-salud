@@ -5,6 +5,8 @@ import { useLocale, useTranslations } from 'next-intl';
 import { Braces, Code, FileText, Table } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useThresholds } from '@/components/thresholds/ThresholdsContext';
+import { useOptions } from '@/components/options-provider';
+import { useCustomMeasures } from '@/components/custom-measures-provider';
 import { downloadBackup, downloadCSV, downloadXML } from '@/lib/export-utils';
 import type { HealthEvent, Metric } from '@/types/metrics';
 import { ReportDialog } from '@/components/report/ReportDialog';
@@ -32,7 +34,16 @@ export function ExportButtons({
   /** Se descarga el historial entero: si faltan registros por cargar, se piden antes. */
   wholeHistory?: boolean;
 }) {
-  const t = useTranslations();
+  const tFixed = useTranslations();
+  const options = useOptions();
+  const { custom } = useCustomMeasures();
+  // Las opciones propias (`custom:…`) no están en las traducciones: se pone su nombre.
+  const t = ((key: string) => {
+    const own = /^(HealthEvents\.types|ContextOptions|LocationOptions)\.(custom:[0-9a-f]{8})$/.exec(key);
+    if (!own) return tFixed(key);
+    const kind = own[1] === 'HealthEvents.types' ? 'event' : own[1] === 'ContextOptions' ? 'context' : 'location';
+    return options.label(kind, own[2]);
+  }) as typeof tFixed;
   const locale = useLocale();
   const { thresholds } = useThresholds();
   const [reportOpen, setReportOpen] = useState(false);
@@ -61,7 +72,7 @@ export function ExportButtons({
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => void withMetrics((list) => downloadCSV([...list, ...events], fileName, t, locale))}
+            onClick={() => void withMetrics((list) => downloadCSV([...list, ...events], fileName, t, locale, custom))}
             className={buttonClass}
             title={t('Dashboard.downloadCSV')}
           >
@@ -71,7 +82,7 @@ export function ExportButtons({
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => void withMetrics((list) => downloadXML([...list, ...events], fileName, t, locale))}
+            onClick={() => void withMetrics((list) => downloadXML([...list, ...events], fileName, t, locale, custom))}
             className={buttonClass}
             title={t('Dashboard.downloadXML')}
           >

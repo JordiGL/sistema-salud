@@ -1,8 +1,10 @@
 'use client';
 
+import { useOptions } from '@/components/options-provider';
 import { useMemo, useState } from 'react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, ReferenceLine } from 'recharts';
 import { useTranslations, useLocale } from 'next-intl';
+import { useSeriesLabel } from './useSeriesLabel';
 import { useMetricManager } from '@/hooks/useMetricManager';
 import type { Metric, HealthEvent } from '@/types/metrics';
 import { StatsSummary } from '@/components/dashboard/StatsSummary';
@@ -37,8 +39,8 @@ interface MetricChartProps {
 
 /** Gráfica de una medida con sus filtros, estadísticas y la tabla de registros. */
 export function MetricChart({ config, data: initialData, events = [] }: MetricChartProps) {
-  const t = useTranslations();
   const tCharts = useTranslations('Charts');
+  const seriesLabel = useSeriesLabel();
   const locale = useLocale();
   const { renderContext, renderLocation } = useMetricManager();
 
@@ -86,14 +88,12 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
   );
 
   const chartConfig = useMemo(
-    () => Object.fromEntries(series.map(s => [s.key, { label: tCharts(s.labelKey), color: s.color }])) as ChartConfig,
-    [series, tCharts],
+    () => Object.fromEntries(series.map(s => [s.key, { label: seriesLabel(s), color: s.color }])) as ChartConfig,
+    [series, seriesLabel],
   );
 
-  const getEventLabel = (type?: string) => {
-    if (!type) return '';
-    try { return t(`HealthEvents.types.${type}`); } catch { return type; }
-  };
+  const options = useOptions();
+  const getEventLabel = (type?: string) => options.label('event', type);
 
   // Escala regular a la izquierda y valores de los límites a la derecha (con datos).
   const [yMin, yMax] = yDomain;
@@ -166,7 +166,7 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
                   />
                 )}
                 <ChartContainer config={chartConfig} className="w-full h-[400px]">
-                  <LineChart title={tCharts('chartLabel', { name: series.map(s => tCharts(s.labelKey)).join(' / ') })} data={plotData} margin={{ top: 10, right: PLOT_RIGHT, left: 0, bottom: 0 }}>
+                  <LineChart title={tCharts('chartLabel', { name: series.map(s => seriesLabel(s)).join(' / ') })} data={plotData} margin={{ top: 10, right: PLOT_RIGHT, left: 0, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" opacity={0.25} vertical={false} stroke="var(--muted-foreground)" />
                     <XAxis
                       dataKey="timestamp"
@@ -305,7 +305,7 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
               {series.map(s => (
                 <StatsSummary
                   key={s.key}
-                  label={tCharts(s.labelKey)}
+                  label={seriesLabel(s)}
                   data={finalData.map(s.getValue).filter((v): v is number => v !== null && v > 0)}
                   colorClass={s.stats?.colorClass ?? 'text-muted-foreground'}
                   bgClass={s.stats?.bgClass ?? 'bg-muted/50'}

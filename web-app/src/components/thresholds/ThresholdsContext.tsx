@@ -3,6 +3,7 @@
 import { createContext, useContext, useMemo, useState } from 'react';
 import type { Metric } from '@/types/metrics';
 import { DEFAULT_THRESHOLDS, ThresholdConfig } from '@/types/thresholds';
+import { useCustomMeasures } from '@/components/custom-measures-provider';
 import { computeStatuses, MetricStatuses } from '@/lib/thresholds';
 
 interface ThresholdsContextValue {
@@ -21,7 +22,8 @@ export function ThresholdsProvider({ initialThresholds, metrics, children }: {
   children: React.ReactNode;
 }) {
   const [thresholds, setThresholds] = useState(initialThresholds);
-  const statuses = useMemo(() => computeStatuses(metrics, thresholds), [metrics, thresholds]);
+  const { custom } = useCustomMeasures();
+  const statuses = useMemo(() => computeStatuses(metrics, thresholds, custom), [metrics, thresholds, custom]);
 
   const value = useMemo(() => ({ thresholds, setThresholds, statuses }), [thresholds, statuses]);
   return <ThresholdsContext.Provider value={value}>{children}</ThresholdsContext.Provider>;

@@ -28,6 +28,12 @@ const TABLE: Record<Subject, Partial<Record<Action, readonly Role[]>>> = {
   },
   Thresholds: { read: ROLES, update: ['owner', 'editor'] },
   Measures: { read: ROLES, update: ['owner'] },
+  Options: {
+    read: ROLES,
+    create: ['owner', 'editor'],
+    update: ['owner', 'editor'],
+    delete: ['owner', 'editor'],
+  },
   Profile: {
     read: ROLES,
     create: ROLES,

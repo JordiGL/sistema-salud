@@ -1,7 +1,7 @@
 'use client';
 
+import { useOptions } from '@/components/options-provider';
 import type { CSSProperties } from 'react';
-import { useTranslations } from 'next-intl';
 import type { HealthEvent } from '@/types/metrics';
 import { eventColor } from '@/lib/chart-utils';
 import { TableCell, TableRow } from '@/components/ui/table';
@@ -26,7 +26,7 @@ export function EventRow({
   onViewNote: () => void;
   className?: string;
 }) {
-  const t = useTranslations('HealthEvents.types');
+  const options = useOptions();
   const motion = useItemMotion(event.id);
 
   return (
@@ -44,7 +44,7 @@ export function EventRow({
       {isColumnVisible('bloodPressure') && (
         <TableCell>
           <span className="text-xs text-muted-foreground bg-muted px-2 py-1 rounded-md font-medium inline-block border border-border">
-            {t(event.type)}
+            {options.label('event', event.type)}
           </span>
         </TableCell>
       )}
@@ -54,6 +54,7 @@ export function EventRow({
       {isColumnVisible('measurementContext') && <TableCell><Empty faint /></TableCell>}
       {isColumnVisible('weight') && <TableCell className="border-l border-border"><Empty faint /></TableCell>}
       {isColumnVisible('weightLocation') && <TableCell><Empty faint /></TableCell>}
+      {isColumnVisible('values') && <TableCell className="border-l border-border"><Empty faint /></TableCell>}
       {isColumnVisible('notes') && (
         <NoteCell notes={event.notes} onView={onViewNote} buttonClassName="hover:bg-[color-mix(in_srgb,var(--row-event),transparent_80%)]" iconClassName="text-[var(--row-event)]" />
       )}

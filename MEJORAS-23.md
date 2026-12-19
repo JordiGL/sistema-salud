@@ -1,5 +1,7 @@
 # Mejoras — vigésimo tercera revisión: medidas que añade el usuario
 
+> **Reemplazada por MEJORAS-25** (18 dic 2026), que añade medidas de serie con Bluetooth y avisos. Se conserva como antecedente.
+
 Objetivo: que se puedan guardar datos nuevos (glucosa, temperatura, colesterol…) sin tocar el código, creándolos desde la web.
 
 **Punto de partida (dic 2026):** Vitalai lleva cinco medidas fijas: tensión, pulso, oxígeno, CA-125 y peso. Cada una es una columna de `health_metrics` y aparece, escrita a mano, en unos 30 archivos: formulario, historial, gráficas, menú, umbrales, informe, exportación, cola sin conexión, avisos, traducciones… Añadir una sexta medida es una migración y un cambio en todos esos sitios.

@@ -4,7 +4,7 @@ import { keepCase } from '@/lib/keep-case';
 import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { Metric } from '@/types/metrics';
-import { Activity, Heart, Droplets, Scale, MapPin, TestTube } from 'lucide-react';
+import { Activity, Heart, Droplets, Scale, MapPin, TestTube, Ruler } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { overallStatus, parseBloodPressure } from '@/lib/thresholds';
 import { useMetricStatuses } from '@/components/thresholds/ThresholdsContext';
@@ -16,6 +16,11 @@ import { CardActions, CardDate, StatusChip, STATUS_STRIPE } from '@/components/u
 import type { DataChange } from '@/types/metrics';
 import { useItemMotion } from '@/lib/item-motion';
 import { SourceMark } from '@/components/ui/SourceMark';
+import { EXTRA_KEYS } from '@/lib/extra-measures';
+import { isCustomKey } from '@/lib/custom-measures';
+import { useCustomMeasures, useValueInfo } from '@/components/custom-measures-provider';
+import { EXTRA_ICONS } from '@/components/extra-measure-icons';
+import { useMeasureName } from '@/hooks/useMeasureName';
 import { useModalTarget } from '@/hooks/useModalTarget';
 
 interface MetricCardProps {
@@ -41,6 +46,9 @@ interface CardValue {
 export function MetricCard({ data, onRefresh }: MetricCardProps) {
   const t = useTranslations();
   const { renderContext, renderLocation } = useMetricManager();
+  const measureName = useMeasureName();
+  const info = useValueInfo();
+  const { custom } = useCustomMeasures();
   const deleting = useModalTarget<true>();
   const editing = useModalTarget<true>();
   const motion = useItemMotion(data.id);
@@ -62,6 +70,14 @@ export function MetricCard({ data, onRefresh }: MetricCardProps) {
     value: <StatusValue value={data.weight} status={statuses?.weight ?? 'normal'} />,
     extra: data.weightLocation ? renderLocation(data.weightLocation) : undefined,
   });
+  for (const key of [...EXTRA_KEYS, ...custom.map((m) => m.key)]) {
+    const value = data.values?.[key];
+    if (value == null) continue;
+    values.push({
+      key, icon: isCustomKey(key) ? Ruler : EXTRA_ICONS[key], label: measureName(key), unit: info(key)?.unit ?? '',
+      value: <StatusValue value={value} status={statuses?.[key] ?? 'normal'} />,
+    });
+  }
   const [main, ...rest] = values;
 
   return (

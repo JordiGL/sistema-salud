@@ -51,8 +51,9 @@ export function ReportChart({ config, metrics, allMetrics, events, statuses, thr
     }
     const lines = new Map<number, 'warning' | 'danger'>();
     for (const s of series) {
-      if (!s.thresholdKey) continue;
-      const { warning, danger } = thresholds[s.thresholdKey];
+      const levels = s.levels ?? (s.thresholdKey ? thresholds[s.thresholdKey] : null);
+      if (!levels) continue;
+      const { warning, danger } = levels;
       for (const v of [warning.min, warning.max]) if (v !== null && !lines.has(v)) lines.set(v, 'warning');
       for (const v of [danger.min, danger.max]) if (v !== null) lines.set(v, 'danger');
     }

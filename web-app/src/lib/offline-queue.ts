@@ -1,3 +1,4 @@
+import { EXTRA_KEYS, EXTRA_MEASURES } from './extra-measures';
 import { ApiError, getCurrentContext, type MetricInput, type EventInput } from './api';
 import { APP_TIME_ZONE } from '@/config/time';
 
@@ -127,6 +128,7 @@ export function describeItem(item: PendingItem): string {
           labelled('SpO2', item.data.spo2, '%'),
           labelled('CA125', item.data.ca125),
           labelled('', item.data.weight, ' kg'),
+          ...EXTRA_KEYS.map((key) => labelled(key, item.data[key], ` ${EXTRA_MEASURES[key].unit}`)),
           item.data.notes,
         ]
       : [item.data.notes];

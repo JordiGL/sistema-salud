@@ -1,32 +1,21 @@
 "use client";
 
-import { useTranslations } from "next-intl";
-import { SelectOption, CONTEXT_OPTIONS, LOCATION_OPTIONS } from "@/lib/options";
+import { useOptions } from "@/components/options-provider";
+import type { SelectOption } from "@/lib/options";
 
-/** Opciones de contexto y lugar, con sus textos traducidos. */
+/** Opciones de contexto y lugar (de serie y propias), con sus textos ya traducidos. */
 export function useMetricManager() {
-  const t = useTranslations();
-
-  const translateOption = (category: string, option: SelectOption) => {
-    const translationKey = `${category}.${option.key}`;
-    return t.has(translationKey) ? t(translationKey) : option.value;
-  };
-
-  const renderContext = (contextKey: string) => {
-    const option = CONTEXT_OPTIONS.find((o) => o.key === contextKey);
-    return option ? translateOption("ContextOptions", option) : contextKey;
-  };
-
-  const renderLocation = (locationKey: string) => {
-    const option = LOCATION_OPTIONS.find((o) => o.key === locationKey);
-    return option ? translateOption("LocationOptions", option) : locationKey;
-  };
+  const options = useOptions();
+  const toSelect = (kind: "context" | "location", keep?: string | null): SelectOption[] =>
+    options.choices(kind, keep).map((o) => ({ key: o.key, value: o.label }));
 
   return {
-    contextOptions: CONTEXT_OPTIONS,
-    locationOptions: LOCATION_OPTIONS,
-    translateOption,
-    renderContext,
-    renderLocation,
+    /** `keep`: la opción archivada que el registro que se edita aún usa. */
+    contextOptions: (keep?: string | null) => toSelect("context", keep),
+    locationOptions: (keep?: string | null) => toSelect("location", keep),
+    /** El texto de una opción ya viene traducido en `value`. */
+    translateOption: (_category: string, option: SelectOption) => option.value,
+    renderContext: (key: string) => options.label("context", key),
+    renderLocation: (key: string) => options.label("location", key),
   };
 }

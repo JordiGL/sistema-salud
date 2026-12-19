@@ -5,6 +5,13 @@ import type {
   StatusMetric,
 } from '../../settings/business/metric-status.js';
 
+import type { CustomMeasure } from '../../settings/business/custom-measures.js';
+import {
+  EXTRA_KEYS,
+  EXTRA_MEASURES,
+  type ExtraMeasure,
+} from '../../settings/business/extra-measures.js';
+
 export type NotificationLocale = 'es' | 'ca';
 
 const TEXTS: Record<
@@ -15,7 +22,7 @@ const TEXTS: Record<
     test: string;
     testBody: string;
     labels: Record<
-      'bloodPressure' | 'pulse' | 'spo2' | 'weight' | 'ca125',
+      'bloodPressure' | 'pulse' | 'spo2' | 'weight' | 'ca125' | ExtraMeasure,
       string
     >;
   }
@@ -31,6 +38,13 @@ const TEXTS: Record<
       spo2: 'Oxígeno',
       weight: 'Peso',
       ca125: 'CA125',
+      glucose: 'Glucosa',
+      hba1c: 'HbA1c',
+      temperature: 'Temperatura',
+      bodyFat: 'Grasa corporal',
+      muscleMass: 'Masa muscular',
+      bodyWater: 'Agua corporal',
+      basalMetabolism: 'Metabolismo basal',
     },
   },
   ca: {
@@ -44,6 +58,13 @@ const TEXTS: Record<
       spo2: 'Oxigen',
       weight: 'Pes',
       ca125: 'CA125',
+      glucose: 'Glucosa',
+      hba1c: 'HbA1c',
+      temperature: 'Temperatura',
+      bodyFat: 'Greix corporal',
+      muscleMass: 'Massa muscular',
+      bodyWater: 'Aigua corporal',
+      basalMetabolism: 'Metabolisme basal',
     },
   },
 };
@@ -80,6 +101,7 @@ export function buildAlertMessage(
   level: Exclude<HealthStatus, 'normal'>,
   locale: NotificationLocale,
   profile: ProfileLabel,
+  custom: readonly CustomMeasure[] = [],
 ): PushPayload {
   const text = TEXTS[locale];
   const parts: string[] = [];
@@ -94,6 +116,22 @@ export function buildAlertMessage(
     parts.push(`${text.labels.weight} ${metric.weight} kg`);
   if (isOut(statuses.ca125))
     parts.push(`${text.labels.ca125} ${metric.ca125} U/ml`);
+  const values = (metric.values ?? {}) as Record<string, unknown>;
+  for (const key of EXTRA_KEYS) {
+    if (isOut(statuses[key])) {
+      parts.push(
+        `${text.labels[key]} ${String(values[key])} ${EXTRA_MEASURES[key].unit}`,
+      );
+    }
+  }
+
+  for (const measure of custom) {
+    if (isOut(statuses[measure.key as `custom:${string}`])) {
+      parts.push(
+        `${measure.name} ${String(values[measure.key])} ${measure.unit}`.trim(),
+      );
+    }
+  }
 
   return {
     title: `${text[level]} · ${profile.name ?? 'Vitalai'}`,

@@ -19,14 +19,9 @@
     "button": "Entrar"
   },
   "Form": {
-    "entryType": "Tipo de registro",
-    "newEntry": "Nuevo registro",
-    "tabMetric": "Medición",
-    "tabEvent": "Evento",
-    "toggleCollapse": "Contraer",
-    "toggleExpand": "Desplegar para añadir datos",
     "physiologicalData": "Datos Fisiológicos",
     "weightControl": "Control de Peso",
+    "labData": "Análisis",
     "notes": "Notas Adicionales",
     "contextLabel": "Contexto",
     "contextPlaceholder": "Contexto General",
@@ -70,6 +65,7 @@
     "trendNote": "Los puntos son tus mediciones. La línea es la tendencia: el promedio de {days} días."
   },
   "Tabs": {
+    "new": "Nuevo registro",
     "history": "Registros",
     "bp": "Tensión",
     "pulse": "Pulso",
@@ -78,6 +74,10 @@
     "ca125": "CA125"
   },
   "History": {
+    "columns": "Columnas",
+    "columnsMeasures": "Medidas",
+    "columnsDetails": "Detalles",
+    "columnsShowAll": "Mostrar todas",
     "tableLabel": "Tabla de registros",
     "older": "{count, plural, one {Falta # medición} other {Faltan # mediciones}} de la base de hace más de {days} días.",
     "loadAll": "Cargar todo",
@@ -105,7 +105,8 @@
       "site": "Lugar",
       "note": "Nota",
       "actions": "Acciones",
-      "ca125": "CA125"
+      "ca125": "CA125",
+      "others": "Otras medidas"
     },
     "recordedBy": "Apuntado por {name}",
     "you": "tú"
@@ -269,6 +270,7 @@
     "synced": "{count, plural, one {# registro enviado} other {# registros enviados}} al recuperar la conexión"
   },
   "Thresholds": {
+    "orientative": "Los límites de glucosa, HbA1c y temperatura son orientativos: cada uno los fija con su médico.",
     "title": "Umbrales",
     "warning": "Aviso",
     "danger": "Alerta",
@@ -359,11 +361,113 @@
     "needs-install": "En iPhone y iPad las notificaciones solo funcionan con la app instalada: Compartir → Añadir a pantalla de inicio.",
     "denied": "Las notificaciones están bloqueadas para esta web. Permítelas en los ajustes del navegador y recarga la página."
   },
+  "ExtraMeasures": {
+    "glucose": "Glucosa",
+    "hba1c": "HbA1c",
+    "temperature": "Temperatura",
+    "bodyFat": "Grasa corporal",
+    "muscleMass": "Masa muscular",
+    "bodyWater": "Agua corporal",
+    "basalMetabolism": "Metabolismo basal"
+  },
+  "NewEntry": {
+    "measures": "Medición",
+    "what": "¿Qué quieres apuntar?",
+    "whatHint": "Marca una o varias: un registro es un momento, con todo lo que mediste a la vez.",
+    "event": "Evento",
+    "nothing": "Marca algo para apuntarlo."
+  },
+  "OptionLists": {
+    "intro": "Añade tus propios tipos de evento, contextos y lugares. Salen en los desplegables junto a los de siempre. Si ya no los quieres, archívalos: dejan de ofrecerse, pero los registros que los usan los conservan.",
+    "event": {
+      "title": "Tipos de evento",
+      "description": "Para lo que apuntas en el calendario: una cita, una prueba, un cambio de medicación…",
+      "new": "Nuevo tipo de evento"
+    },
+    "context": {
+      "title": "Contextos",
+      "description": "Cómo estabas al medir: después de caminar, en ayunas…",
+      "new": "Nuevo contexto"
+    },
+    "location": {
+      "title": "Lugares",
+      "description": "Dónde mides: casa, el trabajo, la consulta…",
+      "new": "Nuevo lugar"
+    },
+    "measures": {
+      "title": "Medidas propias",
+      "description": "Lo que no viene de serie: colesterol, dolor del 0 al 10… Tienen avisos por rango, pero no Bluetooth. Hasta {max} por perfil.",
+      "new": "Nueva medida",
+      "newName": "Nombre",
+      "namePlaceholder": "Colesterol LDL",
+      "newUnit": "Unidad",
+      "decimals": "Decimales",
+      "min": "Mínimo posible",
+      "max": "Máximo posible",
+      "examples": "Ejemplos",
+      "examplesPlaceholder": "Elige uno (opcional)",
+      "possible": "Valores posibles",
+      "low": "Mínimo",
+      "high": "Máximo",
+      "warning": "Aviso",
+      "danger": "Alerta",
+      "less": "Menos de",
+      "more": "Más de",
+      "shownIn": "Sale en",
+      "suggestionsHint": "Orientativos: revísalos con tu médico.",
+      "suggestions": {
+        "cholesterol": "Colesterol total",
+        "hdl": "Colesterol HDL",
+        "ldl": "Colesterol LDL",
+        "triglycerides": "Triglicéridos",
+        "respiratoryRate": "Frecuencia respiratoria",
+        "pain": "Dolor"
+      },
+      "thresholdsHint": "Opcionales: fuera de estos límites, el valor sale en color. Los fija cada uno con su médico.",
+      "group": "Dónde sale al apuntar",
+      "groups": {
+        "vitals": "Constantes",
+        "body": "Cuerpo",
+        "lab": "Análisis"
+      },
+      "limitsOf": "{group} · de {min} a {max} · avisos",
+      "name": "Nombre de {name}",
+      "unit": "Unidad de {name}",
+      "archive": "Archivar {name}",
+      "restore": "Recuperar {name}",
+      "add": "Crear",
+      "cancel": "Cancelar",
+      "errors": {
+        "MEASURE_LIMIT": "Has llegado al máximo de medidas propias. Archiva alguna para crear más.",
+        "MEASURE_DUPLICATED": "Ya tienes una medida con ese nombre.",
+        "MEASURE_NAME": "Escribe un nombre (hasta 40 letras).",
+        "MEASURE_UNIT": "La unidad es demasiado larga.",
+        "MEASURE_LIMITS": "El mínimo tiene que ser menor que el máximo.",
+        "MEASURE_DECIMALS": "Los decimales van de 0 a 3.",
+        "MEASURE_THRESHOLDS": "En los avisos, el mínimo no puede superar al máximo.",
+        "MEASURE_GROUP": "Elige dónde sale la medida.",
+        "generic": "No se ha podido guardar. Inténtalo de nuevo."
+      }
+    },
+    "add": "Añadir",
+    "color": "Color de {name}",
+    "newColor": "Color del nuevo tipo",
+    "name": "Nombre de {name}",
+    "archive": "Archivar {name}",
+    "restore": "Recuperar {name}",
+    "errors": {
+      "OPTION_LIMIT": "Has llegado al máximo de 30 en esta lista. Archiva alguna para añadir más.",
+      "OPTION_DUPLICATED": "Ya hay una con ese nombre.",
+      "OPTION_NAME_REQUIRED": "Escribe un nombre.",
+      "generic": "No se ha podido guardar. Inténtalo de nuevo."
+    }
+  },
   "Settings": {
     "less": "Menos: {name}",
     "more": "Más: {name}",
     "title": "Ajustes",
     "tabs": {
+      "lists": "Tipos y medidas",
       "devices": "Bases",
       "thresholds": "Umbrales",
       "notifications": "Notificaciones",
@@ -577,6 +681,7 @@
     "cancel": "Cancelar",
     "save": "Guardar",
     "measures": "Medidas",
+    "otherMeasures": "Otras medidas ({count})",
     "measuresOf": "Medidas de {name}",
     "measureNames": {
       "bloodPressure": "Tensión arterial",
@@ -663,7 +768,11 @@
     "lost": "Se ha perdido la conexión",
     "retry": "Repetir",
     "cancel": "Cancelar",
-    "from": "Bluetooth · {name}"
+    "from": "Bluetooth · {name}",
+    "read": "Leer con el aparato",
+    "reading": "Leyendo…",
+    "readFailed": "No se ha podido leer. Enciende el aparato, haz una medición y vuelve a probar.",
+    "readDone": "Leído de {name}"
   },
   "Devices": {
     "description": "Se quedan en casa, se conectan por Bluetooth a tus dispositivos (banda, tensiómetro, báscula…) y apuntan las mediciones por ti.",
@@ -732,7 +841,9 @@
         "heart": "Banda de pulso",
         "blood_pressure": "Tensiómetro",
         "oximeter": "Pulsioxímetro",
-        "scale": "Báscula"
+        "scale": "Báscula",
+        "glucose": "Glucómetro",
+        "thermometer": "Termómetro"
       },
       "empty": "La base no lee nada: añade un dispositivo."
     },

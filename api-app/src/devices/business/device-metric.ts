@@ -2,6 +2,7 @@ import {
   IsBoolean,
   IsDateString,
   IsNumber,
+  IsObject,
   IsOptional,
   IsString,
   IsUUID,
@@ -52,6 +53,11 @@ export class DeviceMetricDto {
   @Min(0)
   @Max(500)
   weight?: number;
+
+  /** Medidas de serie nuevas (glucosa, temperatura…): `{ "glucose": 104 }`. */
+  @IsOptional()
+  @IsObject()
+  values?: Record<string, number>;
 
   /** De un aparato que lee sin parar (la banda): solo avisa con `alert`. */
   @IsOptional()

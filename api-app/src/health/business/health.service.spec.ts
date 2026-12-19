@@ -34,11 +34,31 @@ describe('HealthService', () => {
       { notifyNewMetric } as unknown as NotificationsService,
       {
         getMeasures: () => Promise.resolve([...MEASURES]),
+        getCustomOptions: () =>
+          Promise.resolve({
+            event: [{ id: 'custom:aaaaaaaa', name: 'Mareo', archived: false }],
+            context: [],
+            location: [],
+          }),
       } as unknown as SettingsService,
     );
   });
 
   afterEach(() => vi.useRealTimers());
+
+  describe('opciones propias', () => {
+    it('acepta un tipo de evento propio del perfil', async () => {
+      await service.recordEvent(P, { type: 'custom:aaaaaaaa' });
+      expect(repository.createEvent).toHaveBeenCalled();
+    });
+
+    it('rechaza un tipo de evento desconocido', async () => {
+      await expect(
+        service.recordEvent(P, { type: 'custom:bbbbbbbb' }),
+      ).rejects.toThrow(BadRequestException);
+      expect(repository.createEvent).not.toHaveBeenCalled();
+    });
+  });
 
   describe('recordHealthData', () => {
     it('rechaza una tensión con la sistólica menor que la diastólica', async () => {
@@ -292,7 +312,10 @@ describe('HealthService', () => {
     });
 
     it('con fecha la convierte a Date', async () => {
-      await service.recordEvent(P, { type: 'SURGERY', date: '2026-11-01' });
+      await service.recordEvent(P, {
+        type: 'HOSPITALIZATION',
+        date: '2026-11-01',
+      });
       expect(repository.createEvent).toHaveBeenCalledWith(
         P,
         expect.objectContaining({ date: new Date('2026-11-01') }),

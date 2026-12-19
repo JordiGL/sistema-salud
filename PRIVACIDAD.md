@@ -59,13 +59,17 @@ El administrador gestiona **las cuentas**, no los datos de salud:
 
 Todo lo anterior lo garantizan la web y la API. **Quien tenga acceso directo a la base de datos (Supabase) o a las copias de seguridad puede verlo todo**: hoy, la persona que mantiene la app. No es algo que permita la app, sino el acceso técnico al servidor. Por eso las copias van cifradas y las claves de la base de datos no se comparten.
 
+## Qué datos se guardan de un perfil
+
+Mediciones (tensión, pulso, oxígeno, CA-125, peso y, si se activan, glucosa, HbA1c, temperatura y composición corporal: grasa, músculo, agua y metabolismo basal), eventos y notas. Cada perfil puede además **crear medidas propias** (colesterol, dolor…) y sus propios tipos de evento, contextos y lugares: sus nombres, rangos y valores son datos del perfil, con los mismos permisos que el resto y dentro de las copias de seguridad. Conviene no poner en esos nombres más de lo necesario, porque salen en los informes, las exportaciones y los avisos.
+
 ## Aparatos de medida
 
 Si una medición se toma con un aparato Bluetooth (MEJORAS-21), se guarda junto a ella que vino de un aparato y **el nombre con el que se anuncia** (por ejemplo, «H6M 123»), no su identificador Bluetooth. Los datos van del aparato a la app y de la app a la API, sin pasar por la app ni la nube del fabricante.
 
 ## La base en casa
 
-Una base (MEJORAS-11) envía mediciones a **un solo perfil** con su propio token, no con tu contraseña. Con él solo puede enviar mediciones y leer los umbrales, las medidas y las opciones de vigilancia de ese perfil: **no puede leer el historial**, ni borrar nada, ni ver otros perfiles. Del token solo se guarda su huella (hash). Si se pierde la base, se revoca y deja de valer al momento. Se guardan también el nombre que le pongas, cuándo se conectó por última vez y la batería de la banda. Para poder elegirla en la web, la base envía además el nombre, la dirección Bluetooth y el tipo de los aparatos de salud que ve cerca (bandas de pulso, tensiómetros, pulsioxímetros y básculas; ni móviles ni auriculares); de esa lista se guarda solo la última, además de los aparatos que se hayan añadido. Para cambiar su wifi, la base abre durante unos minutos una red propia sin contraseña, protegida por un código de la base que ven solo propietarios y editores; la contraseña de la wifi nueva se guarda solo en la Raspberry, nunca en Vitalai.
+Una base (MEJORAS-11) envía mediciones a **un solo perfil** con su propio token, no con tu contraseña. Con él solo puede enviar mediciones y leer los umbrales, las medidas y las opciones de vigilancia de ese perfil: **no puede leer el historial**, ni borrar nada, ni ver otros perfiles. Del token solo se guarda su huella (hash). Si se pierde la base, se revoca y deja de valer al momento. Se guardan también el nombre que le pongas, cuándo se conectó por última vez y la batería de la banda. Para poder elegirla en la web, la base envía además el nombre, la dirección Bluetooth y el tipo de los aparatos de salud que ve cerca (bandas de pulso, tensiómetros, pulsioxímetros, básculas, glucómetros y termómetros; ni móviles ni auriculares); de esa lista se guarda solo la última, además de los aparatos que se hayan añadido. Para cambiar su wifi, la base abre durante unos minutos una red propia sin contraseña, protegida por un código de la base que ven solo propietarios y editores; la contraseña de la wifi nueva se guarda solo en la Raspberry, nunca en Vitalai.
 
 ## La huella
 

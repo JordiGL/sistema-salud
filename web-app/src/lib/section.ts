@@ -1,5 +1,6 @@
 import type { DashboardTab } from '@/components/charts/chart-configs';
-import { CHART_MEASURE, type Measure } from '@/lib/measures';
+import { CHART_MEASURE, type ProfileMeasure } from '@/lib/measures';
+import { isCustomKey, type CustomKey } from '@/lib/custom-measures';
 import type { AppModule } from '@/components/modules-provider';
 
 /** Parámetro de la dirección con la pantalla abierta (`/es?seccion=peso`). */
@@ -8,15 +9,23 @@ export const SECTION_PARAM = 'seccion';
 /** Valor de la dirección de cada pantalla; Registros es la de por defecto y no lleva parámetro. */
 const SECTION_VALUE = {
   history: null,
+  new: 'nuevo',
   bp: 'tension',
   pulse: 'pulso',
   spo2: 'spo2',
   ca125: 'ca125',
   weight: 'peso',
+  glucose: 'glucosa',
+  hba1c: 'hba1c',
+  temperature: 'temperatura',
+  bodyFat: 'grasa',
+  muscleMass: 'musculo',
+  bodyWater: 'agua',
+  basalMetabolism: 'metabolismo',
   settings: 'ajustes',
-} as const satisfies Record<DashboardTab, string | null>;
+} as const satisfies Record<Exclude<DashboardTab, CustomKey>, string | null>;
 
-export const sectionValue = (tab: DashboardTab): string | null => SECTION_VALUE[tab];
+export const sectionValue = (tab: DashboardTab): string | null => (isCustomKey(tab) ? tab : SECTION_VALUE[tab]);
 
 /**
  * Pantalla que pide la dirección. Si no existe, o es una gráfica que la cuenta no tiene
@@ -24,10 +33,12 @@ export const sectionValue = (tab: DashboardTab): string | null => SECTION_VALUE[
  */
 export function parseSection(
   value: string | null | undefined,
-  measures: readonly Measure[],
+  measures: readonly ProfileMeasure[],
   modules: readonly AppModule[],
 ): DashboardTab {
-  const tab = (Object.keys(SECTION_VALUE) as DashboardTab[]).find((key) => SECTION_VALUE[key] === value);
+  // Las medidas propias van con su clave: `?seccion=custom:1a2b3c4d`.
+  if (isCustomKey(value)) return modules.includes('charts') && measures.includes(value) ? value : 'history';
+  const tab = (Object.keys(SECTION_VALUE) as (keyof typeof SECTION_VALUE)[]).find((key) => SECTION_VALUE[key] === value);
   if (!tab) return 'history';
   if (tab in CHART_MEASURE) {
     if (!modules.includes('charts')) return 'history';
@@ -47,6 +58,7 @@ const SETTINGS_TAB_VALUE = {
   notifications: 'notificaciones',
   family: 'perfiles',
   devices: 'base',
+  lists: 'listas',
   appearance: 'apariencia',
   account: 'cuenta',
 } as const;

@@ -14,5 +14,12 @@ export const EVENT_TYPES = [
   'OTHER',
 ];
 
+/**
+ * Cómo se guarda una opción en un registro: la clave de serie (`home`, `CHEMOTHERAPY`…) o
+ * `custom:<id>` si es una propia del perfil (MEJORAS-25). Si existe de verdad lo comprueba el
+ * servicio, que conoce las opciones del perfil.
+ */
+export const OPTION_VALUE = /^(?:[A-Za-z_]{1,40}|custom:[0-9a-f]{8})$/;
+
 /** Orígenes que puede indicar una cuenta ("device" es de las bases). */
 export const SESSION_SOURCES = ['manual', 'bluetooth'] as const;

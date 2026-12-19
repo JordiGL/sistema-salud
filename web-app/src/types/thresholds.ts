@@ -12,9 +12,11 @@ export interface LevelRanges {
   danger: Range;
 }
 
-export type RangeMetric = 'systolic' | 'diastolic' | 'pulse' | 'spo2' | 'ca125';
+import { EXTRA_KEYS, EXTRA_MEASURES, type ExtraMeasure } from '@/lib/extra-measures';
 
-export interface ThresholdConfig {
+export type RangeMetric = 'systolic' | 'diastolic' | 'pulse' | 'spo2' | 'ca125' | ExtraMeasure;
+
+export interface ThresholdConfig extends Record<ExtraMeasure, LevelRanges> {
   systolic: LevelRanges;
   diastolic: LevelRanges;
   pulse: LevelRanges;
@@ -33,6 +35,7 @@ export interface ThresholdConfig {
 
 /** Valores por defecto (los mismos que la API). Se usan si la API no responde. */
 export const DEFAULT_THRESHOLDS: ThresholdConfig = {
+  ...(Object.fromEntries(EXTRA_KEYS.map(key => [key, EXTRA_MEASURES[key].thresholds])) as Record<ExtraMeasure, LevelRanges>),
   systolic: { warning: { min: null, max: 129 }, danger: { min: null, max: 139 } },
   diastolic: { warning: { min: null, max: 84 }, danger: { min: null, max: 89 } },
   pulse: { warning: { min: 60, max: 100 }, danger: { min: 45, max: 120 } },

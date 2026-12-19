@@ -1,5 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 
+import { EXTRA_KEYS } from './extra-measures.js';
 import {
   DEFAULT_THRESHOLDS,
   type Range,
@@ -14,6 +15,7 @@ const RANGE_METRICS = [
   'pulse',
   'spo2',
   'ca125',
+  ...EXTRA_KEYS,
 ] as const;
 
 /** Código de cada error, para que la web muestre el mensaje en su idioma. */
@@ -72,6 +74,10 @@ export function parseThresholds(input: unknown): ThresholdConfig {
   const config = structuredClone(DEFAULT_THRESHOLDS);
 
   for (const metric of RANGE_METRICS) {
+    // Unos umbrales guardados antes de las medidas nuevas no las traen: quedan los de serie.
+    if (data[metric] === undefined && EXTRA_KEYS.some((k) => k === metric)) {
+      continue;
+    }
     const levels = data[metric] ?? {};
     const warning = range(levels.warning, `${metric}.warning`);
     const danger = range(levels.danger, `${metric}.danger`);

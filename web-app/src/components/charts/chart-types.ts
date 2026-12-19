@@ -1,7 +1,7 @@
 import type { YScale } from '@/lib/chart-utils';
 import type { ReactNode } from 'react';
 import type { Metric, MetricsFilters } from '@/types/metrics';
-import type { RangeMetric } from '@/types/thresholds';
+import type { LevelRanges, RangeMetric } from '@/types/thresholds';
 import type { MetricStatuses } from '@/lib/thresholds';
 
 export type DateRange = NonNullable<MetricsFilters['range']>;
@@ -18,6 +18,10 @@ export interface ChartSeries {
   statusKey?: keyof MetricStatuses;
   /** Clave de traducción dentro de "Charts". */
   labelKey: string;
+  /** Texto propio, en vez de la traducción (medidas propias, que el usuario nombra). */
+  label?: string;
+  /** Límites de aviso y alerta propios, cuando no están en los umbrales del perfil (medidas propias). */
+  levels?: LevelRanges;
   color: string;
   stats?: { colorClass?: string; bgClass?: string };
 }

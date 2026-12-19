@@ -12,6 +12,10 @@ import {
   type AlertPreferences,
 } from '../persistence/profile.repository.js';
 import { UserRepository } from '../../auth/persistence/user.repository.js';
+import {
+  MEASURES_KEY,
+  NEW_PROFILE_MEASURES,
+} from '../../settings/business/measures.js';
 import { toRole, type ProfileRole } from './roles.js';
 
 const MAX_NAME = 60;
@@ -62,7 +66,9 @@ export class ProfilesService {
   }
 
   create(userId: string, name: string) {
-    return this.repository.create(cleanName(name), userId);
+    return this.repository.create(cleanName(name), userId, [
+      { key: MEASURES_KEY, value: NEW_PROFILE_MEASURES },
+    ]);
   }
 
   async rename(profileId: string, name: string) {

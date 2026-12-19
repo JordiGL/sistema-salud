@@ -11,6 +11,7 @@ const HOUR = 60 * 60_000;
 
 describe('avisos de una base', () => {
   let service: DevicesService;
+  let settings: SettingsService;
   let device: Device;
   /** Pulsos de los que se ha avisado: fuera de rango es a partir de 100. */
   let sent: number[];
@@ -29,10 +30,11 @@ describe('avisos de una base', () => {
       },
       sendToProfile,
     } as unknown as NotificationsService;
+    settings = new SettingsService(values as never);
     service = new DevicesService(
       devices as never,
       memoryHealthRepository() as never,
-      new SettingsService(values as never),
+      settings,
       values as never,
       notifications,
     );
@@ -218,5 +220,23 @@ describe('avisos de una base', () => {
       reading(130, 60_000, { address: 'AA:BB', sourceName: 'TICKR 1' }),
     ]);
     expect(sent).toEqual([130]);
+  });
+  it('una glucosa de la base se guarda en values si el perfil la lleva; si no, se rechaza', async () => {
+    const glucose = {
+      clientId: randomUUID(),
+      createdAt: new Date().toISOString(),
+      values: { glucose: 104 },
+    };
+    const off = await service.receive(device, [glucose]);
+    expect(off.rejected[0].reason).toContain('MEASURE_DISABLED');
+
+    await settings.updateMeasures('p1', ['pulse', 'glucose']);
+    const on = await service.receive(device, [glucose]);
+    expect(on.accepted).toEqual([glucose.clientId]);
+
+    const bad = await service.receive(device, [
+      { ...glucose, clientId: randomUUID(), values: { glucose: 5 } },
+    ]);
+    expect(bad.rejected[0].reason).toBe('INVALID: values');
   });
 });

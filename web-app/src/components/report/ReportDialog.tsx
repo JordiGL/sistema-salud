@@ -8,10 +8,13 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Button } from '@/components/ui/button';
 import { useMeasures } from '@/components/measures-provider';
 import { CHART_MEASURE } from '@/lib/measures';
+import { isExtraMeasure } from '@/lib/extra-measures';
+import { isCustomKey } from '@/lib/custom-measures';
+import { useCustomMeasures } from '@/components/custom-measures-provider';
 import { useCurrentProfile } from '@/components/profiles/profile-context';
 import { PROFILE_PARAM } from '@/lib/profile-choice';
 import { Input } from '@/components/ui/input';
-import { REPORT_CHARTS, REPORT_PRESETS, REPORT_SECTIONS, REPORT_TYPES, presetPeriod, reportQuery, type ReportPreset, type ReportEvents, type ReportSection, type ReportType } from '@/lib/report';
+import { REPORT_CHARTS, REPORT_PRESETS, REPORT_TYPES, presetPeriod, reportQuery, type ReportPreset, type ReportEvents, type ReportSection, type ReportType } from '@/lib/report';
 
 const LABEL = 'text-xs font-bold text-muted-foreground uppercase tracking-wider';
 
@@ -28,17 +31,20 @@ export function ReportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
   const [eventsMode, setEventsMode] = useState<ReportEvents>('all');
   // Solo las gráficas de las medidas que lleva el perfil.
   const measures = useMeasures();
-  const charts = REPORT_CHARTS.filter((c) => measures.includes(CHART_MEASURE[c]));
+  const { custom: ownMeasures } = useCustomMeasures();
+  const ownCharts = ownMeasures.filter((m) => !m.archived && measures.includes(m.key)).map((m) => m.key);
+  const charts = [...REPORT_CHARTS.filter((c) => measures.includes(CHART_MEASURE[c])), ...ownCharts];
   const available: ReportSection[] = [...charts, 'events'];
-  const [picked, setSections] = useState<ReportSection[]>(REPORT_SECTIONS);
+  // Se guardan las que se quitan: así entran solas las medidas que llegan después (las propias).
+  const [unchecked, setUnchecked] = useState<ReportSection[]>([]);
   // Por si las medidas cambian con el diálogo montado.
-  const sections = picked.filter((s) => available.includes(s));
+  const sections = available.filter((s) => !unchecked.includes(s));
 
   const period = preset === 'custom' ? custom : presetPeriod(preset);
   const valid = sections.length > 0 && !!period.from && !!period.to && period.from <= period.to;
-  const sectionLabel = (s: ReportSection) => (s === 'events' ? t('Report.events') : t(`Tabs.${s}`));
+  const sectionLabel = (s: ReportSection) => (s === 'events' ? t('Report.events') : isCustomKey(s) ? ownMeasures.find((m) => m.key === s)?.name ?? '' : isExtraMeasure(s) ? t(`ExtraMeasures.${s}`) : t(`Tabs.${s}`));
   const toggle = (s: ReportSection) =>
-    setSections(prev => (prev.includes(s) ? prev.filter(x => x !== s) : available.filter(x => x === s || prev.includes(x))));
+    setUnchecked(prev => (prev.includes(s) ? prev.filter(x => x !== s) : [...prev, s]));
 
   return (
     // Como las demás ventanas (MODALES.md): en el móvil el cuerpo se desplaza y los botones

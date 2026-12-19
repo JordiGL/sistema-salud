@@ -24,6 +24,7 @@ export function HistoryGridView({ data, onRefresh }: HistoryGridViewProps) {
 
   return (
     <>
+      {/* Una sola rejilla: cada tarjeta ya lleva su fecha. */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
         {visible.map((item) =>
           isEventItem(item) ? (

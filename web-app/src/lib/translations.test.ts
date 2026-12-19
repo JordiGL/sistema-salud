@@ -11,6 +11,7 @@ const flatten = (obj: object, prefix = ''): string[] =>
 
 /** Grupos cuyas claves se montan con una variable, p. ej. t(`HealthEvents.types.${type}`). */
 const DYNAMIC_PREFIXES = [
+  'ExtraMeasures.',
   'ContextOptions.',
   'LocationOptions.',
   'HealthEvents.types.',

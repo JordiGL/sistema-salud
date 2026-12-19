@@ -146,12 +146,13 @@ export class NotificationsService {
       if (subscriptions.length === 0) return false;
 
       const needsHistory = metric.weight != null || metric.ca125 != null;
-      const [all, thresholds, name] = await Promise.all([
+      const [all, thresholds, name, custom] = await Promise.all([
         needsHistory ? loadAll() : [metric],
         this.settings.getThresholds(profileId),
         this.profiles.getName(profileId),
+        this.settings.getCustomMeasures(profileId),
       ]);
-      const statuses = computeStatuses(all, thresholds).get(metric.id);
+      const statuses = computeStatuses(all, thresholds, custom).get(metric.id);
       if (!statuses) return false;
       const level = worstStatus(Object.values(statuses) as HealthStatus[]);
       if (level === 'normal') return false;
@@ -169,6 +170,7 @@ export class NotificationsService {
               level,
               toLocale(s.locale),
               this.label(profileId, name, s.profileCount),
+              custom,
             ),
           ),
         ),

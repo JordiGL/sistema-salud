@@ -1,6 +1,7 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
+import { useSeriesLabel } from './useSeriesLabel';
 import type { ChartPoint, ChartSeries } from './chart-types';
 import { APP_TIME_ZONE } from '@/config/time';
 
@@ -21,7 +22,7 @@ export function ChartTooltipBody({
   renderFilterValue: (value: string) => string;
 }) {
   const t = useTranslations();
-  const tCharts = useTranslations('Charts');
+  const seriesLabel = useSeriesLabel();
   const tFilter = useTranslations('Filters');
   const locale = useLocale();
   const date = new Date(point.timestamp);
@@ -40,7 +41,7 @@ export function ChartTooltipBody({
         <div className="flex flex-col gap-2 w-full">
           {series.map(s => (
             <div key={s.key} className="flex items-center justify-between w-full my-0.5">
-              <span className="text-muted-foreground text-xs font-medium">{tCharts(s.labelKey)}</span>
+              <span className="text-muted-foreground text-xs font-medium">{seriesLabel(s)}</span>
               <span className="font-bold text-foreground text-sm">
                 {String(point[s.key])}
                 <span className="ml-1 font-normal text-[10px] text-muted-foreground">{unit}</span>

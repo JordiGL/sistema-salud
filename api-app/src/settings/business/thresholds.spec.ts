@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { BadRequestException } from '@nestjs/common';
 import { DEFAULT_THRESHOLDS, parseThresholds } from './thresholds.js';
+import { computeStatuses } from './metric-status.js';
 
 const clone = () => structuredClone(DEFAULT_THRESHOLDS);
 
@@ -77,5 +78,29 @@ describe('parseThresholds', () => {
         metric: 'spo2',
       });
     }
+  });
+});
+
+describe('medidas nuevas', () => {
+  it('unos umbrales guardados sin ellas conservan los de serie', () => {
+    const old: Record<string, unknown> = { ...clone() };
+    for (const key of ['glucose', 'hba1c', 'temperature', 'bodyFat']) {
+      delete old[key];
+    }
+    expect(parseThresholds(old).glucose).toEqual(DEFAULT_THRESHOLDS.glucose);
+  });
+
+  it('el estado de una glucosa sale de sus umbrales', () => {
+    const statuses = computeStatuses(
+      [
+        { id: 'a', createdAt: '2026-12-01', values: { glucose: 104 } },
+        { id: 'b', createdAt: '2026-12-02', values: { glucose: 200 } },
+        { id: 'c', createdAt: '2026-12-03', values: { glucose: 50 } },
+      ],
+      DEFAULT_THRESHOLDS,
+    );
+    expect(statuses.get('a')?.glucose).toBe('normal');
+    expect(statuses.get('b')?.glucose).toBe('warning');
+    expect(statuses.get('c')?.glucose).toBe('danger');
   });
 });

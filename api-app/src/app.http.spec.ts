@@ -1024,6 +1024,211 @@ describe('API por HTTP', () => {
     });
   });
 
+  describe('opciones propias del perfil', () => {
+    const O = '/profiles/p1/settings/options';
+
+    it('se crean, se usan en un evento y, archivadas, siguen valiendo para lo ya apuntado', async () => {
+      const empty = await api().get(O).set(auth()).expect(200);
+      expect(empty.body).toEqual({ event: [], context: [], location: [] });
+
+      const created = await api()
+        .post(`${O}/event`)
+        .set(auth())
+        .send({ name: ' Mareo ', color: '#aa00cc' })
+        .expect(201);
+      const { id } = created.body as { id: string; name: string };
+      expect(id).toMatch(/^custom:[0-9a-f]{8}$/);
+      expect(created.body).toMatchObject({ name: 'Mareo', archived: false });
+
+      await api()
+        .post(`${O}/event`)
+        .set(auth())
+        .send({ name: 'mareo' })
+        .expect(400);
+      await api().post(`${O}/event`).set(auth()).send({ name: '' }).expect(400);
+      await api().post(`${O}/otra`).set(auth()).send({ name: 'x' }).expect(400);
+      await api()
+        .post(`${O}/context`)
+        .set(auth())
+        .send({ name: 'Con color', color: '#000000' })
+        .expect(400);
+
+      await api().post(E).set(auth()).send({ type: id }).expect(201);
+      await api()
+        .post(E)
+        .set(auth())
+        .send({ type: 'custom:ffffffff' })
+        .expect(400);
+
+      const renamed = await api()
+        .patch(`${O}/event/${id}`)
+        .set(auth())
+        .send({ name: 'Mareo fuerte', archived: true })
+        .expect(200);
+      expect(renamed.body).toMatchObject({
+        name: 'Mareo fuerte',
+        archived: true,
+      });
+      await api().post(E).set(auth()).send({ type: id }).expect(201);
+      await api()
+        .patch(`${O}/event/custom:ffffffff`)
+        .set(auth())
+        .send({ name: 'x' })
+        .expect(404);
+    });
+
+    it('quien solo puede ver las lee pero no las cambia', async () => {
+      await api().get('/profiles/p2/settings/options').set(auth()).expect(200);
+      await api()
+        .post('/profiles/p2/settings/options/event')
+        .set(auth())
+        .send({ name: 'Nada' })
+        .expect(403);
+    });
+  });
+
+  describe('medidas propias del perfil', () => {
+    const C = '/profiles/p1/settings/custom-measures';
+    const chol = {
+      name: 'Colesterol',
+      unit: 'mg/dL',
+      decimals: 0,
+      min: 50,
+      max: 500,
+      warning: { min: null, max: 200 },
+      danger: { min: null, max: 240 },
+      group: 'lab',
+    };
+
+    it('se crean, se activan solas, se validan, se apuntan y, archivadas, conservan sus valores', async () => {
+      expect((await api().get(C).set(auth()).expect(200)).body).toEqual([]);
+
+      await api()
+        .post(C)
+        .set(auth())
+        .send({ ...chol, name: '' })
+        .expect(400);
+      await api()
+        .post(C)
+        .set(auth())
+        .send({ ...chol, min: 600 })
+        .expect(400);
+      await api()
+        .post(C)
+        .set(auth())
+        .send({ ...chol, group: 'otro' })
+        .expect(400);
+      await api()
+        .post(C)
+        .set(auth())
+        .send({ ...chol, decimals: 9 })
+        .expect(400);
+
+      const created = await api().post(C).set(auth()).send(chol).expect(201);
+      const { key } = created.body as { key: string };
+      expect(key).toMatch(/^custom:[0-9a-f]{8}$/);
+      expect(created.body).toMatchObject({ name: 'Colesterol', group: 'lab' });
+      await api()
+        .post(C)
+        .set(auth())
+        .send({ ...chol, name: 'colesterol' })
+        .expect(400);
+
+      const enabled = await api()
+        .get('/profiles/p1/settings/measures')
+        .set(auth())
+        .expect(200);
+      expect(enabled.body).toContain(key);
+
+      const post = (values: unknown) =>
+        api().post('/profiles/p1/metrics').set(auth()).send({ values });
+      await post({ [key]: 10 }).expect(400);
+      await post({ 'custom:ffffffff': 100 }).expect(400);
+      const saved = await post({ [key]: 210 }).expect(201);
+      expect(saved.body).toMatchObject({ values: { [key]: 210 } });
+
+      const archived = await api()
+        .patch(`${C}/${key}`)
+        .set(auth())
+        .send({ name: 'Colesterol total', archived: true })
+        .expect(200);
+      expect(archived.body).toMatchObject({
+        name: 'Colesterol total',
+        archived: true,
+      });
+      // Archivada ya no se apunta, pero el registro antiguo la conserva.
+      await post({ [key]: 210 }).expect(400);
+      const list = await api()
+        .get('/profiles/p1/metrics')
+        .set(auth())
+        .expect(200);
+      expect(JSON.stringify(list.body)).toContain(key);
+      await api()
+        .patch(`${C}/custom:ffffffff`)
+        .set(auth())
+        .send({ archived: true })
+        .expect(404);
+    });
+  });
+
+  describe('medidas nuevas (values)', () => {
+    const M = '/profiles/p1/settings/measures';
+    const five = ['bloodPressure', 'pulse', 'spo2', 'ca125', 'weight'];
+
+    it('vienen desactivadas, se activan, se validan, se editan y se borran', async () => {
+      await api()
+        .post('/profiles/p1/metrics')
+        .set(auth())
+        .send({ values: { glucose: 100 } })
+        .expect(400)
+        .expect((r) =>
+          expect((r.body as { message: string }).message).toContain(
+            'MEASURE_DISABLED',
+          ),
+        );
+
+      await api()
+        .put(M)
+        .set(auth())
+        .send({ measures: [...five, 'glucose', 'temperature'] })
+        .expect(200);
+
+      const bad = (values: unknown) =>
+        api().post('/profiles/p1/metrics').set(auth()).send({ values });
+      await bad({ glucose: 5 }).expect(400);
+      await bad({ glucose: 'mucho' }).expect(400);
+      await bad({ colesterol: 100 }).expect(400);
+      await bad({ glucose: null }).expect(400);
+
+      const created = await api()
+        .post('/profiles/p1/metrics')
+        .set(auth())
+        .send({ values: { glucose: 104, temperature: 36.6 } })
+        .expect(201);
+      const { id } = created.body as { id: string };
+      expect(created.body).toMatchObject({
+        values: { glucose: 104, temperature: 36.6 },
+      });
+
+      const edited = await api()
+        .patch(`/profiles/p1/metrics/${id}`)
+        .set(auth())
+        .send({ values: { glucose: 110, temperature: null } })
+        .expect(200);
+      expect((edited.body as { values: unknown }).values).toEqual({
+        glucose: 110,
+      });
+
+      await api()
+        .patch(`/profiles/p1/metrics/${id}`)
+        .set(auth())
+        .send({ values: { glucose: null } })
+        .expect(400);
+
+      await api().put(M).set(auth()).send({ measures: five }).expect(200);
+    });
+  });
+
   describe('correos de los miembros', () => {
     const members = (token: string) =>
       api()
