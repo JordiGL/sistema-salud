@@ -1027,7 +1027,10 @@ test('glucosa y temperatura: «Leer con el aparato» rellena el campo con el val
   await page.getByRole('listitem').filter({ hasText: 'Principal' }).getByRole('button', { name: 'Medidas' }).click();
   const dialog = page.getByRole('dialog', { name: 'Medidas de Principal' });
   await dialog.getByRole('button', { name: /^Otras medidas/ }).click();
+  // El interruptor cambia antes de guardarse: se espera a la respuesta.
+  const saved = page.waitForResponse((r) => r.url().includes('/settings/measures') && r.request().method() !== 'GET');
   await dialog.getByRole('switch', { name: 'Glucosa' }).click();
+  await saved;
   await dialog.getByRole('button', { name: 'Hecho' }).click();
 
   await openNew(page);
