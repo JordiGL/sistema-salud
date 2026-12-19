@@ -2,7 +2,7 @@
 // Copia de web-app/src/lib/thresholds.ts: sin dependencias, para que un test de la web
 // compruebe que las dos dan el mismo resultado.
 import { EXTRA_KEYS, type ExtraMeasure } from './extra-measures.js';
-import type { CustomMeasure } from './custom-measures.js';
+import type { CustomMeasure } from './custom-measure.types.js';
 import type {
   LevelRanges,
   Range,

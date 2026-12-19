@@ -1,28 +1,19 @@
 import { BadRequestException } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
-import type { ExtraLevels, ExtraRange } from './extra-measures.js';
+import {
+  MEASURE_GROUPS,
+  type CustomMeasure,
+  type MeasureGroup,
+} from './custom-measure.types.js';
+import type { ExtraRange } from './extra-measures.js';
 import type { CustomMeasureRow } from '../persistence/custom-measure-row.js';
 import { MAX_NAME } from './custom-options.js';
 
-/** Medidas que crea el usuario (MEJORAS-25, punto 3). Sus valores van en `values` como `custom:<id>`. */
-export const MEASURE_GROUPS = ['vitals', 'body', 'lab'] as const;
-export type MeasureGroup = (typeof MEASURE_GROUPS)[number];
+export { MEASURE_GROUPS, type CustomMeasure, type MeasureGroup };
 
 export const CUSTOM_MEASURE_PREFIX = 'custom:';
 export const MAX_CUSTOM_MEASURES = 20;
 const MAX_UNIT = 12;
-
-export interface CustomMeasure extends ExtraLevels {
-  /** Lo que se guarda en los registros: `custom:<id>`. */
-  key: string;
-  name: string;
-  unit: string;
-  decimals: number;
-  min: number;
-  max: number;
-  group: MeasureGroup;
-  archived: boolean;
-}
 
 export const isCustomKey = (value: unknown): value is string =>
   typeof value === 'string' && value.startsWith(CUSTOM_MEASURE_PREFIX);
