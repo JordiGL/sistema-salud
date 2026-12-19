@@ -53,6 +53,7 @@ import { Button } from "@/components/ui/button";
 import { Sidebar, SidebarContent } from '@/components/dashboard/Sidebar';
 import { Segmented } from '@/components/ui/segmented';
 import { markAdded, markLeaving, useHasAdded } from '@/lib/item-motion';
+import { Badge } from '@/components/ui/badge';
 
 // Gráficas y Ajustes se descargan aparte, al abrirlos: Registros no necesita su código.
 const loadChart = () => import('@/components/charts/ActiveChart');
@@ -516,11 +517,11 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
                   {/* En móvil: contador y vista en la primera línea, exportar debajo a todo el ancho. */}
                   <div className="rounded-t-xl p-4 border-b border-border bg-muted/30 flex flex-wrap items-center justify-between gap-3">
                     {/* Total de registros; con filtros, cuántos se ven de ese total ("12 de 291"). */}
-                    <span className={`order-1 text-xs font-bold bg-primary/10 px-2.5 py-1 rounded-md border border-primary/20 ${justAdded ? 'count-pop' : ''}`}>
+                    <Badge tone="primary" className={`order-1 ${justAdded ? 'count-pop' : ''}`}>
                       {shownCount !== null && shownCount !== metrics.length + events.length + olderCount
                         ? t('History.countOf', { shown: shownCount, total: metrics.length + events.length + olderCount })
                         : metrics.length + events.length + olderCount}
-                    </span>
+                    </Badge>
 
                     <ExportButtons
                       metrics={metrics}

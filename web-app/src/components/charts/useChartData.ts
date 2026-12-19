@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { metricApi } from '@/lib/api';
 import { fitDomain, inTimeOfDay } from '@/lib/chart-utils';
-import { weightLossLimits } from '@/lib/thresholds';
+import { activeTrend, rangeLevels, weightTrendLimits } from '@/lib/thresholds';
 import { useThresholds } from '@/components/thresholds/ThresholdsContext';
 import type { HealthEvent, Metric } from '@/types/metrics';
 import type { ChartPoint, DateRange, MetricChartConfig, TimeOfDay } from './chart-types';
@@ -104,8 +104,8 @@ export function useChartData(config: MetricChartConfig, initialData: Metric[], e
   }, [filteredEvents, finalData]);
 
   // Peso: la regla de pérdida, registro a registro, para dibujarla (solo en su gráfica).
-  const weightRule = series.some(s => s.statusKey === 'weight') ? thresholds.weight : null;
-  const lossLimits = useMemo(() => (weightRule ? weightLossLimits(initialData, weightRule) : null), [initialData, weightRule]);
+  const weightRule = series.some(s => s.statusKey === 'weight') ? activeTrend(thresholds.weight) : null;
+  const lossLimits = useMemo(() => (weightRule ? weightTrendLimits(initialData, weightRule) : null), [initialData, weightRule]);
 
   const combinedData = useMemo<ChartPoint[]>(
     () => finalData.map(m => {
@@ -129,7 +129,7 @@ export function useChartData(config: MetricChartConfig, initialData: Metric[], e
   const referenceLines = useMemo(() => {
     const lines = new Map<number, 'warning' | 'danger'>();
     for (const s of series) {
-      const levels = s.levels ?? (s.thresholdKey ? thresholds[s.thresholdKey] : null);
+      const levels = s.levels ?? (s.thresholdKey ? rangeLevels(thresholds[s.thresholdKey]) : null);
       if (!levels) continue;
       const { warning, danger } = levels;
       for (const v of [warning.min, warning.max]) if (v !== null && !lines.has(v)) lines.set(v, 'warning');

@@ -17,6 +17,8 @@ const cholesterol: CustomMeasure = {
   warning: { min: null, max: 200 },
   danger: { min: null, max: 240 },
   group: 'lab',
+  type: 'range',
+  trend: { direction: 'up', days: null, warningPct: null, dangerPct: null },
   archived: false,
 };
 

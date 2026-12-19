@@ -38,7 +38,7 @@ describe('valores compartidos con la API', () => {
       { id: '4', createdAt: day(20), bloodPressure: 'mal', weight: 69 },
       { id: '5', createdAt: day(21), values: { glucose: 200, temperature: 38.9 } },
     ] as Metric[];
-    const config = { ...DEFAULT_THRESHOLDS, ca125: { ...DEFAULT_THRESHOLDS.ca125, riseWarningPct: 10 } };
+    const config = { ...DEFAULT_THRESHOLDS, ca125: { ...DEFAULT_THRESHOLDS.ca125, trend: { ...DEFAULT_THRESHOLDS.ca125.trend, warningPct: 10 } } };
     expect(apiComputeStatuses(metrics, config)).toEqual(computeStatuses(metrics, config));
   });
 });

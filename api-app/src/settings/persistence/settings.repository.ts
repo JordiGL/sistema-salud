@@ -58,7 +58,10 @@ export class SettingsRepository {
     profileId: string,
     row: CustomMeasureRow,
   ): Promise<CustomMeasureRow> {
-    return this.prisma.customMeasure.create({ data: { ...row, profileId } });
+    const alerts = row.alerts as Prisma.InputJsonValue | undefined;
+    return this.prisma.customMeasure.create({
+      data: { ...row, alerts, profileId },
+    });
   }
 
   async updateCustomMeasure(
@@ -68,7 +71,10 @@ export class SettingsRepository {
   ): Promise<CustomMeasureRow | null> {
     const result = await this.prisma.customMeasure.updateMany({
       where: { id, profileId },
-      data,
+      data: {
+        ...data,
+        alerts: data.alerts as Prisma.InputJsonValue | undefined,
+      },
     });
     if (result.count === 0) return null;
     return this.prisma.customMeasure.findUnique({ where: { id } });

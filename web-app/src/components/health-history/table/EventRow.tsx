@@ -7,6 +7,7 @@ import { eventColor } from '@/lib/chart-utils';
 import { TableCell, TableRow } from '@/components/ui/table';
 import { ActionsCell, DateCell, Empty, NoteCell } from './RowParts';
 import { useItemMotion } from '@/lib/item-motion';
+import { Badge } from '@/components/ui/badge';
 
 /** Fila de un evento (quimioterapia, visita…): el tipo va en la columna de tensión. */
 export function EventRow({
@@ -43,9 +44,7 @@ export function EventRow({
       {isColumnVisible('createdAt') && <DateCell date={new Date(event.date || event.createdAt)} authorId={event.createdById} timeClassName="opacity-70" />}
       {isColumnVisible('bloodPressure') && (
         <TableCell>
-          <span className="text-xs text-muted-foreground bg-muted px-2 py-1 rounded-md font-medium inline-block border border-border">
-            {options.label('event', event.type)}
-          </span>
+          <Badge>{options.label('event', event.type)}</Badge>
         </TableCell>
       )}
       {isColumnVisible('pulse') && <TableCell><Empty faint /></TableCell>}

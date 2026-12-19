@@ -356,3 +356,14 @@ html[data-locked] [data-lock-screen] {
   }
 }
 
+
+/* Desplegables del navegador: la flecha deja el mismo aire a la derecha que en `Select` (SELECTORES.md).
+   Fuera de las capas, para que no lo pisen las clases de relleno. */
+select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238b95a7' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-position: right 0.75rem center;
+  background-size: 1rem;
+  background-repeat: no-repeat;
+  padding-right: 2.5rem;
+}

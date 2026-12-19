@@ -1,3 +1,4 @@
+import type { AlertType, TrendRule } from '@/types/thresholds';
 import { EXTRA_MEASURES, isExtraMeasure, type ExtraLevels, type ExtraMeasure } from './extra-measures';
 
 /** Medidas que crea el usuario (MEJORAS-25, punto 3): sus valores van en `Metric.values` como `custom:<id>`. */
@@ -15,6 +16,9 @@ export interface CustomMeasure extends ExtraLevels {
   min: number;
   max: number;
   group: MeasureGroup;
+  /** Tipo de aviso; null = aún sin elegir. */
+  type: AlertType | null;
+  trend: TrendRule;
   archived: boolean;
 }
 

@@ -22,6 +22,7 @@ import { useChartData } from './useChartData';
 import { axisTicks, dateTicks, eventColor, groupByDay, isDenseChart, labelledLimits, movingAverage, TREND_DAYS } from '@/lib/chart-utils';
 import { useIsMobile } from '@/hooks/useMediaQuery';
 import type { ChartPoint, MetricChartConfig } from './chart-types';
+import { Badge } from '@/components/ui/badge';
 
 export type { ChartSeries, MetricChartConfig } from './chart-types';
 
@@ -108,12 +109,12 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
   // La regla de pérdida en palabras, con los valores configurados.
   const lossRules = weightRule
     ? [
-        weightRule.lossWarningPct !== null && tCharts('lossWarning', { pct: weightRule.lossWarningPct }),
-        weightRule.lossDangerPct !== null && tCharts('lossDanger', { pct: weightRule.lossDangerPct }),
+        weightRule.warningPct !== null && tCharts('lossWarning', { direction: weightRule.direction, pct: weightRule.warningPct }),
+        weightRule.dangerPct !== null && tCharts('lossDanger', { direction: weightRule.direction, pct: weightRule.dangerPct }),
       ].filter(Boolean)
     : [];
   const lossNote = weightRule && lossRules.length > 0
-    ? `${lossRules.join(' · ')} ${tCharts('lossReference', { days: weightRule.periodDays })}`
+    ? `${lossRules.join(' · ')} ${tCharts('lossReference', { mode: weightRule.days === null ? 'previous' : weightRule.direction, days: weightRule.days ?? 0 })}`
     : '';
 
   if (loading && isEmpty) return <ChartSkeleton />;
@@ -326,7 +327,7 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
           // Como en Registros: cuántos hay y descargar lo que se ve.
           header={finalData.length > 0 && (
             <div className="p-4 border-b border-border bg-muted/30 flex flex-wrap items-center justify-between gap-3">
-              <span className="text-xs font-bold bg-primary/10 px-2.5 py-1 rounded-md border border-primary/20">{finalData.length}</span>
+              <Badge tone="primary">{finalData.length}</Badge>
               <ExportButtons metrics={exportData} events={[]} fileName={config.exportName} backupName={config.exportName} className="w-full sm:w-auto" />
             </div>
           )}

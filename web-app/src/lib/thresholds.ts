@@ -1,5 +1,5 @@
 import type { Metric } from '@/types/metrics';
-import type { LevelRanges, Range, ThresholdConfig } from '@/types/thresholds';
+import type { AlertType, LevelRanges, Range, ThresholdConfig, TrendRule } from '@/types/thresholds';
 import type { HealthStatus } from './health-criteria';
 import type { CustomMeasure } from './custom-measures';
 import { EXTRA_KEYS, type ExtraMeasure } from './extra-measures';
@@ -55,80 +55,87 @@ export function parseBloodPressure(bp: string | undefined | null): { sys: number
 
 const isNumber = (v: unknown): v is number => typeof v === 'number' && !Number.isNaN(v);
 
+interface Point {
+  time: number;
+  value: number;
+}
+
+/** Los avisos de una medida; sin tipo elegido, solo por límites. */
+export type Rule = LevelRanges & { type: AlertType | null; trend: TrendRule };
+
+/** Los límites que avisan: con «Tendencia» no hay ninguno. */
+export const rangeLevels = (rule: Rule): LevelRanges | null => (rule.type === 'trend' ? null : rule);
+
+/** La regla de tendencia que avisa, si el tipo la incluye. */
+export const activeTrend = (rule: Rule): TrendRule | null => (rule.type === 'trend' || rule.type === 'both' ? rule.trend : null);
+
 /**
- * Estado de cada medida de cada registro. El peso y la subida de CA125 dependen
- * de los registros anteriores, por eso se calcula sobre toda la lista.
+ * Valor con el que se compara. Sin días, la medición anterior. Con días, el extremo del periodo
+ * (el máximo si se vigila que baje, el mínimo si sube) y, si en él no hay ninguna, la última
+ * anterior, para que un cambio no pase sin avisar tras un tiempo sin medirse.
+ */
+export function referenceValue(time: number, points: Point[], trend: TrendRule): number | null {
+  const previous = points.filter(p => p.time < time);
+  if (previous.length === 0) return null;
+  if (trend.days !== null) {
+    const since = time - trend.days * DAY_MS;
+    const inPeriod = previous.filter(p => p.time >= since).map(p => p.value);
+    if (inPeriod.length > 0) return trend.direction === 'down' ? Math.max(...inPeriod) : Math.min(...inPeriod);
+  }
+  return previous.reduce((last, p) => (p.time > last.time ? p : last)).value;
+}
+
+function trendStatus(value: number, time: number, points: Point[], trend: TrendRule): HealthStatus {
+  const reference = referenceValue(time, points, trend);
+  if (reference === null || reference <= 0) return 'normal';
+  const change = ((value - reference) / reference) * 100;
+  const pct = trend.direction === 'up' ? change : -change;
+  if (trend.dangerPct !== null && pct > trend.dangerPct) return 'danger';
+  if (trend.warningPct !== null && pct > trend.warningPct) return 'warning';
+  return 'normal';
+}
+
+/**
+ * Estado de cada medida de cada registro. Las tendencias dependen de los registros
+ * anteriores, por eso se calcula sobre toda la lista.
  */
 export function computeStatuses(metrics: Metric[], config: ThresholdConfig, custom: readonly CustomMeasure[] = []): Map<string, MetricStatuses> {
   const sorted = [...metrics].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
   const result = new Map<string, MetricStatuses>();
-
-  const weights: { time: number; value: number }[] = [];
-  let previousCa125: number | null = null;
+  const history = new Map<string, Point[]>();
 
   for (const m of sorted) {
     const time = new Date(m.createdAt).getTime();
     const bp = parseBloodPressure(m.bloodPressure);
     const statuses: MetricStatuses = { ...NORMAL };
 
-    if (bp) {
-      statuses.systolic = rangeStatus(bp.sys, config.systolic);
-      statuses.diastolic = rangeStatus(bp.dia, config.diastolic);
-    }
-    statuses.pulse = rangeStatus(m.pulse, config.pulse);
-    statuses.spo2 = rangeStatus(m.spo2, config.spo2);
+    // Lo que diga cada tipo de aviso; con los dos, cuenta el más grave.
+    const check = (key: keyof MetricStatuses, value: unknown, rule: Rule): void => {
+      if (!isNumber(value)) return;
+      const points = history.get(key) ?? [];
+      const levels = rangeLevels(rule);
+      const trend = activeTrend(rule);
+      statuses[key] = worstStatus([
+        levels ? rangeStatus(value, levels) : 'normal',
+        trend ? trendStatus(value, time, points, trend) : 'normal',
+      ]);
+      history.set(key, [...points, { time, value }]);
+    };
+
+    check('systolic', bp?.sys, config.systolic);
+    check('diastolic', bp?.dia, config.diastolic);
+    check('pulse', m.pulse, config.pulse);
+    check('spo2', m.spo2, config.spo2);
+    check('ca125', m.ca125, config.ca125);
+    check('weight', m.weight, config.weight);
 
     const extra = (m.values ?? {}) as Record<string, unknown>;
-    for (const key of EXTRA_KEYS) {
-      const value = extra[key];
-      if (isNumber(value)) statuses[key] = rangeStatus(value, config[key]);
-    }
-
-    for (const measure of custom) {
-      const value = extra[measure.key];
-      if (isNumber(value)) statuses[measure.key] = rangeStatus(value, measure);
-    }
-
-    if (isNumber(m.ca125)) {
-      statuses.ca125 = rangeStatus(m.ca125, config.ca125);
-      const rise = config.ca125.riseWarningPct;
-      if (
-        statuses.ca125 === 'normal' &&
-        rise !== null &&
-        previousCa125 !== null &&
-        previousCa125 > 0 &&
-        ((m.ca125 - previousCa125) / previousCa125) * 100 > rise
-      ) {
-        statuses.ca125 = 'warning';
-      }
-      previousCa125 = m.ca125;
-    }
-
-    if (isNumber(m.weight)) {
-      statuses.weight = weightLossStatus(m.weight, time, weights, config.weight);
-      weights.push({ time, value: m.weight });
-    }
+    for (const key of EXTRA_KEYS) check(key, extra[key], config[key]);
+    for (const measure of custom) check(measure.key, extra[measure.key], measure);
 
     result.set(m.id, statuses);
   }
   return result;
-}
-
-/**
- * Peso con el que se compara: el máximo del periodo anterior y, si en él no hay ninguno,
- * el último anterior, para que una pérdida no pase sin avisar tras un tiempo sin pesarse.
- */
-function referenceWeight(
-  time: number,
-  weights: { time: number; value: number }[],
-  periodDays: number,
-): number | null {
-  const previous = weights.filter(w => w.time < time);
-  if (previous.length === 0) return null;
-  const since = time - periodDays * DAY_MS;
-  const inPeriod = previous.filter(w => w.time >= since);
-  if (inPeriod.length > 0) return Math.max(...inPeriod.map(w => w.value));
-  return previous.reduce((last, w) => (w.time > last.time ? w : last)).value;
 }
 
 export interface WeightLimits {
@@ -137,37 +144,22 @@ export interface WeightLimits {
 }
 
 /**
- * Para cada registro de peso, el peso por debajo del cual salta el aviso o la alerta:
+ * Para cada registro de peso, el peso a partir del cual salta el aviso o la alerta:
  * la misma regla que su estado, para poder dibujarla en la gráfica.
  */
-export function weightLossLimits(metrics: Metric[], rule: ThresholdConfig['weight']): Map<string, WeightLimits> {
+export function weightTrendLimits(metrics: Metric[], trend: TrendRule): Map<string, WeightLimits> {
   const weights = metrics
     .filter(m => isNumber(m.weight))
     .map(m => ({ id: m.id, time: new Date(m.createdAt).getTime(), value: m.weight as number }));
+  const sign = trend.direction === 'up' ? 1 : -1;
   const result = new Map<string, WeightLimits>();
   for (const w of weights) {
-    const reference = referenceWeight(w.time, weights, rule.periodDays);
+    const reference = referenceValue(w.time, weights, trend);
     if (reference === null) continue;
-    const limit = (pct: number | null) => (pct === null ? null : Math.round(reference * (100 - pct)) / 100);
-    result.set(w.id, { warning: limit(rule.lossWarningPct), danger: limit(rule.lossDangerPct) });
+    const limit = (pct: number | null) => (pct === null ? null : Math.round(reference * (100 + sign * pct)) / 100);
+    result.set(w.id, { warning: limit(trend.warningPct), danger: limit(trend.dangerPct) });
   }
   return result;
-}
-
-/** Pérdida respecto al peso de referencia (ver `referenceWeight`). */
-function weightLossStatus(
-  weight: number,
-  time: number,
-  previous: { time: number; value: number }[],
-  rule: ThresholdConfig['weight'],
-): HealthStatus {
-  const reference = referenceWeight(time, previous, rule.periodDays);
-  if (reference === null) return 'normal';
-
-  const lossPct = ((reference - weight) / reference) * 100;
-  if (rule.lossDangerPct !== null && lossPct > rule.lossDangerPct) return 'danger';
-  if (rule.lossWarningPct !== null && lossPct > rule.lossWarningPct) return 'warning';
-  return 'normal';
 }
 
 /** Peor estado de un registro, para el borde de la fila o la tarjeta. */

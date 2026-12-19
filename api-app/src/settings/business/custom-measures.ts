@@ -5,7 +5,14 @@ import {
   type CustomMeasure,
   type MeasureGroup,
 } from './custom-measure.types.js';
+import {
+  ALERT_TYPES,
+  NO_TREND,
+  type AlertType,
+  type TrendRule,
+} from './default-thresholds.js';
 import type { ExtraRange } from './extra-measures.js';
+import { parseTrend } from './thresholds.js';
 import type { CustomMeasureRow } from '../persistence/custom-measure-row.js';
 import { MAX_NAME } from './custom-options.js';
 
@@ -19,7 +26,17 @@ export const isCustomKey = (value: unknown): value is string =>
   typeof value === 'string' && value.startsWith(CUSTOM_MEASURE_PREFIX);
 
 export function toCustomMeasure(row: CustomMeasureRow): CustomMeasure {
+  const alerts = (row.alerts ?? {}) as { type?: AlertType; trend?: TrendRule };
+  const hasLimits = [
+    row.warningMin,
+    row.warningMax,
+    row.dangerMin,
+    row.dangerMax,
+  ].some((v) => v !== null);
   return {
+    // Las creadas con límites antes de poder elegir el tipo avisan por límites.
+    type: alerts.type ?? (hasLimits ? 'range' : null),
+    trend: { ...NO_TREND, ...alerts.trend },
     key: `${CUSTOM_MEASURE_PREFIX}${row.id}`,
     name: row.name,
     unit: row.unit,
@@ -59,6 +76,14 @@ function range(input: unknown, code: string): ExtraRange {
   return { min: low, max: high };
 }
 
+function alertType(value: unknown): AlertType | null {
+  if (value === undefined || value === null) return null;
+  if (!(ALERT_TYPES as readonly unknown[]).includes(value)) {
+    throw new BadRequestException('MEASURE_THRESHOLDS');
+  }
+  return value as AlertType;
+}
+
 function text(value: unknown, max: number, code: string): string {
   const clean =
     typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : '';
@@ -91,6 +116,8 @@ export function parseCustomMeasure(input: unknown): CustomMeasureInput {
     warning: range(body.warning, 'MEASURE_THRESHOLDS'),
     danger: range(body.danger, 'MEASURE_THRESHOLDS'),
     group: group as MeasureGroup,
+    type: alertType(body.type),
+    trend: parseTrend(body.trend ?? NO_TREND, 'custom'),
   };
 }
 
@@ -108,6 +135,9 @@ export function parseCustomMeasureChanges(
     changes.warning = range(body.warning, 'MEASURE_THRESHOLDS');
   if (body.danger !== undefined)
     changes.danger = range(body.danger, 'MEASURE_THRESHOLDS');
+  if (body.type !== undefined) changes.type = alertType(body.type);
+  if (body.trend !== undefined)
+    changes.trend = parseTrend(body.trend, 'custom');
   if (body.group !== undefined) {
     if (!(MEASURE_GROUPS as readonly unknown[]).includes(body.group)) {
       throw new BadRequestException('MEASURE_GROUP');

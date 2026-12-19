@@ -5,7 +5,7 @@ import { useLocale } from 'next-intl';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, ReferenceLine } from 'recharts';
 import type { HealthEvent, Metric } from '@/types/metrics';
 import type { ThresholdConfig } from '@/types/thresholds';
-import { weightLossLimits, type MetricStatuses } from '@/lib/thresholds';
+import { activeTrend, rangeLevels, weightTrendLimits, type MetricStatuses } from '@/lib/thresholds';
 import { axisTicks, dateTicks, fitDomain, isDenseChart, movingAverage, TREND_DAYS } from '@/lib/chart-utils';
 import { XAxisTick, levelColor, renderDot, type DotProps } from '@/components/charts/chart-parts';
 import type { ChartPoint, MetricChartConfig } from '@/components/charts/chart-types';
@@ -30,7 +30,8 @@ export function ReportChart({ config, metrics, allMetrics, events, statuses, thr
   const isWeight = series.some(s => s.statusKey === 'weight');
 
   const { data, dense, referenceLines, yDomain } = useMemo(() => {
-    const lossLimits = isWeight ? weightLossLimits(allMetrics, thresholds.weight) : null;
+    const trend = isWeight ? activeTrend(thresholds.weight) : null;
+    const lossLimits = trend ? weightTrendLimits(allMetrics, trend) : null;
     const points: ChartPoint[] = metrics.map(m => {
       const point: ChartPoint = { ...m, timestamp: new Date(m.createdAt).getTime() };
       for (const s of series) {
@@ -51,7 +52,7 @@ export function ReportChart({ config, metrics, allMetrics, events, statuses, thr
     }
     const lines = new Map<number, 'warning' | 'danger'>();
     for (const s of series) {
-      const levels = s.levels ?? (s.thresholdKey ? thresholds[s.thresholdKey] : null);
+      const levels = s.levels ?? (s.thresholdKey ? rangeLevels(thresholds[s.thresholdKey]) : null);
       if (!levels) continue;
       const { warning, danger } = levels;
       for (const v of [warning.min, warning.max]) if (v !== null && !lines.has(v)) lines.set(v, 'warning');

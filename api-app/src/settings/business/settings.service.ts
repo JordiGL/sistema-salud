@@ -124,6 +124,7 @@ export class SettingsService {
       dangerMax: data.danger.max,
       group: data.group,
       archived: false,
+      alerts: { type: data.type, trend: { ...data.trend } },
     });
     const created = toCustomMeasure(row);
     const enabled = await this.getMeasures(profileId);
@@ -170,6 +171,14 @@ export class SettingsService {
           : {}),
         ...(changes.danger
           ? { dangerMin: changes.danger.min, dangerMax: changes.danger.max }
+          : {}),
+        ...(changes.type !== undefined || changes.trend
+          ? {
+              alerts: {
+                type: changes.type !== undefined ? changes.type : current.type,
+                trend: { ...(changes.trend ?? current.trend) },
+              },
+            }
           : {}),
       },
     );

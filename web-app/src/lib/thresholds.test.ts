@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { computeStatuses, overallStatus, parseBloodPressure, rangeStatus, weightLossLimits } from './thresholds';
+import { computeStatuses, overallStatus, parseBloodPressure, rangeStatus, weightTrendLimits } from './thresholds';
 import { DEFAULT_THRESHOLDS, ThresholdConfig } from '@/types/thresholds';
 import type { Metric } from '@/types/metrics';
 
@@ -89,7 +89,7 @@ describe('computeStatuses', () => {
     expect(statusOf(metrics, 'b').ca125).toBe('normal');
 
     const withRise = structuredClone(DEFAULT_THRESHOLDS);
-    withRise.ca125.riseWarningPct = 25;
+    withRise.ca125.trend.warningPct = 25;
     expect(statusOf(metrics, 'b', withRise).ca125).toBe('warning');
   });
 
@@ -109,13 +109,13 @@ describe('parseBloodPressure', () => {
   });
 });
 
-describe('weightLossLimits', () => {
+describe('weightTrendLimits', () => {
   const record = (id: string, day: number, weight: number) =>
-    ({ id, weight, createdAt: new Date(Date.UTC(2026, 0, day, 8)).toISOString() }) as Parameters<typeof weightLossLimits>[0][number];
-  const rule = { lossWarningPct: 5, lossDangerPct: 10, periodDays: 30 };
+    ({ id, weight, createdAt: new Date(Date.UTC(2026, 0, day, 8)).toISOString() }) as Parameters<typeof weightTrendLimits>[0][number];
+  const rule = { direction: 'down' as const, days: 30, warningPct: 5, dangerPct: 10 };
 
   it('calcula los límites desde el máximo del periodo anterior, sin contar el propio registro', () => {
-    const limits = weightLossLimits([record('a', 1, 60), record('b', 10, 70), record('c', 20, 66)], rule);
+    const limits = weightTrendLimits([record('a', 1, 60), record('b', 10, 70), record('c', 20, 66)], rule);
     expect(limits.has('a')).toBe(false);
     expect(limits.get('b')).toEqual({ warning: 57, danger: 54 });
     expect(limits.get('c')).toEqual({ warning: 66.5, danger: 63 });
@@ -123,9 +123,9 @@ describe('weightLossLimits', () => {
 
   it('sin pesos en el periodo usa el último anterior, y respeta los límites desactivados', () => {
     // Sin importar el orden de entrada (la API los da del más nuevo al más antiguo).
-    const limits = weightLossLimits([record('c', 90, 66), record('b', 10, 60), record('a', 1, 70)], rule);
+    const limits = weightTrendLimits([record('c', 90, 66), record('b', 10, 60), record('a', 1, 70)], rule);
     expect(limits.get('c')).toEqual({ warning: 57, danger: 54 });
     expect(limits.has('a')).toBe(false);
-    expect(weightLossLimits([record('a', 1, 70), record('b', 5, 60)], { ...rule, lossDangerPct: null }).get('b')).toEqual({ warning: 66.5, danger: null });
+    expect(weightTrendLimits([record('a', 1, 70), record('b', 5, 60)], { ...rule, dangerPct: null }).get('b')).toEqual({ warning: 66.5, danger: null });
   });
 });

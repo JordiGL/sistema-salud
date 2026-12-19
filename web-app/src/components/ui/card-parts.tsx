@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { DELETE_BUTTON, EDIT_BUTTON } from '@/components/ui/row-actions';
 import { APP_TIME_ZONE } from '@/config/time';
 import type { HealthStatus } from '@/lib/health-criteria';
+import { Badge } from '@/components/ui/badge';
 
 /** Color de la marca de la fecha según el estado de la medición. */
 export const STATUS_STRIPE: Record<HealthStatus, string> = {
@@ -39,9 +40,9 @@ export function StatusChip({ status }: { status: HealthStatus }) {
   const color = STATUS_STRIPE[status];
   const Icon = status === 'danger' ? AlertOctagon : AlertTriangle;
   return (
-    <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-md" style={{ color, backgroundColor: `color-mix(in srgb, ${color}, transparent 85%)` }}>
+    <Badge style={{ color, backgroundColor: `color-mix(in srgb, ${color}, transparent 85%)`, borderColor: `color-mix(in srgb, ${color}, transparent 70%)` }}>
       <Icon size={11} aria-hidden /> {t(`Status.${status}`)}
-    </span>
+    </Badge>
   );
 }
 

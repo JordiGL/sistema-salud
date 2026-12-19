@@ -22,7 +22,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 
-const ICONS: Record<BuiltInMeasure, typeof Heart> = {
+/** El icono de cada medida de serie; las propias usan `Ruler`. */
+export const ICONS: Record<BuiltInMeasure, typeof Heart> = {
   glucose: Droplet,
   hba1c: Percent,
   temperature: Thermometer,

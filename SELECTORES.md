@@ -1,0 +1,41 @@
+# Selectores (desplegables)
+
+Consultar **siempre** antes de poner o cambiar un desplegable.
+
+## La regla
+
+El ancho lo marca **la opción más larga**, no el hueco que queda. Nunca a todo el ancho de una tarjeta ancha.
+
+| Caso | Ancho |
+|---|---|
+| Opciones cortas en un formulario | `w-44` a `w-52`, con `max-w-full` |
+| Contexto y listas parecidas en «Nuevo registro» | `w-64` en ancho (`@3xl:w-64`); a lo ancho solo cuando se apila en el móvil |
+| Varios filtros en una barra | `min-w-[170px]` cada uno, y se reparten la fila (`HistoryFiltersBar`) |
+
+## Cuál usar
+
+| Para | Usar |
+|---|---|
+| Elegir una entre pocas (2 a 4) | `Segmented`, no un desplegable |
+| Elegir una de una lista | `Select` |
+| Elegir en el móvil algo con explicación | hoja desde abajo (ver [MODALES.md](MODALES.md)) |
+| Marcar varias | en el ordenador, menú con ✓; en el móvil, hoja desde abajo ([ColumnChooser.tsx](web-app/src/components/health-history/ColumnChooser.tsx)) |
+
+## La flecha
+
+Siempre con **12 px a su derecha** (como `px-3`): ni pegada al borde ni separada de más.
+
+- `Select` ya lo trae: no cambiarle el relleno de la derecha.
+- Un `<select>` del navegador lo toma de `globals.css`. No usar su flecha propia.
+
+## Además
+
+- Alto igual que los campos de al lado.
+- Siempre con etiqueta visible o `aria-label`.
+- El texto de la opción elegida no se corta.
+
+## Antes de darlo por hecho
+
+Mirarlo a 360 px y en ancho de ordenador.
+
+Ver también [INPUTS.md](INPUTS.md) y [BOTONES.md](BOTONES.md).

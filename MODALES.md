@@ -1,6 +1,7 @@
 # Cómo hacer un modal
 
 Consultar **siempre** antes de crear o cambiar una ventana. Todas deben verse igual.
+Para los botones, además, [BOTONES.md](BOTONES.md).
 
 ## Confirmar algo o pedir un dato: `ConfirmDialog`
 

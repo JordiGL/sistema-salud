@@ -22,6 +22,7 @@ import { useCustomMeasures, useValueInfo } from '@/components/custom-measures-pr
 import { EXTRA_ICONS } from '@/components/extra-measure-icons';
 import { useMeasureName } from '@/hooks/useMeasureName';
 import { useModalTarget } from '@/hooks/useModalTarget';
+import { Badge } from '@/components/ui/badge';
 
 interface MetricCardProps {
   data: Metric;
@@ -124,7 +125,7 @@ export function MetricCard({ data, onRefresh }: MetricCardProps) {
 
           {(data.measurementContext || data.notes) && (
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted-foreground">
-              {data.measurementContext && <span className="text-xs font-medium bg-muted px-2 py-0.5 rounded-md">{renderContext(data.measurementContext)}</span>}
+              {data.measurementContext && <Badge>{renderContext(data.measurementContext)}</Badge>}
               {data.notes && <span className="italic">{data.notes}</span>}
             </div>
           )}

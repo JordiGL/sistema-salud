@@ -249,6 +249,8 @@ model CustomMeasure {
   dangerMax  Float?
   // Dónde sale en «Nuevo registro»: vitals, body o lab (análisis).
   group      String   @default("vitals")
+  // Tipo de aviso y regla de tendencia: `{ type, trend }`.
+  alerts     Json?
   archived   Boolean  @default(false)
   createdAt  DateTime @default(now())
 

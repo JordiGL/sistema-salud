@@ -12,4 +12,6 @@ export interface CustomMeasureRow {
   dangerMax: number | null;
   group: string;
   archived: boolean;
+  /** `{ type, trend }`; null en las creadas antes. */
+  alerts?: unknown;
 }

@@ -2,9 +2,12 @@ import { BadRequestException } from '@nestjs/common';
 
 import { EXTRA_KEYS } from './extra-measures.js';
 import {
+  ALERT_TYPES,
   DEFAULT_THRESHOLDS,
+  type AlertType,
   type Range,
   type ThresholdConfig,
+  type TrendRule,
 } from './default-thresholds.js';
 
 export * from './default-thresholds.js';
@@ -15,6 +18,7 @@ const RANGE_METRICS = [
   'pulse',
   'spo2',
   'ca125',
+  'weight',
   ...EXTRA_KEYS,
 ] as const;
 
@@ -25,7 +29,7 @@ export type ThresholdErrorCode =
   | 'minAboveMax'
   | 'dangerMaxBelowWarning'
   | 'dangerMinAboveWarning'
-  | 'weightDangerBelowWarning'
+  | 'trendDangerBelowWarning'
   | 'periodDays';
 
 /** 400 con el mensaje (en castellano, para los registros), el código y la medida afectada. */
@@ -66,6 +70,55 @@ function range(value: unknown, field: string): Range {
   return result;
 }
 
+/** Valida una regla de tendencia. */
+export function parseTrend(value: unknown, metric: string): TrendRule {
+  const t = (value ?? {}) as Record<string, unknown>;
+  const direction = t.direction ?? 'up';
+  if (direction !== 'up' && direction !== 'down') {
+    fail('invalid', `${metric}.trend: dirección desconocida`, metric);
+  }
+  const days = t.days ?? null;
+  if (
+    days !== null &&
+    (typeof days !== 'number' ||
+      !Number.isInteger(days) ||
+      days < 1 ||
+      days > 365)
+  ) {
+    fail(
+      'periodDays',
+      `${metric}.trend.days: debe ser un número entero entre 1 y 365`,
+      metric,
+    );
+  }
+  const warningPct = limit(t.warningPct, `${metric}.trend.warningPct`);
+  const dangerPct = limit(t.dangerPct, `${metric}.trend.dangerPct`);
+  if (warningPct !== null && dangerPct !== null && dangerPct < warningPct) {
+    fail(
+      'trendDangerBelowWarning',
+      `${metric}: el % de alerta debe ser mayor o igual que el de aviso`,
+      metric,
+    );
+  }
+  return { direction, days, warningPct, dangerPct };
+}
+
+/** Las reglas fijas que se guardaban antes de poder elegir el tipo (CA-125 y peso). */
+function legacyTrend(metric: string, data: Record<string, unknown>): unknown {
+  if (metric === 'ca125' && data.riseWarningPct !== undefined) {
+    return { direction: 'up', days: null, warningPct: data.riseWarningPct };
+  }
+  if (metric === 'weight' && data.lossWarningPct !== undefined) {
+    return {
+      direction: 'down',
+      days: data.periodDays ?? DEFAULT_THRESHOLDS.weight.trend.days,
+      warningPct: data.lossWarningPct,
+      dangerPct: data.lossDangerPct,
+    };
+  }
+  return undefined;
+}
+
 /** Valida los umbrales recibidos y devuelve una configuración completa y limpia. */
 export function parseThresholds(input: unknown): ThresholdConfig {
   if (typeof input !== 'object' || input === null)
@@ -75,7 +128,10 @@ export function parseThresholds(input: unknown): ThresholdConfig {
 
   for (const metric of RANGE_METRICS) {
     // Unos umbrales guardados antes de las medidas nuevas no las traen: quedan los de serie.
-    if (data[metric] === undefined && EXTRA_KEYS.some((k) => k === metric)) {
+    if (
+      data[metric] === undefined &&
+      (metric === 'weight' || EXTRA_KEYS.some((k) => k === metric))
+    ) {
       continue;
     }
     const levels = data[metric] ?? {};
@@ -105,43 +161,23 @@ export function parseThresholds(input: unknown): ThresholdConfig {
         metric,
       );
     }
-    config[metric].warning = warning;
-    config[metric].danger = danger;
-  }
 
-  config.ca125.riseWarningPct = limit(
-    data.ca125?.riseWarningPct,
-    'ca125.riseWarningPct',
-  );
+    const type = levels.type ?? DEFAULT_THRESHOLDS[metric].type;
+    if (!(ALERT_TYPES as readonly unknown[]).includes(type)) {
+      fail('invalid', `${metric}.type: tipo de aviso desconocido`, metric);
+    }
+    const trend =
+      levels.trend ??
+      legacyTrend(metric, levels) ??
+      DEFAULT_THRESHOLDS[metric].trend;
 
-  const weight = data.weight ?? {};
-  const lossWarningPct = limit(weight.lossWarningPct, 'weight.lossWarningPct');
-  const lossDangerPct = limit(weight.lossDangerPct, 'weight.lossDangerPct');
-  if (
-    lossWarningPct !== null &&
-    lossDangerPct !== null &&
-    lossDangerPct < lossWarningPct
-  ) {
-    fail(
-      'weightDangerBelowWarning',
-      'weight: el % de alerta debe ser mayor o igual que el de aviso',
-      'weight',
-    );
+    config[metric] = {
+      type: type as AlertType,
+      warning,
+      danger,
+      trend: parseTrend(trend, metric),
+    };
   }
-  const periodDays = weight.periodDays ?? DEFAULT_THRESHOLDS.weight.periodDays;
-  if (
-    typeof periodDays !== 'number' ||
-    !Number.isInteger(periodDays) ||
-    periodDays < 1 ||
-    periodDays > 365
-  ) {
-    fail(
-      'periodDays',
-      'weight.periodDays: debe ser un número entero entre 1 y 365',
-      'weight',
-    );
-  }
-  config.weight = { lossWarningPct, lossDangerPct, periodDays };
 
   return config;
 }

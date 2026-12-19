@@ -18,20 +18,13 @@ import { SettingsCard, SettingsRows } from './settings-card';
 const ERRORS = ['MEASURE_LIMIT', 'MEASURE_DUPLICATED', 'MEASURE_NAME', 'MEASURE_UNIT', 'MEASURE_LIMITS', 'MEASURE_DECIMALS', 'MEASURE_THRESHOLDS', 'MEASURE_GROUP'];
 
 const toNumber = (text: string): number | null => (text.trim() === '' || Number.isNaN(Number(text)) ? null : Number(text));
-const show = (value: number | null) => (value === null ? '' : String(value));
 
 /** Una fila del formulario: el nombre a la izquierda y el campo a la derecha; si no cabe, encima. */
-function FormRow({ label, htmlFor, dot, children }: { label: string; htmlFor?: string; dot?: string; children: React.ReactNode }) {
-  const className = 'flex items-center gap-2 text-sm font-medium';
-  const content = (
-    <>
-      {dot && <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${dot}`} />}
-      {label}
-    </>
-  );
+function FormRow({ label, htmlFor, children }: { label: string; htmlFor?: string; children: React.ReactNode }) {
+  const className = 'text-sm font-medium';
   return (
     <div className="grid gap-1.5 @xs:grid-cols-[7.5rem_minmax(0,1fr)] @xs:items-center @xs:gap-3">
-      {htmlFor ? <label htmlFor={htmlFor} className={className}>{content}</label> : <span className={className}>{content}</span>}
+      {htmlFor ? <label htmlFor={htmlFor} className={className}>{label}</label> : <span className={className}>{label}</span>}
       {children}
     </div>
   );
@@ -61,47 +54,11 @@ function PrefixedNumber({ prefix, name, value, onChange, ...props }: {
   );
 }
 
-interface Limits {
-  warningMin: string;
-  warningMax: string;
-  dangerMin: string;
-  dangerMax: string;
-}
-
-/** Los límites de aviso y de alerta: una fila por nivel, con su color. */
-function ThresholdRows({ value, onChange, onBlur }: { value: Limits; onChange: (next: Limits) => void; onBlur?: () => void }) {
-  const t = useTranslations('OptionLists.measures');
-  const levels = [
-    { label: t('warning'), dot: 'bg-metric-warning', min: 'warningMin', max: 'warningMax' },
-    { label: t('danger'), dot: 'bg-metric-alert', min: 'dangerMin', max: 'dangerMax' },
-  ] as const;
-  return levels.map(({ label, dot, min, max }) => (
-    <FormRow key={min} label={label} dot={dot}>
-      <div className="grid grid-cols-2 gap-2">
-        <PrefixedNumber prefix={t('less')} name={`${label}: ${t('less')}`} value={value[min]} onChange={(v) => onChange({ ...value, [min]: v })} onBlur={onBlur} />
-        <PrefixedNumber prefix={t('more')} name={`${label}: ${t('more')}`} value={value[max]} onChange={(v) => onChange({ ...value, [max]: v })} onBlur={onBlur} />
-      </div>
-    </FormRow>
-  ));
-}
-
-/** Una medida propia ya creada: nombre, unidad y avisos editables; archivar la quita de los formularios. */
+/** Una medida propia ya creada: nombre y unidad editables (sus avisos, en Umbrales); archivar la quita de los formularios. */
 function MeasureRow({ measure, onChange }: { measure: CustomMeasure; onChange: (data: Parameters<typeof customMeasuresApi.update>[1]) => Promise<void> }) {
   const t = useTranslations('OptionLists.measures');
-  const [limits, setLimits] = useState({
-    warningMin: show(measure.warning.min),
-    warningMax: show(measure.warning.max),
-    dangerMin: show(measure.danger.min),
-    dangerMax: show(measure.danger.max),
-  });
-  const saveLimits = () =>
-    onChange({
-      warning: { min: toNumber(limits.warningMin), max: toNumber(limits.warningMax) },
-      danger: { min: toNumber(limits.dangerMin), max: toNumber(limits.dangerMax) },
-    });
-
   return (
-    <div className={`space-y-2 p-2 ${measure.archived ? 'opacity-60' : ''}`}>
+    <div className={`p-2 ${measure.archived ? 'opacity-60' : ''}`}>
       <div className="flex items-center gap-2">
         <Input
           aria-label={t('name', { name: measure.name })}
@@ -137,18 +94,6 @@ function MeasureRow({ measure, onChange }: { measure: CustomMeasure; onChange: (
           {measure.archived ? <ArchiveRestore size={16} /> : <Archive size={16} />}
         </Button>
       </div>
-      {!measure.archived && (
-        <details className="text-sm">
-          <summary className="cursor-pointer text-xs font-medium text-muted-foreground">
-            {t('limitsOf', { group: t(`groups.${measure.group}`), min: measure.min, max: measure.max })}
-          </summary>
-          <div className="@container pt-3">
-            <div className="space-y-2.5">
-              <ThresholdRows value={limits} onChange={setLimits} onBlur={() => void saveLimits()} />
-            </div>
-          </div>
-        </details>
-      )}
     </div>
   );
 }
@@ -165,7 +110,6 @@ function NewMeasure({ taken, onCreated }: { taken: readonly string[]; onCreated:
   const [min, setMin] = useState('');
   const [max, setMax] = useState('');
   const [group, setGroup] = useState<MeasureGroup>('lab');
-  const [limits, setLimits] = useState({ warningMin: '', warningMax: '', dangerMin: '', dangerMax: '' });
 
   const lo = toNumber(min);
   const hi = toNumber(max);
@@ -182,16 +126,12 @@ function NewMeasure({ taken, onCreated }: { taken: readonly string[]; onCreated:
     setMin(String(s.min));
     setMax(String(s.max));
     setGroup(s.group);
-    setLimits({
-      warningMin: show(s.warning.min ?? null),
-      warningMax: show(s.warning.max ?? null),
-      dangerMin: show(s.danger.min ?? null),
-      dangerMax: show(s.danger.max ?? null),
-    });
   };
 
   const submit = async () => {
     if (!valid || lo === null || hi === null) return;
+    // Un ejemplo trae sus avisos (luego se cambian en Umbrales); si se cambia el nombre o la unidad, ya no valen.
+    const example = suggestions.find((s) => s.id === picked && t(`suggestions.${s.id}`) === name.trim() && s.unit === unit.trim());
     setBusy(true);
     try {
       const created = await customMeasuresApi.add({
@@ -200,9 +140,10 @@ function NewMeasure({ taken, onCreated }: { taken: readonly string[]; onCreated:
         decimals: Number(decimals),
         min: lo,
         max: hi,
-        warning: { min: toNumber(limits.warningMin), max: toNumber(limits.warningMax) },
-        danger: { min: toNumber(limits.dangerMin), max: toNumber(limits.dangerMax) },
+        warning: { min: example?.warning.min ?? null, max: example?.warning.max ?? null },
+        danger: { min: example?.danger.min ?? null, max: example?.danger.max ?? null },
         group,
+        type: example ? 'range' : null,
       });
       onCreated(created);
       setPicked('');
@@ -210,7 +151,6 @@ function NewMeasure({ taken, onCreated }: { taken: readonly string[]; onCreated:
       setUnit('');
       setMin('');
       setMax('');
-      setLimits({ warningMin: '', warningMax: '', dangerMin: '', dangerMax: '' });
       setOpen(false);
     } catch (error) {
       const code = error instanceof ApiError ? error.message : '';
@@ -222,9 +162,11 @@ function NewMeasure({ taken, onCreated }: { taken: readonly string[]; onCreated:
 
   if (!open) {
     return (
-      <Button type="button" variant="outline" onClick={() => setOpen(true)}>
-        <Plus size={16} /> {t('new')}
-      </Button>
+      <div className="flex justify-end">
+        <Button type="button" variant="outline" onClick={() => setOpen(true)}>
+          <Plus size={16} /> {t('new')}
+        </Button>
+      </div>
     );
   }
 
@@ -275,8 +217,6 @@ function NewMeasure({ taken, onCreated }: { taken: readonly string[]; onCreated:
               <PrefixedNumber prefix={t('high')} name={t('max')} value={max} onChange={setMax} />
             </div>
           </FormRow>
-          <ThresholdRows value={limits} onChange={setLimits} />
-          <p className="-mt-1.5 text-xs text-muted-foreground @xs:pl-[8.25rem]">{t(picked ? 'suggestionsHint' : 'thresholdsHint')}</p>
           <FormRow label={t('shownIn')}>
             <Segmented
               label={t('group')}

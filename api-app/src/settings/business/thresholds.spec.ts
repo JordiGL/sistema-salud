@@ -11,31 +11,22 @@ describe('parseThresholds', () => {
   });
 
   it('deja sin límite lo que no se envía', () => {
-    expect(parseThresholds({})).toEqual({
-      ...DEFAULT_THRESHOLDS,
-      systolic: {
-        warning: { min: null, max: null },
-        danger: { min: null, max: null },
-      },
-      diastolic: {
-        warning: { min: null, max: null },
-        danger: { min: null, max: null },
-      },
-      pulse: {
-        warning: { min: null, max: null },
-        danger: { min: null, max: null },
-      },
-      spo2: {
-        warning: { min: null, max: null },
-        danger: { min: null, max: null },
-      },
-      ca125: {
-        warning: { min: null, max: null },
-        danger: { min: null, max: null },
-        riseWarningPct: null,
-      },
-      weight: { lossWarningPct: null, lossDangerPct: null, periodDays: 30 },
-    });
+    const parsed = parseThresholds({});
+    const none = { min: null, max: null };
+    for (const key of [
+      'systolic',
+      'diastolic',
+      'pulse',
+      'spo2',
+      'ca125',
+    ] as const) {
+      expect(parsed[key]).toEqual({
+        ...DEFAULT_THRESHOLDS[key],
+        warning: none,
+        danger: none,
+      });
+    }
+    expect(parsed.weight).toEqual(DEFAULT_THRESHOLDS.weight);
   });
 
   it('rechaza una alerta más suave que el aviso', () => {
@@ -62,7 +53,7 @@ describe('parseThresholds', () => {
 
   it('valida el periodo del peso', () => {
     const config = clone();
-    config.weight.periodDays = 0;
+    config.weight.trend.days = 0;
     expect(() => parseThresholds(config)).toThrow(BadRequestException);
   });
 
@@ -102,5 +93,50 @@ describe('medidas nuevas', () => {
     expect(statuses.get('a')?.glucose).toBe('normal');
     expect(statuses.get('b')?.glucose).toBe('warning');
     expect(statuses.get('c')?.glucose).toBe('danger');
+  });
+});
+
+describe('tipos de aviso', () => {
+  it('convierte las reglas guardadas antes de CA-125 y peso', () => {
+    const none = { min: null, max: null };
+    const parsed = parseThresholds({
+      ca125: { warning: none, danger: none, riseWarningPct: 20 },
+      weight: { lossWarningPct: 3, lossDangerPct: null, periodDays: 15 },
+    });
+    expect(parsed.ca125.type).toBe('both');
+    expect(parsed.ca125.trend).toEqual({
+      direction: 'up',
+      days: null,
+      warningPct: 20,
+      dangerPct: null,
+    });
+    expect(parsed.weight.type).toBe('trend');
+    expect(parsed.weight.trend).toEqual({
+      direction: 'down',
+      days: 15,
+      warningPct: 3,
+      dangerPct: null,
+    });
+  });
+
+  it('cada tipo avisa solo por lo suyo y con los dos cuenta lo más grave', () => {
+    const config = clone();
+    config.pulse.trend = {
+      direction: 'up',
+      days: null,
+      warningPct: null,
+      dangerPct: 20,
+    };
+    const metrics = [
+      { id: 'a', createdAt: '2026-12-01', pulse: 80 },
+      { id: 'b', createdAt: '2026-12-02', pulse: 105 },
+    ];
+    const status = (type: 'range' | 'trend' | 'both') => {
+      config.pulse.type = type;
+      return computeStatuses(metrics, config).get('b')?.pulse;
+    };
+    expect(status('range')).toBe('warning');
+    expect(status('trend')).toBe('danger');
+    expect(status('both')).toBe('danger');
   });
 });

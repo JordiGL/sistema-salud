@@ -49,7 +49,7 @@ const extraConfig = (key: ExtraMeasure): MetricChartConfig => {
 
 /** Una medida propia: sus límites y nombre los puso el usuario. */
 export const customConfig = (measure: CustomMeasure): MetricChartConfig => {
-  const { key, name, unit, decimals, warning, danger } = measure;
+  const { key, name, unit, decimals, warning, danger, type } = measure;
   return {
     exportName: `${name.replace(/[^\p{L}\p{N}]+/gu, '_')}_data`,
     icon: <Ruler size={32} className={ICON_CLASS} />,
@@ -59,7 +59,8 @@ export const customConfig = (measure: CustomMeasure): MetricChartConfig => {
     avgDecimals: decimals,
     series: [{
       key,
-      levels: { warning, danger },
+      // Con «Tendencia» no hay límites que dibujar.
+      ...(type === 'trend' ? {} : { levels: { warning, danger } }),
       getValue: m => numeric(m.values?.[key]),
       statusKey: key,
       labelKey: key,
@@ -123,7 +124,7 @@ export const CHART_CONFIGS: Record<Exclude<ChartTab, CustomKey>, MetricChartConf
     filterBy: 'location',
     yScale: { minSpan: 10 },
     avgDecimals: 1,
-    series: [{ key: 'weight', getValue: m => numeric(m.weight), statusKey: 'weight', labelKey: 'weightTitle', color: 'var(--chart-metric)' }],
+    series: [{ key: 'weight', thresholdKey: 'weight', getValue: m => numeric(m.weight), statusKey: 'weight', labelKey: 'weightTitle', color: 'var(--chart-metric)' }],
     tableColumns: ['createdAt', 'weightLocation', 'weight', 'notes'],
   },
   spo2: {

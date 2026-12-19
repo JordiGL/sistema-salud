@@ -19,42 +19,69 @@ export interface LevelRanges {
   danger: Range;
 }
 
-export interface ThresholdConfig extends Record<ExtraMeasure, LevelRanges> {
-  systolic: LevelRanges;
-  diastolic: LevelRanges;
-  pulse: LevelRanges;
-  spo2: LevelRanges;
-  ca125: LevelRanges & {
-    /** Aviso si sube más de este % respecto a la medición anterior (null = desactivado). */
-    riseWarningPct: number | null;
-  };
-  weight: {
-    /** Aviso / alerta si se pierde más de este % del peso en el periodo. */
-    lossWarningPct: number | null;
-    lossDangerPct: number | null;
-    periodDays: number;
-  };
+/** Tipo de aviso de una medida: por límites (mayor o menor), por tendencia o los dos. */
+export const ALERT_TYPES = ['range', 'trend', 'both'] as const;
+export type AlertType = (typeof ALERT_TYPES)[number];
+
+/** Cuánto tiene que subir o bajar, en %, para avisar. */
+export interface TrendRule {
+  direction: 'up' | 'down';
+  /** Se compara con los últimos N días; null = con la medición anterior. */
+  days: number | null;
+  warningPct: number | null;
+  dangerPct: number | null;
 }
+
+/** Los avisos de una medida. Lo que no corresponde a su tipo se guarda, pero no avisa. */
+export interface MeasureAlerts extends LevelRanges {
+  type: AlertType;
+  trend: TrendRule;
+}
+
+export const NO_TREND: TrendRule = {
+  direction: 'up',
+  days: null,
+  warningPct: null,
+  dangerPct: null,
+};
+
+export type ThresholdKey =
+  | 'systolic'
+  | 'diastolic'
+  | 'pulse'
+  | 'spo2'
+  | 'ca125'
+  | 'weight'
+  | ExtraMeasure;
+
+export type ThresholdConfig = Record<ThresholdKey, MeasureAlerts>;
+
+const byRange = (
+  warning: Range,
+  danger: Range,
+  type: AlertType = 'range',
+  trend: TrendRule = NO_TREND,
+): MeasureAlerts => ({ type, warning, danger, trend: { ...trend } });
+
+const NONE: Range = { min: null, max: null };
 
 /** Valores por defecto: los mismos que tenía la app fijos en el código. */
 export const DEFAULT_THRESHOLDS: ThresholdConfig = {
   ...(Object.fromEntries(
-    EXTRA_KEYS.map((key) => [key, EXTRA_MEASURES[key].thresholds]),
-  ) as Record<ExtraMeasure, LevelRanges>),
-  systolic: {
-    warning: { min: null, max: 129 },
-    danger: { min: null, max: 139 },
-  },
-  diastolic: {
-    warning: { min: null, max: 84 },
-    danger: { min: null, max: 89 },
-  },
-  pulse: { warning: { min: 60, max: 100 }, danger: { min: 45, max: 120 } },
-  spo2: { warning: { min: 95, max: null }, danger: { min: 93, max: null } },
-  ca125: {
-    warning: { min: null, max: 35 },
-    danger: { min: null, max: null },
-    riseWarningPct: null,
-  },
-  weight: { lossWarningPct: 5, lossDangerPct: 10, periodDays: 30 },
+    EXTRA_KEYS.map((key) => {
+      const { warning, danger } = EXTRA_MEASURES[key].thresholds;
+      return [key, byRange(warning, danger)];
+    }),
+  ) as Record<ExtraMeasure, MeasureAlerts>),
+  systolic: byRange({ min: null, max: 129 }, { min: null, max: 139 }),
+  diastolic: byRange({ min: null, max: 84 }, { min: null, max: 89 }),
+  pulse: byRange({ min: 60, max: 100 }, { min: 45, max: 120 }),
+  spo2: byRange({ min: 95, max: null }, { min: 93, max: null }),
+  ca125: byRange({ min: null, max: 35 }, NONE, 'both'),
+  weight: byRange(NONE, NONE, 'trend', {
+    direction: 'down',
+    days: 30,
+    warningPct: 5,
+    dangerPct: 10,
+  }),
 };

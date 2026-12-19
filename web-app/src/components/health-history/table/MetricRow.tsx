@@ -14,8 +14,7 @@ import { TableCell, TableRow } from '@/components/ui/table';
 import { ActionsCell, DateCell, Empty, NoteCell } from './RowParts';
 import { SourceMark } from '@/components/ui/SourceMark';
 import { useItemMotion } from '@/lib/item-motion';
-
-const pill = 'text-xs text-muted-foreground bg-background px-2 py-1 rounded-md border border-border';
+import { Badge } from '@/components/ui/badge';
 
 /** Fila de una medición, con cada valor coloreado según los umbrales. */
 export function MetricRow({
@@ -95,7 +94,7 @@ export function MetricRow({
       {isColumnVisible('measurementContext') && (
         <TableCell>
           {metric.measurementContext ? (
-            <span className={`${pill} font-medium inline-block`}>{renderContext(metric.measurementContext)}</span>
+            <Badge>{renderContext(metric.measurementContext)}</Badge>
           ) : <Empty />}
         </TableCell>
       )}
@@ -107,9 +106,9 @@ export function MetricRow({
       {isColumnVisible('weightLocation') && (
         <TableCell>
           {metric.weightLocation ? (
-            <span className={`${pill} flex items-center gap-1 w-fit`}>
+            <Badge>
               <MapPin size={10} /> {renderLocation(metric.weightLocation)}
-            </span>
+            </Badge>
           ) : <Empty />}
         </TableCell>
       )}

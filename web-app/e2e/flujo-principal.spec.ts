@@ -159,6 +159,7 @@ test('salir de Ajustes con «atrás» y umbrales sin guardar pregunta antes', as
   await login(page);
   await page.getByRole('button', { name: 'Ajustes' }).click();
   await page.getByRole('tab', { name: 'Umbrales' }).click();
+  await page.getByRole('button', { name: /^Pulso bpm/ }).click();
   const high = page.getByLabel('Pulso · Aviso · Si es mayor que');
   await high.fill('105');
 
@@ -1051,9 +1052,19 @@ test('medidas propias: se crea el colesterol, se apunta en Análisis y sale en e
   await page.getByLabel('Unidad', { exact: true }).fill('mg/dL');
   await page.getByLabel('Mínimo posible').fill('50');
   await page.getByLabel('Máximo posible').fill('500');
-  await page.getByLabel('Aviso: Más de').fill('200');
   await page.getByRole('button', { name: 'Crear' }).click();
   await expect(page.getByLabel('Nombre de Colesterol')).toHaveValue('Colesterol');
+
+  // Sus avisos se cambian en Umbrales, con los de las demás medidas.
+  await page.getByRole('tab', { name: 'Umbrales' }).click();
+  // Hay que elegir el tipo de aviso para que salgan sus campos.
+  await page.getByRole('button', { name: /^Colesterol.*Elige el tipo/ }).click();
+  await page.getByRole('combobox', { name: 'Colesterol · Tipo de aviso' }).click();
+  await page.getByRole('option', { name: 'Mayor o menor' }).click();
+  const limit = page.getByLabel('Colesterol · Aviso · Si es mayor que');
+  await limit.fill('200');
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Guardar', exact: true })).toBeDisabled();
 
   // Su campo sale en el bloque de análisis, con los límites que se pusieron.
   await page.goto('/es');
@@ -1107,4 +1118,24 @@ test('medidas propias: una sugerencia rellena la unidad y los rangos', async ({ 
   await page.getByRole('option', { name: 'Triglicéridos' }).click();
   await expect(page.getByLabel('Unidad', { exact: true })).toHaveValue('mg/dL');
   await expect(page.getByLabel('Mínimo posible')).toHaveValue('20');
+});
+
+test('historial: en el móvil las columnas se eligen en una hoja desde abajo', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 700 });
+  await login(page);
+  await page.getByRole('button', { name: 'Vista Lista' }).click();
+  const pulse = page.getByRole('columnheader', { name: 'Pulso' });
+  await page.getByRole('button', { name: 'Columnas' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Columnas' });
+  await sheet.getByText('Pulso').click();
+  await sheet.getByRole('button', { name: 'Hecho' }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(pulse).toHaveCount(0);
+
+  // «Atrás» también la cierra, sin salir de Registros.
+  await page.getByRole('button', { name: 'Columnas' }).click();
+  await sheet.getByRole('button', { name: 'Mostrar todas' }).click();
+  await page.goBack();
+  await expect(sheet).toHaveCount(0);
+  await expect(pulse).toBeVisible();
 });

@@ -1,3 +1,4 @@
+import type { AlertType, TrendRule } from "@/types/thresholds";
 import { API_ROUTES } from "./constants";
 import {
   startAuthentication,
@@ -555,7 +556,7 @@ export const customMeasuresApi = {
     httpClient<CustomMeasure[]>(profilePath("/settings/custom-measures", profileId), { cache: "no-store" }),
   add: (data: NewCustomMeasure) =>
     httpClient<CustomMeasure>(profilePath("/settings/custom-measures"), { method: "POST", body: JSON.stringify(data) }),
-  update: (key: string, data: Partial<Pick<NewCustomMeasure, "name" | "unit" | "warning" | "danger" | "group">> & { archived?: boolean }) =>
+  update: (key: string, data: Partial<Pick<NewCustomMeasure, "name" | "unit" | "warning" | "danger" | "group" | "type" | "trend">> & { archived?: boolean }) =>
     httpClient<CustomMeasure>(profilePath(`/settings/custom-measures/${key}`), { method: "PATCH", body: JSON.stringify(data) }),
 };
 
@@ -568,4 +569,6 @@ export interface NewCustomMeasure {
   warning: { min: number | null; max: number | null };
   danger: { min: number | null; max: number | null };
   group: MeasureGroup;
+  type?: AlertType | null;
+  trend?: TrendRule;
 }
