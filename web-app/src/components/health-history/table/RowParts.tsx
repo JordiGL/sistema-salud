@@ -10,17 +10,28 @@ import { isMine, useAuthorName } from '@/components/profiles/authors-context';
 
 /** Piezas comunes de las filas de la tabla del historial. */
 
+/**
+ * La fecha se queda fija a la izquierda al desplazar la tabla de lado. Lleva fondo propio,
+ * para que no se transparente lo que pasa por debajo, y la raya de color de la fila (la
+ * hereda de ella): la del `tr` se iría con el desplazamiento.
+ */
+export const STICKY_HEAD = 'sticky left-0 z-20 bg-card after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-border';
+const STICKY_CELL = `${STICKY_HEAD} z-10 pl-5 [border-left-color:inherit] before:absolute before:inset-y-0 before:left-0 before:border-l-4 before:[border-left-color:inherit]`;
+
+/** Lo que ocupa varias columnas (un grupo, un evento) se queda junto a la fecha. `--date-col` la mide `StickyScrollbar`. */
+export const BESIDE_DATE = 'sticky left-[calc(var(--date-col,0px)+1rem)]';
+
 export const Empty = ({ faint = false }: { faint?: boolean }) => (
   <span className={faint ? 'text-muted-foreground/10' : 'text-muted-foreground/30'}>-</span>
 );
 
-export function DateCell({ date, timeClassName, authorId }: { date: Date; timeClassName: string; authorId?: string | null }) {
+export function DateCell({ date, timeClassName, authorId, className = '[tr:hover>&]:bg-hover' }: { date: Date; timeClassName: string; authorId?: string | null; className?: string }) {
   const locale = useLocale();
   const t = useTranslations('History');
   const author = useAuthorName(authorId);
   return (
     <TableCell
-      className="font-medium text-foreground"
+      className={`${STICKY_CELL} font-medium text-foreground ${className}`}
       title={author ? t('recordedBy', { name: isMine(authorId) ? t('you') : author }) : undefined}
     >
       <div className="flex flex-col">
@@ -33,47 +44,43 @@ export function DateCell({ date, timeClassName, authorId }: { date: Date; timeCl
   );
 }
 
-export function NoteCell({
-  notes,
-  onView,
-  buttonClassName,
-  iconClassName,
-}: {
-  notes?: string | null;
-  onView: () => void;
-  buttonClassName: string;
-  iconClassName: string;
-}) {
-  return (
-    <TableCell className="border-l border-border">
-      {notes ? (
-        <Button variant="ghost" size="sm" onClick={onView} className={`h-8 w-full justify-start p-1.5 ${buttonClassName}`} title={notes}>
-          <FileText size={14} className={iconClassName} />
-        </Button>
-      ) : (
-        <Empty />
-      )}
-    </TableCell>
-  );
-}
-
+/** La última columna, sin título: la nota y, si se puede, editar y eliminar. A la derecha (BOTONES.md). */
 export function ActionsCell({
+  notes,
+  showNote,
+  onViewNote,
+  noteClassName = '',
   onEdit,
   onDelete,
 }: {
-  onEdit: () => void;
-  onDelete: () => void;
+  notes?: string | null;
+  /** La nota se puede ocultar en «Columnas». */
+  showNote: boolean;
+  onViewNote: () => void;
+  noteClassName?: string;
+  /** Sin ellos, solo la nota (lector, o la tabla bajo una gráfica). */
+  onEdit?: () => void;
+  onDelete?: () => void;
 }) {
   const t = useTranslations('History');
   return (
-    <TableCell className="border-l border-border text-right">
+    <TableCell className="w-px border-l border-border">
       <div className="flex justify-end gap-2">
-        <Button variant="outline" size="icon" aria-label={t('edit')} title={t('edit')} onClick={onEdit} className={EDIT_BUTTON}>
-          <Pencil size={16} />
-        </Button>
-        <Button variant="ghost" size="icon" aria-label={t('delete')} title={t('delete')} onClick={onDelete} className={DELETE_BUTTON}>
-          <Trash2 size={16} />
-        </Button>
+        {showNote && notes && (
+          <Button variant="outline" size="icon" aria-label={t('cols.note')} title={notes} onClick={onViewNote} className={`${EDIT_BUTTON} ${noteClassName}`}>
+            <FileText size={16} />
+          </Button>
+        )}
+        {onEdit && (
+          <Button variant="outline" size="icon" aria-label={t('edit')} title={t('edit')} onClick={onEdit} className={EDIT_BUTTON}>
+            <Pencil size={16} />
+          </Button>
+        )}
+        {onDelete && (
+          <Button variant="ghost" size="icon" aria-label={t('delete')} title={t('delete')} onClick={onDelete} className={DELETE_BUTTON}>
+            <Trash2 size={16} />
+          </Button>
+        )}
       </div>
     </TableCell>
   );

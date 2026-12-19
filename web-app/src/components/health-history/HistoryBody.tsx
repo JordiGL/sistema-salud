@@ -71,7 +71,7 @@ export function HistoryBody({
         </div>
       ) : (
         <div className="animate-in fade-in duration-200">
-          <HistoryTableView key={filterKey} data={filtered} onRefresh={onRefresh} embedded />
+          <HistoryTableView key={filterKey} data={filtered} allData={metrics} onRefresh={onRefresh} embedded />
         </div>
       )}
     </>

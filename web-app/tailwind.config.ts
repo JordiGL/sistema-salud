@@ -39,6 +39,7 @@ const config = {
                 },
                 muted: {
                     DEFAULT: "var(--muted)",
+                    strong: "var(--muted-strong)",
                     foreground: "var(--muted-foreground)",
                 },
                 accent: {

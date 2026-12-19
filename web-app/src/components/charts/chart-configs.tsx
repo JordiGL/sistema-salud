@@ -43,7 +43,7 @@ const extraConfig = (key: ExtraMeasure): MetricChartConfig => {
       labelKey: key,
       color: 'var(--chart-metric)',
     }],
-    tableColumns: ['createdAt', 'measurementContext', 'values', 'notes'],
+    tableColumns: ['createdAt', 'measurementContext', key, 'notes'],
   };
 };
 
@@ -67,7 +67,7 @@ export const customConfig = (measure: CustomMeasure): MetricChartConfig => {
       label: name,
       color: 'var(--chart-metric)',
     }],
-    tableColumns: ['createdAt', 'measurementContext', 'values', 'notes'],
+    tableColumns: ['createdAt', 'measurementContext', key, 'notes'],
   };
 };
 

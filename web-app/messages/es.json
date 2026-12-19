@@ -75,7 +75,6 @@
   },
   "History": {
     "columns": "Columnas",
-    "columnsMeasures": "Medidas",
     "columnsDetails": "Detalles",
     "columnsDone": "Hecho",
     "columnsShowAll": "Mostrar todas",
@@ -106,9 +105,12 @@
       "site": "Lugar",
       "note": "Nota",
       "actions": "Acciones",
-      "ca125": "CA125",
-      "others": "Otras medidas"
+      "ca125": "CA125"
     },
+    "groupMeasures": "{count, plural, one {# medida} other {# medidas}}",
+    "groupFolded": "plegado",
+    "groupData": "{count, plural, one {# dato} other {# datos}}",
+    "groupOut": "{count} fuera",
     "recordedBy": "Apuntado por {name}",
     "you": "tú"
   },

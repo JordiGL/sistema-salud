@@ -5,23 +5,29 @@ import type { CSSProperties } from 'react';
 import type { HealthEvent } from '@/types/metrics';
 import { eventColor } from '@/lib/chart-utils';
 import { TableCell, TableRow } from '@/components/ui/table';
-import { ActionsCell, DateCell, Empty, NoteCell } from './RowParts';
+import { ActionsCell, BESIDE_DATE, DateCell, Empty } from './RowParts';
 import { useItemMotion } from '@/lib/item-motion';
 import { Badge } from '@/components/ui/badge';
+import type { HistoryColumn } from '@/lib/history-columns';
+import { Fragment, type ReactNode } from 'react';
 
-/** Fila de un evento (quimioterapia, visita…): el tipo va en la columna de tensión. */
+/** Fila de un evento (quimioterapia, visita…): el tipo ocupa las columnas de medidas. */
 export function EventRow({
   event,
-  isColumnVisible,
+  columns,
   showActions,
+  showNote,
+  showLast,
   onEdit,
   onDelete,
   onViewNote,
   className = '',
 }: {
   event: HealthEvent;
-  isColumnVisible: (key: string) => boolean;
+  columns: HistoryColumn[];
   showActions: boolean;
+  showNote: boolean;
+  showLast: boolean;
   onEdit: () => void;
   onDelete: () => void;
   onViewNote: () => void;
@@ -30,9 +36,29 @@ export function EventRow({
   const options = useOptions();
   const motion = useItemMotion(event.id);
 
+  // El tipo ocupa todas las columnas de medidas, lleve el perfil las que lleve.
+  const measureColumns = columns.filter((c) => c.group);
+  const typeKey = (measureColumns[0] ?? columns.find((c) => c.key === 'measurementContext'))?.key;
+  const cell = ({ key, group, divider }: HistoryColumn): ReactNode => {
+    if (key === 'createdAt') {
+      return <DateCell date={new Date(event.date || event.createdAt)} authorId={event.createdById} timeClassName="opacity-70" className="bg-[linear-gradient(color-mix(in_srgb,var(--row-event),transparent_90%),color-mix(in_srgb,var(--row-event),transparent_90%))]" />;
+    }
+    const border = divider ? 'border-l border-border' : undefined;
+    if (key === typeKey) {
+      return (
+        <TableCell className={border} colSpan={Math.max(measureColumns.length, 1)}>
+          <span className={`${BESIDE_DATE} inline-block`}>
+            <Badge>{options.label('event', event.type)}</Badge>
+          </span>
+        </TableCell>
+      );
+    }
+    return group ? null : <TableCell className={border}><Empty faint /></TableCell>;
+  };
+
   return (
     <TableRow
-      className={`transition-colors hover:opacity-90 border-l-4 ${motion} ${className}`}
+      className={`transition-colors hover:opacity-90 ${motion} ${className}`}
       style={
         {
           '--row-event': eventColor(event.type),
@@ -41,26 +67,17 @@ export function EventRow({
         } as CSSProperties
       }
     >
-      {isColumnVisible('createdAt') && <DateCell date={new Date(event.date || event.createdAt)} authorId={event.createdById} timeClassName="opacity-70" />}
-      {isColumnVisible('bloodPressure') && (
-        <TableCell>
-          <Badge>{options.label('event', event.type)}</Badge>
-        </TableCell>
-      )}
-      {isColumnVisible('pulse') && <TableCell><Empty faint /></TableCell>}
-      {isColumnVisible('spo2') && <TableCell><Empty faint /></TableCell>}
-      {isColumnVisible('ca125') && <TableCell><Empty faint /></TableCell>}
-      {isColumnVisible('measurementContext') && <TableCell><Empty faint /></TableCell>}
-      {isColumnVisible('weight') && <TableCell className="border-l border-border"><Empty faint /></TableCell>}
-      {isColumnVisible('weightLocation') && <TableCell><Empty faint /></TableCell>}
-      {isColumnVisible('values') && <TableCell className="border-l border-border"><Empty faint /></TableCell>}
-      {isColumnVisible('notes') && (
-        <NoteCell notes={event.notes} onView={onViewNote} buttonClassName="hover:bg-[color-mix(in_srgb,var(--row-event),transparent_80%)]" iconClassName="text-[var(--row-event)]" />
-      )}
-      {showActions && (
+      {columns.map((column) => (
+        <Fragment key={column.key}>{cell(column)}</Fragment>
+      ))}
+      {showLast && (
         <ActionsCell
-          onEdit={onEdit}
-          onDelete={onDelete}
+          notes={event.notes}
+          showNote={showNote}
+          onViewNote={onViewNote}
+          noteClassName="text-[var(--row-event)]"
+          onEdit={showActions ? onEdit : undefined}
+          onDelete={showActions ? onDelete : undefined}
         />
       )}
     </TableRow>

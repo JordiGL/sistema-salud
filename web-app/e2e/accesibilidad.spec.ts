@@ -62,6 +62,8 @@ for (const [theme, viewport] of [
     for (const [name, url] of SCREENS) {
       await page.goto(url);
       for (const message of await violations(page)) failures.push(`${name}: ${message}`);
+      // La página de error es accesible: sin esto, una pantalla rota pasaría por buena.
+      if (await page.getByRole('heading', { name: 'Algo ha fallado' }).count()) failures.push(`${name}: no se ha podido mostrar`);
     }
     expect(failures).toEqual([]);
   });

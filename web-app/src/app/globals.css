@@ -109,6 +109,8 @@
       --segment: #ffffff;
       --muted: #f1f5f9;
       /* Slate-100 */
+      --muted-strong: #e2e8f0;
+      /* Un tono más que --muted: cajas grises al pasar el ratón y pantalla abierta del menú */
       --muted-foreground: #5b697e;
       /* Texto secundario legible sobre gris */
 
@@ -204,6 +206,7 @@
       /* Opción activa de pestañas y selectores: siempre más clara que su fondo */
       --segment: #3b4a66;
       --muted: #25324a;
+      --muted-strong: #31405d;
       --muted-foreground: #94a3b8;
 
       --accent: #25324a;
@@ -222,6 +225,11 @@
 
    body {
       @apply bg-background text-foreground;
+   }
+
+   /* Las barras de desplazamiento, con los colores del tema (el valor se hereda). */
+   html {
+      scrollbar-color: color-mix(in srgb, var(--muted-foreground) 45%, transparent) transparent;
    }
 }
 

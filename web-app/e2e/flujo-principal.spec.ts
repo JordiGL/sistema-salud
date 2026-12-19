@@ -1078,6 +1078,8 @@ test('medidas propias: se crea el colesterol, se apunta en Análisis y sale en e
   await field.fill('237');
   await page.getByRole('button', { name: 'Guardar', exact: true }).click();
   await expect(page.getByText('Registro guardado correctamente')).toBeVisible();
+  // Análisis empieza plegado: se despliega desde encima de la cabecera.
+  await page.getByRole('button', { name: 'Análisis', expanded: false }).click();
   await expect(page.getByRole('row').filter({ hasText: '237' })).toBeVisible();
 
   // Con un registro, tiene su pantalla en el menú, con su gráfica.
@@ -1118,6 +1120,30 @@ test('medidas propias: una sugerencia rellena la unidad y los rangos', async ({ 
   await page.getByRole('option', { name: 'Triglicéridos' }).click();
   await expect(page.getByLabel('Unidad', { exact: true })).toHaveValue('mg/dL');
   await expect(page.getByLabel('Mínimo posible')).toHaveValue('20');
+});
+
+test('historial: en el móvil, el nombre del grupo se queda junto a la fecha al desplazar la tabla', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await login(page);
+  await page.getByRole('button', { name: 'Vista Lista' }).click();
+  const group = page.getByRole('button', { name: 'Constantes', expanded: true });
+  await expect(group).toHaveCount(1);
+  const name = group.getByText('Constantes');
+  const date = page.getByRole('columnheader', { name: 'Fecha' });
+  const gap = async () => {
+    const [nameBox, dateBox] = [await name.boundingBox(), await date.boundingBox()];
+    return Math.round(nameBox!.x - (dateBox!.x + dateBox!.width));
+  };
+  const table = page.getByRole('region', { name: 'Tabla de registros' });
+  await table.evaluate((el) => el.scrollTo({ left: 100 }));
+  expect(await table.evaluate((el) => el.scrollLeft)).toBe(100);
+  await expect.poll(gap).toBeGreaterThanOrEqual(0);
+  expect(await gap()).toBeLessThan(24);
+
+  // Y se puede plegar desde ahí.
+  await group.click();
+  await expect(page.getByRole('button', { name: 'Constantes', expanded: false })).toBeVisible();
+  await expect(page.getByRole('columnheader', { name: 'Pulso' })).toHaveCount(0);
 });
 
 test('historial: en el móvil las columnas se eligen en una hoja desde abajo', async ({ page }) => {

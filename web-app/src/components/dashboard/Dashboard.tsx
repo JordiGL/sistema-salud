@@ -573,7 +573,7 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
                   </div>
 
                   {/* BODY: filtros y registros */}
-                  <div className="overflow-hidden rounded-b-xl">
+                  <div className="overflow-clip rounded-b-xl">
                     <HistoryBody
                       metrics={metrics}
                       events={events}

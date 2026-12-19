@@ -10,7 +10,7 @@ import { EXTRA_KEYS, type ExtraMeasure } from '@/lib/extra-measures';
 import { ProfileSwitcher } from '@/components/profiles/ProfileSwitcher';
 import {
     Menu, Activity, Heart, Scale, Droplets, TestTube, Droplet, Percent, Thermometer, Dumbbell, Waves, Flame, Ruler,
-    LogOut, Settings, ClipboardList,
+    LogOut, Settings, ClipboardList, ChevronDown, FlaskConical, PersonStanding,
 } from 'lucide-react';
 
 import { Button } from "@/components/ui/button";
@@ -26,6 +26,11 @@ import { InstallPrompt } from "@/components/install-prompt";
 import type { DashboardTab } from '@/components/charts/chart-configs';
 import { BrandLogo } from './BrandLogo';
 import { useHasModule } from '@/components/modules-provider';
+import { Collapse } from '@/components/ui/collapse';
+import { Badge } from '@/components/ui/badge';
+import { groupOf } from '@/lib/custom-measures';
+import { GROUP_ORDER } from '@/lib/history-columns';
+import { useClosedMenuGroups } from '@/lib/menu-groups';
 
 interface SidebarProps {
     activeTab: DashboardTab;
@@ -49,6 +54,8 @@ const EXTRA_TAB_ICONS: Record<ExtraMeasure, typeof Activity> = {
     basalMetabolism: Flame,
 };
 
+const GROUP_ICONS = { vitals: Activity, lab: FlaskConical, body: PersonStanding };
+
 export function SidebarContent({ activeTab, setActiveTab, onLogout, onClose, chartMeasures }: SidebarContentProps) {
     const t = useTranslations();
     const locale = useLocale();
@@ -56,24 +63,27 @@ export function SidebarContent({ activeTab, setActiveTab, onLogout, onClose, cha
 
     const charts = useHasModule('charts');
     const { custom } = useCustomMeasures();
-    const tabs: { id: DashboardTab; label: string; icon: typeof Activity }[] = [
-        { id: 'history', label: t('Tabs.history'), icon: ClipboardList },
-        // Sin el módulo de gráficas, o sin registros de una medida, no hay pantalla para ella.
-        ...(charts
-            ? ([
+    const groupName = useTranslations('OptionLists.measures.groups');
+    const [closed, setClosed] = useClosedMenuGroups();
+    const historyTab = { label: t('Tabs.history') };
+    // Sin el módulo de gráficas, o sin registros de una medida, no hay pantalla para ella.
+    const measureTabs: { id: DashboardTab; label: string; icon: typeof Activity; measure: ProfileMeasure }[] = charts
+        ? [
+              ...([
                   { id: 'bp', label: t('Tabs.bp'), icon: Activity },
                   { id: 'pulse', label: t('Tabs.pulse'), icon: Heart },
                   { id: 'spo2', label: t('Tabs.spo2'), icon: Droplets },
                   { id: 'ca125', label: t('Tabs.ca125'), icon: TestTube },
                   { id: 'weight', label: t('Tabs.weight'), icon: Scale },
                   ...EXTRA_KEYS.map((key) => ({ id: key, label: t(`ExtraMeasures.${key}`), icon: EXTRA_TAB_ICONS[key] })),
-              ] as const).filter((tab) => chartMeasures.includes(CHART_MEASURE[tab.id]))
-            : []),
-        // Las medidas propias con registros, tras las de serie.
-        ...(charts
-            ? custom.filter((m) => !m.archived && chartMeasures.includes(m.key)).map((m) => ({ id: m.key, label: m.name, icon: Ruler }))
-            : []),
-    ];
+              ] as const).map((tab) => ({ ...tab, measure: CHART_MEASURE[tab.id] as ProfileMeasure })),
+              // Las medidas propias, tras las de serie.
+              ...custom.filter((m) => !m.archived).map((m) => ({ id: m.key, label: m.name, icon: Ruler, measure: m.key })),
+          ].filter((tab) => chartMeasures.includes(tab.measure))
+        : [];
+    // Los mismos grupos, y en el mismo orden, que las columnas de «Registros».
+    const sections = GROUP_ORDER.map((id) => ({ id, tabs: measureTabs.filter((tab) => groupOf(tab.measure, custom) === id) }))
+        .filter((section) => section.tabs.length > 0);
 
     const handleTabClick = (id: DashboardTab) => {
         setActiveTab(id);
@@ -89,7 +99,7 @@ export function SidebarContent({ activeTab, setActiveTab, onLogout, onClose, cha
                 variant="ghost"
                 aria-current={isActive ? 'page' : undefined}
                 className={`w-full justify-start gap-4 h-11 px-4 rounded-lg transition-all duration-200 ${isActive
-                    ? "bg-secondary/80 text-foreground font-semibold shadow-sm ring-1 ring-border/50"
+                    ? "bg-muted-strong text-foreground font-semibold hover:bg-muted-strong"
                     : "text-muted-foreground hover:text-foreground hover:bg-hover"
                     }`}
                 onClick={() => handleTabClick(tab.id)}
@@ -138,7 +148,42 @@ export function SidebarContent({ activeTab, setActiveTab, onLogout, onClose, cha
                         {t('Sidebar.menu')}
                     </h4>
 
-                    {tabs.map(navButton)}
+                    {/* «Registros» no se pliega, pero va con la misma caja que las cabeceras de grupo. */}
+                    <Button
+                        variant="ghost"
+                        aria-current={activeTab === 'history' ? 'page' : undefined}
+                        onClick={() => handleTabClick('history')}
+                        className={`h-11 w-full justify-start gap-3 rounded-lg border border-border px-3 text-sm font-semibold text-foreground hover:bg-muted-strong hover:text-foreground ${activeTab === 'history' ? 'bg-muted-strong' : 'bg-muted'}`}
+                    >
+                        <ClipboardList size={18} />
+                        {historyTab.label}
+                    </Button>
+
+                    {sections.map((section) => {
+                        const open = !closed.includes(section.id);
+                        // Plegado, el grupo de la pantalla abierta sigue destacado.
+                        const active = !open && section.tabs.some((tab) => tab.id === activeTab);
+                        const GroupIcon = GROUP_ICONS[section.id];
+                        return (
+                            <div key={section.id} className="overflow-clip rounded-lg border border-border">
+                                <button
+                                    type="button"
+                                    aria-expanded={open}
+                                    onClick={() => setClosed(open ? [...closed, section.id] : closed.filter((g) => g !== section.id))}
+                                    className={`flex h-11 w-full cursor-pointer items-center gap-3 px-3 text-sm font-semibold text-foreground transition-colors hover:bg-muted-strong focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring ${active ? 'bg-muted-strong' : 'bg-muted'}`}
+                                >
+                                    <GroupIcon size={18} aria-hidden />
+                                    <span className="flex-1 text-left">{groupName(section.id)}</span>
+                                    {/* Fuera del nombre accesible: es cuántas pantallas hay dentro. */}
+                                    <span aria-hidden><Badge className="bg-card">{section.tabs.length}</Badge></span>
+                                    <ChevronDown size={16} aria-hidden className={`transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
+                                </button>
+                                <Collapse open={open}>
+                                    <div className="space-y-1 border-t border-border p-1.5">{section.tabs.map(navButton)}</div>
+                                </Collapse>
+                            </div>
+                        );
+                    })}
                 </div>
             </div>
 

@@ -11,15 +11,19 @@ import { DeleteMetricModal } from '@/components/modals/DeleteMetricModal';
 import { ViewNoteModal } from '@/components/modals/ViewNoteModal';
 import { Table, TableBody } from '@/components/ui/table';
 import { ShowMoreButton } from './ShowMoreButton';
+import { StickyScrollbar } from './StickyScrollbar';
 import { HistoryTableHeader, type SortConfig, type SortKey } from './table/HistoryTableHeader';
 import { EventRow } from './table/EventRow';
 import { MetricRow } from './table/MetricRow';
 import type { DataChange } from '@/types/metrics';
 import { useMeasures } from '@/components/measures-provider';
 import { useAbility } from '@/components/profiles/use-ability';
-import { isMeasure } from '@/lib/measures';
+import { columnSortValue, foldColumns, visibleHistoryColumns } from '@/lib/history-columns';
+import { useCustomMeasures } from '@/components/custom-measures-provider';
 import { useModalTarget } from '@/hooks/useModalTarget';
 import { useHiddenColumns } from '@/lib/hidden-columns';
+import { useOpenGroups } from '@/lib/open-groups';
+import type { MeasureGroup } from '@/lib/custom-measures';
 
 type HistoryItem = Metric | HealthEvent;
 
@@ -32,13 +36,8 @@ const itemTime = (item: HistoryItem) =>
   new Date(isEvent(item) ? item.date || item.createdAt : item.createdAt).getTime();
 
 /** Valor por el que se ordena una fila (-1 o vacío = al final). */
-function sortValue(item: HistoryItem, key: SortKey): unknown {
-  if (key === 'createdAt') return itemTime(item);
-  if (key === 'bloodPressure') {
-    const bp = (item as Metric).bloodPressure;
-    return bp ? parseInt(bp.split('/')[0]) : -1; // por la sistólica
-  }
-  return (item as unknown as Record<string, unknown>)[key];
+function sortValue(item: HistoryItem, key: SortKey): number | string | undefined {
+  return key === 'createdAt' ? itemTime(item) : columnSortValue(item, key);
 }
 
 function sortItems(items: HistoryItem[], { key, direction }: SortConfig): HistoryItem[] {
@@ -48,10 +47,10 @@ function sortItems(items: HistoryItem[], { key, direction }: SortConfig): Histor
     const aValue = sortValue(a, key);
     const bValue = sortValue(b, key);
     // Vacíos siempre al final
-    if (aValue === undefined || aValue === null || aValue === -1) return 1;
-    if (bValue === undefined || bValue === null || bValue === -1) return -1;
-    if ((aValue as number) < (bValue as number)) return -sign;
-    if ((aValue as number) > (bValue as number)) return sign;
+    if (aValue === undefined) return bValue === undefined ? 0 : 1;
+    if (bValue === undefined) return -1;
+    if (aValue < bValue) return -sign;
+    if (aValue > bValue) return sign;
     return 0;
   });
 }
@@ -65,9 +64,11 @@ interface HistoryTableViewProps {
   /** Cabecera dentro del mismo bloque que la tabla. */
   header?: ReactNode;
   visibleColumns?: string[];
+  /** Todos los registros cargados, si `data` llega filtrado: deciden qué columnas salen. */
+  allData?: HistoryItem[];
 }
 
-export function HistoryTableView({ data, readOnly = false, onRefresh, embedded = false, header, visibleColumns }: HistoryTableViewProps) {
+export function HistoryTableView({ data, readOnly = false, onRefresh, embedded = false, header, visibleColumns, allData }: HistoryTableViewProps) {
   const t = useTranslations();
 
   const deleting = useModalTarget<HistoryItem>();
@@ -78,22 +79,25 @@ export function HistoryTableView({ data, readOnly = false, onRefresh, embedded =
 
   const measures = useMeasures();
   const [hiddenColumns] = useHiddenColumns();
-  const hasExtraValues = useMemo(
-    () => data.some((item) => 'values' in item && item.values && Object.keys(item.values).length > 0),
-    [data],
-  );
-  // Las columnas de las medidas que el perfil no lleva, nunca.
-  const isColumnVisible = (key: string) => {
-    const measure = key === 'weightLocation' ? 'weight' : key;
-    if (isMeasure(measure) && !measures.includes(measure)) return false;
-    // Una sola columna para las medidas de serie nuevas: solo si el perfil lleva alguna y hay datos.
-    if (key === 'values' && !hasExtraValues) return false;
-    if (!visibleColumns && hiddenColumns.includes(key)) return false;
-    return !visibleColumns || visibleColumns.includes(key);
+  const { custom } = useCustomMeasures();
+  const all = visibleHistoryColumns({ measures, custom, data: allData ?? data, hidden: hiddenColumns, only: visibleColumns });
+  // Bajo una gráfica son pocas columnas: sin grupos.
+  const [openGroups, setOpenGroups] = useOpenGroups();
+  const { columns: shown, groups, open } = visibleColumns ? { columns: all, groups: [], open: [] } : foldColumns(all, openGroups);
+  // La nota no es una columna aparte: va con los botones, al final.
+  const showNote = shown.some((c) => c.key === 'notes');
+  const columns = shown.filter((c) => c.key !== 'notes');
+  const toggleGroup = (id: MeasureGroup) => {
+    const closing = open.includes(id);
+    setOpenGroups(closing ? open.filter((g) => g !== id) : [...open, id]);
+    // Sin la columna a la vista, no se sabría por qué la tabla está en ese orden.
+    if (closing && groups.find((g) => g.id === id)?.columns.some((c) => c.key === sortConfig.key)) {
+      setSortConfig({ key: 'createdAt', direction: 'desc' });
+    }
   };
   // Un lector solo ve.
   const canEdit = useAbility().can('update', 'Metric');
-  const showActions = !readOnly && canEdit && isColumnVisible('actions');
+  const showActions = !readOnly && canEdit && (visibleColumns ? visibleColumns.includes('actions') : !hiddenColumns.includes('actions'));
 
   const handleSort = (key: SortKey) => {
     setSortConfig((current) => ({
@@ -107,7 +111,7 @@ export function HistoryTableView({ data, readOnly = false, onRefresh, embedded =
   // Solo se dibujan los primeros registros; el resto con "Mostrar más".
   const { visible: visibleRows, remaining, showMore } = usePagedList(sortedData);
 
-  const containerClass = embedded ? 'bg-transparent' : 'bg-card rounded-xl border-border border shadow-sm overflow-hidden';
+  const containerClass = embedded ? 'bg-transparent' : 'bg-card rounded-xl border-border border shadow-sm overflow-clip';
 
   return (
     <>
@@ -117,41 +121,50 @@ export function HistoryTableView({ data, readOnly = false, onRefresh, embedded =
           <MoveHorizontal size={14} className="animate-pulse [animation-iteration-count:3]" /> <span>{t('History.scrollHint')}</span>{' '}
           <MoveHorizontal size={14} className="animate-pulse [animation-iteration-count:3]" />
         </div>
-        <Table aria-label={t('History.tableLabel')}>
-          <HistoryTableHeader
-            sortConfig={sortConfig}
-            onSort={handleSort}
-            isColumnVisible={isColumnVisible}
-            showActions={showActions}
-          />
-          <TableBody>
-            {visibleRows.map((row, index) =>
-              isEvent(row) ? (
-                <EventRow
-                  key={row.id}
-                  event={row}
-                  isColumnVisible={isColumnVisible}
-                  showActions={showActions}
-                  className={moreClass(index)}
-                  onEdit={() => editingEvent.show(row)}
-                  onDelete={() => deleting.show(row)}
-                  onViewNote={() => viewing.show(row)}
-                />
-              ) : (
-                <MetricRow
-                  key={row.id}
-                  metric={row}
-                  isColumnVisible={isColumnVisible}
-                  showActions={showActions}
-                  className={moreClass(index)}
-                  onEdit={() => editingMetric.show(row)}
-                  onDelete={() => deleting.show(row)}
-                  onViewNote={() => viewing.show(row)}
-                />
-              ),
-            )}
-          </TableBody>
-        </Table>
+        <StickyScrollbar>
+          <Table aria-label={t('History.tableLabel')}>
+            <HistoryTableHeader
+              sortConfig={sortConfig}
+              onSort={handleSort}
+              columns={columns}
+              groups={groups}
+              onToggleGroup={toggleGroup}
+              showActions={showActions}
+              showLast={showActions || showNote}
+            />
+            <TableBody>
+              {visibleRows.map((row, index) =>
+                isEvent(row) ? (
+                  <EventRow
+                    key={row.id}
+                    event={row}
+                    columns={columns}
+                    showActions={showActions}
+                    showNote={showNote}
+                    showLast={showActions || showNote}
+                    className={moreClass(index)}
+                    onEdit={() => editingEvent.show(row)}
+                    onDelete={() => deleting.show(row)}
+                    onViewNote={() => viewing.show(row)}
+                  />
+                ) : (
+                  <MetricRow
+                    key={row.id}
+                    metric={row}
+                    columns={columns}
+                    showActions={showActions}
+                    showNote={showNote}
+                    showLast={showActions || showNote}
+                    className={moreClass(index)}
+                    onEdit={() => editingMetric.show(row)}
+                    onDelete={() => deleting.show(row)}
+                    onViewNote={() => viewing.show(row)}
+                  />
+                ),
+              )}
+            </TableBody>
+          </Table>
+        </StickyScrollbar>
         <ShowMoreButton remaining={remaining} onClick={showMore} />
       </div>
 

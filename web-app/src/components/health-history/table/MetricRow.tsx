@@ -7,138 +7,151 @@ import { parseBloodPressure, worstStatus } from '@/lib/thresholds';
 import { useMetricStatuses } from '@/components/thresholds/ThresholdsContext';
 import { StatusValue, BloodPressureValue } from '@/components/ui/StatusValue';
 import { useMetricManager } from '@/hooks/useMetricManager';
-import { useMeasureName } from '@/hooks/useMeasureName';
 import { EXTRA_KEYS } from '@/lib/extra-measures';
-import { useCustomMeasures, useValueInfo } from '@/components/custom-measures-provider';
+import { useCustomMeasures } from '@/components/custom-measures-provider';
 import { TableCell, TableRow } from '@/components/ui/table';
-import { ActionsCell, DateCell, Empty, NoteCell } from './RowParts';
+import { ActionsCell, DateCell, Empty } from './RowParts';
 import { SourceMark } from '@/components/ui/SourceMark';
 import { useItemMotion } from '@/lib/item-motion';
 import { Badge } from '@/components/ui/badge';
+import { groupSummary, type HistoryColumn } from '@/lib/history-columns';
+import { useTranslations } from 'next-intl';
+import { CircleAlert, TriangleAlert } from 'lucide-react';
+import { Fragment, type ReactNode } from 'react';
+import { cn } from '@/lib/utils';
 
 /** Fila de una medición, con cada valor coloreado según los umbrales. */
 export function MetricRow({
   metric,
-  isColumnVisible,
+  columns,
   showActions,
+  showNote,
+  showLast,
   onEdit,
   onDelete,
   onViewNote,
   className = '',
 }: {
   metric: Metric;
-  isColumnVisible: (key: string) => boolean;
+  columns: HistoryColumn[];
   showActions: boolean;
+  showNote: boolean;
+  showLast: boolean;
   onEdit: () => void;
   onDelete: () => void;
   onViewNote: () => void;
   className?: string;
 }) {
   const { renderContext, renderLocation } = useMetricManager();
-  const measureName = useMeasureName();
   const s = useMetricStatuses(metric.id);
-  const info = useValueInfo();
-  // Las de serie nuevas y las propias, todas en la columna «Otras».
+  const t = useTranslations('History');
   const valueKeys = [...EXTRA_KEYS, ...useCustomMeasures().custom.map((m) => m.key)];
   const motion = useItemMotion(metric.id);
 
   const bp = parseBloodPressure(metric.bloodPressure);
   const status = (key: keyof NonNullable<typeof s>): HealthStatus => s?.[key] ?? 'normal';
 
-  // El borde de la fila refleja solo las columnas visibles.
-  const visibleStatuses: HealthStatus[] = [
-    ...(isColumnVisible('bloodPressure') ? [status('systolic'), status('diastolic')] : []),
-    ...(isColumnVisible('pulse') ? [status('pulse')] : []),
-    ...(isColumnVisible('spo2') ? [status('spo2')] : []),
-    ...(isColumnVisible('ca125') ? [status('ca125')] : []),
-    ...(isColumnVisible('weight') ? [status('weight')] : []),
-    ...(isColumnVisible('values') ? valueKeys.map((key) => status(key)) : []),
-  ];
-  const rowStyles = STATUS_COLORS[worstStatus(visibleStatuses)];
+  // El borde cuenta todas las medidas del registro, también las de columnas ocultas.
+  const rowStyles = STATUS_COLORS[worstStatus(
+    (['systolic', 'diastolic', 'pulse', 'spo2', 'ca125', 'weight', ...valueKeys] as Parameters<typeof status>[0][]).map(status),
+  )];
+
+  const cells: Record<string, (border?: string) => ReactNode> = {
+    createdAt: () => <DateCell date={new Date(metric.createdAt)} authorId={metric.createdById} timeClassName="text-muted-foreground" />,
+    bloodPressure: (border) => (
+      <TableCell className={border}>
+        {metric.bloodPressure ? (
+          <span className="font-medium">
+            <BloodPressureValue
+              sys={bp?.sys ?? 0}
+              dia={bp?.dia ?? 0}
+              sysStatus={status('systolic')}
+              diaStatus={status('diastolic')}
+              separatorClassName="text-muted-foreground/40 mx-0.5"
+            />
+          </span>
+        ) : <Empty />}
+      </TableCell>
+    ),
+    pulse: (border) => (
+      <TableCell className={cn('font-medium', border)}>{metric.pulse ? (
+        <span className="inline-flex items-center gap-1">
+          <StatusValue value={metric.pulse} status={status('pulse')} />
+          <SourceMark metric={metric} value="pulse" />
+        </span>
+      ) : <Empty />}</TableCell>
+    ),
+    spo2: (border) => (
+      <TableCell className={cn('font-medium', border)}>{metric.spo2 ? <StatusValue value={metric.spo2} status={status('spo2')} /> : <Empty />}</TableCell>
+    ),
+    ca125: (border) => (
+      <TableCell className={border}>
+        {metric.ca125 ? <span className="font-medium"><StatusValue value={metric.ca125} status={status('ca125')} /></span> : <Empty />}
+      </TableCell>
+    ),
+    measurementContext: (border) => (
+      <TableCell className={cn('whitespace-nowrap', border)}>
+        {metric.measurementContext ? (
+          <Badge>{renderContext(metric.measurementContext)}</Badge>
+        ) : <Empty />}
+      </TableCell>
+    ),
+    weight: (border) => (
+      <TableCell className={border}>
+        {metric.weight ? <span className="font-medium"><StatusValue value={metric.weight} status={status('weight')} /></span> : <Empty />}
+      </TableCell>
+    ),
+    weightLocation: (border) => (
+      <TableCell className={border}>
+        {metric.weightLocation ? (
+          <Badge>
+            <MapPin size={10} /> {renderLocation(metric.weightLocation)}
+          </Badge>
+        ) : <Empty />}
+      </TableCell>
+    ),
+  };
 
   return (
-    <TableRow className={`hover:bg-hover transition-colors border-l-4 ${rowStyles.border} ${motion} ${className}`}>
-      {isColumnVisible('createdAt') && <DateCell date={new Date(metric.createdAt)} authorId={metric.createdById} timeClassName="text-muted-foreground" />}
-
-      {isColumnVisible('bloodPressure') && (
-        <TableCell>
-          {metric.bloodPressure ? (
-            <span className="font-medium">
-              <BloodPressureValue
-                sys={bp?.sys ?? 0}
-                dia={bp?.dia ?? 0}
-                sysStatus={status('systolic')}
-                diaStatus={status('diastolic')}
-                separatorClassName="text-muted-foreground/40 mx-0.5"
-              />
-            </span>
-          ) : <Empty />}
-        </TableCell>
-      )}
-      {isColumnVisible('pulse') && (
-        <TableCell className="font-medium">{metric.pulse ? (
-          <span className="inline-flex items-center gap-1">
-            <StatusValue value={metric.pulse} status={status('pulse')} />
-            <SourceMark metric={metric} value="pulse" />
-          </span>
-        ) : <Empty />}</TableCell>
-      )}
-      {isColumnVisible('spo2') && (
-        <TableCell className="font-medium">{metric.spo2 ? <StatusValue value={metric.spo2} status={status('spo2')} /> : <Empty />}</TableCell>
-      )}
-      {isColumnVisible('ca125') && (
-        <TableCell>
-          {metric.ca125 ? <span className="font-medium"><StatusValue value={metric.ca125} status={status('ca125')} /></span> : <Empty />}
-        </TableCell>
-      )}
-      {isColumnVisible('measurementContext') && (
-        <TableCell>
-          {metric.measurementContext ? (
-            <Badge>{renderContext(metric.measurementContext)}</Badge>
-          ) : <Empty />}
-        </TableCell>
-      )}
-      {isColumnVisible('weight') && (
-        <TableCell className="border-l border-border">
-          {metric.weight ? <span className="font-medium"><StatusValue value={metric.weight} status={status('weight')} /></span> : <Empty />}
-        </TableCell>
-      )}
-      {isColumnVisible('weightLocation') && (
-        <TableCell>
-          {metric.weightLocation ? (
-            <Badge>
-              <MapPin size={10} /> {renderLocation(metric.weightLocation)}
-            </Badge>
-          ) : <Empty />}
-        </TableCell>
-      )}
-      {isColumnVisible('values') && (
-        <TableCell className="border-l border-border">
-          {metric.values && Object.keys(metric.values).length ? (
-            <div className="flex flex-col gap-0.5">
-              {valueKeys.filter((key) => metric.values?.[key] != null).map((key) => (
-                <span key={key} className="whitespace-nowrap text-sm">
-                  <span className="text-muted-foreground">{measureName(key)} </span>
-                  <span className="font-medium"><StatusValue value={metric.values?.[key]} status={status(key)} /></span>
-                  <span className="text-xs text-muted-foreground"> {info(key)?.unit}</span>
+    <TableRow className={`hover:bg-hover transition-colors ${rowStyles.border} ${motion} ${className}`}>
+      {columns.map(({ key, inValues, divider, summary }) => {
+        const border = divider ? 'border-l border-border' : undefined;
+        if (summary) {
+          const { kind, count } = groupSummary(metric, summary, (s ?? {}) as Partial<Record<string, string>>);
+          const Icon = kind === 'danger' ? CircleAlert : TriangleAlert;
+          return (
+            <TableCell key={key} className={cn('whitespace-nowrap font-medium', border)}>
+              {kind === 'none' && <Empty />}
+              {kind === 'ok' && <span className="text-muted-foreground">{t('groupData', { count })}</span>}
+              {(kind === 'warning' || kind === 'danger') && (
+                <span className={cn('inline-flex items-center gap-1', STATUS_COLORS[kind].text)}>
+                  <Icon size={14} aria-hidden />
+                  {t('groupOut', { count })}
                 </span>
-              ))}
-            </div>
-          ) : <Empty />}
-        </TableCell>
-      )}
-      {isColumnVisible('notes') && (
-        <NoteCell
-          notes={metric.notes}
-          onView={onViewNote}
-          buttonClassName="hover:bg-hover"
-          iconClassName="text-muted-foreground hover:text-foreground transition-colors"
-        />
-      )}
-      {showActions && (
+              )}
+            </TableCell>
+          );
+        }
+        const value = (metric.values as Record<string, number | string> | undefined)?.[key];
+        return (
+          <Fragment key={key}>
+            {inValues ? (
+              <TableCell className={cn('font-medium', border)}>
+                {value != null ? <StatusValue value={value} status={status(key as Parameters<typeof status>[0])} /> : <Empty />}
+              </TableCell>
+            ) : (
+              cells[key](border)
+            )}
+          </Fragment>
+        );
+      })}
+      {showLast && (
         <ActionsCell
-          onEdit={onEdit}
-          onDelete={onDelete}
+          notes={metric.notes}
+          showNote={showNote}
+          onViewNote={onViewNote}
+          onEdit={showActions ? onEdit : undefined}
+          onDelete={showActions ? onDelete : undefined}
         />
       )}
     </TableRow>
