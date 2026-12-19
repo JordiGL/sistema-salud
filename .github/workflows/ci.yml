@@ -89,6 +89,49 @@ jobs:
       - name: Tests
         run: python -m unittest discover -s tests -t .
 
+  database:
+    # Con un Postgres vacío: detecta una migración rota antes de que llegue a la base real
+    # (MEJORAS-26). No necesita secretos.
+    name: Migraciones desde cero
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api-app
+    services:
+      postgres:
+        # La misma versión mayor que la base real y que docker-compose.yml.
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    env:
+      DATABASE_URL: postgresql://postgres:ci@localhost:5432/postgres
+      DIRECT_URL: postgresql://postgres:ci@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: api-app/package-lock.json
+      - run: npm ci
+      - name: Aplicar todas las migraciones
+        run: npx prisma migrate deploy
+      - name: Las migraciones coinciden con schema.prisma
+        run: |
+          if ! npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code; then
+            echo "::error::schema.prisma tiene cambios sin migración. Créala con 'npm run db:migrate -- --name <nombre>'."
+            exit 1
+          fi
+      - name: Datos ficticios
+        run: npx tsx scripts/seed.ts
+
   migrations:
     # Solo en main: avisa (falla) si hay migraciones de la base de datos sin aplicar.
     # No las aplica: si una migración borra columnas, primero tiene que estar desplegado

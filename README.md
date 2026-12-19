@@ -27,16 +27,47 @@ Algunas listas y reglas existen en los dos proyectos (claves de contexto y lugar
 
 ## Puesta en marcha en local
 
-Requisitos: **Node.js 26** (hay un `.nvmrc`) y una base de datos PostgreSQL (el proyecto usa Supabase).
+Requisitos: **Node.js 26** (hay un `.nvmrc`) y **Docker Desktop** abierto. En local se usa una base de datos ficticia: no hace falta ninguna clave ni acceso a la base real.
 
 ### API (`api-app`, puerto 3000)
 
 ```bash
 cd api-app
 npm install            # genera también el cliente de Prisma
-npx prisma migrate deploy
+npm run db:up          # base ficticia con datos
 npm run start:dev
 ```
+
+Cuentas de la base ficticia (contraseña `vitalai-local`, solo vale en local):
+
+| Cuenta | Qué puede hacer |
+|---|---|
+| `admin@example.com` | Todo, también administrar cuentas |
+| `editora@example.com` | Apuntar y cambiar en «Rosa Ejemplo» |
+| `lector@example.com` | Solo ver |
+
+### Las dos bases
+
+La base la decide el comando, **no la rama de git**.
+
+| Comando | Base | Configuración |
+|---|---|---|
+| `npm run start:dev`, `start`, `start:debug` | Ficticia (Postgres en Docker, puerto 5433) | `.env.local`, lo crea `db:up` |
+| `npm run start:real` | La real | `.env` |
+| `backup`, `restore`, `profile`, `device`, `prisma migrate deploy` | La real | `.env` |
+
+| Comando | Qué hace |
+|---|---|
+| `npm run db:up` | Arranca la base, aplica las migraciones y, si está vacía, mete los datos ficticios |
+| `npm run db:down` | La para; los datos se conservan |
+| `npm run db:reset` | La borra y la deja como nueva (también pone las fechas al día) |
+| `npm run db:migrate -- --name <nombre>` | Crea una migración y la prueba en local |
+
+`prisma migrate dev`, `migrate reset`, `db push` y `db execute` están **bloqueados** contra una base que no sea local ([local-db-guard.ts](api-app/scripts/local-db-guard.ts)).
+
+Los recordatorios automáticos no se disparan en local (los lanza Supabase); se prueban con `POST /notifications/reminders/run`.
+
+### Base real
 
 Variables en `api-app/.env`:
 
@@ -182,6 +213,12 @@ from net._http_response order by created desc limit 5;
 Lo normal es `200` con `{"sent":false}` (o `true` cuando envía). Un `401` indica que `cron_secret` no coincide con el de Vercel.
 
 ### Migraciones de la base de datos
+
+1. Cambiar `prisma/schema.prisma` y crear la migración con `npm run db:migrate -- --name <nombre>`, que la prueba en la base ficticia. No usar `prisma migrate dev`: falla con la migración de Row Level Security.
+2. Probar la app en local.
+3. Hacer una copia (`npm run backup`) y aplicarla en la real con `npx prisma migrate deploy`.
+
+La CI aplica además todas las migraciones sobre una base vacía y comprueba que coinciden con el esquema.
 
 Las migraciones **no** se aplican solas: se aplican con `npx prisma migrate deploy` desde `api-app`.
 
