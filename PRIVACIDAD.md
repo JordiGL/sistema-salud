@@ -119,4 +119,5 @@ Entonces el RGPD se aplica entero, y haría falta, como mínimo:
 6. **Evaluación de impacto** (EIPD, art. 35): obligatoria en la práctica para datos de salud a cierta escala.
 7. **Brechas de seguridad**: procedimiento para notificar a la AEPD en 72 horas (art. 33).
 8. ~~Separar los datos por usuario~~: hecho con los perfiles (cada consulta filtra por perfil y por acceso).
-9. Si se presenta como herramienta que ayuda a diagnosticar o tratar, podría ser un **producto sanitario** (Reglamento (UE) 2017/745), con requisitos propios.
+9. **Cifrado de los datos en la base**: planificado y aplazado ([MEJORAS-28.md](MEJORAS-28.md)). Hay que hacerlo antes de que entre alguien de fuera.
+10. Si se presenta como herramienta que ayuda a diagnosticar o tratar, podría ser un **producto sanitario** (Reglamento (UE) 2017/745), con requisitos propios.
