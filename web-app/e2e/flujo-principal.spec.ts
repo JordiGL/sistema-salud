@@ -959,6 +959,34 @@ test('listas propias: se añade un tipo de evento, se renombra y se archiva', as
   await expect(page.getByRole('button', { name: 'Recuperar Mareo fuerte' })).toBeVisible();
 });
 
+test('colores de evento: un tipo de serie cambia en claro y en oscuro, y se restablece', async ({ page }) => {
+  await login(page);
+  await page.getByRole('button', { name: 'Ajustes' }).click();
+  const color = (dark: boolean) => page.evaluate(
+    (isDark) => {
+      document.documentElement.classList.toggle('dark', isDark);
+      return getComputedStyle(document.documentElement).getPropertyValue('--event-CHEMOTHERAPY').trim();
+    },
+    dark,
+  );
+  expect(await color(false)).toBe('#9324f5');
+
+  await page.getByLabel('Quimioterapia: color en claro').fill('#aa00cc');
+  await page.getByLabel('Quimioterapia: color en oscuro').fill('#00ccaa');
+  expect(await color(false)).toBe('#aa00cc');
+  expect(await color(true)).toBe('#00ccaa');
+
+  // Se guarda en el perfil: al recargar siguen.
+  await page.goto('/es?seccion=ajustes');
+  await expect(page.getByLabel('Quimioterapia: color en claro')).toHaveValue('#aa00cc');
+
+  await page.getByRole('button', { name: 'Quimioterapia: volver al color original' }).click();
+  await expect(page.getByLabel('Quimioterapia: color en claro')).toHaveValue('#9324f5');
+  await expect(page.getByRole('button', { name: 'Quimioterapia: volver al color original' })).toHaveCount(0);
+  expect(await color(false)).toBe('#9324f5');
+  expect(await color(true)).toBe('#a76df8');
+});
+
 test('medidas nuevas: se activa la glucosa, se apunta y sale en su pantalla', async ({ page }) => {
   await login(page);
   // Vienen desactivadas: ni campo ni pantalla.

@@ -17,10 +17,11 @@ const createEvent = vi.mocked(metricApi.createEvent);
 beforeEach(() => vi.clearAllMocks());
 
 describe('EventEntryForm', () => {
-  it('ofrece los 8 tipos de evento', async () => {
+  it('ofrece los 7 tipos de evento, sin «Otro»', async () => {
     const { user } = renderWithIntl(<EventEntryForm onSuccess={vi.fn()} />);
     await user.click(screen.getByRole('combobox'));
-    expect(screen.getAllByRole('option')).toHaveLength(8);
+    expect(screen.getAllByRole('option')).toHaveLength(7);
+    expect(screen.queryByRole('option', { name: 'Otro' })).toBeNull();
   });
 
   it('envía tipo, notas y la fecha y hora unidas', async () => {

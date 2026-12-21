@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   Patch,
@@ -52,12 +53,31 @@ export class SettingsController {
     return this.settingsService.getCustomOptions(profileId);
   }
 
+  @CheckAbility('update', 'Options')
+  @Put('options/event-colors/:type')
+  setEventColors(
+    @Param('profileId') profileId: string,
+    @Param('type') type: string,
+    @Body() body: unknown,
+  ) {
+    return this.settingsService.setEventColors(profileId, type, body);
+  }
+
+  @CheckAbility('update', 'Options')
+  @Delete('options/event-colors/:type')
+  resetEventColors(
+    @Param('profileId') profileId: string,
+    @Param('type') type: string,
+  ) {
+    return this.settingsService.resetEventColors(profileId, type);
+  }
+
   @CheckAbility('create', 'Options')
   @Post('options/:kind')
   addOption(
     @Param('profileId') profileId: string,
     @Param('kind') kind: string,
-    @Body() body: { name?: unknown; color?: unknown },
+    @Body() body: { name?: unknown; color?: unknown; darkColor?: unknown },
   ) {
     if (!isOptionKind(kind)) throw new BadRequestException('OPTION_KIND');
     return this.settingsService.addCustomOption(profileId, kind, body ?? {});
@@ -69,7 +89,13 @@ export class SettingsController {
     @Param('profileId') profileId: string,
     @Param('kind') kind: string,
     @Param('id') id: string,
-    @Body() body: { name?: unknown; color?: unknown; archived?: unknown },
+    @Body()
+    body: {
+      name?: unknown;
+      color?: unknown;
+      darkColor?: unknown;
+      archived?: unknown;
+    },
   ) {
     if (!isOptionKind(kind)) throw new BadRequestException('OPTION_KIND');
     return this.settingsService.updateCustomOption(

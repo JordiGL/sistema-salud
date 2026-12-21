@@ -14,17 +14,29 @@ export interface CustomOption {
   /** `custom:<id>` es lo que se guarda en los registros. */
   id: string;
   name: string;
-  /** Solo los tipos de evento tienen color (#rrggbb). */
+  /** Solo los tipos de evento tienen color (#rrggbb): este es el del tema claro. */
   color?: string;
+  /** El del tema oscuro; sin él, se usa el mismo en los dos. */
+  darkColor?: string;
   archived: boolean;
 }
 
-export type CustomOptions = Record<OptionKind, CustomOption[]>;
+/** Colores elegidos para un tipo de evento de serie, uno por tema. */
+export interface EventColors {
+  light: string;
+  dark: string;
+}
+
+export type CustomOptions = Record<OptionKind, CustomOption[]> & {
+  /** Los tipos de evento de serie cuyo color ha cambiado el usuario. */
+  eventColors: Record<string, EventColors>;
+};
 
 export const EMPTY_OPTIONS: CustomOptions = {
   event: [],
   context: [],
   location: [],
+  eventColors: {},
 };
 
 export const MAX_PER_KIND = 30;
@@ -43,13 +55,33 @@ export const isOptionKind = (value: string): value is OptionKind =>
 
 /** Lo guardado, saneado: lo que no encaja se descarta (nunca rompe una lectura). */
 export function parseCustomOptions(input: unknown): CustomOptions {
-  const result: CustomOptions = { event: [], context: [], location: [] };
+  const result: CustomOptions = {
+    event: [],
+    context: [],
+    location: [],
+    eventColors: {},
+  };
   if (!input || typeof input !== 'object') return result;
+  const colors = (input as Record<string, unknown>).eventColors;
+  if (colors && typeof colors === 'object') {
+    for (const type of EVENT_TYPES) {
+      const { light, dark } = ((colors as Record<string, unknown>)[type] ??
+        {}) as Record<string, unknown>;
+      if (
+        typeof light === 'string' &&
+        COLOR.test(light) &&
+        typeof dark === 'string' &&
+        COLOR.test(dark)
+      ) {
+        result.eventColors[type] = { light, dark };
+      }
+    }
+  }
   for (const kind of OPTION_KINDS) {
     const list = (input as Record<string, unknown>)[kind];
     if (!Array.isArray(list)) continue;
     for (const item of list) {
-      const { id, name, color, archived } = (item ?? {}) as Record<
+      const { id, name, color, darkColor, archived } = (item ?? {}) as Record<
         string,
         unknown
       >;
@@ -58,6 +90,9 @@ export function parseCustomOptions(input: unknown): CustomOptions {
         id,
         name,
         ...(typeof color === 'string' && COLOR.test(color) ? { color } : {}),
+        ...(typeof darkColor === 'string' && COLOR.test(darkColor)
+          ? { darkColor }
+          : {}),
         archived: archived === true,
       });
     }
@@ -79,6 +114,18 @@ export function cleanColor(kind: OptionKind, input: unknown) {
     throw new BadRequestException('OPTION_COLOR_INVALID');
   }
   return input.toLowerCase();
+}
+
+/** Los dos colores de un tipo de serie: los dos obligatorios. */
+export function cleanEventColors(input: unknown): EventColors {
+  const { light, dark } = (input ?? {}) as Record<string, unknown>;
+  const clean = (value: unknown) => {
+    if (typeof value !== 'string' || !COLOR.test(value)) {
+      throw new BadRequestException('OPTION_COLOR_INVALID');
+    }
+    return value.toLowerCase();
+  };
+  return { light: clean(light), dark: clean(dark) };
 }
 
 export function newOptionId(): string {

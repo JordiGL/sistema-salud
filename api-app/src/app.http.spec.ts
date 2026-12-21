@@ -1029,7 +1029,12 @@ describe('API por HTTP', () => {
 
     it('se crean, se usan en un evento y, archivadas, siguen valiendo para lo ya apuntado', async () => {
       const empty = await api().get(O).set(auth()).expect(200);
-      expect(empty.body).toEqual({ event: [], context: [], location: [] });
+      expect(empty.body).toEqual({
+        event: [],
+        context: [],
+        location: [],
+        eventColors: {},
+      });
 
       const created = await api()
         .post(`${O}/event`)
@@ -1077,12 +1082,56 @@ describe('API por HTTP', () => {
         .expect(404);
     });
 
+    it('un tipo de serie cambia de color en claro y oscuro, y se restablece', async () => {
+      const put = (type: string, body: object) =>
+        api().put(`${O}/event-colors/${type}`).set(auth()).send(body);
+      const colors = { light: '#AA00CC', dark: '#00ccaa' };
+      const saved = await put('CHEMOTHERAPY', colors).expect(200);
+      expect((saved.body as { eventColors: object }).eventColors).toEqual({
+        CHEMOTHERAPY: { light: '#aa00cc', dark: '#00ccaa' },
+      });
+      expect(
+        (
+          (await api().get(O).set(auth()).expect(200)).body as {
+            eventColors: object;
+          }
+        ).eventColors,
+      ).toHaveProperty('CHEMOTHERAPY');
+
+      // Los dos colores, bien escritos, y solo de un tipo de serie.
+      await put('CHEMOTHERAPY', { light: '#aa00cc' }).expect(400);
+      await put('CHEMOTHERAPY', { light: 'rojo', dark: '#000000' }).expect(400);
+      await put('custom:abcd1234', colors).expect(404);
+
+      // Un tipo propio también lleva un color para el tema oscuro.
+      const own = await api()
+        .post(`${O}/event`)
+        .set(auth())
+        .send({ name: 'Cita', color: '#112233', darkColor: '#aabbcc' })
+        .expect(201);
+      expect(own.body).toMatchObject({
+        color: '#112233',
+        darkColor: '#aabbcc',
+      });
+
+      const reset = await api()
+        .delete(`${O}/event-colors/CHEMOTHERAPY`)
+        .set(auth())
+        .expect(200);
+      expect((reset.body as { eventColors: object }).eventColors).toEqual({});
+    });
+
     it('quien solo puede ver las lee pero no las cambia', async () => {
       await api().get('/profiles/p2/settings/options').set(auth()).expect(200);
       await api()
         .post('/profiles/p2/settings/options/event')
         .set(auth())
         .send({ name: 'Nada' })
+        .expect(403);
+      await api()
+        .put('/profiles/p2/settings/options/event-colors/CHEMOTHERAPY')
+        .set(auth())
+        .send({ light: '#000000', dark: '#ffffff' })
         .expect(403);
     });
   });

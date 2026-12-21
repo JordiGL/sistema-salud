@@ -3,11 +3,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { optionsApi, type CustomOption, type CustomOptions, type OptionKind } from '@/lib/api';
-import { setCustomEventColors } from '@/lib/chart-utils';
-import { CONTEXT_OPTIONS, EVENT_TYPES, LOCATION_OPTIONS } from '@/lib/options';
+import { eventColorCss } from '@/lib/event-colors';
+import { CONTEXT_OPTIONS, EVENT_TYPES, LOCATION_OPTIONS, RETIRED_EVENT_TYPES } from '@/lib/options';
 import { useCurrentProfile } from '@/components/profiles/profile-context';
 
-const EMPTY: CustomOptions = { event: [], context: [], location: [] };
+const EMPTY: CustomOptions = { event: [], context: [], location: [], eventColors: {} };
 
 interface OptionsContextValue {
   custom: CustomOptions;
@@ -38,10 +38,15 @@ export function OptionsProvider({ children }: { children: React.ReactNode }) {
   const setCustom = useCallback((options: CustomOptions) => setLoaded({ profileId, options }), [profileId]);
   // Las de otro perfil no se enseñan mientras llegan las de este.
   const custom = loaded.profileId === profileId ? loaded.options : EMPTY;
-  // Antes de pintar a los hijos, para que las gráficas encuentren el color de cada tipo propio.
-  setCustomEventColors(custom.event.flatMap((o): [string, string][] => (o.color ? [[o.id, o.color]] : [])));
   const value = useMemo(() => ({ custom, setCustom }), [custom, setCustom]);
-  return <OptionsContext.Provider value={value}>{children}</OptionsContext.Provider>;
+  // Los colores del perfil, uno por tema: como variables CSS, que ya cambian con el tema.
+  const css = eventColorCss(custom);
+  return (
+    <OptionsContext.Provider value={value}>
+      {css && <style>{css}</style>}
+      {children}
+    </OptionsContext.Provider>
+  );
 }
 
 export interface OptionItem {
@@ -72,7 +77,8 @@ export function useOptions() {
      * usa; con 'all' salen todas las archivadas también (filtros).
      */
     const choices = (kind: OptionKind, keep?: string | null) => [
-      ...fixed(kind),
+      // Un tipo retirado solo sale si el registro lo usa o en los filtros.
+      ...fixed(kind).filter((o) => kind !== 'event' || !RETIRED_EVENT_TYPES.includes(o.key) || keep === 'all' || o.key === keep),
       ...own(kind, true).filter((o) => keep === 'all' || o.key === keep || !custom[kind].find((c) => c.id === o.key)?.archived),
     ];
     /** Texto de una opción guardada, aunque esté archivada. */

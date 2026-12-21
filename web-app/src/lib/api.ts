@@ -552,15 +552,21 @@ export const measuresApi = {
 
 /** Tipos de evento, contextos y lugares que añade el usuario (MEJORAS-25). */
 export type OptionKind = "event" | "context" | "location";
-export interface CustomOption { id: string; name: string; color?: string; archived: boolean }
-export type CustomOptions = Record<OptionKind, CustomOption[]>;
+export interface CustomOption { id: string; name: string; color?: string; darkColor?: string; archived: boolean }
+/** Las propias de cada lista, y los colores elegidos para los tipos de evento de serie. */
+export type CustomOptions = Record<OptionKind, CustomOption[]> & { eventColors: Record<string, { light: string; dark: string }> };
 
 export const optionsApi = {
   get: () => httpClient<CustomOptions>(profilePath("/settings/options"), { cache: "no-store" }),
-  add: (kind: OptionKind, data: { name: string; color?: string }) =>
+  add: (kind: OptionKind, data: { name: string; color?: string; darkColor?: string }) =>
     httpClient<CustomOption>(profilePath(`/settings/options/${kind}`), { method: "POST", body: JSON.stringify(data) }),
-  update: (kind: OptionKind, id: string, data: { name?: string; color?: string; archived?: boolean }) =>
+  update: (kind: OptionKind, id: string, data: { name?: string; color?: string; darkColor?: string; archived?: boolean }) =>
     httpClient<CustomOption>(profilePath(`/settings/options/${kind}/${id}`), { method: "PATCH", body: JSON.stringify(data) }),
+  /** Color propio (claro y oscuro) de un tipo de evento de serie. */
+  setEventColors: (type: string, colors: { light: string; dark: string }) =>
+    httpClient<CustomOptions>(profilePath(`/settings/options/event-colors/${type}`), { method: "PUT", body: JSON.stringify(colors) }),
+  resetEventColors: (type: string) =>
+    httpClient<CustomOptions>(profilePath(`/settings/options/event-colors/${type}`), { method: "DELETE" }),
 };
 
 export const customMeasuresApi = {

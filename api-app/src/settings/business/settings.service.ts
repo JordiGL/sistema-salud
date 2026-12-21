@@ -31,9 +31,11 @@ import {
 } from './custom-measures.js';
 import type { CustomMeasureRow } from '../persistence/custom-measure-row.js';
 import type { LabMeasuresPlan, LabResultInput } from './lab-measures.js';
+import { EVENT_TYPES } from '../../health/business/metric-options.js';
 import {
   MAX_PER_KIND,
   cleanColor,
+  cleanEventColors,
   cleanName,
   newOptionId,
   parseCustomOptions,
@@ -274,7 +276,7 @@ export class SettingsService {
   async addCustomOption(
     profileId: string,
     kind: OptionKind,
-    input: { name?: unknown; color?: unknown },
+    input: { name?: unknown; color?: unknown; darkColor?: unknown },
   ): Promise<CustomOption> {
     const options = await this.getCustomOptions(profileId);
     const name = cleanName(input.name);
@@ -286,10 +288,12 @@ export class SettingsService {
       throw new BadRequestException('OPTION_DUPLICATED');
     }
     const color = cleanColor(kind, input.color);
+    const darkColor = cleanColor(kind, input.darkColor);
     const option: CustomOption = {
       id: newOptionId(),
       name,
       ...(color ? { color } : {}),
+      ...(darkColor ? { darkColor } : {}),
       archived: false,
     };
     options[kind].push(option);
@@ -297,12 +301,43 @@ export class SettingsService {
     return option;
   }
 
+  /** Color propio (claro y oscuro) de un tipo de evento de serie. */
+  async setEventColors(
+    profileId: string,
+    type: string,
+    input: unknown,
+  ): Promise<CustomOptions> {
+    if (!(EVENT_TYPES as readonly string[]).includes(type)) {
+      throw new NotFoundException('OPTION_NOT_FOUND');
+    }
+    const options = await this.getCustomOptions(profileId);
+    options.eventColors[type] = cleanEventColors(input);
+    await this.repository.setValue(profileId, OPTIONS_KEY, options);
+    return options;
+  }
+
+  /** Vuelve al color de serie. */
+  async resetEventColors(
+    profileId: string,
+    type: string,
+  ): Promise<CustomOptions> {
+    const options = await this.getCustomOptions(profileId);
+    delete options.eventColors[type];
+    await this.repository.setValue(profileId, OPTIONS_KEY, options);
+    return options;
+  }
+
   /** Cambia nombre, color o si está archivada (archivar no borra: los registros la conservan). */
   async updateCustomOption(
     profileId: string,
     kind: OptionKind,
     id: string,
-    input: { name?: unknown; color?: unknown; archived?: unknown },
+    input: {
+      name?: unknown;
+      color?: unknown;
+      darkColor?: unknown;
+      archived?: unknown;
+    },
   ): Promise<CustomOption> {
     const options = await this.getCustomOptions(profileId);
     const option = options[kind].find((o) => o.id === id);
@@ -325,6 +360,11 @@ export class SettingsService {
       const color = cleanColor(kind, input.color);
       if (color) option.color = color;
       else delete option.color;
+    }
+    if (input.darkColor !== undefined) {
+      const darkColor = cleanColor(kind, input.darkColor);
+      if (darkColor) option.darkColor = darkColor;
+      else delete option.darkColor;
     }
     if (input.archived !== undefined) {
       if (typeof input.archived !== 'boolean') {

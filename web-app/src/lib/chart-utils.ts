@@ -1,4 +1,5 @@
 import { APP_TIME_ZONE } from '@/config/time';
+import { eventColorVar } from '@/lib/event-colors';
 import { toAppDateTime } from '@/lib/app-time';
 
 /** Convierte un campo opcional del registro en número, o null si no hay valor. */
@@ -122,20 +123,12 @@ export const MAX_DOTS = { mobile: 40, desktop: 200 };
 export const isDenseChart = (points: number, mobile: boolean) =>
   points > (mobile ? MAX_DOTS.mobile : MAX_DOTS.desktop);
 
-/** Color de un tipo de evento (variables --event-* de globals.css, claro y oscuro). */
-export const eventColor = (type?: string) => {
-  if (!type) return 'var(--chart-event)';
-  // Un tipo propio lleva el color que eligió el usuario (o el de los eventos sin más).
-  if (type.startsWith('custom:')) return customEventColors.get(type) ?? 'var(--chart-event)';
-  return `var(--event-${type}, var(--chart-event))`;
-};
-
-const customEventColors = new Map<string, string>();
-/** Colores de los tipos de evento propios del perfil abierto (los pone OptionsProvider). */
-export function setCustomEventColors(colors: Iterable<[string, string]>) {
-  customEventColors.clear();
-  for (const [id, color] of colors) customEventColors.set(id, color);
-}
+/**
+ * Color de un tipo de evento: la variable `--event-*`, que cambia con el tema. Las de serie
+ * están en globals.css y las elegidas por el perfil las pone OptionsProvider (event-colors.ts).
+ */
+export const eventColor = (type?: string) =>
+  type ? `var(${eventColorVar(type)}, var(--chart-event))` : 'var(--chart-event)';
 
 /** Posición (0 a 1) de un instante en el eje de fechas; con un solo instante, en el centro. */
 export const timePosition = (timestamp: number, start: number, end: number): number =>

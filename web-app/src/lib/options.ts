@@ -34,3 +34,12 @@ export const EVENT_TYPES = [
   'HOSPITALIZATION',
   'OTHER',
 ] as const;
+
+/**
+ * Tipos que ya no se ofrecen: con tipos propios, «Otro» no hace falta. Los eventos que ya lo
+ * llevan lo conservan (se ve su nombre y color y se pueden filtrar), pero no se elige.
+ */
+export const RETIRED_EVENT_TYPES: readonly string[] = ['OTHER'];
+
+/** Los tipos de serie que se pueden elegir. */
+export const OFFERED_EVENT_TYPES = EVENT_TYPES.filter((type) => !RETIRED_EVENT_TYPES.includes(type));

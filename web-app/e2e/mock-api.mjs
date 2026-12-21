@@ -158,10 +158,15 @@ createServer(async (req, res) => {
     return json(res, 200, list);
   }
   // Tipos de evento, contextos y lugares propios de cada perfil.
-  const optionsMatch = pathname.match(/^\/profiles\/([^/]+)\/settings\/options(?:\/(event|context|location)(?:\/([^/]+))?)?$/);
+  const optionsMatch = pathname.match(/^\/profiles\/([^/]+)\/settings\/options(?:\/(event|context|location|event-colors)(?:\/([^/]+))?)?$/);
   if (optionsMatch) {
     const [, id, kind, optionId] = optionsMatch;
-    const all = (customOptions[id] ??= { event: [], context: [], location: [] });
+    const all = (customOptions[id] ??= { event: [], context: [], location: [], eventColors: {} });
+    if (kind === 'event-colors') {
+      if (req.method === 'PUT') all.eventColors[optionId] = await readBody(req);
+      else delete all.eventColors[optionId];
+      return json(res, 200, all);
+    }
     if (req.method === 'POST' && kind) {
       const { name, color } = await readBody(req);
       const option = { id: `custom:${(all[kind].length + 1).toString(16).padStart(8, '0')}`, name, ...(color ? { color } : {}), archived: false };
