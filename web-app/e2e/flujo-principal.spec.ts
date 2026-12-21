@@ -987,6 +987,58 @@ test('colores de evento: un tipo de serie cambia en claro y en oscuro, y se rest
   expect(await color(true)).toBe('#a76df8');
 });
 
+test('gráficas: se quitan tipos de evento desde «Filtros y opciones» y desaparecen también de la leyenda', async ({ page }) => {
+  await login(page);
+  // Dos eventos de distinto tipo entre el registro de pulso y ahora.
+  await page.evaluate(async () => {
+    const day = 86400000;
+    for (const [type, ago] of [['CHEMOTHERAPY', 1.5], ['DOCTOR_VISIT', 1]] as const) {
+      await fetch('/api/backend/profiles/p1/metrics/events', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type, date: new Date(Date.now() - ago * day).toISOString() }) });
+    }
+    await fetch('/api/backend/profiles/p1/metrics', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ createdAt: new Date(Date.now() - 0.2 * day).toISOString(), pulse: 80 }) });
+  });
+  await page.goto('/es?seccion=pulso');
+  const legend = (name: string) => page.locator('span.uppercase').filter({ hasText: new RegExp(`^${name}$`) });
+  await expect(legend('Quimioterapia')).toBeVisible();
+  await expect(legend('Visita Médica')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Filtros y opciones' }).click();
+  await page.getByRole('button', { name: 'Quimioterapia', pressed: true }).click();
+  await expect(legend('Quimioterapia')).toHaveCount(0);
+  await expect(legend('Visita Médica')).toBeVisible();
+
+  // Se recuerda en el dispositivo.
+  await page.reload();
+  await expect(legend('Visita Médica')).toBeVisible();
+  await expect(legend('Quimioterapia')).toHaveCount(0);
+
+  // Se vuelve a poner.
+  await page.getByRole('button', { name: 'Filtros y opciones' }).click();
+  await page.getByRole('button', { name: 'Quimioterapia', pressed: false }).click();
+  await expect(legend('Quimioterapia')).toBeVisible();
+});
+
+test('gráficas: en el móvil «Filtros y opciones» abre una hoja y se cierra con «Hecho»', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await login(page);
+  await page.evaluate(async () => {
+    const day = 86400000;
+    await fetch('/api/backend/profiles/p1/metrics/events', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'CHEMOTHERAPY', date: new Date(Date.now() - 1 * day).toISOString() }) });
+    await fetch('/api/backend/profiles/p1/metrics', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ createdAt: new Date(Date.now() - 0.2 * day).toISOString(), pulse: 81 }) });
+  });
+  await page.goto('/es?seccion=pulso');
+  await page.getByRole('button', { name: 'Filtros y opciones' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Filtros y opciones' });
+  await expect(sheet).toBeVisible();
+  await expect(sheet.getByText('Momento del día')).toBeVisible();
+  await sheet.getByRole('button', { name: 'Quimioterapia', pressed: true }).click();
+  await sheet.getByRole('button', { name: 'Hecho' }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(page.locator('span.uppercase').filter({ hasText: /^Quimioterapia$/ })).toHaveCount(0);
+  // Se deja como estaba para las demás pruebas.
+  await page.evaluate(() => localStorage.removeItem('vitalai-hidden-event-types'));
+});
+
 test('medidas nuevas: se activa la glucosa, se apunta y sale en su pantalla', async ({ page }) => {
   await login(page);
   // Vienen desactivadas: ni campo ni pantalla.

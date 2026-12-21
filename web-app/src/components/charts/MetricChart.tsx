@@ -28,6 +28,16 @@ export type { ChartSeries, MetricChartConfig } from './chart-types';
 
 // La opción de las líneas de eventos se recuerda en el dispositivo, para todas las gráficas.
 const EVENT_LINES_KEY = 'vitalai-event-lines';
+// Los tipos de evento que se han quitado de las gráficas, también en el dispositivo.
+const HIDDEN_TYPES_KEY = 'vitalai-hidden-event-types';
+const readHiddenTypes = (): string[] => {
+  try {
+    const stored: unknown = JSON.parse((typeof window !== 'undefined' && localStorage.getItem(HIDDEN_TYPES_KEY)) || '[]');
+    return Array.isArray(stored) ? stored.filter((type): type is string => typeof type === 'string') : [];
+  } catch {
+    return [];
+  }
+};
 const readEventLines = () => typeof window !== 'undefined' && localStorage.getItem(EVENT_LINES_KEY) === '1';
 
 const LOSS_LINES = [{ key: 'lossWarning', level: 'warning' }, { key: 'lossDanger', level: 'danger' }] as const;
@@ -54,7 +64,16 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
     combinedData, referenceLines, weightRule,
   } = useChartData(config, initialData, events);
 
-  const eventTypes = Array.from(new Set(chartEvents.map(e => e.type)));
+  // Los tipos que hay en el periodo; los quitados no se dibujan ni salen en la leyenda.
+  const [hiddenTypes, setHiddenTypes] = useState(readHiddenTypes);
+  const allTypes = Array.from(new Set(chartEvents.map(e => e.type)));
+  const shownEvents = useMemo(() => chartEvents.filter(e => !hiddenTypes.includes(e.type)), [chartEvents, hiddenTypes]);
+  const eventTypes = Array.from(new Set(shownEvents.map(e => e.type)));
+  const setTypeShown = (type: string, shown: boolean) => {
+    const next = shown ? hiddenTypes.filter(h => h !== type) : [...hiddenTypes, type];
+    setHiddenTypes(next);
+    localStorage.setItem(HIDDEN_TYPES_KEY, JSON.stringify(next));
+  };
   const isMobile = useIsMobile();
   const dense = isDenseChart(combinedData.length, isMobile);
   // Con muchos registros, la línea es la media de esos días y cada medición, un punto suelto.
@@ -127,10 +146,17 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
           renderFilterValue={renderFilterValue}
           filters={filters}
           options={
-            chartEvents.length > 0
+            shownEvents.length > 0
               ? [{ key: 'eventLines', label: tCharts('eventLines'), checked: showLines, onChange: toggleLines }]
               : []
           }
+          eventTypes={allTypes.map(type => ({
+            type,
+            label: getEventLabel(type),
+            color: eventColor(type),
+            shown: !hiddenTypes.includes(type),
+            onChange: shown => setTypeShown(type, shown),
+          }))}
         />
 
         <CardContent>
@@ -143,7 +169,7 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
             <div className={`flex flex-col gap-4 ${loading ? 'opacity-50' : 'opacity-100'} transition-opacity duration-300`}>
               {/* Leyenda de eventos. En móvil, la barra del registro señalado ocupa este sitio, y la
                   altura se reserva aunque no haya eventos para que la gráfica no salte. */}
-              <div className={isMobile ? 'relative min-h-12' : chartEvents.length > 0 ? '' : 'hidden'}>
+              <div className={isMobile ? 'relative min-h-12' : eventTypes.length > 0 ? '' : 'hidden'}>
                 <div className="flex flex-wrap gap-x-3 gap-y-1 px-2">
                   {eventTypes.map(type => (
                     <div key={type} className="flex items-center gap-1.5">
@@ -156,9 +182,9 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
               </div>
 
               <div className="flex-1 min-w-0">
-                {chartEvents.length > 0 && combinedData.length > 0 && (
+                {shownEvents.length > 0 && combinedData.length > 0 && (
                   <EventStrip
-                    events={chartEvents}
+                    events={shownEvents}
                     start={combinedData[0].timestamp}
                     end={combinedData[combinedData.length - 1].timestamp}
                     activeDays={activeDays}
@@ -270,7 +296,7 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
                       />
                     ))}
 
-                    {groupByDay(chartEvents)
+                    {groupByDay(shownEvents)
                       .filter(group => showLines || activeDays.includes(group.day))
                       .flatMap(({ day, timestamp, events: dayEvents }) =>
                         // Varios el mismo día: una sola línea con los trazos alternando sus colores.

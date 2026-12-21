@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { CardHeader } from '@/components/ui/card';
 import { Segmented } from '@/components/ui/segmented';
-import { ChartFilters, ContextSelect, TimeOfDayTabs, type ChartOption, type PanelFilters } from './ChartFilters';
+import { ChartFilters, ContextSelect, TimeOfDayTabs, type ChartEventType, type ChartOption, type PanelFilters } from './ChartFilters';
 import type { DateRange } from './chart-types';
 
 const PERIODS: { value: DateRange; labelKey: string }[] = [
@@ -19,11 +19,13 @@ export function ChartHeader({
   renderFilterValue,
   filters,
   options,
+  eventTypes,
 }: {
   byContext: boolean;
   renderFilterValue: (value: string) => string;
   filters: PanelFilters & { dateRange: DateRange; setDateRange: (value: DateRange) => void };
   options: ChartOption[];
+  eventTypes?: ChartEventType[];
 }) {
   const tFilter = useTranslations('Filters');
 
@@ -46,7 +48,7 @@ export function ChartHeader({
           className="hidden w-auto min-w-[11rem] shrink-0 @min-[48rem]/chart:flex"
         />
         <div className="ml-auto">
-          <ChartFilters filters={filters} byContext={byContext} renderFilterValue={renderFilterValue} options={options} />
+          <ChartFilters filters={filters} byContext={byContext} renderFilterValue={renderFilterValue} options={options} eventTypes={eventTypes} />
         </div>
       </div>
     </CardHeader>

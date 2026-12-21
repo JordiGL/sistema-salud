@@ -59,6 +59,7 @@
     "timeOfDay": "Moment del dia",
     "inChart": "Al gràfic",
     "reset": "Restableix",
+    "eventTypes": "Tipus d'esdeveniment",
     "eventLines": "Línies d'esdeveniments",
     "lossWarning": "Avís en {direction, select, up {pujar} other {baixar}} més d’un {pct} %",
     "lossDanger": "Alerta en {direction, select, up {pujar} other {baixar}} més d’un {pct} %",

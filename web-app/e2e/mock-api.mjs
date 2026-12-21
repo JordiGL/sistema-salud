@@ -303,6 +303,12 @@ createServer(async (req, res) => {
     return json(res, 204);
   }
 
+  if (req.method === 'POST' && pathname === `${P}/metrics/events`) {
+    const body = await readBody(req);
+    const event = { id: `e${nextId++}`, createdAt: new Date().toISOString(), ...body };
+    events.push(event);
+    return json(res, 201, event);
+  }
   if (req.method === 'GET' && pathname === `${P}/metrics/events`) return json(res, 200, events);
 
   // Sin umbrales guardados: la web usa los de por defecto.
