@@ -165,7 +165,8 @@ function preparePayload(data: MetricInput): Record<string, string | number | Rec
 // --- MÉTODOS PÚBLICOS ---
 
 export const metricApi = {
-  getAll: async (filters?: MetricsFilters) => {
+  /** Sin profileId, en el perfil actual. */
+  getAll: async (filters?: MetricsFilters, profileId?: string) => {
     const params = new URLSearchParams();
     if (filters?.deviceDays) params.append("deviceDays", String(filters.deviceDays));
     if (filters?.range) params.append("range", filters.range);
@@ -175,7 +176,7 @@ export const metricApi = {
       params.append("location", filters.location);
 
     const data = await httpClient<Metric[]>(
-      `${profilePath("/metrics")}?${params.toString()}`,
+      `${profilePath("/metrics", profileId)}?${params.toString()}`,
       { cache: "no-store" }
     );
 
@@ -200,12 +201,12 @@ export const metricApi = {
 
   // --- HEALTH EVENTS ---
 
-  getEvents: async (filters?: MetricsFilters) => {
+  getEvents: async (filters?: MetricsFilters, profileId?: string) => {
     const params = new URLSearchParams();
     if (filters?.range) params.append("range", filters.range);
 
     return await httpClient<HealthEvent[]>(
-      `${profilePath("/metrics/events")}?${params.toString()}`,
+      `${profilePath("/metrics/events", profileId)}?${params.toString()}`,
       { cache: "no-store" }
     );
   },
@@ -226,6 +227,18 @@ export const metricApi = {
     }),
 };
 
+
+/** Un resultado de un análisis: de una medida que ya existe, o de una que se crea al guardarlo. */
+export type LabResultInput = { value: number } & ({ key: ProfileMeasure } | { measure: NewCustomMeasure });
+
+export const labResultsApi = {
+  /** Guarda un análisis ya repasado: medidas nuevas, registro y evento, o todo o nada. */
+  save: (profileId: string, data: { takenAt: string; results: LabResultInput[]; event: boolean; clientId?: string }) =>
+    httpClient<{ metric: Metric; event: HealthEvent | null; customMeasures: CustomMeasure[] }>(profilePath("/lab-results", profileId), {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+};
 
 /** Dispositivo con huella de la propia cuenta. */
 export interface Passkey {

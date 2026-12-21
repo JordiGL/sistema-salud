@@ -10,6 +10,7 @@
     "test": "node scripts/vitest.mjs run",
     "test:watch": "node scripts/vitest.mjs",
     "typecheck": "tsc --noEmit",
+    "analisis": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/leer-analisis.mjs",
     "sync:permissions": "node scripts/sync-permissions.mjs",
     "test:e2e": "playwright test"
   },
@@ -28,6 +29,7 @@
     "lucide-react": "^1.83.0",
     "next": "16.4.6",
     "next-intl": "^4.7.0",
+    "pdfjs-dist": "^6.5.438",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-hook-form": "^7.71.1",

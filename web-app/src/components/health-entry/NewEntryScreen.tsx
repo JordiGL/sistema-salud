@@ -1,17 +1,23 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
-import { Activity, Calendar, ChevronDown, Ruler, Droplets, Heart, Plus, Scale, TestTube, type LucideIcon } from 'lucide-react';
+import { Activity, Calendar, ChevronDown, Ruler, Droplets, FileText, Heart, Plus, Scale, TestTube, type LucideIcon } from 'lucide-react';
 import { useMeasures } from '@/components/measures-provider';
 import { useCurrentProfile, useProfiles } from '@/components/profiles/profile-context';
 import { EXTRA_ICONS } from '@/components/extra-measure-icons';
 import { useMeasureName } from '@/hooks/useMeasureName';
 import type { ProfileMeasure } from '@/lib/measures';
 import type { DataChange } from '@/types/metrics';
+import type { LabReport } from '@/lib/lab/parse';
 import { Collapse } from '@/components/ui/collapse';
 import { MetricEntryForm } from './MetricEntryForm';
 import { EventEntryForm } from './EventEntryForm';
+import { PickLabPdf } from '@/components/lab-import/PickLabPdf';
+
+// Con su catálogo de pruebas: solo se descarga al subir un análisis.
+const LabReview = dynamic(() => import('@/components/lab-import/LabReview').then((m) => m.LabReview), { ssr: false });
 
 type Choice = ProfileMeasure;
 
@@ -44,9 +50,15 @@ function initialChoice(profileId: string | undefined, available: readonly Choice
 /**
  * Pantalla «Nuevo registro»: primero se elige qué se apunta (una o varias medidas, y/o un
  * evento) y solo salen los campos de lo elegido. Fecha, contexto, lugar y notas, debajo.
+ * También se puede subir el PDF de un análisis, que se repasa en su propia pantalla.
  */
-export function NewEntryScreen({ onSaved }: { onSaved: (change?: DataChange) => void }) {
+export function NewEntryScreen({ onSaved, onDirtyChange }: {
+  onSaved: (...changes: (DataChange | undefined)[]) => void;
+  /** Hay un análisis a medio repasar que se perdería al salir. */
+  onDirtyChange?: (dirty: boolean) => void;
+}) {
   const t = useTranslations('NewEntry');
+  const tLab = useTranslations('LabImport');
   const measures = useMeasures();
   const measureName = useMeasureName();
   const profile = useCurrentProfile();
@@ -76,9 +88,14 @@ export function NewEntryScreen({ onSaved }: { onSaved: (change?: DataChange) => 
   const label = (choice: Choice) => measureName(choice);
   const [measuresOpen, setMeasuresOpen] = useState(true);
   const [eventOpen, setEventOpen] = useState(false);
+  const [labOpen, setLabOpen] = useState(false);
+  const [report, setReport] = useState<LabReport | null>(null);
 
   return (
-    <div className="animate-in fade-in space-y-4 duration-200">
+    <>
+    {report && <LabReview report={report} onClose={() => setReport(null)} onSaved={onSaved} onDirtyChange={onDirtyChange} />}
+    {/* Escondido y no quitado: al volver del repaso sigue lo que se hubiera escrito. */}
+    <div hidden={report !== null} className="animate-in fade-in space-y-4 duration-200">
       <Section
         id="new-entry-measures"
         icon={<Plus size={18} aria-hidden />}
@@ -139,7 +156,18 @@ export function NewEntryScreen({ onSaved }: { onSaved: (change?: DataChange) => 
           <EventEntryForm onSuccess={onSaved} />
         </div>
       </Section>
+
+      <Section
+        id="new-entry-lab"
+        icon={<FileText size={18} aria-hidden />}
+        title={tLab('section')}
+        open={labOpen}
+        onToggle={() => setLabOpen(!labOpen)}
+      >
+        <PickLabPdf onRead={setReport} />
+      </Section>
     </div>
+    </>
   );
 }
 

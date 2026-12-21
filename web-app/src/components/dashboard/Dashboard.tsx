@@ -30,7 +30,7 @@ import { NEW_ENTRY_PARAM, SECTION_PARAM, SETTINGS_TAB_PARAM, parseSection, secti
 const APP_ENTRY = 'vitalaiScreen';
 import { clearSessionData } from '@/lib/clear-session-data';
 import { useOfflineSync } from '@/hooks/useOfflineSync';
-import { WifiOff, CloudUpload, Search, UserRound, ChevronsUpDown, SlidersHorizontal, Plus } from 'lucide-react';
+import { FileText, WifiOff, CloudUpload, Search, UserRound, ChevronsUpDown, SlidersHorizontal, Plus } from 'lucide-react';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import type { Metric, HealthEvent, DataChange } from '@/types/metrics';
 import { ExportButtons } from '@/components/health-history/ExportButtons';
@@ -140,14 +140,14 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
   // Pantalla en la que se estaba antes de abrir Umbrales, para volver al pulsar otra vez.
   const [previousTab, setPreviousTab] = useState<DashboardTab>('history');
 
-  // Cambios sin guardar en Umbrales: se pide confirmación antes de salir de esa pantalla.
-  const [thresholdsDirty, setThresholdsDirty] = useState(false);
+  // Cambios sin guardar en la pantalla abierta: los umbrales, o un análisis a medio repasar.
+  const [unsaved, setUnsaved] = useState(false);
 
-  // Salir de Ajustes con umbrales sin guardar: se pregunta antes (con los botones o con «atrás»).
+  // Salir con cambios sin guardar: se pregunta antes (con los botones o con «atrás»).
   const [leaving, setLeaving] = useState<{ tab: DashboardTab; back: boolean } | null>(null);
-  const latest = useRef({ activeTab, thresholdsDirty });
+  const latest = useRef({ activeTab, unsaved });
   useEffect(() => {
-    latest.current = { activeTab, thresholdsDirty };
+    latest.current = { activeTab, unsaved };
   });
   // Los «popstate» que provoca la propia pantalla al deshacer un «atrás».
   const ignorePop = useRef(0);
@@ -156,19 +156,19 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
     if (!leaving) return;
     const { tab, back } = leaving;
     setLeaving(null);
-    setThresholdsDirty(false);
-    latest.current.thresholdsDirty = false;
+    setUnsaved(false);
+    latest.current.unsaved = false;
     if (back) window.history.back();
     else changeTab(tab, true);
   };
 
   const changeTab = (tab: DashboardTab, discardChanges = false) => {
-    if (activeTab === 'settings' && thresholdsDirty && !discardChanges && tab !== 'settings') {
+    if (unsaved && !discardChanges && tab !== activeTab) {
       setLeaving({ tab, back: false });
       return;
     }
     if (tab === 'settings' && activeTab === 'settings') {
-      if (thresholdsDirty && !discardChanges) {
+      if (unsaved && !discardChanges) {
         setLeaving({ tab: previousTab, back: false });
         return;
       }
@@ -218,8 +218,8 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
         window.history.replaceState(window.history.state, '', url.pathname + url.search);
       }
       const target = guard(parseSection(value, chartMeasures, modules));
-      const { activeTab: current, thresholdsDirty: dirty } = latest.current;
-      if (current === 'settings' && dirty && target !== 'settings') {
+      const { activeTab: current, unsaved: dirty } = latest.current;
+      if (dirty && target !== current) {
         // «Atrás» no se puede impedir: se deshace y se pregunta.
         ignorePop.current += 1;
         window.history.forward();
@@ -499,11 +499,17 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
 
           {/* --- NUEVO REGISTRO (un lector no añade registros) --- */}
           {activeTab === 'new' && canEdit && (
-            <NewEntryScreen onSaved={(change) => { addRecord(change); showTab('history', true); }} />
+            <NewEntryScreen
+              onSaved={(...changes) => {
+                for (const change of changes) addRecord(change);
+                showTab('history', true);
+              }}
+              onDirtyChange={setUnsaved}
+            />
           )}
 
           {/* --- CONTENIDO --- */}
-          <div className="min-h-[500px]">
+          <div className={activeTab === 'new' ? 'hidden' : 'min-h-[500px]'}>
 
               <div hidden={activeTab !== 'history'}>
 
@@ -587,7 +593,7 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
                 </div>
               </div>
 
-            {activeTab === 'settings' && <SettingsScreen onDirtyChange={setThresholdsDirty} initialTab={settingsTab} />}
+            {activeTab === 'settings' && <SettingsScreen onDirtyChange={setUnsaved} initialTab={settingsTab} />}
 
             {activeTab !== 'history' && activeTab !== 'settings' && activeTab !== 'new' && (
               <>
@@ -602,11 +608,11 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
     <ConfirmDialog
       open={leaving !== null}
       closeOnBack={false}
-      icon={<SlidersHorizontal size={22} />}
-      title={t('Thresholds.unsavedTitle')}
-      description={t('Thresholds.unsavedConfirm')}
-      confirmLabel={t('Thresholds.unsavedLeave')}
-      cancelLabel={t('Thresholds.unsavedStay')}
+      icon={activeTab === 'new' ? <FileText size={22} /> : <SlidersHorizontal size={22} />}
+      title={t(activeTab === 'new' ? 'LabImport.leaveTitle' : 'Thresholds.unsavedTitle')}
+      description={t(activeTab === 'new' ? 'LabImport.leaveText' : 'Thresholds.unsavedConfirm')}
+      confirmLabel={t(activeTab === 'new' ? 'LabImport.leave' : 'Thresholds.unsavedLeave')}
+      cancelLabel={t(activeTab === 'new' ? 'LabImport.stay' : 'Thresholds.unsavedStay')}
       destructive
       onConfirm={confirmLeave}
       onCancel={() => setLeaving(null)}

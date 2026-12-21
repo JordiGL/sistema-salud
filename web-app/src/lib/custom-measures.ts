@@ -22,7 +22,7 @@ export interface CustomMeasure extends ExtraLevels {
   archived: boolean;
 }
 
-export const MAX_CUSTOM_MEASURES = 20;
+export const MAX_CUSTOM_MEASURES = 40;
 
 export const isCustomKey = (value: unknown): value is CustomKey => typeof value === 'string' && value.startsWith('custom:');
 

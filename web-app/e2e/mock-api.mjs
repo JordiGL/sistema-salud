@@ -273,6 +273,24 @@ createServer(async (req, res) => {
     return json(res, 201, metric);
   }
 
+  // Un análisis ya repasado: medidas nuevas, registro y evento de una vez.
+  if (req.method === 'POST' && pathname === `${P}/lab-results`) {
+    const { takenAt, results, event, clientId } = await readBody(req);
+    const own = (customMeasures[PROFILE.id] ??= []);
+    const metric = { id: clientId ?? `m${nextId++}`, createdAt: takenAt, source: 'document', values: {} };
+    for (const { key, measure, value } of results) {
+      if (measure) own.push({ ...measure, key: `custom:${(own.length + 1).toString(16).padStart(8, '0')}`, archived: false });
+      const id = measure ? own.at(-1).key : key;
+      if (id === 'ca125') metric.ca125 = value;
+      else metric.values[id] = value;
+      measures[PROFILE.id] = [...new Set([...(measures[PROFILE.id] ?? DEFAULT_MEASURES), id])];
+    }
+    metrics.push(metric);
+    const saved = event ? { id: `e${nextId++}`, type: 'BLOOD_TEST', date: takenAt, createdAt: takenAt } : null;
+    if (saved) events.push(saved);
+    return json(res, 201, { metric, event: saved, customMeasures: own });
+  }
+
   if (req.method === 'DELETE' && pathname.startsWith(`${P}/metrics/`)) {
     const index = metrics.findIndex((m) => m.id === pathname.split('/').pop());
     if (index < 0) return json(res, 404, { message: 'Not found' });

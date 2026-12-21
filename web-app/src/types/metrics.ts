@@ -15,8 +15,8 @@ export interface CreateMetricDto {
     ca125?: number;
     /** Medidas de serie nuevas (glucosa, temperatura…): `{ glucose: 104 }`. */
     values?: Partial<Record<ExtraMeasure | CustomKey, number>>;
-    /** «bluetooth»: medida con un aparato desde la app. Sin indicar, a mano. */
-    source?: 'manual' | 'bluetooth' | 'device';
+    /** «bluetooth»: medida con un aparato desde la app. Sin indicar, a mano. «document»: leída del PDF de un análisis. */
+    source?: 'manual' | 'bluetooth' | 'device' | 'document';
     sourceName?: string | null;
 }
 

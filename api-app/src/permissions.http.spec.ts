@@ -10,6 +10,8 @@ import { configureApp } from './app.setup.js';
 import { PrismaService } from './database/persistence/prisma.service.js';
 import { HealthRepository } from './health/persistence/health.repository.js';
 import { memoryHealthRepository } from './health/persistence/memory-health.repository.js';
+import { LabResultsRepository } from './health/persistence/lab-results.repository.js';
+import { memoryLabResultsRepository } from './health/persistence/memory-lab-results.repository.js';
 import { UserRepository } from './auth/persistence/user.repository.js';
 import { memoryUserRepository } from './auth/persistence/memory-user.repository.js';
 import { ProfileRepository } from './profiles/persistence/profile.repository.js';
@@ -50,11 +52,15 @@ describe('permisos por ruta', () => {
   beforeAll(async () => {
     vi.stubEnv('JWT_SECRET', 'secreto-de-prueba');
     vi.stubEnv('VAPID_PRIVATE_KEY', '');
+    const health = memoryHealthRepository();
+    const settings = memorySettingsRepository();
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(PrismaService)
       .useValue({ $disconnect: () => Promise.resolve() })
       .overrideProvider(HealthRepository)
-      .useValue(memoryHealthRepository())
+      .useValue(health)
+      .overrideProvider(LabResultsRepository)
+      .useValue(memoryLabResultsRepository(health, settings))
       .overrideProvider(UserRepository)
       .useValue(
         memoryUserRepository(
@@ -73,7 +79,7 @@ describe('permisos por ruta', () => {
       .overrideProvider(PasskeyRepository)
       .useValue(memoryPasskeyRepository())
       .overrideProvider(SettingsRepository)
-      .useValue(memorySettingsRepository())
+      .useValue(settings)
       .overrideProvider(DeviceRepository)
       .useValue(memoryDeviceRepository())
       .overrideProvider(PushSubscriptionRepository)
@@ -145,6 +151,19 @@ describe('permisos por ruta', () => {
     [
       WRITERS,
       ['crear medición', 'post', (c) => `${c.base}/metrics`, { pulse: 71 }],
+    ],
+    [
+      WRITERS,
+      [
+        'subir un análisis',
+        'post',
+        (c) => `${c.base}/lab-results`,
+        {
+          takenAt: '2026-02-03T06:45:00.000Z',
+          event: true,
+          results: [{ key: 'ca125', value: 14 }],
+        },
+      ],
     ],
     [
       WRITERS,

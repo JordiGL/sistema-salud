@@ -19,7 +19,7 @@ import { MAX_NAME } from './custom-options.js';
 export { MEASURE_GROUPS, type CustomMeasure, type MeasureGroup };
 
 export const CUSTOM_MEASURE_PREFIX = 'custom:';
-export const MAX_CUSTOM_MEASURES = 20;
+export const MAX_CUSTOM_MEASURES = 40;
 const MAX_UNIT = 12;
 
 export const isCustomKey = (value: unknown): value is string =>

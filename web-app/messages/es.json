@@ -170,7 +170,8 @@
     "sources": {
       "manual": "Manual",
       "bluetooth": "Bluetooth",
-      "device": "Base"
+      "device": "Base",
+      "document": "Análisis en PDF"
     },
     "date": "Fecha",
     "context": "Contexto",
@@ -276,7 +277,11 @@
     "alertType": "Tipo de aviso",
     "chooseType": "Elige uno",
     "noType": "Elige el tipo",
-    "types": {"range": "Mayor o menor", "trend": "Tendencia", "both": "Los dos"},
+    "types": {
+      "range": "Mayor o menor",
+      "trend": "Tendencia",
+      "both": "Los dos"
+    },
     "direction": "Sube o baja",
     "up": "Si sube",
     "down": "Si baja",
@@ -385,6 +390,118 @@
     "whatHint": "Marca una o varias: un registro es un momento, con todo lo que mediste a la vez.",
     "event": "Evento",
     "nothing": "Marca algo para apuntarlo."
+  },
+  "LabImport": {
+    "section": "Subir un análisis",
+    "pickHint": "Elige el PDF que te da el laboratorio. Se lee en este dispositivo: no se sube ni se guarda. Después repasas los resultados y eliges cuáles apuntar.",
+    "pick": "Elegir PDF",
+    "reading": "Leyendo…",
+    "passwordTitle": "El PDF tiene contraseña",
+    "password": "Contraseña del PDF",
+    "wrongPassword": "Esa contraseña no lo abre.",
+    "open": "Abrir",
+    "cancel": "Cancelar",
+    "problems": {
+      "TOO_BIG": "El archivo pesa más de 10 MB. Prueba con el PDF que te da el laboratorio.",
+      "TOO_LONG": "El PDF tiene más de 20 páginas. Prueba con uno que solo lleve el análisis.",
+      "PASSWORD": "El PDF tiene contraseña.",
+      "NOT_A_PDF": "No se ha podido abrir: no es un PDF, o está dañado.",
+      "NO_TEXT": "Este PDF es una imagen y no se puede leer. Puedes apuntar los valores a mano, en «Medición».",
+      "NO_RESULTS": "No se ha encontrado ningún resultado. Puede que este laboratorio use otro formato. Puedes apuntar los valores a mano, en «Medición».",
+      "NOT_LOADED": "No se ha podido cargar el lector de PDF. Comprueba la conexión y vuelve a probar."
+    },
+    "title": "Repasar el análisis",
+    "subtitle": "{count, plural, one {# resultado leído} other {# resultados leídos}}. Solo se guarda lo que marques.",
+    "back": "Volver sin guardar",
+    "whoWhen": "Para quién y cuándo",
+    "when": "Cuándo",
+    "profile": "Perfil",
+    "date": "Fecha de la muestra",
+    "time": "Hora",
+    "dateNotes": {
+      "none": "El PDF no dice cuándo se tomó la muestra. Ponlo tú.",
+      "received": "El PDF no dice cuándo se tomó la muestra. Se ha puesto cuándo llegó al laboratorio: compruébalo.",
+      "noTime": "El PDF no dice la hora. Si no la pones, se apunta a las 00:00.",
+      "several": "El PDF trae varias fechas ({dates}). Pon la de la muestra."
+    },
+    "dateFuture": "Esa fecha aún no ha llegado.",
+    "patient": "En el PDF pone:",
+    "addEvent": "Apuntar también el evento «Analítica»",
+    "hasEvent": "Ese día ya tiene apuntado el evento «Analítica».",
+    "comparing": "Comparando con lo que ya tienes…",
+    "notLoaded": "Sin conexión: puedes repasarlo, pero para guardar hace falta comparar con lo que ya tienes. Lo repasado no se pierde.",
+    "retry": "Reintentar",
+    "carried": "Las que ya llevas",
+    "fresh": "Nuevas",
+    "freshHint": "Marca las que quieras empezar a llevar.",
+    "sections": {
+      "blood": "Hematología",
+      "chemistry": "Bioquímica",
+      "lipids": "Lípidos",
+      "vitamins": "Hierro y vitaminas",
+      "markers": "Hormonas y marcadores"
+    },
+    "inPdf": "En el PDF: {line}",
+    "low": "Bajo, mín. {limit}",
+    "high": "Alto, máx. {limit}",
+    "range": {
+      "both": "Rango {min} – {max}",
+      "min": "Rango: desde {min}",
+      "max": "Rango: hasta {max}"
+    },
+    "warns": {
+      "both": "Avisará fuera de {min} – {max}.",
+      "min": "Avisará por debajo de {min}.",
+      "max": "Avisará por encima de {max}."
+    },
+    "doubts": {
+      "separator": "¿Es {value} o {thousands}? Compruébalo en el PDF.",
+      "range-mismatch": "No cuadra con lo que señala el laboratorio. Compruébalo en el PDF.",
+      "repeated": "Sale dos veces en el PDF con valores distintos. Compruébalo."
+    },
+    "alreadySaved": "Ya apuntado ese día: {value} {unit}",
+    "locked": "No está activada en este perfil, y solo puede activarla su propietario.",
+    "willEnable": "Se activará en el perfil.",
+    "willRestore": "La tenías archivada: se recupera, con sus avisos.",
+    "willCreate": "Se añadirá a tus medidas.",
+    "noWarnings": "Sin avisos.",
+    "change": "Cambiar",
+    "done": "Listo",
+    "changeWarnings": "Cambiar los avisos de {name}",
+    "warnBelow": "Si es menor que",
+    "warnAbove": "Si es mayor que",
+    "rowErrors": {
+      "empty": "Escribe el valor o quita la marca.",
+      "tooLow": "Demasiado bajo: el mínimo posible es {min}.",
+      "tooHigh": "Demasiado alto: el máximo posible es {max}.",
+      "warnings": "En los avisos, el mínimo no puede superar al máximo."
+    },
+    "skippedTitle": "No importado",
+    "skipped": {
+      "empty": "Sin resultado: el laboratorio no puso ninguno.",
+      "inexact": "«{raw}» no es un número exacto.",
+      "text": "No es un número.",
+      "unknown": "Vitalai aún no reconoce esta prueba.",
+      "notBlood": "No es de sangre.",
+      "unit": "Está en una unidad que no se sabe convertir a la de tu medida.",
+      "repeated": "Repetido en el mismo PDF."
+    },
+    "limit": "{count, plural, one {Te pasas en # medida} other {Te pasas en # medidas}} del máximo por perfil. Desmarca alguna nueva.",
+    "save": "{count, plural, =0 {Guardar} one {Guardar # resultado} other {Guardar # resultados}}",
+    "saved": "{count, plural, one {# resultado guardado} other {# resultados guardados}}",
+    "errors": {
+      "CHECK": "Falta corregir algo de lo que has marcado.",
+      "OFFLINE": "Sin conexión: no se ha guardado. Lo repasado sigue aquí.",
+      "MEASURE_LIMIT": "No caben tantas medidas nuevas en este perfil. No se ha guardado nada.",
+      "MEASURE_DUPLICATED": "Una de las medidas ya existe. Se ha vuelto a comparar: revísalo y guarda otra vez.",
+      "OWNER_ONLY": "Una de las medidas solo puede activarla el propietario. No se ha guardado nada.",
+      "DATE_IN_FUTURE": "La fecha de la muestra aún no ha llegado.",
+      "GENERIC": "No se ha podido guardar. No se ha guardado nada: inténtalo de nuevo."
+    },
+    "leaveTitle": "¿Salir sin guardar?",
+    "leaveText": "Se perderá lo que has repasado de este análisis.",
+    "leave": "Salir",
+    "stay": "Seguir"
   },
   "OptionLists": {
     "intro": "Añade tus propios tipos de evento, contextos y lugares. Salen en los desplegables junto a los de siempre. Si ya no los quieres, archívalos: dejan de ofrecerse, pero los registros que los usan los conservan.",

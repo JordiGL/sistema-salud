@@ -38,6 +38,9 @@ export interface SubscribeInput {
  * Notificaciones push. Necesita las variables VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY
  * y VAPID_SUBJECT; sin ellas, las notificaciones quedan desactivadas.
  */
+/** Con más días, un registro ya no avisa. */
+const MAX_ALERT_AGE_MS = 7 * 86_400_000;
+
 @Injectable()
 export class NotificationsService {
   private readonly logger = new Logger(NotificationsService.name);
@@ -131,6 +134,9 @@ export class NotificationsService {
    * perfil; `loadAll` carga sus registros, solo si el nuevo lleva peso o CA125 (dependen de
    * los anteriores) y hay alguien suscrito. Devuelve si había a quién avisar. Nunca lanza:
    * un fallo aquí no debe impedir guardar el registro.
+   *
+   * Un registro de hace más de una semana no avisa: al subir un análisis antiguo, o al apuntar
+   * algo pasado, llegaría a toda la familia como si fuera de hoy.
    */
   async notifyNewMetric(
     profileId: string,
@@ -139,6 +145,9 @@ export class NotificationsService {
   ): Promise<boolean> {
     try {
       if (!this.ensureConfigured()) return false;
+      if (Date.now() - +new Date(metric.createdAt) > MAX_ALERT_AGE_MS) {
+        return false;
+      }
       const subscriptions = await this.repository.findForProfile(
         profileId,
         'alerts',

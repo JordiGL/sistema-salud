@@ -67,6 +67,13 @@ Mediciones (tensión, pulso, oxígeno, CA-125, peso y, si se activan, glucosa, H
 
 Si una medición se toma con un aparato Bluetooth (MEJORAS-21), se guarda junto a ella que vino de un aparato y **el nombre con el que se anuncia** (por ejemplo, «H6M 123»), no su identificador Bluetooth. Los datos van del aparato a la app y de la app a la API, sin pasar por la app ni la nube del fabricante.
 
+## Subir un análisis en PDF
+
+- **El PDF se lee en tu dispositivo.** No se sube, no se guarda y no lo ve ningún servicio externo.
+- **El nombre que pone en el PDF** se enseña al repasar, para comprobar que es de la persona correcta. No se guarda, ni tampoco el nombre del archivo ni los demás datos personales.
+- **Solo se envía lo que marcas**: los valores, la fecha y la hora, y las medidas nuevas que elijas, con su unidad y sus avisos. Lo demás se olvida al salir de la pantalla.
+- El registro queda señalado como venido de un análisis, con los mismos permisos que el resto.
+
 ## La base en casa
 
 Una base (MEJORAS-11) envía mediciones a **un solo perfil** con su propio token, no con tu contraseña. Con él solo puede enviar mediciones y leer los umbrales, las medidas y las opciones de vigilancia de ese perfil: **no puede leer el historial**, ni borrar nada, ni ver otros perfiles. Del token solo se guarda su huella (hash). Si se pierde la base, se revoca y deja de valer al momento. Se guardan también el nombre que le pongas, cuándo se conectó por última vez y la batería de la banda. Para poder elegirla en la web, la base envía además el nombre, la dirección Bluetooth y el tipo de los aparatos de salud que ve cerca (bandas de pulso, tensiómetros, pulsioxímetros, básculas, glucómetros y termómetros; ni móviles ni auriculares); de esa lista se guarda solo la última, además de los aparatos que se hayan añadido. Para cambiar su wifi, la base abre durante unos minutos una red propia sin contraseña, protegida por un código de la base que ven solo propietarios y editores; la contraseña de la wifi nueva se guarda solo en la Raspberry, nunca en Vitalai.

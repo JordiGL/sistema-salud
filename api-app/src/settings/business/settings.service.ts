@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   Logger,
   NotFoundException,
@@ -11,6 +12,7 @@ import {
   parseThresholds,
 } from './thresholds.js';
 import {
+  ALL_MEASURES,
   DEFAULT_MEASURES,
   MEASURES_KEY,
   parseMeasures,
@@ -25,7 +27,10 @@ import {
   parseCustomMeasureChanges,
   toCustomMeasure,
   type CustomMeasure,
+  type CustomMeasureInput,
 } from './custom-measures.js';
+import type { CustomMeasureRow } from '../persistence/custom-measure-row.js';
+import type { LabMeasuresPlan, LabResultInput } from './lab-measures.js';
 import {
   MAX_PER_KIND,
   cleanColor,
@@ -40,6 +45,23 @@ import {
 const THRESHOLDS_KEY = 'clinical_thresholds';
 const OPTIONS_KEY = 'custom_options';
 const sameName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+
+/** La fila de una medida propia nueva. */
+const newMeasureRow = (data: CustomMeasureInput): CustomMeasureRow => ({
+  id: newCustomMeasureId(),
+  name: data.name,
+  unit: data.unit,
+  decimals: data.decimals,
+  min: data.min,
+  max: data.max,
+  warningMin: data.warning.min,
+  warningMax: data.warning.max,
+  dangerMin: data.danger.min,
+  dangerMax: data.danger.max,
+  group: data.group,
+  archived: false,
+  alerts: { type: data.type, trend: { ...data.trend } },
+});
 
 @Injectable()
 export class SettingsService {
@@ -110,22 +132,10 @@ export class SettingsService {
     if (own.some((m) => !m.archived && sameName(m.name, data.name))) {
       throw new BadRequestException('MEASURE_DUPLICATED');
     }
-    const id = newCustomMeasureId();
-    const row = await this.repository.createCustomMeasure(profileId, {
-      id,
-      name: data.name,
-      unit: data.unit,
-      decimals: data.decimals,
-      min: data.min,
-      max: data.max,
-      warningMin: data.warning.min,
-      warningMax: data.warning.max,
-      dangerMin: data.danger.min,
-      dangerMax: data.danger.max,
-      group: data.group,
-      archived: false,
-      alerts: { type: data.type, trend: { ...data.trend } },
-    });
+    const row = await this.repository.createCustomMeasure(
+      profileId,
+      newMeasureRow(data),
+    );
     const created = toCustomMeasure(row);
     const enabled = await this.getMeasures(profileId);
     await this.repository.setValue(profileId, MEASURES_KEY, [
@@ -133,6 +143,74 @@ export class SettingsService {
       created.key,
     ]);
     return created;
+  }
+
+  /**
+   * Qué medidas hay que crear, recuperar o activar para guardar un análisis. No guarda nada: se
+   * guarda junto al registro, o todo o nada. Activar una de serie (`canEnable`) es del propietario.
+   */
+  async planLabMeasures(
+    profileId: string,
+    results: readonly LabResultInput[],
+    canEnable: boolean,
+  ): Promise<LabMeasuresPlan> {
+    const [own, enabled] = await Promise.all([
+      this.getCustomMeasures(profileId),
+      this.getMeasures(profileId),
+    ]);
+    const custom = own.map((m) => ({ ...m }));
+    const created: CustomMeasureRow[] = [];
+    const restored: string[] = [];
+    const values = new Map<string, number>();
+    for (const result of results) {
+      let key: string;
+      if ('measure' in result) {
+        const data = parseCustomMeasure(result.measure);
+        if (custom.some((m) => !m.archived && sameName(m.name, data.name))) {
+          throw new BadRequestException('MEASURE_DUPLICATED');
+        }
+        const row = newMeasureRow(data);
+        created.push(row);
+        custom.push(toCustomMeasure(row));
+        key = `${CUSTOM_MEASURE_PREFIX}${row.id}`;
+      } else {
+        key = result.key;
+        const mine = custom.find((m) => m.key === key);
+        if (mine?.archived) {
+          // Mientras estaba archivada se ha podido crear otra con su nombre.
+          if (custom.some((m) => !m.archived && sameName(m.name, mine.name))) {
+            throw new BadRequestException('MEASURE_DUPLICATED');
+          }
+          mine.archived = false;
+          restored.push(key.slice(CUSTOM_MEASURE_PREFIX.length));
+        }
+        if (!mine && !(ALL_MEASURES as readonly string[]).includes(key)) {
+          throw new BadRequestException(`INVALID_VALUE: ${key}`);
+        }
+        if (!mine && !canEnable && !(enabled as string[]).includes(key)) {
+          throw new ForbiddenException('OWNER_ONLY');
+        }
+      }
+      if (values.has(key)) throw new BadRequestException('RESULT_REPEATED');
+      values.set(key, result.value);
+    }
+    const grows = created.length + restored.length > 0;
+    if (
+      grows &&
+      custom.filter((m) => !m.archived).length > MAX_CUSTOM_MEASURES
+    ) {
+      throw new BadRequestException('MEASURE_LIMIT');
+    }
+    const missing = [...values.keys()].filter(
+      (key) => !(enabled as string[]).includes(key),
+    ) as ProfileMeasure[];
+    return {
+      values: [...values],
+      created,
+      restored,
+      enabled: missing.length ? [...enabled, ...missing] : null,
+      custom,
+    };
   }
 
   /** Cambia nombre, unidad, avisos, grupo o si está archivada (archivar no borra sus valores). */

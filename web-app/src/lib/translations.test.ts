@@ -37,6 +37,16 @@ const DYNAMIC_PREFIXES = [
   'Notifications.testError',
   // Accesos directos del manifiesto: MESSAGES[locale].App.shortcutNew.
   'App.shortcut',
+  // Repaso de un análisis: el porqué de cada cosa, por su código.
+  'LabImport.problems.',
+  'LabImport.dateNotes.',
+  'LabImport.sections.',
+  'LabImport.range.',
+  'LabImport.warns.',
+  'LabImport.doubts.',
+  'LabImport.rowErrors.',
+  'LabImport.skipped.',
+  'LabImport.errors.',
 ];
 
 const sourceCode = (() => {

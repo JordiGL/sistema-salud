@@ -1,4 +1,4 @@
-import { fromDevice } from '@/lib/source';
+import { hasOrigin } from '@/lib/source';
 import type { HealthEvent, Metric } from "@/types/metrics";
 import type { ThresholdConfig } from "@/types/thresholds";
 import { APP_TIME_ZONE } from "@/config/time";
@@ -50,8 +50,8 @@ const formatDataForExport = (data: ExportItem[], t: Translate, locale?: string, 
   // Más reciente primero, mediciones y eventos mezclados por fecha.
   const sorted = [...data].sort((a, b) => new Date(itemDate(b)).getTime() - new Date(itemDate(a)).getTime());
   const hasEvents = sorted.some(isEvent);
-  const fromSensor = (row: ExportItem) => !isEvent(row) && fromDevice(row);
-  const hasSensor = sorted.some(fromSensor);
+  const withOrigin = (row: ExportItem) => !isEvent(row) && hasOrigin(row);
+  const showOrigin = sorted.some(withOrigin);
   // Una columna por cada medida de serie nueva que tenga algún dato.
   // Y una por cada medida propia con datos.
   const extraColumns = [...EXTRA_KEYS, ...custom.map((m) => m.key)].filter((key) => sorted.some((row) => !isEvent(row) && row.values?.[key] != null));
@@ -68,11 +68,11 @@ const formatDataForExport = (data: ExportItem[], t: Translate, locale?: string, 
     };
     // La columna de evento solo aparece si hay alguno.
     if (hasEvents) base[t("Export.event")] = isEvent(row) ? t(`HealthEvents.types.${row.type}`) : "-";
-    // Y la de origen, solo si hay algo medido con un aparato.
-    if (hasSensor) {
+    // Y la de origen, solo si hay algo que no se haya escrito a mano.
+    if (showOrigin) {
       base[t("Export.source")] = isEvent(row)
         ? "-"
-        : fromSensor(row)
+        : withOrigin(row)
           ? [t(`Export.sources.${row.source}`), row.sourceName].filter(Boolean).join(" · ")
           : t("Export.sources.manual");
     }

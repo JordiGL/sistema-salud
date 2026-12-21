@@ -75,7 +75,7 @@ describe('NotificationsService.notifyNewMetric', () => {
     pulse?: number;
     createdAt?: string;
   }) => {
-    const m = { createdAt: '2026-11-28T10:00:00Z', ...metric };
+    const m = { createdAt: new Date().toISOString(), ...metric };
     return service.notifyNewMetric('p1', m, () => Promise.resolve([m]));
   };
 
@@ -88,6 +88,15 @@ describe('NotificationsService.notifyNewMetric', () => {
     await notify({ id: 'm1', pulse: 130 });
     expect(repository.findForProfile).toHaveBeenCalledWith('p1', 'alerts');
     expect(getThresholds).toHaveBeenCalledWith('p1');
+  });
+
+  it('un registro de hace más de una semana no avisa; uno de hace unos días, sí', async () => {
+    const daysAgo = (days: number) =>
+      new Date(Date.now() - days * 86_400_000).toISOString();
+    await notify({ id: 'm1', pulse: 130, createdAt: daysAgo(8) });
+    expect(send).not.toHaveBeenCalled();
+    await notify({ id: 'm2', pulse: 130, createdAt: daysAgo(5) });
+    expect(send).toHaveBeenCalled();
   });
 
   it('un aviso solo llega a quien pidió avisos', async () => {

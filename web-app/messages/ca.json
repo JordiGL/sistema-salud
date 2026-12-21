@@ -170,7 +170,8 @@
     "sources": {
       "manual": "Manual",
       "bluetooth": "Bluetooth",
-      "device": "Base"
+      "device": "Base",
+      "document": "Anàlisi en PDF"
     },
     "date": "Data",
     "context": "Context",
@@ -276,7 +277,11 @@
     "alertType": "Tipus d'avís",
     "chooseType": "Tria'n un",
     "noType": "Tria el tipus",
-    "types": {"range": "Major o menor", "trend": "Tendència", "both": "Tots dos"},
+    "types": {
+      "range": "Major o menor",
+      "trend": "Tendència",
+      "both": "Tots dos"
+    },
     "direction": "Puja o baixa",
     "up": "Si puja",
     "down": "Si baixa",
@@ -385,6 +390,118 @@
     "whatHint": "Marca'n una o diverses: un registre és un moment, amb tot el que has mesurat alhora.",
     "event": "Esdeveniment",
     "nothing": "Marca alguna cosa per apuntar-la."
+  },
+  "LabImport": {
+    "section": "Pujar una anàlisi",
+    "pickHint": "Tria el PDF que et dona el laboratori. Es llegeix en aquest dispositiu: no es puja ni es desa. Després repasses els resultats i tries quins apuntar.",
+    "pick": "Triar PDF",
+    "reading": "Llegint…",
+    "passwordTitle": "El PDF té contrasenya",
+    "password": "Contrasenya del PDF",
+    "wrongPassword": "Aquesta contrasenya no l'obre.",
+    "open": "Obrir",
+    "cancel": "Cancel·lar",
+    "problems": {
+      "TOO_BIG": "L'arxiu pesa més de 10 MB. Prova amb el PDF que et dona el laboratori.",
+      "TOO_LONG": "El PDF té més de 20 pàgines. Prova amb un que només porti l'anàlisi.",
+      "PASSWORD": "El PDF té contrasenya.",
+      "NOT_A_PDF": "No s'ha pogut obrir: no és un PDF, o està malmès.",
+      "NO_TEXT": "Aquest PDF és una imatge i no es pot llegir. Pots apuntar els valors a mà, a «Medició».",
+      "NO_RESULTS": "No s'ha trobat cap resultat. Potser aquest laboratori fa servir un altre format. Pots apuntar els valors a mà, a «Medició».",
+      "NOT_LOADED": "No s'ha pogut carregar el lector de PDF. Comprova la connexió i torna-ho a provar."
+    },
+    "title": "Repassar l'anàlisi",
+    "subtitle": "{count, plural, one {# resultat llegit} other {# resultats llegits}}. Només es desa el que marquis.",
+    "back": "Tornar sense desar",
+    "whoWhen": "Per a qui i quan",
+    "when": "Quan",
+    "profile": "Perfil",
+    "date": "Data de la mostra",
+    "time": "Hora",
+    "dateNotes": {
+      "none": "El PDF no diu quan es va prendre la mostra. Posa-ho tu.",
+      "received": "El PDF no diu quan es va prendre la mostra. S'ha posat quan va arribar al laboratori: comprova-ho.",
+      "noTime": "El PDF no diu l'hora. Si no la poses, s'apunta a les 00:00.",
+      "several": "El PDF porta diverses dates ({dates}). Posa la de la mostra."
+    },
+    "dateFuture": "Aquesta data encara no ha arribat.",
+    "patient": "Al PDF hi posa:",
+    "addEvent": "Apuntar també l'esdeveniment «Analítica»",
+    "hasEvent": "Aquell dia ja té apuntat l'esdeveniment «Analítica».",
+    "comparing": "Comparant amb el que ja tens…",
+    "notLoaded": "Sense connexió: ho pots repassar, però per desar cal comparar amb el que ja tens. El que has repassat no es perd.",
+    "retry": "Tornar-ho a provar",
+    "carried": "Les que ja portes",
+    "fresh": "Noves",
+    "freshHint": "Marca les que vulguis començar a portar.",
+    "sections": {
+      "blood": "Hematologia",
+      "chemistry": "Bioquímica",
+      "lipids": "Lípids",
+      "vitamins": "Ferro i vitamines",
+      "markers": "Hormones i marcadors"
+    },
+    "inPdf": "Al PDF: {line}",
+    "low": "Baix, mín. {limit}",
+    "high": "Alt, màx. {limit}",
+    "range": {
+      "both": "Rang {min} – {max}",
+      "min": "Rang: des de {min}",
+      "max": "Rang: fins a {max}"
+    },
+    "warns": {
+      "both": "Avisarà fora de {min} – {max}.",
+      "min": "Avisarà per sota de {min}.",
+      "max": "Avisarà per sobre de {max}."
+    },
+    "doubts": {
+      "separator": "És {value} o {thousands}? Comprova-ho al PDF.",
+      "range-mismatch": "No quadra amb el que assenyala el laboratori. Comprova-ho al PDF.",
+      "repeated": "Surt dues vegades al PDF amb valors diferents. Comprova-ho."
+    },
+    "alreadySaved": "Ja apuntat aquell dia: {value} {unit}",
+    "locked": "No està activada en aquest perfil, i només la pot activar el seu propietari.",
+    "willEnable": "S'activarà al perfil.",
+    "willRestore": "La tenies arxivada: es recupera, amb els seus avisos.",
+    "willCreate": "S'afegirà a les teves mesures.",
+    "noWarnings": "Sense avisos.",
+    "change": "Canviar",
+    "done": "Fet",
+    "changeWarnings": "Canviar els avisos de {name}",
+    "warnBelow": "Si és menor que",
+    "warnAbove": "Si és major que",
+    "rowErrors": {
+      "empty": "Escriu el valor o treu la marca.",
+      "tooLow": "Massa baix: el mínim possible és {min}.",
+      "tooHigh": "Massa alt: el màxim possible és {max}.",
+      "warnings": "Als avisos, el mínim no pot superar el màxim."
+    },
+    "skippedTitle": "No importat",
+    "skipped": {
+      "empty": "Sense resultat: el laboratori no n'hi va posar cap.",
+      "inexact": "«{raw}» no és un número exacte.",
+      "text": "No és un número.",
+      "unknown": "Vitalai encara no reconeix aquesta prova.",
+      "notBlood": "No és de sang.",
+      "unit": "Està en una unitat que no se sap convertir a la de la teva mesura.",
+      "repeated": "Repetit al mateix PDF."
+    },
+    "limit": "{count, plural, one {Et passes en # mesura} other {Et passes en # mesures}} del màxim per perfil. Desmarca'n alguna de nova.",
+    "save": "{count, plural, =0 {Desar} one {Desar # resultat} other {Desar # resultats}}",
+    "saved": "{count, plural, one {# resultat desat} other {# resultats desats}}",
+    "errors": {
+      "CHECK": "Falta corregir alguna cosa del que has marcat.",
+      "OFFLINE": "Sense connexió: no s'ha desat. El que has repassat segueix aquí.",
+      "MEASURE_LIMIT": "No hi caben tantes mesures noves en aquest perfil. No s'ha desat res.",
+      "MEASURE_DUPLICATED": "Una de les mesures ja existeix. S'ha tornat a comparar: revisa-ho i desa una altra vegada.",
+      "OWNER_ONLY": "Una de les mesures només la pot activar el propietari. No s'ha desat res.",
+      "DATE_IN_FUTURE": "La data de la mostra encara no ha arribat.",
+      "GENERIC": "No s'ha pogut desar. No s'ha desat res: torna-ho a provar."
+    },
+    "leaveTitle": "Sortir sense desar?",
+    "leaveText": "Es perdrà el que has repassat d'aquesta anàlisi.",
+    "leave": "Sortir",
+    "stay": "Seguir"
   },
   "OptionLists": {
     "intro": "Afegeix els teus propis tipus d'esdeveniment, contextos i llocs. Surten als desplegables al costat dels de sempre. Si ja no els vols, arxiva'ls: deixen d'oferir-se, però els registres que els fan servir els conserven.",
