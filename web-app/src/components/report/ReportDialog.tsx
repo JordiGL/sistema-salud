@@ -129,8 +129,8 @@ export function ReportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
             </label>
           ))}
         </div>
-        {/* Eventos: la casilla y cómo se listan, juntos en su propio bloque. */}
-        <div className="space-y-2 rounded-lg border border-border bg-muted/30 px-4 py-3">
+        {/* Eventos: la casilla y cómo se listan, separados de las medidas por una línea. */}
+        <div className="space-y-2 border-t border-border pt-3">
           <label className="flex items-center gap-2 text-sm font-medium text-foreground cursor-pointer">
             <input type="checkbox" className="h-4 w-4 accent-primary" checked={sections.includes('events')} onChange={() => toggle('events')} />
             {sectionLabel('events')}
