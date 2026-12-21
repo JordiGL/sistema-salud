@@ -230,6 +230,8 @@ Por defecto, si no se dice otra cosa:
 | `<5` y `>1000` salen sin marcar | Van a «No importado»: no son un número que se pueda guardar |
 | Catálogo de unas 35 medidas | Unas 55, con 95 códigos LOINC comprobados uno a uno en el buscador oficial (NLM) |
 
+**Unidades:** una medida nueva se crea en la unidad del laboratorio (el magnesio, en mmol/L si viene así). Solo se convierte cuando la medida ya existe en otra, para no mezclar dos unidades en la misma columna.
+
 **Límites conocidos:**
 - Si le cambias el nombre a una medida creada desde un análisis, el siguiente PDF no la reconoce y sale como nueva. Se compara por el nombre, en castellano, en catalán y con sus variantes.
 - Se conocen tres formatos de laboratorio. Con otro distinto puede quedar algo sin leer: lo que se reconoce como prueba y no se entiende sale en «No importado», pero una línea suelta que no parezca una prueba se salta.

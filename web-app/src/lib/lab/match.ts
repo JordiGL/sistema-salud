@@ -113,16 +113,30 @@ function findTarget(result: LabResult, item: LabTest | undefined, units: Units, 
   return { id, key: null, name: name[locale], unit, decimals, min, max, change: 'create' };
 }
 
+/**
+ * Una medida nueva se crea en la unidad del laboratorio: 0,75 mmol/L se guardan así, y no en mg/dL.
+ * `factor` es por cuánto se multiplica esa unidad para pasarla a la del catálogo.
+ */
+function inUnitOf(result: LabResult, target: Target, factor: number): Target {
+  const limit = (value: number) => Number((value / factor).toPrecision(3));
+  // Cuanto mayor es la unidad, más decimales hacen falta para la misma precisión. La API admite 3.
+  const decimals = Math.min(3, Math.max(0, target.decimals + Math.round(Math.log10(factor))));
+  // La letra griega y el símbolo de micro se ven igual: siempre el segundo, como en las demás.
+  return { ...target, unit: result.unit.replace(/μ/g, 'µ'), decimals, min: limit(target.min), max: limit(target.max) };
+}
+
 function toRow(result: LabResult, index: number, profile: ProfileMeasures, locale: 'es' | 'ca'): LabRow | SkipReason {
   const unit = plainUnit(result.unit);
   const item = findTest(result.code, result.name, result.unit);
   // De una prueba que no está en el catálogo solo se conoce la unidad en la que viene.
   const units = item?.units ?? { [unit]: 1 };
   if (!(unit in units)) return 'unit';
-  const target = findTarget(result, item, units, profile, locale);
-  if (typeof target === 'string') return target;
+  const found = findTarget(result, item, units, profile, locale);
+  if (typeof found === 'string') return found;
+  // Si solo se escribe de otra forma («U.I.»), se deja la del catálogo.
+  const target = found.change === 'create' && units[unit] !== 1 ? inUnitOf(result, found, units[unit]) : found;
 
-  // La medida puede estar en otra unidad que la del catálogo.
+  // Una medida que ya existe tiene su unidad: el resultado se pasa a ella.
   const factor = units[unit] / (units[plainUnit(target.unit)] ?? 1);
   // Sin conversión, tal cual. Con ella, redondeado: 5,2 mmol/L son 201 mg/dL y no 201,08400000000003.
   const convert = (value: number) => (factor === 1 ? value : Number((value * factor).toFixed(target.decimals)));

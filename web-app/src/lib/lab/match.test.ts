@@ -167,9 +167,27 @@ describe('repartir lo leído', () => {
     expect(match([result('VITAMINA K', 3, 'nmol/L')], profile([mine])).skipped[0].reason).toBe('unit');
   });
 
-  it('convierte solo las unidades que conoce, también el rango y hacia la de la medida propia', () => {
+  it('una medida nueva se crea en la unidad del laboratorio, con sus límites y decimales', () => {
+    const fresh = (name: string, value: number, unit: string, code: string) => match([result(name, value, unit, { code, range: { min: 0.6, max: 1.2 } })]).fresh[0];
+    expect(fresh('MAGNESI', 0.8, 'mmol/L', '19123-9')).toMatchObject({ value: 0.8, unit: 'mmol/L', decimals: 2, min: 0.0823, max: 4.94, range: { min: 0.6, max: 1.2 } });
+    expect(fresh('COLESTEROL', 5.2, 'mmol/L', '2093-3')).toMatchObject({ value: 5.2, unit: 'mmol/L', decimals: 2 });
+    expect(fresh('CREATININA', 70, 'μmol/L', '2160-0')).toMatchObject({ value: 70, unit: 'µmol/L', decimals: 0 });
+    // La misma unidad escrita de otra forma no cambia nada.
+    expect(fresh('GOT', 15, 'U.I.', '1920-8')).toMatchObject({ value: 15, unit: 'U/L' });
+  });
+
+  it('cualquier prueba cabe en los límites de la API, en todas sus unidades', () => {
+    for (const t of LAB_TESTS.filter((t) => !t.key)) {
+      for (const unit of Object.keys(t.units).filter(Boolean)) {
+        const [row] = match([result('X', 1, unit, { code: t.codes[0] })]).fresh;
+        expect([t.id, unit, row.min < row.max, row.unit.length <= 12, row.decimals <= 3]).toEqual([t.id, unit, true, true, true]);
+      }
+    }
+  });
+
+  it('convierte solo las unidades que conoce, también el rango y hacia la de la medida que ya se lleva', () => {
     const chol = result('COLESTEROL', 5.2, 'mmol/L', { code: '2093-3', range: { min: null, max: 5 } });
-    expect(match([chol]).fresh[0]).toMatchObject({ value: 201, unit: 'mg/dL', range: { min: null, max: 193 } });
+    expect(match([chol], profile([own('Colesterol', 'mg/dL')])).carried[0]).toMatchObject({ value: 201.1, unit: 'mg/dL', range: { min: null, max: 193.4 } });
     const mine = own('Colesterol', 'mmol/L');
     expect(match([{ ...chol, value: 201, unit: 'mg/dL' }], profile([mine])).carried[0]).toMatchObject({ value: 5.2, unit: 'mmol/L' });
     expect(match([{ ...chol, unit: 'g/L' }]).skipped[0].reason).toBe('unit');
