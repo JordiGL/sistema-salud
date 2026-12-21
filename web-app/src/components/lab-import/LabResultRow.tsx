@@ -49,7 +49,7 @@ export function LabResultRow({ reviewed, onChange }: { reviewed: ReviewedRow; on
   );
 
   return (
-    <li className="flex gap-3 px-3 py-3 sm:px-4">
+    <li className="flex gap-3 px-3 py-2.5 sm:px-4">
       <input
         type="checkbox"
         id={id}
@@ -73,7 +73,7 @@ export function LabResultRow({ reviewed, onChange }: { reviewed: ReviewedRow; on
               </span>
             )}
           </div>
-          <p className={`break-words text-xs text-muted-foreground ${showDetail ? '' : 'hidden sm:block'}`}>{t('inPdf', { line: row.line })}</p>
+          <p className={`break-words text-xs text-muted-foreground ${showDetail ? '' : 'hidden'}`}>{t('inPdf', { line: row.line })}</p>
           {row.doubts.map((doubt) => (
             <p key={doubt} className="flex items-start gap-1.5 text-xs font-medium text-metric-warning">
               <AlertTriangle size={13} aria-hidden className="mt-0.5 shrink-0" />

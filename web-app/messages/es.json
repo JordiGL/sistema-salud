@@ -414,17 +414,15 @@
       "NOT_LOADED": "No se ha podido cargar el lector de PDF. Comprueba la conexión y vuelve a probar."
     },
     "title": "Repasar el análisis",
-    "subtitle": "{count, plural, one {# resultado leído} other {# resultados leídos}}. Solo se guarda lo que marques.",
-    "back": "Volver sin guardar",
-    "whoWhen": "Para quién y cuándo",
-    "when": "Cuándo",
+    "readCount": "{count, plural, one {# resultado leído} other {# resultados leídos}}",
+    "marked": "{marked} de {total} marcadas",
     "profile": "Perfil",
     "date": "Fecha de la muestra",
     "time": "Hora",
     "dateNotes": {
       "none": "El PDF no dice cuándo se tomó la muestra. Ponlo tú.",
       "received": "El PDF no dice cuándo se tomó la muestra. Se ha puesto cuándo llegó al laboratorio: compruébalo.",
-      "report": "El PDF no dice cuándo se tomó la muestra, solo que el informe es del {report}. Ponlo tú.",
+      "report": "El PDF no dice cuándo se tomó la muestra. Se ha puesto el día del informe ({report}): compruébalo.",
       "noTime": "El PDF no dice la hora. Si no la pones, se apunta a las 00:00.",
       "several": "El PDF trae varias fechas ({dates}). Pon la de la muestra."
     },

@@ -4,12 +4,11 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { ArrowLeft, Ban, CalendarClock, ChevronDown, FileText, FlaskConical, Loader2, Plus, WifiOff } from 'lucide-react';
+import { ChevronDown, FileText, Loader2, WifiOff } from 'lucide-react';
 import { useCustomMeasures } from '@/components/custom-measures-provider';
 import { useCurrentProfile, useProfiles } from '@/components/profiles/profile-context';
 import { abilityFor } from '@/components/profiles/use-ability';
 import { useSwitchProfile } from '@/components/profiles/use-switch-profile';
-import { SettingsCard, SettingsRows } from '@/components/settings/settings-card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Collapse } from '@/components/ui/collapse';
@@ -29,7 +28,9 @@ import { LabResultRow } from './LabResultRow';
 import { useProfileData } from './use-profile-data';
 
 const ERRORS = ['MEASURE_LIMIT', 'MEASURE_DUPLICATED', 'OWNER_ONLY', 'DATE_IN_FUTURE'] as const;
-const LABEL = 'text-sm font-medium';
+const LABEL = 'text-xs font-medium text-muted-foreground';
+/** Caja de filas, la del segundo nivel de BLOQUES.md. */
+const BOX = 'overflow-hidden rounded-lg border border-border bg-muted/30';
 
 /**
  * Repasar un análisis leído de un PDF (MEJORAS-29): de quién y de cuándo es, lo que ya se lleva,
@@ -57,8 +58,9 @@ export function LabReview({ report, onClose, onSaved, onDirtyChange }: {
   const profile = profiles.find((p) => p.id === profileId) ?? current;
   const { data, failed, retry } = useProfileData(profileId);
 
-  // Si la de la muestra viene en blanco, la de llegada al laboratorio, diciéndolo. Con varias, ninguna.
-  const suggested = report.sampledAt ?? (report.sampleDates.length ? null : report.receivedAt);
+  // Si la de la muestra viene en blanco, la de llegada al laboratorio y si no, el día del informe (sin su
+  // hora, que no es la de la muestra), diciéndolo debajo. Con varias, ninguna.
+  const suggested = report.sampledAt ?? (report.sampleDates.length ? null : report.receivedAt ?? report.reportedAt?.slice(0, 10) ?? null);
   const [sampleDate = '', sampleTime = ''] = suggested?.split('T') ?? [];
   const [date, setDate] = useState(sampleDate);
   const [time, setTime] = useState(sampleTime);
@@ -150,42 +152,34 @@ export function LabReview({ report, onClose, onSaved, onDirtyChange }: {
     }
   };
 
-  const block = (rows: typeof all) => (
-    <SettingsRows>
-      <ul className="divide-y divide-border">
-        {rows.map((r) => (
-          <LabResultRow key={r.row.index} reviewed={r} onChange={edit(r.row.index)} />
-        ))}
-      </ul>
-    </SettingsRows>
+  const list = (rows: typeof all) => (
+    <ul className="divide-y divide-border">
+      {rows.map((r) => (
+        <LabResultRow key={r.row.index} reviewed={r} onChange={edit(r.row.index)} />
+      ))}
+    </ul>
   );
 
   return (
-    <div className="animate-in fade-in space-y-4 duration-200 [&>section]:bg-card">
-      <div className="flex items-start gap-2">
-        <Button type="button" variant="ghost" size="icon" aria-label={t('back')} title={t('back')} onClick={() => (dirty ? setLeaving(true) : onClose())} className="-ml-2 shrink-0">
-          <ArrowLeft />
-        </Button>
-        <div className="min-w-0">
-          <h2 ref={heading} tabIndex={-1} className="text-xl font-bold outline-none">{t('title')}</h2>
-          <p className="text-sm text-muted-foreground">{t('subtitle', { count: report.results.filter((r) => r.value !== null).length })}</p>
-        </div>
-      </div>
+    // Como Historial: una sola tarjeta, con su cabecera gris y el pie pegado abajo mientras se baja.
+    <section aria-labelledby={`${id}-title`} className="animate-in fade-in rounded-2xl border border-border bg-card shadow-sm duration-200">
+      {/* El título ya está arriba («Nuevo registro»): este es para el lector de pantalla, que empieza aquí. */}
+      <h2 ref={heading} id={`${id}-title`} tabIndex={-1} className="sr-only">{t('title')}</h2>
 
-      <SettingsCard icon={<CalendarClock size={18} />} title={t(profiles.length > 1 ? 'whoWhen' : 'when')}>
-        <div className="flex flex-wrap items-start gap-3 sm:gap-4">
+      <div className="space-y-2.5 rounded-t-2xl border-b border-border bg-muted/30 px-4 py-3">
+        <div className="flex flex-wrap items-end gap-3">
           {profiles.length > 1 && (
-            <div className="space-y-1.5">
+            <div className="space-y-1">
               <label htmlFor={`${id}-profile`} className={LABEL}>{t('profile')}</label>
               <Select value={profileId} onValueChange={changeProfile} disabled={saving}>
-                <SelectTrigger id={`${id}-profile`} className="w-52 max-w-full"><SelectValue /></SelectTrigger>
+                <SelectTrigger id={`${id}-profile`} className="w-48 max-w-full"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {profiles.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
           )}
-          <div className="space-y-1.5">
+          <div className="space-y-1">
             <label htmlFor={`${id}-date`} className={LABEL}>{t('date')}</label>
             <Input
               id={`${id}-date`}
@@ -195,13 +189,25 @@ export function LabReview({ report, onClose, onSaved, onDirtyChange }: {
               onChange={(e) => { touch(); setDate(e.target.value); }}
               aria-invalid={showErrors && dateError !== null}
               aria-describedby={dateNote || dateError ? `${id}-date-note` : undefined}
-              className="w-38 sm:w-42"
+              className="w-38 bg-background sm:w-42"
             />
           </div>
-          <div className="space-y-1.5">
+          <div className="space-y-1">
             <label htmlFor={`${id}-time`} className={LABEL}>{t('time')}</label>
-            <Input id={`${id}-time`} type="time" value={time} onChange={(e) => { touch(); setTime(e.target.value); }} className="w-32 sm:w-34" />
+            <Input id={`${id}-time`} type="time" value={time} onChange={(e) => { touch(); setTime(e.target.value); }} className="w-32 bg-background sm:w-34" />
           </div>
+          {hasEvent ? (
+            <p className="flex min-h-10 items-center text-sm text-muted-foreground">{t('hasEvent')}</p>
+          ) : (
+            <label className="flex min-h-10 w-fit cursor-pointer items-center gap-2.5 text-sm">
+              <input type="checkbox" className="h-5 w-5 shrink-0 accent-primary" checked={addEvent} onChange={(e) => { touch(); setAddEvent(e.target.checked); }} />
+              {t('addEvent')}
+            </label>
+          )}
+          <p className="ml-auto flex min-h-10 items-center gap-1.5 text-sm text-muted-foreground">
+            <FileText size={15} aria-hidden />
+            {t('readCount', { count: report.results.filter((r) => r.value !== null).length })}
+          </p>
         </div>
         {(dateNote || dateError === 'future') && (
           <p id={`${id}-date-note`} className="text-sm font-medium text-metric-warning">
@@ -211,60 +217,63 @@ export function LabReview({ report, onClose, onSaved, onDirtyChange }: {
             })}
           </p>
         )}
-        {hasEvent ? (
-          <p className="text-sm text-muted-foreground">{t('hasEvent')}</p>
-        ) : (
-          <label className="flex w-fit cursor-pointer items-center gap-2.5 text-sm">
-            <input type="checkbox" className="h-5 w-5 shrink-0 accent-primary" checked={addEvent} onChange={(e) => { touch(); setAddEvent(e.target.checked); }} />
-            {t('addEvent')}
-          </label>
+      </div>
+
+      <div className="space-y-4 p-4">
+        {failed && (
+          <div role="status" className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-muted px-4 py-3 text-sm text-muted-foreground">
+            <WifiOff size={16} aria-hidden />
+            <span className="min-w-0 flex-1 basis-60">{t('notLoaded')}</span>
+            <Button type="button" variant="outline" size="sm" className="ml-auto" onClick={retry}>{t('retry')}</Button>
+          </div>
         )}
-      </SettingsCard>
+        {!matched && !failed && (
+          <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Loader2 size={16} className="animate-spin" aria-hidden /> {t('comparing')}
+          </p>
+        )}
 
-      {failed && (
-        <div role="status" className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-muted px-4 py-3 text-sm text-muted-foreground">
-          <WifiOff size={16} aria-hidden />
-          <span className="min-w-0 flex-1 basis-60">{t('notLoaded')}</span>
-          <Button type="button" variant="outline" size="sm" className="ml-auto" onClick={retry}>{t('retry')}</Button>
-        </div>
-      )}
-      {!matched && !failed && (
-        <p role="status" className="flex items-center gap-2 p-4 text-sm text-muted-foreground">
-          <Loader2 size={16} className="animate-spin" aria-hidden /> {t('comparing')}
-        </p>
-      )}
+        {carried.length > 0 && (
+          <div className="space-y-2">
+            <h3 className="flex items-center gap-2 text-sm font-semibold">{t('carried')} <Badge tone="primary">{carried.length}</Badge></h3>
+            <div className={BOX}>{list(carried)}</div>
+          </div>
+        )}
 
-      {carried.length > 0 && (
-        <SettingsCard compact icon={<FlaskConical size={18} />} title={t('carried')} action={<Badge tone="primary">{carried.length}</Badge>}>
-          {block(carried)}
-        </SettingsCard>
-      )}
+        {fresh.length > 0 && (
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <h3 className="flex items-center gap-2 text-sm font-semibold">{t('fresh')} <Badge tone="primary">{fresh.length}</Badge></h3>
+              <p className="text-sm text-muted-foreground">{t('freshHint')}</p>
+            </div>
+            {/* Entre apartados, la misma separación que entre los demás bloques. */}
+            <div className="space-y-4">
+              {LAB_SECTIONS.map((section) => {
+                const rows = fresh.filter((r) => r.row.section === section);
+                return rows.length > 0 && (
+                  <div key={section} className={BOX}>
+                    <h4 className="border-b border-border px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground sm:px-4">{t(`sections.${section}`)}</h4>
+                    {list(rows)}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
-      {fresh.length > 0 && (
-        <SettingsCard compact icon={<Plus size={18} />} title={t('fresh')} description={t('freshHint')} action={<Badge tone="primary">{fresh.length}</Badge>}>
-          {LAB_SECTIONS.map((section) => {
-            const rows = fresh.filter((r) => r.row.section === section);
-            return rows.length > 0 && (
-              <div key={section} className="space-y-2">
-                <h4 className="text-sm font-semibold">{t(`sections.${section}`)}</h4>
-                {block(rows)}
-              </div>
-            );
-          })}
-        </SettingsCard>
-      )}
-
-      {matched && matched.skipped.length > 0 && <Skipped results={matched.skipped} startOpen={all.length === 0} />}
+        {matched && matched.skipped.length > 0 && <Skipped results={matched.skipped} startOpen={all.length === 0} />}
+      </div>
 
       {/* Siempre a mano: la lista es larga. */}
-      <div className="sticky bottom-0 z-20 -mx-4 border-t border-border bg-background px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 md:-mx-8 md:px-8">
+      <div className="sticky bottom-0 z-20 space-y-2 rounded-b-2xl border-t border-border bg-card px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
         {room < 0 && (
-          <p role="alert" className="mb-2 text-right text-sm font-medium text-metric-alert">{t('limit', { count: -room })}</p>
+          <p role="alert" className="text-right text-sm font-medium text-metric-alert">{t('limit', { count: -room })}</p>
         )}
         {error && (
-          <p role="alert" className="mb-2 text-right text-sm font-medium text-metric-alert">{t(`errors.${error}`)}</p>
+          <p role="alert" className="text-right text-sm font-medium text-metric-alert">{t(`errors.${error}`)}</p>
         )}
-        <div className="flex justify-end gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {all.length > 0 && <Badge tone="primary" className="mr-auto max-sm:hidden">{t('marked', { marked: marked.length, total: all.length })}</Badge>}
           <Button type="button" variant="outline" disabled={saving} onClick={() => (dirty ? setLeaving(true) : onClose())}>{t('cancel')}</Button>
           <Button type="button" disabled={saving || failed || !matched || !marked.length || room < 0} onClick={() => void save()}>
             {saving && <Loader2 className="animate-spin" />}
@@ -286,7 +295,7 @@ export function LabReview({ report, onClose, onSaved, onDirtyChange }: {
         onConfirm={onClose}
         onCancel={() => setLeaving(false)}
       />
-    </div>
+    </section>
   );
 }
 
@@ -296,39 +305,34 @@ function Skipped({ results, startOpen }: { results: SkippedResult[]; startOpen: 
   const id = useId();
   const [open, setOpen] = useState(startOpen);
   return (
-    <section className="rounded-2xl border border-border p-4">
+    <div className={BOX}>
       <h3>
         <button
           type="button"
           aria-expanded={open}
           aria-controls={id}
           onClick={() => setOpen(!open)}
-          className="flex w-full items-center gap-3 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex min-h-11 w-full items-center gap-3 px-3 py-2 text-left text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-4"
         >
-          <span className="rounded-lg bg-primary/10 p-2 text-primary"><Ban size={18} aria-hidden /></span>
-          <span className="min-w-0 flex-1 font-semibold">{t('skippedTitle')}</span>
+          <span className="min-w-0 flex-1">{t('skippedTitle')}</span>
           <Badge tone="primary">{results.length}</Badge>
-          <ChevronDown size={20} aria-hidden className={`shrink-0 text-muted-foreground transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
+          <ChevronDown size={18} aria-hidden className={`shrink-0 text-muted-foreground transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
         </button>
       </h3>
       <div id={id}>
         <Collapse open={open}>
-          <div className="pt-4">
-            <SettingsRows>
-              <ul className="divide-y divide-border">
-                {results.map(({ name, raw, unit, reason }, index) => (
-                  <li key={index} className="space-y-0.5 px-3 py-3 sm:px-4">
-                    <p className="break-words text-sm font-medium">
-                      {name} {reason !== 'empty' && <span className="font-normal tabular-nums text-muted-foreground">{raw} {unit}</span>}
-                    </p>
-                    <p className="text-xs text-muted-foreground">{t(`skipped.${reason}`, { raw })}</p>
-                  </li>
-                ))}
-              </ul>
-            </SettingsRows>
-          </div>
+          <ul className="divide-y divide-border border-t border-border">
+            {results.map(({ name, raw, unit, reason }, index) => (
+              <li key={index} className="space-y-0.5 px-3 py-3 sm:px-4">
+                <p className="break-words text-sm font-medium">
+                  {name} {reason !== 'empty' && <span className="font-normal tabular-nums text-muted-foreground">{raw} {unit}</span>}
+                </p>
+                <p className="text-xs text-muted-foreground">{t(`skipped.${reason}`, { raw })}</p>
+              </li>
+            ))}
+          </ul>
         </Collapse>
       </div>
-    </section>
+    </div>
   );
 }

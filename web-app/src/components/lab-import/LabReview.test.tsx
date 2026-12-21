@@ -130,11 +130,12 @@ describe('LabReview', () => {
     expect(screen.getByText(/Se ha puesto cuándo llegó al laboratorio/)).toBeTruthy();
   });
 
-  it('si solo trae la del informe, la dice pero no la pone', async () => {
+  it('si solo trae la del informe, pone ese día (sin su hora) y avisa debajo', async () => {
     open({ data: { ...report, sampledAt: null, sampleDates: [], reportedAt: '2026-02-04T12:00' } });
     await box('CA-125');
-    expect((screen.getByLabelText('Fecha de la muestra') as HTMLInputElement).value).toBe('');
-    expect(screen.getByText(/el informe es del 4 de febrero de 2026/)).toBeTruthy();
+    expect((screen.getByLabelText('Fecha de la muestra') as HTMLInputElement).value).toBe('2026-02-04');
+    expect((screen.getByLabelText('Hora') as HTMLInputElement).value).toBe('');
+    expect(screen.getByText(/Se ha puesto el día del informe \(4 de febrero de 2026\)/)).toBeTruthy();
   });
 
   it('con el día pero sin hora, lo dice', async () => {
@@ -192,7 +193,6 @@ describe('LabReview', () => {
   it('con varios perfiles se elige en cuál, solo entre los que puede cambiar', async () => {
     const { user } = open({ profiles: [rosa, profile('p2', 'Tío', 'editor'), profile('p3', 'Ajeno', 'viewer')] });
     await box('CA-125');
-    expect(screen.getByText('Para quién y cuándo')).toBeTruthy();
     expect(screen.getByRole('combobox', { name: 'Perfil' }).textContent).toBe('Rosa');
     expect(user).toBeTruthy();
   });

@@ -414,17 +414,15 @@
       "NOT_LOADED": "No s'ha pogut carregar el lector de PDF. Comprova la connexió i torna-ho a provar."
     },
     "title": "Repassar l'anàlisi",
-    "subtitle": "{count, plural, one {# resultat llegit} other {# resultats llegits}}. Només es desa el que marquis.",
-    "back": "Tornar sense desar",
-    "whoWhen": "Per a qui i quan",
-    "when": "Quan",
+    "readCount": "{count, plural, one {# resultat llegit} other {# resultats llegits}}",
+    "marked": "{marked} de {total} marcades",
     "profile": "Perfil",
     "date": "Data de la mostra",
     "time": "Hora",
     "dateNotes": {
       "none": "El PDF no diu quan es va prendre la mostra. Posa-ho tu.",
       "received": "El PDF no diu quan es va prendre la mostra. S'ha posat quan va arribar al laboratori: comprova-ho.",
-      "report": "El PDF no diu quan es va prendre la mostra, només que l’informe és del {report}. Posa-ho tu.",
+      "report": "El PDF no diu quan es va prendre la mostra. S'ha posat el dia de l’informe ({report}): comprova-ho.",
       "noTime": "El PDF no diu l'hora. Si no la poses, s'apunta a les 00:00.",
       "several": "El PDF porta diverses dates ({dates}). Posa la de la mostra."
     },
