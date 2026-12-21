@@ -212,6 +212,9 @@
     "danger": "Alerta"
   },
   "Report": {
+    "selectAll": "Selecciona-les totes",
+    "clearAll": "Treu-les totes",
+    "selected": "{selected} de {total}",
     "fromDevice": "{count, plural, one {# mesura del període s'ha pres} other {# mesures del període s'han pres}} amb un dispositiu ({devices}).",
     "button": "Informe",
     "buttonTitle": "Informe per al metge (PDF)",

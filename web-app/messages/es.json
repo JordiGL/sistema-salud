@@ -212,6 +212,9 @@
     "danger": "Alerta"
   },
   "Report": {
+    "selectAll": "Seleccionar todas",
+    "clearAll": "Quitar todas",
+    "selected": "{selected} de {total}",
     "fromDevice": "{count, plural, one {# medición del periodo se tomó} other {# mediciones del periodo se tomaron}} con un dispositivo ({devices}).",
     "button": "Informe",
     "buttonTitle": "Informe para el médico (PDF)",

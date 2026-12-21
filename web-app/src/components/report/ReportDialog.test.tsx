@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { renderWithIntl } from '@/test/render';
 import { ReportDialog } from './ReportDialog';
 import { MeasuresProvider } from '@/components/measures-provider';
@@ -21,6 +21,16 @@ describe('ReportDialog', () => {
     for (const name of ['Tensión', 'Pulso', 'Oxígeno', 'CA125', 'Peso']) {
       expect(screen.getByRole('checkbox', { name })).toBeTruthy();
     }
+  });
+
+  it('un botón quita o marca todas las medidas, sin tocar los eventos', () => {
+    renderWith(['pulse', 'weight']);
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar todas' }));
+    expect(screen.getByText('0 de 2')).toBeTruthy();
+    expect((screen.getByRole('checkbox', { name: 'Pulso' }) as HTMLInputElement).checked).toBe(false);
+    expect((screen.getByRole('checkbox', { name: 'Eventos' }) as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Seleccionar todas' }));
+    expect(screen.getByText('2 de 2')).toBeTruthy();
   });
 
   it('no ofrece las gráficas de las medidas desactivadas', () => {

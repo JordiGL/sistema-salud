@@ -3,9 +3,10 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { FileText } from 'lucide-react';
+import { FileText, ListChecks, ListX } from 'lucide-react';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { useMeasures } from '@/components/measures-provider';
 import { CHART_MEASURE } from '@/lib/measures';
 import { isExtraMeasure } from '@/lib/extra-measures';
@@ -45,6 +46,14 @@ export function ReportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
   const sectionLabel = (s: ReportSection) => (s === 'events' ? t('Report.events') : isCustomKey(s) ? ownMeasures.find((m) => m.key === s)?.name ?? '' : isExtraMeasure(s) ? t(`ExtraMeasures.${s}`) : t(`Tabs.${s}`));
   const toggle = (s: ReportSection) =>
     setUnchecked(prev => (prev.includes(s) ? prev.filter(x => x !== s) : [...prev, s]));
+  // El botón de «todas» solo toca las medidas: los eventos van aparte.
+  const selected = charts.filter((c) => !unchecked.includes(c)).length;
+  const allSelected = selected === charts.length;
+  const toggleAll = () =>
+    setUnchecked(prev => {
+      const others = prev.filter((s) => !(charts as ReportSection[]).includes(s));
+      return allSelected ? [...others, ...charts] : others;
+    });
 
   return (
     // Como las demás ventanas (MODALES.md): en el móvil el cuerpo se desplaza y los botones
@@ -101,8 +110,17 @@ export function ReportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
         )}
       </div>
 
-      <fieldset className="space-y-2">
-        <legend className={`${LABEL} mb-2`}>{t('Report.include')}</legend>
+      <div role="group" aria-labelledby="report-include" className="space-y-3 rounded-2xl border border-border p-4">
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <p id="report-include" className={LABEL}>{t('Report.include')}</p>
+          {charts.length > 0 && <Badge tone="primary">{t('Report.selected', { selected, total: charts.length })}</Badge>}
+          {charts.length > 0 && (
+            <Button type="button" size="icon" variant="outline" className="ml-auto h-9 w-9" onClick={toggleAll}
+              aria-label={t(allSelected ? 'Report.clearAll' : 'Report.selectAll')} title={t(allSelected ? 'Report.clearAll' : 'Report.selectAll')}>
+              {allSelected ? <ListX aria-hidden /> : <ListChecks aria-hidden />}
+            </Button>
+          )}
+        </div>
         <div className="grid grid-cols-2 gap-2">
           {charts.map(s => (
             <label key={s} className="flex items-center gap-2 text-sm text-foreground cursor-pointer">
@@ -112,7 +130,7 @@ export function ReportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
           ))}
         </div>
         {/* Eventos: la casilla y cómo se listan, juntos en su propio bloque. */}
-        <div className="mt-3 rounded-lg border border-border p-3 space-y-2">
+        <div className="space-y-2 rounded-lg border border-border bg-muted/30 px-4 py-3">
           <label className="flex items-center gap-2 text-sm font-medium text-foreground cursor-pointer">
             <input type="checkbox" className="h-4 w-4 accent-primary" checked={sections.includes('events')} onChange={() => toggle('events')} />
             {sectionLabel('events')}
@@ -133,7 +151,7 @@ export function ReportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
           </p>
         )}
         </div>
-      </fieldset>
+      </div>
     </ConfirmDialog>
   );
 }
