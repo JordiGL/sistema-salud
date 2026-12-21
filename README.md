@@ -52,7 +52,7 @@ La base la decide el comando, **no la rama de git**.
 
 | Comando | Base | Configuración |
 |---|---|---|
-| `npm run start:dev`, `start`, `start:debug` | Ficticia (Postgres en Docker, puerto 5433) | `.env.local`, lo crea `db:up` |
+| `npm run start:dev`, `start`, `start:debug` | Ficticia (Postgres en Docker, puerto 5434) | `.env.local`, lo crea `db:up` |
 | `npm run start:real` | La real | `.env` |
 | `backup`, `restore`, `profile`, `device`, `prisma migrate deploy` | La real | `.env` |
 

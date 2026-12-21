@@ -17,7 +17,7 @@ import {
 } from './local-db-migration.js';
 
 const COMPOSE = 'docker compose -f ../docker-compose.yml';
-const URL = 'postgresql://postgres:vitalai@127.0.0.1:5433/vitalai';
+const URL = 'postgresql://postgres:vitalai@127.0.0.1:5434/vitalai';
 
 function run(command: string, env: NodeJS.ProcessEnv = process.env): void {
   execSync(command, { stdio: 'inherit', env });
@@ -53,7 +53,7 @@ function up({ seed = true } = {}): void {
     run(`${COMPOSE} up -d --wait`);
   } catch {
     throw new Error(
-      'No se pudo arrancar la base. ¿Está abierto Docker Desktop?',
+      'No se pudo arrancar la base. ¿Está abierto Docker Desktop? ¿Usa otro programa el puerto 5434?',
     );
   }
   run('npx prisma migrate deploy', env);

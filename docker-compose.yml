@@ -12,8 +12,8 @@ services:
       POSTGRES_PASSWORD: vitalai
       POSTGRES_DB: vitalai
     ports:
-      # 5433 para no chocar con otro Postgres.
-      - '127.0.0.1:5433:5432'
+      # 5434 para no chocar con otro Postgres (5432 y 5433 los usan otros proyectos).
+      - '127.0.0.1:5434:5432'
     volumes:
       - db-data:/var/lib/postgresql/data
     healthcheck:

@@ -57,7 +57,7 @@ Desde `api-app`:
 
 `docker-compose.yml` en la raíz:
 - Imagen oficial de Postgres, **con la misma versión mayor que Supabase** (se mira con `select version()`, solo lectura).
-- Puerto **5433**, para no chocar con otro Postgres, y abierto solo a este ordenador (`127.0.0.1`).
+- Puerto **5434**, para no chocar con otro Postgres, y abierto solo a este ordenador (`127.0.0.1`).
 - Un volumen para que los datos sobrevivan al apagar.
 - Comprobación de salud, para que `db:up` espere a que esté lista.
 
