@@ -1003,7 +1003,7 @@ test('gráficas: se quitan tipos de evento desde «Filtros y opciones» y desapa
   await expect(legend('Visita Médica')).toBeVisible();
 
   await page.getByRole('button', { name: 'Filtros y opciones' }).click();
-  await page.getByRole('button', { name: 'Quimioterapia', pressed: true }).click();
+  await page.getByRole('switch', { name: 'Quimioterapia', checked: true }).click();
   await expect(legend('Quimioterapia')).toHaveCount(0);
   await expect(legend('Visita Médica')).toBeVisible();
 
@@ -1014,7 +1014,7 @@ test('gráficas: se quitan tipos de evento desde «Filtros y opciones» y desapa
 
   // Se vuelve a poner.
   await page.getByRole('button', { name: 'Filtros y opciones' }).click();
-  await page.getByRole('button', { name: 'Quimioterapia', pressed: false }).click();
+  await page.getByRole('switch', { name: 'Quimioterapia', checked: false }).click();
   await expect(legend('Quimioterapia')).toBeVisible();
 });
 
@@ -1031,7 +1031,7 @@ test('gráficas: en el móvil «Filtros y opciones» abre una hoja y se cierra c
   const sheet = page.getByRole('dialog', { name: 'Filtros y opciones' });
   await expect(sheet).toBeVisible();
   await expect(sheet.getByText('Momento del día')).toBeVisible();
-  await sheet.getByRole('button', { name: 'Quimioterapia', pressed: true }).click();
+  await sheet.getByRole('switch', { name: 'Quimioterapia', checked: true }).click();
   await sheet.getByRole('button', { name: 'Hecho' }).click();
   await expect(sheet).toHaveCount(0);
   await expect(page.locator('span.uppercase').filter({ hasText: /^Quimioterapia$/ })).toHaveCount(0);

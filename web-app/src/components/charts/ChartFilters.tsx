@@ -2,12 +2,13 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Check, SlidersHorizontal } from 'lucide-react';
+import { SlidersHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { useIsMobile } from '@/hooks/useMediaQuery';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Segmented } from '@/components/ui/segmented';
+import { Switch } from '@/components/ui/switch';
 import type { TimeOfDay } from './chart-types';
 
 export interface ChartOption {
@@ -154,48 +155,29 @@ export function ChartFilters({
       </div>
 
       {options.length > 0 && (
-        <div className="space-y-1.5 border-t border-border pt-3 @min-[48rem]/chart:border-t-0 @min-[48rem]/chart:pt-0">
+        <div className="space-y-1 border-t border-border pt-3 @min-[48rem]/chart:border-t-0 @min-[48rem]/chart:pt-0">
           <p className={GROUP_TITLE}>{t('inChart')}</p>
           {options.map(option => (
-            // Botón que se queda pulsado, como "Solo fuera de rango" en el historial.
-            <button
-              key={option.key}
-              type="button"
-              aria-pressed={option.checked}
-              onClick={() => option.onChange(!option.checked)}
-              className={`flex h-9 w-full items-center justify-center rounded-md border px-3 text-xs font-medium transition-colors ${
-                option.checked
-                  ? 'border-primary bg-primary text-primary-foreground hover:bg-primary/90'
-                  : 'border-border bg-muted/40 text-foreground hover:bg-muted'
-              }`}
-            >
-              {option.label}
-            </button>
+            <div key={option.key} className="flex min-h-9 items-center gap-2">
+              <span id={`chart-option-${option.key}`} className="min-w-0 flex-1 truncate text-xs font-medium">{option.label}</span>
+              <Switch checked={option.checked} onCheckedChange={option.onChange} aria-labelledby={`chart-option-${option.key}`} />
+            </div>
           ))}
         </div>
       )}
 
       {eventTypes.length > 0 && (
-        <div className="space-y-1.5 border-t border-border pt-3">
+        <div className="space-y-1 border-t border-border pt-3">
           <p className={GROUP_TITLE}>{t('eventTypes')}</p>
           {eventTypes.map(({ type, label, color, shown, onChange }) => (
-            <button
-              key={type}
-              type="button"
-              aria-pressed={shown}
-              onClick={() => onChange(!shown)}
-              className={`flex h-9 w-full items-center gap-2 rounded-md border px-3 text-xs font-medium transition-colors ${
-                shown ? 'border-border bg-background text-foreground hover:bg-muted' : 'border-border bg-muted/40 text-muted-foreground line-through hover:bg-muted'
-              }`}
-            >
-              <span className="h-2 w-2 shrink-0 rounded-[2px]" style={{ backgroundColor: color, opacity: shown ? 1 : 0.4 }} />
-              <span className="min-w-0 flex-1 truncate text-left">{label}</span>
-              {shown && <Check size={14} aria-hidden />}
-            </button>
+            <div key={type} className="flex min-h-9 items-center gap-2">
+              <span className="h-2 w-2 shrink-0 rounded-[2px]" style={{ backgroundColor: color }} />
+              <span id={`event-type-${type}`} className="min-w-0 flex-1 truncate text-xs font-medium">{label}</span>
+              <Switch checked={shown} onCheckedChange={onChange} aria-labelledby={`event-type-${type}`} />
+            </div>
           ))}
         </div>
       )}
-
     </>
   );
 
