@@ -168,6 +168,32 @@ describe('NotificationsService.notifyNewMetric', () => {
 });
 
 describe('buildAlertMessage', () => {
+  it('las medidas de un análisis van en el idioma del dispositivo', () => {
+    const measure = { key: 'custom:1', name: 'Hematòcrit', unit: '%' };
+    const keys =
+      'systolic diastolic pulse spo2 ca125 weight glucose hba1c temperature bodyFat muscleMass bodyWater basalMetabolism';
+    const normal = Object.fromEntries(
+      keys.split(' ').map((key) => [key, 'normal']),
+    );
+    const body = (locale: 'es' | 'ca') =>
+      buildAlertMessage(
+        {
+          id: 'm1',
+          createdAt: new Date(),
+          values: { 'custom:1': 30 },
+        },
+        { ...normal, 'custom:1': 'warning' } as never,
+        'warning',
+        locale,
+        { id: 'p1' },
+        [measure as never],
+      ).body;
+    expect([body('es'), body('ca')]).toEqual([
+      'Hematocrito 30 %',
+      'Hematòcrit 30 %',
+    ]);
+  });
+
   it('lista solo las medidas fuera de rango, en el idioma pedido', () => {
     const message = buildAlertMessage(
       {

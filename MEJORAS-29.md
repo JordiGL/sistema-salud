@@ -16,7 +16,7 @@ Objetivo: elegir el PDF de una analítica, que Vitalai lea los resultados, **rep
 
 ## 1. Cómo se usa
 
-1. En «Nuevo registro», un bloque nuevo: **«Subir un análisis»**. Se elige el PDF.
+1. En «Registros», junto a «Nuevo registro», el botón **«Subir un análisis»** (en el móvil, solo el icono). Abre directamente el selector de archivos.
 2. Sale la pantalla de repaso, con lo que se ha encontrado.
 3. Se corrige lo que haga falta, se quita lo que no interese y se pulsa «Guardar».
 4. Se crea **un registro** con todos los valores y la fecha de la extracción, y el evento «Analítica».
@@ -78,7 +78,7 @@ Con `pdfjs-dist`, el lector de PDF de Firefox. Pesa bastante, así que se descar
 Es la parte importante. De arriba abajo:
 
 **Para quién y cuándo**
-- El perfil en el que se va a guardar, bien visible, y el **nombre que pone en el PDF**. Con varios perfiles es fácil subirlo al que no es. El nombre se enseña para comparar, y no se guarda.
+- El perfil en el que se va a guardar, bien visible: con varios es fácil subirlo al que no es. El nombre que pone en el PDF **no se enseña nunca**.
 - Fecha y hora de la extracción, editables. Sin fecha en el PDF, el campo sale vacío y es obligatorio: no se pone la de hoy sin decirlo.
 
 **Los resultados**, en tres grupos:
@@ -142,7 +142,7 @@ Al marcar una que el perfil no lleva:
 | Dato | Qué pasa con él |
 |---|---|
 | El PDF | Se lee en el dispositivo. **No se sube ni se guarda** |
-| Nombre, DNI, número de historia, médico | No se guardan. El nombre solo se enseña al repasar |
+| Nombre, DNI, número de historia, médico | Ni se guardan ni se enseñan |
 | Nombre del archivo | No se guarda: suele llevar el nombre de la persona |
 | Lo que se ha marcado | Al perfil, con los mismos permisos que lo demás |
 | Lo no importado | Se olvida al cerrar |
@@ -159,7 +159,7 @@ Al marcar una que el perfil no lleva:
 |---|---|
 | `lib/lab/pdf-text.ts` | Abre el PDF y devuelve las palabras con su posición |
 | `lib/lab/rows.ts` | Palabras → filas y secciones |
-| `lib/lab/parse.ts` | Filas → resultados, fecha y nombre. Marca lo dudoso |
+| `lib/lab/parse.ts` | Filas → resultados y fecha. Marca lo dudoso |
 | `lib/lab/catalog.ts` | Las medidas: nombres, unidad, límites y conversiones |
 | `lib/lab/match.ts` | Resultados → medidas del perfil, nuevas o repetidas |
 | `components/lab-import/*` | El bloque para elegir el PDF y la pantalla de repaso |
@@ -231,6 +231,8 @@ Por defecto, si no se dice otra cosa:
 | Catálogo de unas 35 medidas | Unas 55, con 95 códigos LOINC comprobados uno a uno en el buscador oficial (NLM) |
 
 **Unidades:** una medida nueva se crea en la unidad del laboratorio (el magnesio, en mmol/L si viene así). Solo se convierte cuando la medida ya existe en otra, para no mezclar dos unidades en la misma columna.
+
+**Nombres:** una medida creada desde un análisis sale en el idioma de quien la mira, también en el informe y en las notificaciones (`lab-names.ts`). Si se le pone otro nombre, se respeta.
 
 **Límites conocidos:**
 - Si le cambias el nombre a una medida creada desde un análisis, el siguiente PDF no la reconoce y sale como nueva. Se compara por el nombre, en castellano, en catalán y con sus variantes.

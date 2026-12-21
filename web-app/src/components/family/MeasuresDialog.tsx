@@ -2,13 +2,13 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Activity, ChevronDown, Droplet, Droplets, Dumbbell, Flame, Heart, Loader2, Percent, Ruler, Scale, TestTube, Thermometer, Waves } from 'lucide-react';
 import { toast } from 'sonner';
 import { measuresApi } from '@/lib/api';
 import { ALL_MEASURES, type BuiltInMeasure, type ProfileMeasure } from '@/lib/measures';
 import { customMeasuresApi } from '@/lib/api';
-import type { CustomMeasure } from '@/lib/custom-measures';
+import { inLocale, type CustomMeasure } from '@/lib/custom-measures';
 import { useMeasureName } from '@/hooks/useMeasureName';
 import type { Profile } from '@/types/profile';
 import { Button } from '@/components/ui/button';
@@ -41,11 +41,12 @@ export const ICONS: Record<BuiltInMeasure, typeof Heart> = {
 /** Ventana «Medidas de …» (solo el propietario): un interruptor por medida, que se guarda al momento. */
 export function MeasuresDialog({ profile, onClose }: { profile: Profile | null; onClose: () => void }) {
   const t = useTranslations('Family');
+  const locale = useLocale();
   const router = useRouter();
   const builtInName = useMeasureName();
   // Las propias de ese perfil (puede no ser el que está abierto).
   const [own, setOwn] = useState<{ profileId: string; list: CustomMeasure[] } | null>(null);
-  const ownList = profile && own?.profileId === profile.id ? own.list.filter((m) => !m.archived) : [];
+  const ownList = profile && own?.profileId === profile.id ? inLocale(own.list.filter((m) => !m.archived), locale) : [];
   const measureName = (measure: ProfileMeasure) => ownList.find((m) => m.key === measure)?.name ?? builtInName(measure);
   // Con el perfil al que pertenecen, para no enseñar las de otro mientras cargan.
   // `main` son las que estaban activas al abrir: así ninguna fila salta de sitio al tocar su interruptor.

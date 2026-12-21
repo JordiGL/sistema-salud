@@ -68,9 +68,12 @@ for (const [theme, viewport] of [
     }
 
     // El repaso de un análisis no tiene dirección propia: se llega eligiendo un PDF.
-    await page.goto('/es?nuevo=1');
-    await page.getByRole('button', { name: 'Subir un análisis' }).click();
-    await page.locator('input[type=file]').setInputFiles(labPdf());
+    await page.goto('/es');
+    // El campo del archivo ya viene en la página: si se elige antes de que responda, no pasa nada.
+    await expect(async () => {
+      await page.locator('input[type=file]').setInputFiles(labPdf());
+      await expect(page.getByRole('checkbox', { name: 'Hemoglobina' })).toBeVisible({ timeout: 3000 });
+    }).toPass();
     await page.getByRole('checkbox', { name: 'Hemoglobina' }).check();
     await page.getByRole('button', { name: 'Cambiar los avisos de Hemoglobina' }).click();
     await page.getByRole('button', { name: /No importado/ }).click();

@@ -392,9 +392,7 @@
     "nothing": "Marca alguna cosa per apuntar-la."
   },
   "LabImport": {
-    "section": "Pujar una anàlisi",
-    "pickHint": "Tria el PDF que et dona el laboratori. Es llegeix en aquest dispositiu: no es puja ni es desa. Després repasses els resultats i tries quins apuntar.",
-    "pick": "Triar PDF",
+    "pick": "Pujar una anàlisi",
     "reading": "Llegint…",
     "passwordTitle": "El PDF té contrasenya",
     "password": "Contrasenya del PDF",
@@ -426,7 +424,6 @@
       "several": "El PDF porta diverses dates ({dates}). Posa la de la mostra."
     },
     "dateFuture": "Aquesta data encara no ha arribat.",
-    "patient": "Al PDF hi posa:",
     "addEvent": "Apuntar també l'esdeveniment «Analítica»",
     "hasEvent": "Aquell dia ja té apuntat l'esdeveniment «Analítica».",
     "comparing": "Comparant amb el que ja tens…",

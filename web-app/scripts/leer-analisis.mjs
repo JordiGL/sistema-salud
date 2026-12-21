@@ -40,8 +40,6 @@ try {
   console.log(`\nMuestra: ${report.sampledAt?.replace('T', ' ') ?? `sin decidir (${report.sampleDates.join(', ') || 'no se ha encontrado'})`}`);
   if (!report.sampledAt) console.log(`Llegada al laboratorio: ${report.receivedAt?.replace('T', ' ') ?? 'no se ha encontrado'}`);
   if (!report.sampledAt && !report.receivedAt) console.log(`Informe: ${report.reportedAt?.replace('T', ' ') ?? 'no se ha encontrado'}`);
-  // El nombre no se enseña: solo si se ha encontrado.
-  console.log(`Nombre: ${report.patient ? 'encontrado' : 'no se ha encontrado'}`);
   let section;
   for (const r of report.results) {
     if (r.section !== section) console.log(`\n${(section = r.section) || '(sin apartado)'}`);

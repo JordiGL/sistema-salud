@@ -37,8 +37,6 @@ export interface LabReport {
   reportedAt: string | null;
   /** Todas las distintas que se han encontrado. */
   sampleDates: string[];
-  /** De quién es, para comprobar que se guarda en su perfil. Solo se enseña: no se guarda. */
-  patient: string | null;
   results: LabResult[];
   /** Líneas dentro de las tablas que no son una prueba. Solo cuántas: pueden llevar datos personales. */
   ignoredLines: number;
@@ -173,6 +171,8 @@ function readResult(row: Row, columns: Column[], section: string, sample: string
   const looksLikeResult = /^[<>≤≥]?\s*\d/.test(result.rest) && (range.min !== null || range.max !== null || UNIT.test(unit.rest));
   const isTest = code !== null || SPECIMEN_SUFFIX.test(plain(cells.name));
   if (!cells.name || (!isTest && !looksLikeResult)) return null;
+  // «Nom: …» o «Pes: 60 kg» son datos de la persona, y su nombre no puede salir en ningún sitio.
+  if (!isTest && /:(\s|$)/.test(cells.name)) return null;
 
   return {
     section,
@@ -238,27 +238,8 @@ function pickDate(dates: Iterable<string>): string | null {
   return sorted.find((date) => date.includes('T')) ?? sorted[0];
 }
 
-const PATIENT = /^(nom( i cognoms)?|nombre( y apellidos)?|cognoms|pacient|paciente)\b[^:]*:\s*(.*)$/;
-const OTHER_PERSON = /metge|medic|doctor|sol.?licit|solicit|prescript|centre|centro/;
-
-/** Lo que sigue es de quien pide el análisis: su nombre no es el de la persona. */
-const PEOPLE_TITLE = /^(dades|datos) del? (.*)/;
-
 /** «Tipus de mostra / Tipo de muestra: Sang». */
 const SAMPLE_TYPE = /^(tipus|tipo) (de )?(mostra|muestra)[^:]*:\s*(.*)$/;
-
-/** «Nom / Nombre: …», con el nombre en la misma celda o en la de al lado. */
-function readPatient(row: Row): string | null {
-  const cells = toCells(row).map((cell) => cell.text);
-  for (const [index, cell] of cells.entries()) {
-    const label = plain(cell.slice(0, cell.indexOf(':') + 1));
-    if (!PATIENT.test(label) || OTHER_PERSON.test(label)) continue;
-    const name = cell.slice(cell.indexOf(':') + 1).trim() || cells[index + 1] || '';
-    // La celda de al lado puede ser otra etiqueta, si el nombre está vacío.
-    if (/\p{L}{2}/u.test(name) && !/[:\d]/.test(name)) return name;
-  }
-  return null;
-}
 
 /** El laboratorio ya dice qué está fuera de rango: si no cuadra con lo leído, algo se ha leído mal. */
 function checkAgainstFlags(results: LabResult[]) {
@@ -286,8 +267,6 @@ export function parseLabReport(words: readonly Word[]): LabReport {
   let sample = '';
   /** El título, cuando entre él y la tabla van los datos de la muestra. */
   let title: string | null = null;
-  let aboutPatient = true;
-  let patient: string | null = null;
   let previous = '';
   let ignoredLines = 0;
   let headerHeight = Infinity;
@@ -304,9 +283,6 @@ export function parseLabReport(words: readonly Word[]): LabReport {
     const header: Column[] | null = anyHeader && columns && columns[0].x > 0 && anyHeader[0].x === 0 ? null : anyHeader;
     const line = above;
     above = null;
-    const people = plain(text).match(PEOPLE_TITLE);
-    if (people) aboutPatient = people[2].startsWith('pacient');
-    if (aboutPatient) patient ??= readPatient(row);
     const type = plain(text).match(SAMPLE_TYPE);
     for (const { kind, date } of found) dates[kind].add(date);
     if (type) {
@@ -347,5 +323,5 @@ export function parseLabReport(words: readonly Word[]): LabReport {
   }
 
   checkAgainstFlags(results);
-  return { sampledAt: pickDate(dates.sample), receivedAt: pickDate(dates.received), reportedAt: pickDate(dates.report), sampleDates: [...dates.sample], patient, results, ignoredLines };
+  return { sampledAt: pickDate(dates.sample), receivedAt: pickDate(dates.received), reportedAt: pickDate(dates.report), sampleDates: [...dates.sample], results, ignoredLines };
 }

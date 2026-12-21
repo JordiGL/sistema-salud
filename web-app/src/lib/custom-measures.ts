@@ -1,4 +1,5 @@
 import type { AlertType, TrendRule } from '@/types/thresholds';
+import { labMeasureName } from './lab-names';
 import { EXTRA_MEASURES, isExtraMeasure, type ExtraLevels, type ExtraMeasure } from './extra-measures';
 
 /** Medidas que crea el usuario (MEJORAS-25, punto 3): sus valores van en `Metric.values` como `custom:<id>`. */
@@ -41,6 +42,10 @@ export const BUILT_IN_GROUP: Record<string, MeasureGroup> = {
   ca125: 'lab',
   hba1c: 'lab',
 };
+
+/** Las propias con su nombre en el idioma de la pantalla, si son de las que trae un análisis. */
+export const inLocale = <T extends { name: string }>(custom: readonly T[], locale: string): T[] =>
+  custom.map((measure) => ({ ...measure, name: labMeasureName(measure.name, locale === 'ca' ? 'ca' : 'es') }));
 
 export function groupOf(key: string, custom: readonly CustomMeasure[]): MeasureGroup {
   return custom.find((m) => m.key === key)?.group ?? BUILT_IN_GROUP[key] ?? 'vitals';

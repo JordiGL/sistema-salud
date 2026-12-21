@@ -48,6 +48,8 @@ import type { ThresholdConfig } from '@/types/thresholds';
 import { HistoryBody } from '@/components/health-history/HistoryBody';
 import { withViewTransition } from '@/lib/view-transition';
 import { NewEntryScreen } from '@/components/health-entry/NewEntryScreen';
+import { PickLabPdf } from '@/components/lab-import/PickLabPdf';
+import type { LabReport } from '@/lib/lab/parse';
 import { Button } from "@/components/ui/button";
 
 import { Sidebar, SidebarContent } from '@/components/dashboard/Sidebar';
@@ -56,6 +58,8 @@ import { markAdded, markLeaving, useHasAdded } from '@/lib/item-motion';
 import { Badge } from '@/components/ui/badge';
 
 // Gráficas y Ajustes se descargan aparte, al abrirlos: Registros no necesita su código.
+// Con su catálogo de pruebas: solo se descarga al subir un análisis.
+const LabReview = dynamic(() => import('@/components/lab-import/LabReview').then((m) => m.LabReview), { ssr: false });
 const loadChart = () => import('@/components/charts/ActiveChart');
 const loadSettings = () => import('@/components/settings/SettingsScreen');
 const ActiveChart = dynamic(() => loadChart().then(m => m.ActiveChart), { ssr: false, loading: () => <ChartSkeleton /> });
@@ -143,6 +147,14 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
   // Cambios sin guardar en la pantalla abierta: los umbrales, o un análisis a medio repasar.
   const [unsaved, setUnsaved] = useState(false);
 
+  // El análisis que se está repasando: ocupa «Nuevo registro» y se olvida al salir de ahí.
+  const [labReport, setLabReport] = useState<LabReport | null>(null);
+  const [seenTab, setSeenTab] = useState(activeTab);
+  if (seenTab !== activeTab) {
+    setSeenTab(activeTab);
+    if (activeTab !== 'new') setLabReport(null);
+  }
+
   // Salir con cambios sin guardar: se pregunta antes (con los botones o con «atrás»).
   const [leaving, setLeaving] = useState<{ tab: DashboardTab; back: boolean } | null>(null);
   const latest = useRef({ activeTab, unsaved });
@@ -160,6 +172,18 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
     latest.current.unsaved = false;
     if (back) window.history.back();
     else changeTab(tab, true);
+  };
+
+  const openReport = (report: LabReport) => {
+    setLabReport(report);
+    showTab('new');
+  };
+  // Ya se ha preguntado si había algo repasado.
+  const closeReport = () => {
+    setUnsaved(false);
+    latest.current.unsaved = false;
+    if (window.history.state?.[APP_ENTRY]) window.history.back();
+    else showTab('history', true);
   };
 
   const changeTab = (tab: DashboardTab, discardChanges = false) => {
@@ -498,15 +522,24 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
 
 
           {/* --- NUEVO REGISTRO (un lector no añade registros) --- */}
-          {activeTab === 'new' && canEdit && (
-            <NewEntryScreen
+          {activeTab === 'new' && canEdit && (labReport ? (
+            <LabReview
+              report={labReport}
+              onClose={closeReport}
               onSaved={(...changes) => {
                 for (const change of changes) addRecord(change);
                 showTab('history', true);
               }}
               onDirtyChange={setUnsaved}
             />
-          )}
+          ) : (
+            <NewEntryScreen
+              onSaved={(change) => {
+                addRecord(change);
+                showTab('history', true);
+              }}
+            />
+          ))}
 
           {/* --- CONTENIDO --- */}
           <div className={activeTab === 'new' ? 'hidden' : 'min-h-[500px]'}>
@@ -538,7 +571,7 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
                     />
 
                     {/* Filtros (ocultos de entrada) y vista: tarjetas o tabla */}
-                    <div className="order-2 sm:order-3 flex items-center gap-2">
+                    <div className="order-2 ml-auto flex items-center gap-2 sm:order-3">
                     {viewMode === 'table' && metrics.length + events.length > 0 && <ColumnChooser metrics={metrics} />}
                     <Button
                       variant="ghost"
@@ -563,13 +596,15 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
                       ]}
                     />
                     {/* Junto a la lista donde aparecerá lo apuntado; en el móvil, solo el «+». */}
+                    {canEdit && <PickLabPdf onRead={openReport} />}
                     {canEdit && (
                       <Button
                         type="button"
+                        variant="ghost"
                         onClick={() => changeTab('new')}
                         aria-label={t('Tabs.new')}
                         title={t('Tabs.new')}
-                        className="h-10 w-10 gap-2 rounded-lg p-0 sm:w-auto sm:px-4"
+                        className="h-10 w-10 gap-2 rounded-lg border border-border bg-muted p-0 text-muted-foreground hover:text-foreground sm:w-auto sm:px-4"
                       >
                         <Plus size={18} />
                         <span className="hidden sm:inline">{t('Tabs.new')}</span>

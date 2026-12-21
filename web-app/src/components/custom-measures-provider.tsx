@@ -1,8 +1,9 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { useLocale } from 'next-intl';
 import { customMeasuresApi } from '@/lib/api';
-import { valueInfo, type CustomMeasure } from '@/lib/custom-measures';
+import { inLocale, valueInfo, type CustomMeasure } from '@/lib/custom-measures';
 import { useCurrentProfile } from '@/components/profiles/profile-context';
 
 const EMPTY: readonly CustomMeasure[] = [];
@@ -37,7 +38,8 @@ export function CustomMeasuresProvider({ children, onChange }: {
   }, [profileId]);
 
   const setCustom = useCallback((list: readonly CustomMeasure[]) => setLoaded({ profileId, list }), [profileId]);
-  const custom = loaded.profileId === profileId ? loaded.list : EMPTY;
+  const locale = useLocale();
+  const custom = useMemo(() => (loaded.profileId === profileId ? inLocale(loaded.list, locale) : EMPTY), [loaded, profileId, locale]);
   useEffect(() => onChange?.(custom), [custom, onChange]);
   const value = useMemo(() => ({ custom, setCustom }), [custom, setCustom]);
   return <CustomMeasuresContext.Provider value={value}>{children}</CustomMeasuresContext.Provider>;

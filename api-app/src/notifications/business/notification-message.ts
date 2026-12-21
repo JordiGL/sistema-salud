@@ -1,4 +1,5 @@
 // Texto de la notificación de un registro fuera de rango, en el idioma del dispositivo.
+import { labMeasureName } from '../../settings/business/lab-names.js';
 import type {
   HealthStatus,
   MetricStatuses,
@@ -128,7 +129,7 @@ export function buildAlertMessage(
   for (const measure of custom) {
     if (isOut(statuses[measure.key as `custom:${string}`])) {
       parts.push(
-        `${measure.name} ${String(values[measure.key])} ${measure.unit}`.trim(),
+        `${labMeasureName(measure.name, locale)} ${String(values[measure.key])} ${measure.unit}`.trim(),
       );
     }
   }

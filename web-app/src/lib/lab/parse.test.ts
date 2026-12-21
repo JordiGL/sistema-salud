@@ -95,12 +95,20 @@ describe('leer un análisis en PDF', () => {
       ['777-3', 'HEMATOLOGIA'],
       ['3091-6', 'BIOQUIMICA SANG'],
     ]);
-    // El nombre sale aparte, para comprobar el perfil; nunca entre los resultados.
-    expect(report.patient).toBe('PERSONA INVENTADA');
-    expect(JSON.stringify(report.results)).not.toContain('INVENTA');
+    // El nombre de la persona no sale en ningún sitio.
+    expect(JSON.stringify(report)).not.toContain('INVENTA');
     expect(report.ignoredLines).toBe(3);
     // La misma fecha en dos apartados es una sola.
     expect(report.sampledAt).toBe('2026-02-03T07:45');
+  });
+
+  it('un dato de la persona no pasa por una prueba, aunque lleve número y unidad', async () => {
+    const report = await read([
+      ...header(640),
+      ...test(626, 'Pacient: PERSONA INVENTADA', '60', 'kg'),
+      ...test(612, 'HEMOGLOBINA', '13.20', 'g/dL', '( 12,00 - 18,00 )'),
+    ]);
+    expect(report.results.map(({ name }) => name)).toEqual(['HEMOGLOBINA']);
   });
 
   it('no coge el resultado anterior', async () => {
@@ -227,8 +235,7 @@ describe('un informe sin códigos', () => {
     expect(report.sampleDates).toEqual([]);
     // Dos del mismo día: la primera.
     expect(report.receivedAt).toBe('2026-02-03T08:31');
-    // El nombre de quien lo pide no es el de la persona.
-    expect(report.patient).toBeNull();
+    expect(JSON.stringify(report)).not.toContain('INVENTAT');
   });
 
   it('no pierde el mínimo del rango aunque caiga en otra columna, ni toma la raya por el título', async () => {
@@ -333,7 +340,7 @@ describe('un informe con la cabecera sin columna de nombres', () => {
       ['ORINA', null, 90, 'mg/dL', 20, 300],
       ['BIOQUIMICA SANG', '3091-6', 30.1, 'mg/dL', 13, 42.8],
     ]);
-    expect(report.patient).toBe('ROSA EJEMPLO');
+    expect(JSON.stringify(report)).not.toContain('EJEMPLO');
     expect([report.sampledAt, report.receivedAt, report.reportedAt]).toEqual([null, null, '2026-02-04T12:35']);
   });
 });
@@ -380,20 +387,5 @@ describe('números', () => {
 
   it.each(['-', '<5', '1.2.3', 'Negatiu', '12a', ''])('«%s» no lo es', (text) => {
     expect(parseNumber(text)).toBeNull();
-  });
-});
-
-describe('de quién es el análisis', () => {
-  const patient = async (...texts: PdfText[]) => (await read([...texts, ...sample(700), title(660, 'HEMATOLOGIA'), ...header(640)])).patient;
-
-  it('lo saca de su etiqueta, en la misma celda o en la de al lado', async () => {
-    expect(await patient({ x: 27, y: 780, text: 'Nom / Nombre: ROSA EJEMPLO' })).toBe('ROSA EJEMPLO');
-    expect(await patient({ x: 27, y: 780, text: 'Paciente:' }, { x: 180, y: 780, text: 'ROSA EJEMPLO' })).toBe('ROSA EJEMPLO');
-  });
-
-  it('no lo confunde con el médico, con otra etiqueta ni con un número', async () => {
-    expect(await patient({ x: 27, y: 780, text: 'Nom del metge: DOCTORA EJEMPLO' })).toBeNull();
-    expect(await patient({ x: 27, y: 780, text: 'Nombre:' }, { x: 180, y: 780, text: 'Sexo: M' })).toBeNull();
-    expect(await patient({ x: 27, y: 780, text: 'Paciente: 12345' })).toBeNull();
   });
 });

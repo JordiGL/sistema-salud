@@ -10,8 +10,7 @@ async function openPicker(page: Page) {
   await page.getByLabel(/contraseña/i).fill(USER.password);
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(page).toHaveURL(/\/es(\?perfil=[^&]+)?$/);
-  await page.getByRole('button', { name: 'Nuevo registro' }).filter({ visible: true }).first().click();
-  await page.getByRole('button', { name: 'Subir un análisis' }).click();
+  await expect(page.getByRole('button', { name: 'Subir un análisis' })).toBeVisible();
 }
 const choose = (page: Page, file: Parameters<ReturnType<Page['locator']>['setInputFiles']>[0]) => page.locator('input[type=file]').setInputFiles(file);
 
@@ -27,7 +26,8 @@ test('subir un análisis: se repasa, se corrige, se añade una medida y sale en 
   await choose(page, labPdf());
 
   await expect(page.getByRole('heading', { name: 'Repasar el análisis' })).toBeVisible();
-  await expect(page.getByText(PATIENT)).toBeVisible();
+  // El nombre del PDF no sale en la pantalla.
+  await expect(page.getByText(PATIENT)).toHaveCount(0);
   await expect(page.getByLabel('Fecha de la muestra')).toHaveValue('2026-02-03');
   await expect(page.getByLabel('Hora', { exact: true }).filter({ visible: true })).toHaveValue('07:45');
 
@@ -86,7 +86,7 @@ test('salir a medio repasar pregunta antes: con «Cancelar» y con «atrás»', 
 
   await page.getByRole('button', { name: 'Cancelar' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Salir' }).click();
-  await expect(page.getByRole('button', { name: 'Elegir PDF' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Subir un análisis' })).toBeVisible();
 });
 
 test('un archivo que no se puede leer lo dice y deja elegir otro', async ({ page }) => {

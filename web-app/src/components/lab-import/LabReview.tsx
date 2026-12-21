@@ -19,6 +19,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { ApiError, labResultsApi } from '@/lib/api';
 import { fromAppDateTime, toAppDateTime } from '@/lib/app-time';
 import { newClientId } from '@/lib/client-id';
+import { inLocale } from '@/lib/custom-measures';
 import { LAB_SECTIONS } from '@/lib/lab/catalog';
 import { matchReport, type SkippedResult } from '@/lib/lab/match';
 import type { LabReport } from '@/lib/lab/parse';
@@ -89,7 +90,7 @@ export function LabReview({ report, onClose, onSaved, onDirtyChange }: {
 
   const isOwner = abilityFor(profile?.role ?? 'owner').can('update', 'Measures');
   const matched = useMemo(
-    () => data && matchReport(report, { measures: data.measures, custom: data.custom, isOwner }, locale),
+    () => data && matchReport(report, { measures: data.measures, custom: inLocale(data.custom, locale), isOwner }, locale),
     [data, report, isOwner, locale],
   );
   const savedValue = useMemo(() => savedOnDay(data?.metrics ?? [], date), [data, date]);
@@ -210,12 +211,6 @@ export function LabReview({ report, onClose, onSaved, onDirtyChange }: {
             })}
           </p>
         )}
-        {report.patient && (
-          <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <FileText size={16} aria-hidden className="shrink-0" />
-            <span>{t('patient')} <strong className="text-foreground">{report.patient}</strong></span>
-          </p>
-        )}
         {hasEvent ? (
           <p className="text-sm text-muted-foreground">{t('hasEvent')}</p>
         ) : (
@@ -280,6 +275,8 @@ export function LabReview({ report, onClose, onSaved, onDirtyChange }: {
 
       <ConfirmDialog
         open={leaving}
+        // Sin su entrada en el historial: al salir se vuelve con «atrás», y se quedaría en ella.
+        closeOnBack={false}
         icon={<FileText size={22} />}
         title={t('leaveTitle')}
         description={t('leaveText')}

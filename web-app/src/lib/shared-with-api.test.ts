@@ -8,6 +8,9 @@ import { computeStatuses as apiComputeStatuses } from '../../../api-app/src/sett
 import { computeStatuses } from './thresholds';
 import { EXTRA_MEASURES } from './extra-measures';
 import { EXTRA_MEASURES as API_EXTRA_MEASURES } from '../../../api-app/src/settings/business/extra-measures';
+import { LAB_TESTS } from './lab/catalog';
+import { LAB_NAMES, labMeasureName } from './lab-names';
+import { LAB_NAMES as API_LAB_NAMES } from '../../../api-app/src/settings/business/lab-names';
 import type { Metric } from '@/types/metrics';
 
 // Web y API tienen copias de estas listas y valores: si cambia una, este test avisa.
@@ -23,6 +26,12 @@ describe('valores compartidos con la API', () => {
 
   it('el catálogo de medidas nuevas coincide', () => {
     expect(EXTRA_MEASURES).toEqual(API_EXTRA_MEASURES);
+  });
+
+  it('los nombres de las pruebas de un análisis son los del catálogo, en los dos idiomas', () => {
+    expect(LAB_NAMES).toEqual(LAB_TESTS.filter((t) => !t.key && t.name.es !== t.name.ca).map((t) => [t.name.es, t.name.ca]));
+    expect(API_LAB_NAMES).toEqual(LAB_NAMES);
+    expect([labMeasureName('Hematòcrit', 'es'), labMeasureName('Hematocrito', 'ca'), labMeasureName('Mi medida', 'ca')]).toEqual(['Hematocrito', 'Hematòcrit', 'Mi medida']);
   });
 
   it('los umbrales por defecto coinciden', () => {

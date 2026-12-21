@@ -70,7 +70,7 @@ Si una medición se toma con un aparato Bluetooth (MEJORAS-21), se guarda junto 
 ## Subir un análisis en PDF
 
 - **El PDF se lee en tu dispositivo.** No se sube, no se guarda y no lo ve ningún servicio externo.
-- **El nombre que pone en el PDF** se enseña al repasar, para comprobar que es de la persona correcta. No se guarda, ni tampoco el nombre del archivo ni los demás datos personales.
+- **El nombre y los demás datos personales del PDF** no se enseñan ni se guardan, tampoco el nombre del archivo.
 - **Solo se envía lo que marcas**: los valores, la fecha y la hora, y las medidas nuevas que elijas, con su unidad y sus avisos. Lo demás se olvida al salir de la pantalla.
 - El registro queda señalado como venido de un análisis, con los mismos permisos que el resto.
 

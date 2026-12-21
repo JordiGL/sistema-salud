@@ -23,7 +23,6 @@ const report: LabReport = {
   receivedAt: null,
   reportedAt: null,
   sampleDates: ['2026-02-03T07:45'],
-  patient: 'ROSA EJEMPLO',
   ignoredLines: 0,
   results: [
     result('10334-1', 'CA-125 SERUM', 14, 'U/mL', 0, 35),
@@ -66,7 +65,6 @@ describe('LabReview', () => {
     const { user, onSaved } = open();
     expect((await box('CA-125')).checked).toBe(true);
     expect((await box('Hemoglobina')).checked).toBe(false);
-    expect(screen.getByText('ROSA EJEMPLO')).toBeTruthy();
     // Sin marcar, solo el valor; el aviso de que está bajo, siempre.
     expect(screen.queryByLabelText('Hemoglobina (g/dL)')).toBeNull();
     expect(screen.getByText('Bajo, mín. 12')).toBeTruthy();
