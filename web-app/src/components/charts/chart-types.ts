@@ -38,7 +38,6 @@ export interface MetricChartConfig {
   yScale: YScale;
   showAvg?: boolean;
   avgDecimals?: number;
-  tableColumns: string[];
 }
 
 /** Punto de la gráfica: un registro, con el valor y el estado de cada serie. */

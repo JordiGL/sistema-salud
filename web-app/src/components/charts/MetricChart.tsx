@@ -8,7 +8,6 @@ import { useSeriesLabel } from './useSeriesLabel';
 import { useMetricManager } from '@/hooks/useMetricManager';
 import type { Metric, HealthEvent } from '@/types/metrics';
 import { StatsSummary } from '@/components/dashboard/StatsSummary';
-import { HistoryTableView } from '@/components/health-history/HistoryTableView';
 import { ExportButtons } from '@/components/health-history/ExportButtons';
 import { Card, CardContent, CardFooter } from '@/components/ui/card';
 import { ChartContainer, ChartTooltip, ChartConfig } from '@/components/ui/chart';
@@ -16,6 +15,7 @@ import { ChartSkeleton } from './ChartSkeleton';
 import { ChartHeader } from './ChartHeader';
 import { ChartTooltipBody } from './ChartTooltipBody';
 import { PointBar } from './PointBar';
+import { ValueList } from './ValueList';
 import { DenseDots, XAxisTick, levelColor, renderDot, type DotProps } from './chart-parts';
 import { EventStrip, PLOT_LEFT, PLOT_RIGHT } from './EventStrip';
 import { useChartData } from './useChartData';
@@ -38,7 +38,7 @@ interface MetricChartProps {
   events?: HealthEvent[];
 }
 
-/** Gráfica de una medida con sus filtros, estadísticas y la tabla de registros. */
+/** Gráfica de una medida con sus filtros, estadísticas y la lista de valores. */
 export function MetricChart({ config, data: initialData, events = [] }: MetricChartProps) {
   const tCharts = useTranslations('Charts');
   const seriesLabel = useSeriesLabel();
@@ -322,21 +322,17 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
       </Card>
 
       {/* Queda debajo de la gráfica: el navegador no la dibuja hasta que se acerca a la pantalla. */}
-      <div className="animate-in fade-in duration-200 [content-visibility:auto] [contain-intrinsic-size:auto_1200px]">
-        <HistoryTableView
-          // Como en Registros: cuántos hay y descargar lo que se ve.
-          header={finalData.length > 0 && (
-            <div className="p-4 border-b border-border bg-muted/30 flex flex-wrap items-center justify-between gap-3">
-              <Badge tone="primary">{finalData.length}</Badge>
-              <ExportButtons metrics={exportData} events={[]} fileName={config.exportName} backupName={config.exportName} className="w-full sm:w-auto" />
-            </div>
-          )}
-          data={finalData}
-          readOnly
-          onRefresh={() => { }}
-          visibleColumns={config.tableColumns}
-        />
-      </div>
+      {finalData.length > 0 && (
+        <div className="overflow-clip rounded-xl border border-border bg-card shadow-sm animate-in fade-in duration-200 [content-visibility:auto] [contain-intrinsic-size:auto_600px]">
+          {/* Como en Registros: cuántos hay y descargar lo que se ve. */}
+          <div className="flex flex-wrap items-center gap-3 border-b border-border bg-muted/30 p-4">
+            <Badge tone="primary">{finalData.length}</Badge>
+            <span className="text-xs text-muted-foreground">{config.unit}</span>
+            <ExportButtons metrics={exportData} events={[]} fileName={config.exportName} backupName={config.exportName} className="w-full sm:ml-auto sm:w-auto" />
+          </div>
+          <ValueList config={config} data={finalData} />
+        </div>
+      )}
     </div>
   );
 }

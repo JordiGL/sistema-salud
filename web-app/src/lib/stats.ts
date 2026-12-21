@@ -30,7 +30,16 @@ export function calculateStats(
 export function lastChange(data: number[]): { last: number; change: number | null } | null {
   if (data.length === 0) return null;
   const last = data[data.length - 1];
-  // Redondeo a dos decimales: 65.4 - 66.1 no debe salir como -0.7000000000000028.
-  const change = data.length < 2 ? null : Math.round((last - data[data.length - 2]) * 100) / 100;
-  return { last, change };
+  return { last, change: data.length < 2 ? null : valueChange(last, data[data.length - 2]) };
+}
+
+const decimals = (value: number) => String(value).split('.')[1]?.length ?? 0;
+
+/**
+ * Lo que cambia un valor respecto al anterior, con los decimales que traen ellos:
+ * 65.4 - 66.1 no debe salir como -0.7000000000000028, ni 0.015 - 0.012 como 0.
+ */
+export function valueChange(value: number | null, previous: number | null): number | null {
+  if (value === null || previous === null) return null;
+  return Number((value - previous).toFixed(Math.max(decimals(value), decimals(previous))));
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { MoveHorizontal } from 'lucide-react';
 import { Metric, HealthEvent } from '@/types/metrics';
@@ -57,18 +57,12 @@ function sortItems(items: HistoryItem[], { key, direction }: SortConfig): Histor
 
 interface HistoryTableViewProps {
   data: HistoryItem[];
-  /** Sin columna de acciones (tabla bajo las gráficas). */
-  readOnly?: boolean;
   onRefresh: (change?: DataChange) => void;
-  embedded?: boolean;
-  /** Cabecera dentro del mismo bloque que la tabla. */
-  header?: ReactNode;
-  visibleColumns?: string[];
   /** Todos los registros cargados, si `data` llega filtrado: deciden qué columnas salen. */
   allData?: HistoryItem[];
 }
 
-export function HistoryTableView({ data, readOnly = false, onRefresh, embedded = false, header, visibleColumns, allData }: HistoryTableViewProps) {
+export function HistoryTableView({ data, onRefresh, allData }: HistoryTableViewProps) {
   const t = useTranslations();
 
   const deleting = useModalTarget<HistoryItem>();
@@ -80,10 +74,9 @@ export function HistoryTableView({ data, readOnly = false, onRefresh, embedded =
   const measures = useMeasures();
   const [hiddenColumns] = useHiddenColumns();
   const { custom } = useCustomMeasures();
-  const all = visibleHistoryColumns({ measures, custom, data: allData ?? data, hidden: hiddenColumns, only: visibleColumns });
-  // Bajo una gráfica son pocas columnas: sin grupos.
+  const all = visibleHistoryColumns({ measures, custom, data: allData ?? data, hidden: hiddenColumns });
   const [openGroups, setOpenGroups] = useOpenGroups();
-  const { columns: shown, groups, open } = visibleColumns ? { columns: all, groups: [], open: [] } : foldColumns(all, openGroups);
+  const { columns: shown, groups, open } = foldColumns(all, openGroups);
   // La nota no es una columna aparte: va con los botones, al final.
   const showNote = shown.some((c) => c.key === 'notes');
   const columns = shown.filter((c) => c.key !== 'notes');
@@ -97,7 +90,7 @@ export function HistoryTableView({ data, readOnly = false, onRefresh, embedded =
   };
   // Un lector solo ve.
   const canEdit = useAbility().can('update', 'Metric');
-  const showActions = !readOnly && canEdit && (visibleColumns ? visibleColumns.includes('actions') : !hiddenColumns.includes('actions'));
+  const showActions = canEdit && !hiddenColumns.includes('actions');
 
   const handleSort = (key: SortKey) => {
     setSortConfig((current) => ({
@@ -111,12 +104,9 @@ export function HistoryTableView({ data, readOnly = false, onRefresh, embedded =
   // Solo se dibujan los primeros registros; el resto con "Mostrar más".
   const { visible: visibleRows, remaining, showMore } = usePagedList(sortedData);
 
-  const containerClass = embedded ? 'bg-transparent' : 'bg-card rounded-xl border-border border shadow-sm overflow-clip';
-
   return (
     <>
-      <div className={containerClass}>
-        {header}
+      <div>
         <div className="md:hidden flex items-center justify-center gap-2 p-2 bg-muted/20 text-xs font-semibold text-muted-foreground border-b border-border">
           <MoveHorizontal size={14} className="animate-pulse [animation-iteration-count:3]" /> <span>{t('History.scrollHint')}</span>{' '}
           <MoveHorizontal size={14} className="animate-pulse [animation-iteration-count:3]" />

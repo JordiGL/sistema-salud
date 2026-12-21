@@ -43,7 +43,6 @@ const extraConfig = (key: ExtraMeasure): MetricChartConfig => {
       labelKey: key,
       color: 'var(--chart-metric)',
     }],
-    tableColumns: ['createdAt', 'measurementContext', key, 'notes'],
   };
 };
 
@@ -67,7 +66,6 @@ export const customConfig = (measure: CustomMeasure): MetricChartConfig => {
       label: name,
       color: 'var(--chart-metric)',
     }],
-    tableColumns: ['createdAt', 'measurementContext', key, 'notes'],
   };
 };
 
@@ -106,7 +104,6 @@ export const CHART_CONFIGS: Record<Exclude<ChartTab, CustomKey>, MetricChartConf
         color: 'var(--chart-diastolic)',
       },
     ],
-    tableColumns: ['createdAt', 'measurementContext', 'bloodPressure', 'notes'],
   },
   pulse: {
     exportName: 'pulsaciones_data',
@@ -115,7 +112,6 @@ export const CHART_CONFIGS: Record<Exclude<ChartTab, CustomKey>, MetricChartConf
     filterBy: 'context',
     yScale: { minSpan: 40 },
     series: [{ key: 'pulse', thresholdKey: 'pulse', getValue: m => numeric(m.pulse), labelKey: 'pulseTitle', color: 'var(--chart-metric)' }],
-    tableColumns: ['createdAt', 'measurementContext', 'pulse', 'notes'],
   },
   weight: {
     exportName: 'peso_data',
@@ -125,7 +121,6 @@ export const CHART_CONFIGS: Record<Exclude<ChartTab, CustomKey>, MetricChartConf
     yScale: { minSpan: 10 },
     avgDecimals: 1,
     series: [{ key: 'weight', thresholdKey: 'weight', getValue: m => numeric(m.weight), statusKey: 'weight', labelKey: 'weightTitle', color: 'var(--chart-metric)' }],
-    tableColumns: ['createdAt', 'weightLocation', 'weight', 'notes'],
   },
   spo2: {
     exportName: 'spo2_data',
@@ -134,7 +129,6 @@ export const CHART_CONFIGS: Record<Exclude<ChartTab, CustomKey>, MetricChartConf
     filterBy: 'context',
     yScale: { minSpan: 10, max: 100 },
     series: [{ key: 'spo2', thresholdKey: 'spo2', getValue: m => numeric(m.spo2), labelKey: 'spo2Title', color: 'var(--chart-metric)' }],
-    tableColumns: ['createdAt', 'measurementContext', 'spo2', 'notes'],
   },
   ca125: {
     exportName: 'ca125_data',
@@ -144,6 +138,5 @@ export const CHART_CONFIGS: Record<Exclude<ChartTab, CustomKey>, MetricChartConf
     yScale: { minSpan: 20, fromZero: true },
     showAvg: false,
     series: [{ key: 'ca125', thresholdKey: 'ca125', getValue: m => numeric(m.ca125), labelKey: 'ca125Title', color: 'var(--chart-metric)' }],
-    tableColumns: ['createdAt', 'measurementContext', 'ca125', 'notes'],
   },
 };

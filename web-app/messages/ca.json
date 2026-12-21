@@ -37,6 +37,7 @@
     "holdToClear": "Mantingues premut per netejar"
   },
   "Charts": {
+    "values": "Valors del gràfic",
     "chartLabel": "Gràfica: {name}",
     "bpTitle": "Tensió Arterial",
     "pulseTitle": "Pulsacions (BPM)",

@@ -43,10 +43,6 @@ describe('columnas de «Registros»', () => {
     expect(legacy).toContain('pulse');
   });
 
-  it('bajo una gráfica sale su lista, aunque haya columnas ocultas', () => {
-    expect(keys({ hidden: ['glucose'], only: ['createdAt', 'glucose', 'notes'] })).toEqual(['createdAt', 'glucose', 'notes']);
-  });
-
   it('pone una raya al empezar cada grupo y antes de la nota', () => {
     const dividers = visibleHistoryColumns({ measures: ALL_MEASURES, data: [full], hidden: [] }).filter((c) => c.divider);
     expect(dividers.map((c) => c.key)).toEqual(['bloodPressure', 'ca125', 'weight', 'measurementContext', 'notes']);

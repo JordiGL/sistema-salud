@@ -103,7 +103,7 @@ test('la gráfica tiene nombre y se ve cuándo tiene el foco', async ({ page }) 
 test('las zonas que se desplazan de lado se alcanzan con el teclado', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await login(page);
-  await page.goto('/es?seccion=tension');
+  await page.goto('/es');
   await expect(page.getByRole('region', { name: 'Tabla de registros' })).toHaveAttribute('tabindex', '0');
 });
 

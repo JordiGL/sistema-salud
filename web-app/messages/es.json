@@ -44,6 +44,7 @@
     "spo2Title": "Oxígeno (SpO2)",
     "ca125Title": "Marcador CA125",
     "noData": "Sin datos registrados",
+    "values": "Valores de la gráfica",
     "systolic": "Sistólica",
     "diastolic": "Diastólica",
     "stats": {

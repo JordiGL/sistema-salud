@@ -95,16 +95,13 @@ export const isColumnHidden = (column: HistoryColumn, hidden: readonly string[])
   hidden.includes(column.key) || (!!column.inValues && hidden.includes(LEGACY_VALUES));
 
 /**
- * Las columnas que dibuja la tabla. `only` es la lista fija de la tabla bajo una gráfica,
- * donde no cuentan ni lo oculto ni que falten datos.
+ * Las columnas que dibuja la tabla.
  */
 export function visibleHistoryColumns(
-  context: ColumnContext & { hidden: readonly string[]; only?: readonly string[] },
+  context: ColumnContext & { hidden: readonly string[] },
 ): HistoryColumn[] {
-  const { hidden, only, custom } = context;
-  const columns = only
-    ? historyColumns(custom).filter(({ key }) => only.includes(key))
-    : availableColumns(context).filter((column) => !isColumnHidden(column, hidden));
+  const { hidden } = context;
+  const columns = availableColumns(context).filter((column) => !isColumnHidden(column, hidden));
   return columns.map((column, i) => ({
     ...column,
     divider: column.key === 'notes' || (i > 0 && column.group !== columns[i - 1].group),

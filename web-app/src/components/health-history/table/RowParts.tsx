@@ -58,7 +58,7 @@ export function ActionsCell({
   showNote: boolean;
   onViewNote: () => void;
   noteClassName?: string;
-  /** Sin ellos, solo la nota (lector, o la tabla bajo una gráfica). */
+  /** Sin ellos, solo la nota (lector). */
   onEdit?: () => void;
   onDelete?: () => void;
 }) {

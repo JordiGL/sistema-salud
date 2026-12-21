@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { calculateStats, lastChange } from './stats';
+import { calculateStats, lastChange, valueChange } from './stats';
 
 describe('calculateStats', () => {
   it('redondea la media a los decimales pedidos', () => {
@@ -30,5 +30,18 @@ describe('lastChange', () => {
   it('no hay cambio con un solo valor, ni nada sin valores', () => {
     expect(lastChange([28])).toEqual({ last: 28, change: null });
     expect(lastChange([])).toBeNull();
+  });
+});
+
+describe('valueChange', () => {
+  it('conserva los decimales de los valores', () => {
+    expect(valueChange(0.015, 0.012)).toBe(0.003);
+    expect(valueChange(65.4, 66.1)).toBe(-0.7);
+    expect(valueChange(120, 128)).toBe(-8);
+  });
+
+  it('sin uno de los dos no hay cambio', () => {
+    expect(valueChange(null, 3)).toBeNull();
+    expect(valueChange(3, null)).toBeNull();
   });
 });
