@@ -421,6 +421,7 @@
     "dateNotes": {
       "none": "El PDF no diu quan es va prendre la mostra. Posa-ho tu.",
       "received": "El PDF no diu quan es va prendre la mostra. S'ha posat quan va arribar al laboratori: comprova-ho.",
+      "report": "El PDF no diu quan es va prendre la mostra, només que l’informe és del {report}. Posa-ho tu.",
       "noTime": "El PDF no diu l'hora. Si no la poses, s'apunta a les 00:00.",
       "several": "El PDF porta diverses dates ({dates}). Posa la de la mostra."
     },

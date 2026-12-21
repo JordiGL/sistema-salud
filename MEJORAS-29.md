@@ -232,7 +232,7 @@ Por defecto, si no se dice otra cosa:
 
 **Límites conocidos:**
 - Si le cambias el nombre a una medida creada desde un análisis, el siguiente PDF no la reconoce y sale como nueva. Se compara por el nombre, en castellano, en catalán y con sus variantes.
-- Se conocen dos formatos de laboratorio, y el segundo solo por capturas. Con otro distinto puede quedar algo sin leer: lo que se reconoce como prueba y no se entiende sale en «No importado», pero una línea suelta que no parezca una prueba se salta.
+- Se conocen tres formatos de laboratorio. Con otro distinto puede quedar algo sin leer: lo que se reconoce como prueba y no se entiende sale en «No importado», pero una línea suelta que no parezca una prueba se salta.
 
 **El segundo formato** no trae códigos LOINC. Lo que hizo falta:
 
@@ -248,6 +248,17 @@ Por defecto, si no se dice otra cosa:
 | Rayas entre el título del apartado y la tabla | No se toman por el título |
 | «Tipus de mostra: Orina» en una línea aparte | Se mira, para no mezclarla con la sangre |
 | La misma prueba al final de una página y al principio de la otra | Se guarda una vez. Si los valores no coinciden, sale como dudosa |
+
+**El tercer formato** sí trae códigos, pero:
+
+| Diferencia | Qué se hace |
+|---|---|
+| La cabecera empieza por «Resultat»: los nombres no tienen título | Lo que queda a su izquierda son los nombres |
+| El título del apartado va debajo de la cabecera, centrado | Se reconoce por la letra, más grande que la de la cabecera. El membrete de cada página no cuenta |
+| Un nombre largo deja el código solo en la línea de abajo | Se junta con su prueba |
+| Solo se ve la fecha del informe | No se rellena, porque puede ser de días después. Se dice cuál es, para orientar |
+
+Para ver por qué algo no se lee: `npm run analisis -- "ruta.pdf" --detalle`. Tapa los datos personales.
 
 **Comprobado:**
 - Tests de la web y de la API, y de navegador: subir, corregir, crear una medida, salir sin guardar, y accesibilidad en claro y oscuro, en móvil y ordenador.

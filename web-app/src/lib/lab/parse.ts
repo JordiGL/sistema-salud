@@ -33,6 +33,8 @@ export interface LabReport {
   sampledAt: string | null;
   /** Cuándo llegó al laboratorio. Hay informes que dejan la de la muestra en blanco. */
   receivedAt: string | null;
+  /** La del informe. Puede ser de días después: solo se enseña, para orientar. */
+  reportedAt: string | null;
   /** Todas las distintas que se han encontrado. */
   sampleDates: string[];
   /** De quién es, para comprobar que se guarda en su perfil. Solo se enseña: no se guarda. */
@@ -70,9 +72,11 @@ function readHeader(row: Row): Column[] | null {
     const kind = HEADERS.find(([, pattern]) => pattern.test(plain(text)))?.[0];
     const before = cells[index - 1];
     // En las columnas centradas, lo ancho sale por los lados: hasta la mitad del hueco, sin pasarse.
-    const slack = before ? Math.max(MIN_SLACK, Math.min(MAX_SLACK, (x - before.x - before.width) / 2)) : 0;
+    const slack = before ? Math.max(MIN_SLACK, Math.min(MAX_SLACK, (x - before.x - before.width) / 2)) : MAX_SLACK;
     return { x, slack, kind: kind ?? (index === 0 ? 'name' : 'other') };
   });
+  // Hay informes que no ponen título a la columna de los nombres.
+  if (columns[0].kind === 'result') columns.unshift({ kind: 'name', x: 0, slack: 0 });
   const has = (kind: ColumnKind) => columns.filter((column) => column.kind === kind).length === 1;
   return has('name') && has('result') && (has('unit') || has('range')) ? columns : null;
 }
@@ -148,14 +152,16 @@ const UNIT = /[%/]|^(u\.?i\.?|u|mm|fl|pg|mg|g|kg|s|seg|ratio)$/i;
 
 /** El código LOINC al final del nombre: «HEMOGLOBINA (718-7)». */
 const CODE = /\s*\((\d{1,7}-\d)\)\s*$/;
+/** Con un nombre largo, el código cae solo en la línea de abajo. */
+const LONE_CODE = /^\((\d{1,7}-\d)\)$/;
 /** Sin código, la muestra al final también dice que es una prueba: «Hemoglobina-Sang». */
 const SPECIMEN_SUFFIX = /-\s*(sang|sangre|serum|suero|plasma|orina)$/;
 /** Una marca en una letra que no se conoce, separada del número: «â 10.9». */
 const UNKNOWN_FLAG = /^[^\d\s<>≤≥+-]{1,2}\s+(?=\d)/;
 
-function readResult(row: Row, columns: Column[], section: string, sample: string): LabResult | null {
+function readResult(row: Row, columns: Column[], section: string, sample: string, codeBelow?: string): LabResult | null {
   const cells = splitByColumn(row, columns);
-  const code = cells.name.match(CODE)?.[1] ?? null;
+  const code = cells.name.match(CODE)?.[1] ?? codeBelow ?? null;
   const unit = takeFlag(cells.unit);
   const known = takeFlag(cells.result);
   const rest = known.rest.replace(UNKNOWN_FLAG, '');
@@ -179,7 +185,7 @@ function readResult(row: Row, columns: Column[], section: string, sample: string
     range,
     flagged: unit.flagged || result.flagged,
     doubts: number?.ambiguous ? ['separator'] : [],
-    line: rowText(row),
+    line: codeBelow ? `${rowText(row)} (${codeBelow})` : rowText(row),
   };
 }
 
@@ -200,16 +206,19 @@ function toDate([, day, month, year, monthName, longYear, hour, minute]: RegExpM
   return exists ? date.toISOString().slice(0, hour ? 16 : 10) : null;
 }
 
+type DateKind = 'sample' | 'received' | 'report';
+
 /** De qué es una fecha, por su etiqueta. El orden importa: «recepció de la mostra» no es la extracción. */
-function dateKind(label: string): 'sample' | 'received' | null {
-  if (/extracci|(toma|presa|obtencio?n?) de/.test(label)) return 'sample';
+function dateKind(label: string): DateKind | null {
+  if (/extracci|recollida|recogida|(toma|presa|obtencio?n?) de/.test(label)) return 'sample';
   if (/recepci|entrada|arribada/.test(label)) return 'received';
+  if (/(data|fecha).*inform/.test(label)) return 'report';
   if (/inform|valid|impres|signat|firma|tanca|cierre|peticio|licitud|naix|nacim/.test(label)) return null;
   return /(data|fecha|dia).*(mostra|muestra)|(mostra|muestra).*(data|fecha)/.test(label) ? 'sample' : null;
 }
 
 /** Las fechas de la línea que interesan. Cada una es de la etiqueta que tiene justo delante. */
-function readDates(text: string): { kind: 'sample' | 'received'; date: string }[] {
+function readDates(text: string): { kind: DateKind; date: string }[] {
   const line = plain(text);
   let from = 0;
   return [...line.matchAll(DATE)].flatMap((match) => {
@@ -262,10 +271,16 @@ function checkAgainstFlags(results: LabResult[]) {
   }
 }
 
+/** Un título de apartado dentro de la tabla: una sola celda, en letra más grande que la cabecera. */
+function readTitle(row: Row, headerHeight: number): string | null {
+  const [cell, ...rest] = toCells(row);
+  return !rest.length && cell.height > headerHeight * 1.2 && /^[^\d:]*\p{L}{3}[^\d:]*$/u.test(cell.text) ? cell.text : null;
+}
+
 /** Los resultados de un análisis. Lo que no es una prueba (datos personales, firmas) no sale. */
 export function parseLabReport(words: readonly Word[]): LabReport {
   const results: LabResult[] = [];
-  const dates = { sample: new Set<string>(), received: new Set<string>() };
+  const dates = { sample: new Set<string>(), received: new Set<string>(), report: new Set<string>() };
   let columns: Column[] | null = null;
   let section = '';
   let sample = '';
@@ -275,11 +290,20 @@ export function parseLabReport(words: readonly Word[]): LabReport {
   let patient: string | null = null;
   let previous = '';
   let ignoredLines = 0;
+  let headerHeight = Infinity;
+  /** Página en la que ya se ha visto la tabla: lo de más arriba es el membrete, no un apartado. */
+  let tablePage = 0;
+  /** La línea de encima, si es de la tabla, y su resultado. */
+  let above: { row: Row; result: LabResult | null } | null = null;
 
   for (const row of toRows(words)) {
     const text = rowText(row);
     const found = readDates(text);
-    const header = readHeader(row);
+    // La segunda línea de una cabecera («Resultado», «Unidades») no es otra cabecera.
+    const anyHeader = readHeader(row);
+    const header: Column[] | null = anyHeader && columns && columns[0].x > 0 && anyHeader[0].x === 0 ? null : anyHeader;
+    const line = above;
+    above = null;
     const people = plain(text).match(PEOPLE_TITLE);
     if (people) aboutPatient = people[2].startsWith('pacient');
     if (aboutPatient) patient ??= readPatient(row);
@@ -295,18 +319,33 @@ export function parseLabReport(words: readonly Word[]): LabReport {
       if (found.some(({ kind }) => kind === 'sample')) columns = null;
     } else if (header) {
       // El título del apartado es la línea de encima. En una página que continúa no se repite.
-      if (!columns) section = title ?? previous;
+      // Con dos puntos es un dato («Motiu: …»), no un título.
+      if (!columns) section = title ?? (previous.includes(':') ? '' : previous);
       title = null;
       columns = header;
+      headerHeight = Math.max(...row.map((word) => word.height));
+      tablePage = row[0].page;
     } else if (columns) {
-      const result = readResult(row, columns, section, sample);
-      if (result) results.push(result);
-      else ignoredLines++;
+      const heading = tablePage === row[0].page ? readTitle(row, headerHeight) : null;
+      const codeBelow = line && text.match(LONE_CODE)?.[1];
+      if (heading) section = heading;
+      else if (line && codeBelow) {
+        if (line.result) results.pop();
+        const result = readResult(line.row, columns, section, sample, codeBelow);
+        if (result) results.push(result);
+      } else {
+        const result = readResult(row, columns, section, sample);
+        if (result) {
+          results.push(result);
+          tablePage = row[0].page;
+        } else ignoredLines++;
+        above = { row, result };
+      }
     }
     // Una raya entre el título y la tabla no es el título.
     if (/\p{L}/u.test(text)) previous = text;
   }
 
   checkAgainstFlags(results);
-  return { sampledAt: pickDate(dates.sample), receivedAt: pickDate(dates.received), sampleDates: [...dates.sample], patient, results, ignoredLines };
+  return { sampledAt: pickDate(dates.sample), receivedAt: pickDate(dates.received), reportedAt: pickDate(dates.report), sampleDates: [...dates.sample], patient, results, ignoredLines };
 }

@@ -272,6 +272,72 @@ describe('un informe sin códigos', () => {
   });
 });
 
+// Otro más: la cabecera no pone título a los nombres, y el del apartado va debajo, centrado.
+describe('un informe con la cabecera sin columna de nombres', () => {
+  const head = (y: number): PdfText[] => [
+    { x: 208, y, text: 'RESULTAT', size: 8 },
+    { x: 337, y, text: 'UNITATS', size: 8 },
+    { x: 423, y, text: 'VALORS DE REFERÈNCIA', size: 8 },
+  ];
+  const line = (y: number, name: string, result = '', unit = '', range = ''): PdfText[] =>
+    [
+      { x: 18, y, text: name, size: 7 },
+      { x: 208, y: y + 1, text: result, size: 8 },
+      { x: 343, y: y + 1, text: unit, size: 8 },
+      { x: 443, y: y + 1, text: range, size: 8 },
+    ].filter(({ text }) => text);
+  const top: PdfText[] = [
+    { x: 55, y: 800, text: "SERVEI D'ANALISIS INVENTAT", size: 13 },
+    { x: 18, y: 700, text: 'Nom: ROSA EJEMPLO', size: 8 },
+    { x: 18, y: 640, text: 'MOTIU PETICIÓ: res', size: 8 },
+  ];
+  const bottom: PdfText[] = [
+    { x: 11, y: 30, text: 'Data Informe :', size: 8 },
+    { x: 90, y: 30, text: '04/02/2026', size: 8 },
+    { x: 155, y: 30, text: '12:35:48', size: 8 },
+  ];
+
+  it('lee la tabla, los apartados y los códigos partidos, y sigue en la página siguiente', async () => {
+    const report = await read(
+      [
+        ...top,
+        ...head(620),
+        { x: 235, y: 602, text: 'HEMATOLOGIA', size: 14 },
+        ...line(585, 'HEMOGRAMA AUTOMATIC (58410-2)'),
+        ...line(572, 'LEUCOCITS (6690-2)', '5.20', 'x10E3/µL', '( 4,00 - 11,00 )'),
+        ...line(555, 'MIELO/METAMIELOCITS NEUTROF %', '-'),
+        ...line(543, '(740-1)'),
+        ...line(528, 'UN NOM MOLT LLARG DE LIMFOCITS', '33.00', '%', '( 15,00 - 50,00 )'),
+        ...line(516, '(736-9)'),
+        { x: 221, y: 480, text: 'ORINA', size: 14 },
+        ...line(460, 'GLUCOSA', '3.00', 'mg/dL', '( 0,00 - 15,00 )'),
+        ...bottom,
+      ],
+      [
+        ...top,
+        ...head(620),
+        ...line(605, 'CREATININA', '90.00', 'mg/dL', '( 20,00 - 300,00 )'),
+        { x: 40, y: 585, text: 'Canvi valors de referència població adulta. ABIM 2022', size: 8 },
+        { x: 221, y: 560, text: 'BIOQUIMICA SANG', size: 14 },
+        ...line(540, 'UREA SERUM (3091-6)', '30.10', 'mg/dL', '( 13,00 - 42,80 )'),
+        ...bottom,
+      ],
+    );
+    expect(report.results.map(({ section, code, value, unit, range }) => [section, code, value, unit, range.min, range.max])).toEqual([
+      ['HEMATOLOGIA', '58410-2', null, '', null, null],
+      ['HEMATOLOGIA', '6690-2', 5.2, 'x10E3/μL', 4, 11],
+      ['HEMATOLOGIA', '740-1', null, '', null, null],
+      ['HEMATOLOGIA', '736-9', 33, '%', 15, 50],
+      ['ORINA', null, 3, 'mg/dL', 0, 15],
+      // El membrete de la segunda página no es un apartado: sigue siendo orina.
+      ['ORINA', null, 90, 'mg/dL', 20, 300],
+      ['BIOQUIMICA SANG', '3091-6', 30.1, 'mg/dL', 13, 42.8],
+    ]);
+    expect(report.patient).toBe('ROSA EJEMPLO');
+    expect([report.sampledAt, report.receivedAt, report.reportedAt]).toEqual([null, null, '2026-02-04T12:35']);
+  });
+});
+
 describe('fechas', () => {
   const dates = async (text: string) => {
     const { sampledAt, receivedAt } = await read([{ x: 27, y: 700, text }]);
@@ -279,6 +345,7 @@ describe('fechas', () => {
   };
   it.each([
     ['Fecha de extracción: 3-2-26 9:05', '2026-02-03T09:05', null],
+    ['Data recollida: 3/2/2026 8:10', '2026-02-03T08:10', null],
     ['Fecha extracción: 03.02.2026', '2026-02-03', null],
     ["Data d'extracció: 3 de febrer de 2026, 9:05 h", '2026-02-03T09:05', null],
     ['Fecha toma de muestra: 5 de enero de 2026', '2026-01-05', null],

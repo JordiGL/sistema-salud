@@ -39,6 +39,7 @@ try {
   const limit = (value) => value ?? '…';
   console.log(`\nMuestra: ${report.sampledAt?.replace('T', ' ') ?? `sin decidir (${report.sampleDates.join(', ') || 'no se ha encontrado'})`}`);
   if (!report.sampledAt) console.log(`Llegada al laboratorio: ${report.receivedAt?.replace('T', ' ') ?? 'no se ha encontrado'}`);
+  if (!report.sampledAt && !report.receivedAt) console.log(`Informe: ${report.reportedAt?.replace('T', ' ') ?? 'no se ha encontrado'}`);
   // El nombre no se enseña: solo si se ha encontrado.
   console.log(`Nombre: ${report.patient ? 'encontrado' : 'no se ha encontrado'}`);
   let section;
@@ -53,10 +54,21 @@ try {
   const read = report.results.filter((r) => r.value !== null).length;
   console.log(`\n${read} resultados con número, ${report.results.length - read} sin él y ${report.ignoredLines} líneas saltadas.\n`);
   if (process.argv.includes('--detalle')) {
+    // Las líneas con fecha, para saber cómo las llama el laboratorio. Lo que no sea una de estas
+    // palabras se tapa: ahí van los datos personales.
+    const known = /^(data|dia|fecha|hora|de|del|la|i|y|d'|l'|mostra|muestra|extraccio|extraccion|recollida|recogida|obtencio|obtencion|recepcio|recepcion|entrada|registre|registro|peticio|peticion|sol.licitud|solicitud|informe|validacio|validacion|ingres|ingreso|analisi|analisis|analitica|visita|naixement|nacimiento|edat|edad|sexe|sexo|hores|horas)$/;
+    const plain = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+    console.log('Líneas con fecha:');
+    for (const row of toRows(words)) {
+      const text = rowText(row);
+      if (!/\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}/.test(text)) continue;
+      const hidden = text.replace(/\d/g, '0').replace(/\p{L}[\p{L}\p{M}'’·.]*/gu, (word) => (known.test(plain(word)) ? word : '…'));
+      console.log(`  ${hidden}`);
+    }
     // Solo cabeceras y pruebas: el resto de líneas puede llevar datos personales.
     const lines = new Set(report.results.map((r) => r.line));
     for (const row of toRows(words)) {
-      if (!lines.has(rowText(row)) && !/^Determinaci/.test(rowText(row))) continue;
+      if (!lines.has(rowText(row)) && !/^(determinaci|resultat)/i.test(rowText(row))) continue;
       const code = (text) => text.replace(/[^\x20-\x7e\u00c0-\u00ff]/g, (char) => `\\u${char.charCodeAt(0).toString(16)}`);
       console.log(row.map(({ x, width, text }) => `${Math.round(x)}-${Math.round(x + width)} «${code(text)}»`).join('  '));
     }

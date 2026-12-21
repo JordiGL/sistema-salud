@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useLocale, useTranslations } from 'next-intl';
+import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { ArrowLeft, Ban, CalendarClock, ChevronDown, FileText, FlaskConical, Loader2, Plus, WifiOff } from 'lucide-react';
 import { useCustomMeasures } from '@/components/custom-measures-provider';
@@ -44,6 +44,7 @@ export function LabReview({ report, onClose, onSaved, onDirtyChange }: {
 }) {
   const t = useTranslations('LabImport');
   const locale = useLocale() === 'ca' ? 'ca' : 'es';
+  const format = useFormatter();
   const router = useRouter();
   const id = useId();
   const { setCustom } = useCustomMeasures();
@@ -103,7 +104,7 @@ export function LabReview({ report, onClose, onSaved, onDirtyChange }: {
   const dateError = when === null ? 'missing' : Date.parse(when) > openedAt ? 'future' : null;
   const hasEvent = Boolean(date) && (data?.events ?? []).some((e) => e.type === 'BLOOD_TEST' && toAppDateTime(e.date).date === date);
   // Que falte la fecha se dice de entrada; las demás cosas salen junto a su campo.
-  const missing = report.sampleDates.length ? 'several' : report.receivedAt ? 'received' : 'none';
+  const missing = report.sampleDates.length ? 'several' : report.receivedAt ? 'received' : report.reportedAt ? 'report' : 'none';
   const dateNote = !report.sampledAt ? missing : sampleTime ? null : 'noTime';
 
   const edit = (index: number) => (change: RowEdit) => {
@@ -203,7 +204,10 @@ export function LabReview({ report, onClose, onSaved, onDirtyChange }: {
         </div>
         {(dateNote || dateError === 'future') && (
           <p id={`${id}-date-note`} className="text-sm font-medium text-metric-warning">
-            {dateError === 'future' ? t('dateFuture') : t(`dateNotes.${dateNote as NonNullable<typeof dateNote>}`, { dates: report.sampleDates.map((d) => d.replace('T', ' ')).join(', ') })}
+            {dateError === 'future' ? t('dateFuture') : t(`dateNotes.${dateNote as NonNullable<typeof dateNote>}`, {
+              dates: report.sampleDates.map((d) => d.replace('T', ' ')).join(', '),
+              report: report.reportedAt ? format.dateTime(new Date(`${report.reportedAt.slice(0, 10)}T00:00Z`), { dateStyle: 'long', timeZone: 'UTC' }) : '',
+            })}
           </p>
         )}
         {report.patient && (

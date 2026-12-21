@@ -21,6 +21,7 @@ const result = (code: string, name: string, value: number | null, unit: string, 
 const report: LabReport = {
   sampledAt: '2026-02-03T07:45',
   receivedAt: null,
+  reportedAt: null,
   sampleDates: ['2026-02-03T07:45'],
   patient: 'ROSA EJEMPLO',
   ignoredLines: 0,
@@ -129,6 +130,13 @@ describe('LabReview', () => {
     expect((screen.getByLabelText('Fecha de la muestra') as HTMLInputElement).value).toBe('2026-02-03');
     expect((screen.getByLabelText('Hora') as HTMLInputElement).value).toBe('08:31');
     expect(screen.getByText(/Se ha puesto cuándo llegó al laboratorio/)).toBeTruthy();
+  });
+
+  it('si solo trae la del informe, la dice pero no la pone', async () => {
+    open({ data: { ...report, sampledAt: null, sampleDates: [], reportedAt: '2026-02-04T12:00' } });
+    await box('CA-125');
+    expect((screen.getByLabelText('Fecha de la muestra') as HTMLInputElement).value).toBe('');
+    expect(screen.getByText(/el informe es del 4 de febrero de 2026/)).toBeTruthy();
   });
 
   it('con el día pero sin hora, lo dice', async () => {

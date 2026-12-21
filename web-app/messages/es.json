@@ -421,6 +421,7 @@
     "dateNotes": {
       "none": "El PDF no dice cuándo se tomó la muestra. Ponlo tú.",
       "received": "El PDF no dice cuándo se tomó la muestra. Se ha puesto cuándo llegó al laboratorio: compruébalo.",
+      "report": "El PDF no dice cuándo se tomó la muestra, solo que el informe es del {report}. Ponlo tú.",
       "noTime": "El PDF no dice la hora. Si no la pones, se apunta a las 00:00.",
       "several": "El PDF trae varias fechas ({dates}). Pon la de la muestra."
     },
