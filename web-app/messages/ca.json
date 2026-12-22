@@ -929,6 +929,8 @@
     "offline": "La base «{name}» no envia dades des de {when}.",
     "pause": "Pausa els avisos",
     "options": {
+      "alertsTitle": "Avisos de la base",
+      "alertsDescription": "Quan t’avisa si la base deixa d’enviar dades.",
       "description": "Quan desa la base les mesures i quan avisa.",
       "title": "Vigilància del pols",
       "historyMinutes": "Desar a l'historial cada",

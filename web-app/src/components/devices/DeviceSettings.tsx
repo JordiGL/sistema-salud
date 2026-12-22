@@ -277,16 +277,24 @@ export function DeviceSettings() {
       </SettingsColumn>
 
       <SettingsColumn>
-        <SettingsCard icon={<Activity size={18} />} title={t('options.title')} description={t('options.description')}>
-        <SettingsRows>
-          {field('historyMinutes')}
-          {field('sustainedMinutes')}
-          {field('alertPauseMinutes')}
-          <label className="flex items-center justify-between gap-4 px-4 py-3 text-sm font-medium">
-            {t('options.offlineNotify')}
-            <Switch checked={options.offlineNotify} disabled={!canEdit} onCheckedChange={(offlineNotify) => setDraft({ ...options, offlineNotify })} />
-          </label>
-        </SettingsRows>
+        {/* Solo la banda de pulso usa estos ajustes: sin ninguna, no hay nada que vigilar. */}
+        {data.devices.some((device) => device.peripherals.some((p) => p.type === 'heart')) && (
+          <SettingsCard icon={<Activity size={18} />} title={t('options.title')} description={t('options.description')}>
+            <SettingsRows>
+              {field('historyMinutes')}
+              {field('sustainedMinutes')}
+              {field('alertPauseMinutes')}
+            </SettingsRows>
+          </SettingsCard>
+        )}
+        <SettingsCard icon={<Router size={18} />} title={t('options.alertsTitle')} description={t('options.alertsDescription')}>
+          <SettingsRows>
+            <label className="flex items-center justify-between gap-4 px-4 py-3 text-sm font-medium">
+              {t('options.offlineNotify')}
+              <Switch checked={options.offlineNotify} disabled={!canEdit} onCheckedChange={(offlineNotify) => setDraft({ ...options, offlineNotify })} />
+            </label>
+          </SettingsRows>
+        </SettingsCard>
         {canEdit && (
           <div className="flex justify-end">
             <Button onClick={save} disabled={!dirty || busy} className="gap-2">
@@ -294,7 +302,6 @@ export function DeviceSettings() {
             </Button>
           </div>
         )}
-        </SettingsCard>
       </SettingsColumn>
 
       <AddPeripheralDialog

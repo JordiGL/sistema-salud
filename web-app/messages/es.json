@@ -929,6 +929,8 @@
     "offline": "La base «{name}» no envía datos desde {when}.",
     "pause": "Pausar avisos",
     "options": {
+      "alertsTitle": "Avisos de la base",
+      "alertsDescription": "Cuándo te avisa si la base deja de enviar datos.",
       "description": "Cuándo guarda la base las mediciones y cuándo avisa.",
       "title": "Vigilancia del pulso",
       "historyMinutes": "Guardar en el historial cada",

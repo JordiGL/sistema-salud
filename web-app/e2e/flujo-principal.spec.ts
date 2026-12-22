@@ -867,9 +867,13 @@ test('base en casa: añadirla muestra el token una vez, se le añaden aparatos, 
   await addPeripheral.click();
   await page.getByRole('dialog').getByRole('button', { name: /BP 7.*Tensiómetro/ }).click();
   await expect(aparatos).toContainText('BP 7');
+  // Sin banda no hay nada que vigilar del pulso; el aviso de desconexión, de la base, sí está.
+  await expect(page.getByText('Vigilancia del pulso')).toHaveCount(0);
+  await expect(page.getByText('Avisar si la base se desconecta')).toBeVisible();
   await addPeripheral.click();
   await page.getByRole('dialog').getByRole('button', { name: /TICKR 1/ }).click();
   await expect(aparatos).toContainText('TICKR 1');
+  await expect(page.getByText('Vigilancia del pulso')).toBeVisible();
   // La batería va con la banda, no con la base ni con el tensiómetro.
   await expect(aparatos.getByRole('listitem').filter({ hasText: 'TICKR 1' })).toContainText('batería 36 %');
   await expect(aparatos.getByRole('listitem').filter({ hasText: 'BP 7' })).not.toContainText('batería');
