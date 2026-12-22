@@ -9,12 +9,27 @@ Lee bandas de pulso, tensiómetros, pulsioxímetros, básculas (también las de 
 ```sh
 sudo apt update && sudo apt full-upgrade -y
 sudo apt install -y git python3-venv
-git clone https://github.com/JordiGL/sistema-salud.git vitalai
-cd vitalai/base-app
+git clone --filter=blob:none --sparse https://github.com/JordiGL/sistema-salud.git vitalai
+cd vitalai
+git sparse-checkout set base-app    # solo esta carpeta: la web y la API no se bajan
+cd base-app
 sh instalar.sh                      # la primera vez solo crea /etc/vitalai/base.toml
 nano /etc/vitalai/base.toml         # URL de la API y token
 sh instalar.sh
 ```
+
+### Si ya se clonó el repositorio entero
+
+Para que deje en el disco solo `base-app` y los `git pull` no bajen la web ni la API, una sola vez:
+
+```sh
+cd ~/vitalai
+git sparse-checkout set base-app
+git config remote.origin.promisor true
+git config remote.origin.partialclonefilter blob:none
+```
+
+No toca `/etc/vitalai/base.toml` ni el `.venv`. Se actualiza igual que siempre (ver «Día a día»).
 
 El token se crea desde un ordenador con acceso a la base de datos, en `api-app`:
 
@@ -38,7 +53,7 @@ Sin probar en una Raspberry real. Si no funciona, `journalctl -u vitalai-base -f
 | Ver qué hace | `journalctl -u vitalai-base -f` |
 | Ver los aparatos cercanos | `.venv/bin/python -m vitalai_base --scan` |
 | Añadir aparatos | En la web: Ajustes → Bases |
-| Actualizar | `git pull && sh instalar.sh` |
+| Actualizar | `cd ~/vitalai/base-app && git pull && sh instalar.sh` |
 | Parar | `sudo systemctl stop vitalai-base` |
 
 La banda solo admite **una conexión a la vez**: con la base en marcha, el móvil no la verá, y al revés.
