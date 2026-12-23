@@ -471,8 +471,9 @@ const deviceUrl = (path = "") => profilePath(`/devices${path}`);
 
 export const deviceApi = {
   list: () => httpClient<Device[]>(deviceUrl(), { cache: "no-store" }),
-  create: (name: string) =>
-    httpClient<{ device: Device; token: string }>(deviceUrl(), { method: "POST", body: JSON.stringify({ name }) }),
+  /** Un código de un solo uso para dar de alta una base nueva con la orden de instalación. */
+  createPairing: (name: string) =>
+    httpClient<{ code: string; expiresAt: string }>(deviceUrl("/pairings"), { method: "POST", body: JSON.stringify({ name }) }),
   rename: (id: string, name: string) =>
     httpClient<null>(deviceUrl(`/${encodeURIComponent(id)}`), { method: "PATCH", body: JSON.stringify({ name }) }),
   revoke: (id: string) => httpClient<null>(deviceUrl(`/${encodeURIComponent(id)}`), { method: "DELETE" }),

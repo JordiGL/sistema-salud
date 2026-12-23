@@ -1,4 +1,6 @@
-# Copiar a /etc/vitalai/base.toml y rellenar. Lleva el token: no subirlo a git.
+# Copiar a /etc/vitalai/base.toml y rellenar.
 api_url = "https://DIRECCION-DE-LA-API"
-token = "vtl_..."
 data_path = "/var/lib/vitalai/vitalai.db"
+# Lo normal es emparejar la base desde la web (Ajustes → Bases → Nueva base), que guarda el token
+# en /var/lib/vitalai/token. Solo si no, el token se pone aquí; no subir este archivo a git.
+# token = "vtl_..."

@@ -6,17 +6,35 @@ Lee bandas de pulso, tensiómetros, pulsioxímetros, básculas (también las de 
 
 ## Preparar la Raspberry
 
+Desde la web: Ajustes → Bases → **«Nueva base»**. Se pone el nombre y sale una orden con un código dentro (vale 15 minutos y una sola vez). Se pega en la Raspberry, por SSH o por la consola de Raspberry Pi Connect:
+
+```sh
+curl -fsSL https://vitalai.cat/base/instalar.sh | sh -s -- K7MQ-3XPD https://URL-DE-LA-API
+```
+
+Con el usuario normal, sin `sudo` (él lo pide cuando lo necesita). Instala lo que falta, baja solo `base-app`, la instala y la empareja: en la web aparece la base sola. Se puede repetir: sirve también para **emparejar otra vez** una base cuyo token ya no vale (revocada, o con el perfil borrado). Antes, en una Raspberry nueva:
+
 ```sh
 sudo apt update && sudo apt full-upgrade -y
+```
+
+El token no se ve nunca: la base lo canjea por el código y lo guarda en `/var/lib/vitalai/token`, que solo puede leer su usuario.
+
+### A mano (sin la orden de la web)
+
+```sh
 sudo apt install -y git python3-venv
 git clone --filter=blob:none --sparse https://github.com/JordiGL/sistema-salud.git vitalai
 cd vitalai
 git sparse-checkout set base-app    # solo esta carpeta: la web y la API no se bajan
 cd base-app
 sh instalar.sh                      # la primera vez solo crea /etc/vitalai/base.toml
-nano /etc/vitalai/base.toml         # URL de la API y token
+nano /etc/vitalai/base.toml         # la URL de la API
 sh instalar.sh
+.venv/bin/python -m vitalai_base --pair CODIGO    # el código lo da la web
 ```
+
+También vale poner a mano un token en `base.toml` (`token = "vtl_..."`), que se crea desde un ordenador con acceso a la base de datos, en `api-app`: `npm run device -- add <id-del-perfil> "Casa"`. El emparejado desde la web manda sobre ese.
 
 ### Si ya se clonó el repositorio entero
 
@@ -30,13 +48,6 @@ git config remote.origin.partialclonefilter blob:none
 ```
 
 No toca `/etc/vitalai/base.toml` ni el `.venv`. Se actualiza igual que siempre (ver «Día a día»).
-
-El token se crea desde un ordenador con acceso a la base de datos, en `api-app`:
-
-```sh
-npm run device -- list
-npm run device -- add <id-del-perfil> "Casa"
-```
 
 ## Cambiar la wifi
 

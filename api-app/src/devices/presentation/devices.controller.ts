@@ -51,6 +51,18 @@ export class DevicesController {
     return this.devices.create(profileId, body.name, request.user!.sub);
   }
 
+  /** El código para dar de alta una base nueva con la orden de instalación. */
+  @CheckAbility('create', 'Device')
+  @Post('pairings')
+  @HttpCode(200)
+  createPairing(
+    @Param('profileId') profileId: string,
+    @Body() body: DeviceNameDto,
+    @Req() request: ProfileRequest,
+  ) {
+    return this.devices.createPairing(profileId, body.name, request.user!.sub);
+  }
+
   @CheckAbility('read', 'Device')
   @Get('options')
   getOptions(@Param('profileId') profileId: string) {

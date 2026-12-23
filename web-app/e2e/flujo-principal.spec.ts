@@ -855,11 +855,15 @@ test('base en casa: añadirla muestra el token una vez, se le añaden aparatos, 
   await page.getByRole('button', { name: 'Nueva base' }).click();
   const add = page.getByRole('dialog', { name: 'Nueva base' });
   await add.getByLabel('Nombre de la base').fill('Salón');
-  await add.getByRole('button', { name: 'Añadir' }).click();
-  await expect(page.getByTestId('device-token')).toHaveText('vtl_de-prueba');
-  await page.getByRole('dialog').getByRole('button', { name: 'Cerrar' }).click();
-  await expect(page.getByRole('list', { name: 'Mis bases' })).toContainText('Salón');
-  await expect(page.getByText('vtl_de-prueba')).toHaveCount(0);
+  await add.getByRole('button', { name: 'Continuar' }).click();
+  // La orden de instalación lleva el código (no el token, que no se ve nunca) y la dirección de la API.
+  const orden = page.getByTestId('pairing-command');
+  await expect(orden).toContainText('instalar.sh | sh -s -- K7MQ-3XPD http');
+  await expect(page.getByText('Esperando a que la base se empareje')).toBeVisible();
+  await expect(page.getByText('vtl_')).toHaveCount(0);
+  // Al emparejarse la base, la ventana se cierra sola y sale en la lista.
+  await expect(page.getByRole('list', { name: 'Mis bases' })).toContainText('Salón', { timeout: 15_000 });
+  await expect(page.getByTestId('pairing-command')).toHaveCount(0);
 
   const aparatos = page.getByRole('list', { name: 'Dispositivos de Salón' });
   await expect(page.getByText('La base no lee nada: añade un dispositivo.')).toBeVisible();

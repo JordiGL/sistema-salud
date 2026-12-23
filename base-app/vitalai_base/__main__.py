@@ -2,6 +2,7 @@
 
     python -m vitalai_base /etc/vitalai/base.toml
     python -m vitalai_base --scan        muestra los aparatos que se ven
+    python -m vitalai_base --pair CODIGO empareja la base con la web (lo hace el instalador)
 """
 
 import asyncio
@@ -18,6 +19,7 @@ from .config import load_local, settings_from
 from .health import BATTERY_LEVEL, BODY_COMPOSITION, GLUCOSE, SCALE, parse_body_composition, HEART, KINDS, RECORD_ACCESS_CONTROL_POINT, PARSERS, has_timestamp, kind_of
 from .heart_rate import is_usable, parse
 from .monitor import Monitor
+from .pairing import PairingError, pair
 from .software import Software
 from .store import Store, iso
 from .wifi import Setup
@@ -393,15 +395,37 @@ async def scan() -> None:
             print(f"{KINDS[kind].name}: {adv.local_name or device.name}  {device.address}")
 
 
+UNPAIRED_SECONDS = 30
+
+
+def wait_until_paired(path: str) -> None:
+    """Sin token no hay nada que hacer: se espera a que se empareje, sin reiniciar el servicio en bucle."""
+    warned = False
+    while not load_local(path).token:
+        if not warned:
+            warned = True
+            log.warning("Sin emparejar: pide un código en la web (Ajustes → Bases → Nueva base) y ejecuta la orden")
+        time.sleep(UNPAIRED_SECONDS)
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     # httpx escribe cada petición en INFO: no aporta nada.
     logging.getLogger("httpx").setLevel(logging.WARNING)
     if sys.argv[1:] == ["--scan"]:
         asyncio.run(scan())
-    else:
+    elif sys.argv[1:2] == ["--pair"]:
+        if len(sys.argv) < 3:
+            sys.exit("Falta el código: python -m vitalai_base --pair CODIGO [base.toml]")
         try:
-            asyncio.run(Base(sys.argv[1] if len(sys.argv) > 1 else "/etc/vitalai/base.toml").run())
+            print("Emparejada. Token guardado en", pair(sys.argv[3] if len(sys.argv) > 3 else "/etc/vitalai/base.toml", sys.argv[2]))
+        except PairingError as error:
+            sys.exit(f"Error: {error}")
+    else:
+        config = sys.argv[1] if len(sys.argv) > 1 else "/etc/vitalai/base.toml"
+        wait_until_paired(config)
+        try:
+            asyncio.run(Base(config).run())
         except Restart:
             log.info("Reiniciando")  # sale bien: `Restart=always` la vuelve a arrancar
 

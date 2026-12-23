@@ -116,6 +116,7 @@ model Profile {
   settings       Setting[]
   customMeasures CustomMeasure[]
   devices        Device[]
+  devicePairings DevicePairing[]
 
   @@map("profiles")
 }
@@ -162,6 +163,25 @@ model UserModule {
 }
 
 /// Base en casa (MEJORAS-11): envía mediciones a un perfil con su propio token.
+/// Código de un solo uso para dar de alta una base sin copiar su token (MEJORAS-30).
+model DevicePairing {
+  id          String    @id @default(uuid())
+  profileId   String
+  profile     Profile   @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  /// Nombre que tendrá la base.
+  name        String
+  /// SHA-256 del código: el código solo se ve al pedirlo.
+  codeHash    String    @unique
+  createdById String?
+  createdAt   DateTime  @default(now())
+  expiresAt   DateTime
+  /// Cuándo se canjeó; un código solo vale una vez.
+  usedAt      DateTime?
+
+  @@index([profileId])
+  @@map("device_pairings")
+}
+
 model Device {
   id            String    @id @default(uuid())
   profileId     String

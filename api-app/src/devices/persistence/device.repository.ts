@@ -1,14 +1,26 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../database/persistence/prisma.service.js';
-import { Prisma, type Device } from '../../generated/prisma/client.js';
+import {
+  Prisma,
+  type Device,
+  type DevicePairing,
+} from '../../generated/prisma/client.js';
 
-export type { Device };
+export type { Device, DevicePairing };
 
 export interface NewDevice {
   profileId: string;
   name: string;
   tokenHash: string;
   createdById: string;
+}
+
+export interface NewPairing {
+  profileId: string;
+  name: string;
+  codeHash: string;
+  createdById: string;
+  expiresAt: Date;
 }
 
 /** Los tipos de aparato que sabe leer la base. */
@@ -60,6 +72,30 @@ export class DeviceRepository {
 
   create(data: NewDevice): Promise<Device> {
     return this.prisma.device.create({ data });
+  }
+
+  /** Deja los códigos caducados hace tiempo: no se vuelven a usar. */
+  async createPairing(data: NewPairing, purgeBefore: Date): Promise<void> {
+    await this.prisma.devicePairing.deleteMany({
+      where: { expiresAt: { lt: purgeBefore } },
+    });
+    await this.prisma.devicePairing.create({ data });
+  }
+
+  /**
+   * Canjea el código: solo si existe, no ha caducado y no se ha usado, y una sola vez aunque lleguen
+   * dos peticiones a la vez. null si no vale (nunca se dice por qué).
+   */
+  async consumePairing(
+    codeHash: string,
+    now: Date,
+  ): Promise<DevicePairing | null> {
+    const { count } = await this.prisma.devicePairing.updateMany({
+      where: { codeHash, usedAt: null, expiresAt: { gt: now } },
+      data: { usedAt: now },
+    });
+    if (count === 0) return null;
+    return this.prisma.devicePairing.findUnique({ where: { codeHash } });
   }
 
   /** Las del perfil que no están revocadas. */

@@ -229,6 +229,69 @@ describe('bases en casa', () => {
     expect(device.wifiCode).toMatch(/^[0-9A-F]{6}$/);
   });
 
+  it('una base nueva se da de alta con un código de un solo uso, sin copiar el token', async () => {
+    await api()
+      .post(`${base}/devices/pairings`)
+      .send({ name: 'Cocina' })
+      .expect(401);
+    await api()
+      .post(`${base}/devices/pairings`)
+      .set(session)
+      .send({})
+      .expect(400);
+    const asked = (
+      await api()
+        .post(`${base}/devices/pairings`)
+        .set(session)
+        .send({ name: ' Cocina ' })
+        .expect(200)
+    ).body as { code: string; expiresAt: string };
+    expect(asked.code).toMatch(/^[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}$/);
+    expect(Date.parse(asked.expiresAt)).toBeGreaterThan(Date.now());
+    // Solo se guarda su hash.
+    expect(JSON.stringify(devices.pairings)).not.toContain(
+      asked.code.replace('-', ''),
+    );
+
+    // Un código inventado, corto o con otra forma, no vale (y no dice por qué).
+    for (const code of ['ZZZZ-ZZZZ', '12', '']) {
+      const bad = await api().post('/devices/pair').send({ code });
+      expect([400]).toContain(bad.status);
+    }
+
+    // Sin guiones ni mayúsculas, como se escriba, canjea el token una vez.
+    const paired = await api()
+      .post('/devices/pair')
+      .send({ code: asked.code.toLowerCase().replace('-', ' ') })
+      .expect(200);
+    const { token } = paired.body as { token: string };
+    expect(token).toMatch(/^vtl_/);
+    await api().post('/devices/pair').send({ code: asked.code }).expect(400);
+
+    // La base ya existe, con el nombre pedido, y el token vale.
+    const list = await api().get(`${base}/devices`).set(session).expect(200);
+    expect(
+      (list.body as { name: string }[]).some((d) => d.name === 'Cocina'),
+    ).toBe(true);
+    await api()
+      .get('/devices/config')
+      .set({ Authorization: `Bearer ${token}` })
+      .expect(200);
+  });
+
+  it('un código caducado no se puede canjear', async () => {
+    const asked = (
+      await api()
+        .post(`${base}/devices/pairings`)
+        .set(session)
+        .send({ name: 'Sótano' })
+        .expect(200)
+    ).body as { code: string };
+    for (const row of devices.pairings)
+      row.expiresAt = new Date(Date.now() - 1);
+    await api().post('/devices/pair').send({ code: asked.code }).expect(400);
+  });
+
   it('la web pide actualizar o reiniciar; la base lo recibe una vez y cuenta cómo fue', async () => {
     const { id, auth } = await newDevice();
     await api().post(`${base}/devices/nueva/update`).set(session).expect(404);

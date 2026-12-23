@@ -911,8 +911,6 @@
     "revoke": "Revocar",
     "revokeTitle": "Revocar {name}?",
     "revokeWarning": "Deixarà d'enviar mesures. Les ja desades es queden.",
-    "tokenTitle": "Testimoni de la base",
-    "tokenWarning": "Només es mostra ara. Va al fitxer base.toml de la Raspberry.",
     "copy": "Copiar",
     "copied": "Copiat",
     "close": "Tancar",
@@ -1001,7 +999,17 @@
       "failedUpdate": "No s’ha pogut actualitzar: {message}",
       "failedUpdateNoMessage": "No s’ha pogut actualitzar",
       "doneRestart": "Reiniciada",
-      "requested": "Demanat: la base ho farà d’aquí a uns minuts"
+      "requested": "Demanat: la base ho farà d’aquí a uns minuts",
+      "pairing": {
+        "title": "Instal·lar la base",
+        "intro": "Enganxa aquesta ordre a la Raspberry, per SSH o per Raspberry Pi Connect, amb el teu usuari normal (sense sudo). Instal·la el programa i aparella la base amb aquest perfil.",
+        "copy": "Copia l’ordre",
+        "validUntil": "El codi val una sola vegada, fins a les {time}.",
+        "waiting": "Esperant que la base s’aparelli…",
+        "expired": "El codi ha caducat. Tanca aquesta finestra i demana’n un altre.",
+        "done": "La base «{name}» ja està aparellada",
+        "next": "Continua"
+      }
     }
   }
 }

@@ -911,8 +911,6 @@
     "revoke": "Revocar",
     "revokeTitle": "¿Revocar {name}?",
     "revokeWarning": "Dejará de enviar mediciones. Las ya guardadas se quedan.",
-    "tokenTitle": "Token de la base",
-    "tokenWarning": "Solo se muestra ahora. Va en el archivo base.toml de la Raspberry.",
     "copy": "Copiar",
     "copied": "Copiado",
     "close": "Cerrar",
@@ -1001,7 +999,17 @@
       "failedUpdate": "No se pudo actualizar: {message}",
       "failedUpdateNoMessage": "No se pudo actualizar",
       "doneRestart": "Reiniciada",
-      "requested": "Pedido: la base lo hará en unos minutos"
+      "requested": "Pedido: la base lo hará en unos minutos",
+      "pairing": {
+        "title": "Instalar la base",
+        "intro": "Pega esta orden en la Raspberry, por SSH o por Raspberry Pi Connect, con tu usuario normal (sin sudo). Instala el programa y empareja la base con este perfil.",
+        "copy": "Copiar orden",
+        "validUntil": "El código vale una sola vez, hasta las {time}.",
+        "waiting": "Esperando a que la base se empareje…",
+        "expired": "El código ha caducado. Cierra esta ventana y pide otro.",
+        "done": "La base «{name}» ya está emparejada",
+        "next": "Continuar"
+      }
     }
   }
 }

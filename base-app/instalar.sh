@@ -8,6 +8,9 @@ python3 -m venv .venv
 .venv/bin/pip install -q -r requirements.txt
 
 sudo mkdir -p /etc/vitalai
+# Donde la base guarda su cola y, emparejada desde la web, su token: ya, para poder emparejar antes de arrancar.
+sudo mkdir -p /var/lib/vitalai
+sudo chown "$user" /var/lib/vitalai
 if [ ! -f /etc/vitalai/base.toml ]; then
   sudo install -m 600 -o "$user" base.toml.ejemplo /etc/vitalai/base.toml
   echo "Rellena /etc/vitalai/base.toml y vuelve a ejecutar este script."

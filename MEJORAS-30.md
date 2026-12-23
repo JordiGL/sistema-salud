@@ -2,7 +2,7 @@
 
 Objetivo: no tener que entrar en la Raspberry para **darla de alta**, **actualizarla** o **reiniciarla**. Que todo se haga desde Ajustes → Bases.
 
-**Estado:** fase 1 hecha (22 dic 2026), pendiente de probar en la Raspberry; fases 2 y 3, sin empezar.
+**Estado:** fases 1 (22 dic 2026) y 2 (23 dic 2026) hechas, pendientes de probar en la Raspberry; fase 3, sin empezar.
 
 **Punto de partida (22 dic 2026):**
 - **Alta.** Se clona el repositorio, se ejecuta `instalar.sh` dos veces y se escriben a mano en `/etc/vitalai/base.toml` la URL de la API y el token. El token se crea con `npm run device -- add`, desde un ordenador con acceso a la base de datos.
@@ -19,7 +19,7 @@ Objetivo: no tener que entrar en la Raspberry para **darla de alta**, **actualiz
 |---|---|---|
 | La base hace `git pull` cuando se lo piden | La base solo **deja un aviso** en su carpeta. Lo hace otra pieza de systemd, pequeña y aparte | El servicio no puede escribir en su código ni usar `sudo`, y no conviene darle permiso |
 | La base muestra un código y se escribe en la web | **La web da el código** y se le pasa a la base | La base no tiene pantalla. Así la API no necesita una ruta abierta que cree nada, solo una que canjea códigos |
-| El token, en `/etc/vitalai/base.toml` | En **`/var/lib/vitalai/token`** | Es la única carpeta en la que la base puede escribir |
+| El token, en `/etc/vitalai/base.toml` | En **`/var/lib/vitalai/token`**, y **manda sobre el de `base.toml`** | Es la única carpeta en la que la base puede escribir. Que mande el emparejado permite emparejar otra vez una base con el token viejo sin tocar `base.toml` |
 | Imagen de tarjeta ya preparada | **Descartada** | Habría que rehacerla en cada versión, y el botón «Actualizar» ya la deja al día |
 | Instalar sin teclear nada con un script de Imager | **Opcional, al final** (fase 3) | Depende de la versión de Imager y es frágil. Pegar una línea en Raspberry Pi Connect ya es poco |
 
@@ -47,8 +47,8 @@ Desaparece la ventana que enseña el token una vez: el token ya no lo ve nadie. 
 - Tabla nueva `device_pairings`: hash del código, perfil, nombre, quién lo pidió, caducidad y cuándo se usó. Lleva migración.
 
 **En la base:**
-- Si hay token en `base.toml` (las instaladas hoy), se usa ese.
-- Si no, se usa el de `/var/lib/vitalai/token`.
+- Si hay token en `/var/lib/vitalai/token` (emparejada desde la web), se usa ese.
+- Si no, el de `base.toml` (las instaladas antes).
 - Si no hay ninguno, la base está **sin emparejar**: no lee aparatos y lo dice en el registro.
 - El código de la red «Vitalai base» sigue saliendo del token. Sin token, esa red no se abre hasta la fase 3.
 
@@ -120,7 +120,7 @@ Aun así, la primera vez alguien tiene que grabar la tarjeta y encender la Raspb
 | Fase | Qué | Migración |
 |---|---|---|
 | **1** | Versión visible, «Actualizar» y «Reiniciar» desde la web | **No** (ver abajo) |
-| **2** | Emparejar con código e instalador de una línea | Sí: tabla `device_pairings` |
+| **2** | Emparejar con código e instalador de una línea | Sí: tabla `device_pairings` (`20261223100000_device_pairings`) |
 | **3** | Emparejar desde la red «Vitalai base», actualizar sola, guía de Imager | No |
 
 **La base de casa necesita una última actualización a mano** cuando salga la fase 1 (`git pull && sh instalar.sh`). Esa actualización instala la pieza que actualiza. Después, todo desde la web.
@@ -135,6 +135,15 @@ Aun así, la primera vez alguien tiene que grabar la tarjeta y encender la Raspb
 - **Web:** en cada base, una línea con la versión y, con la base seleccionada por su botón de recarga, una ventana con «Actualizar» y «Reiniciar». Con una orden pendiente, los dos botones quedan desactivados.
 - **Decisiones del punto 9, de momento:** «Actualizar sola» no está (queda para la fase 3); el aviso sigue cada 5 minutos; no hay reinicio de la Raspberry entera; se actualiza desde `main`.
 - **Para estrenarlo:** primero publicar la API (acepta `software` en el aviso); después, **una vez a mano** en la Raspberry, `cd ~/vitalai/base-app && git pull && sh instalar.sh`. Eso instala la pieza que actualiza. Desde entonces, desde la web.
+
+### Cómo quedó la fase 2 (23 dic 2026)
+
+- **Sin token no hay base.** `python -m vitalai_base` espera (avisa una vez y mira cada 30 s) hasta que haya token, para que systemd no la reinicie en bucle. `python -m vitalai_base --pair CODIGO` canjea el código y guarda el token en `/var/lib/vitalai/token` (permisos 600, escritura atómica).
+- **API:** `POST …/devices/pairings` (quien puede dar de alta bases; devuelve `K7MQ-3XPD` y su caducidad, 15 min) y `POST /devices/pair` (sin sesión, 10 intentos por minuto y por IP; mismo error para código inventado, caducado o usado). El código se guarda con hash y se canjea con una sola operación atómica, así que dos peticiones a la vez no lo usan dos veces. Los códigos caducados hace más de un día se limpian al pedir otro.
+- **Web:** «Nueva base» pide el nombre y enseña la orden `curl -fsSL https://vitalai.cat/base/instalar.sh | sh -s -- CODIGO URL_API`, con «Copiar orden». La ventana espera y se cierra sola cuando la base sale en la lista. La dirección de la API la da `/api/base-url`. Desaparece la ventana del token.
+- **Instalador:** `web-app/public/base/instalar.sh` (se sirve tal cual, sin pasar por el traductor de rutas). Instala `git` y `python3-venv`, baja solo `base-app`, escribe `base.toml` (o solo cambia la URL si ya existe), ejecuta `instalar.sh`, empareja y reinicia. Se rechaza con `sudo` y con una API que no sea `https://`. Sirve también para **emparejar otra vez**.
+- **`npm run device -- add`** sigue existiendo, para emergencias.
+- **Para estrenarlo:** primero publicar y **aplicar la migración**; después, en «Nueva base», copiar la orden en la Raspberry. Una base que ya estaba instalada necesita antes `git pull && sh instalar.sh` (o la fase 1), para tener `--pair`.
 
 Las migraciones las aplicas tú, como siempre.
 

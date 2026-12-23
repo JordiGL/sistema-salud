@@ -1,17 +1,36 @@
-import type { Device } from '../../generated/prisma/client.js';
+import type { Device, DevicePairing } from '../../generated/prisma/client.js';
 import type {
   DeviceStatus,
   NewDevice,
+  NewPairing,
   Peripheral,
 } from './device.repository.js';
 
 /** Solo para tests: DeviceRepository en memoria. */
 export function memoryDeviceRepository() {
   const rows: Device[] = [];
+  const pairings: DevicePairing[] = [];
   let nextId = 1;
   const active = () => rows.filter((d) => !d.revokedAt);
   return {
     rows,
+    pairings,
+    createPairing: (data: NewPairing) => {
+      pairings.push({
+        ...data,
+        id: `k${nextId++}`,
+        createdAt: new Date(),
+        usedAt: null,
+      });
+      return Promise.resolve();
+    },
+    consumePairing: (codeHash: string, now: Date) => {
+      const row = pairings.find(
+        (p) => p.codeHash === codeHash && !p.usedAt && p.expiresAt > now,
+      );
+      if (row) row.usedAt = now;
+      return Promise.resolve(row ?? null);
+    },
     create: (data: NewDevice) => {
       const row: Device = {
         ...data,

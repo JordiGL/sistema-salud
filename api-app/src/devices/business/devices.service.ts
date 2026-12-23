@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomInt, randomUUID } from 'node:crypto';
 import {
   BadRequestException,
   Injectable,
@@ -38,6 +38,19 @@ export type { Device };
 /** Código corto para configurar la wifi de una base: lo conocen la web y la base (base-app, `wifi.py`). */
 export const wifiCode = (tokenHash: string) =>
   tokenHash.slice(0, 6).toUpperCase();
+
+/** Sin 0/O ni 1/I/L: el código se copia a mano si hace falta. */
+const PAIRING_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const PAIRING_LENGTH = 8;
+/** Lo que vale un código para dar de alta una base. */
+const PAIRING_MS = 15 * 60_000;
+/** Los códigos caducados se guardan un día más y se limpian al pedir otro. */
+const PAIRING_KEEP_MS = 24 * 60 * 60_000;
+
+const normalizeCode = (code: string) =>
+  code.toUpperCase().replace(/[^A-Z0-9]/g, '');
+const hashCode = (code: string) =>
+  createHash('sha256').update(normalizeCode(code)).digest('hex');
 
 const OPTIONS_KEY = 'device_options';
 /**
@@ -176,6 +189,32 @@ export class DevicesService {
       createdById: userId,
     });
     return { device: publicDevice(device, true), token };
+  }
+
+  /**
+   * Un código de un solo uso para dar de alta una base nueva sin copiar su token: se escribe en la
+   * orden de instalación y la base lo canjea por el token (`pair`). Solo se ve ahora.
+   */
+  async createPairing(profileId: string, name: string, userId: string) {
+    const raw = Array.from({ length: PAIRING_LENGTH }, () =>
+      PAIRING_ALPHABET.charAt(randomInt(PAIRING_ALPHABET.length)),
+    ).join('');
+    const now = Date.now();
+    const expiresAt = new Date(now + PAIRING_MS);
+    await this.devices.createPairing(
+      {
+        profileId,
+        name: name.trim(),
+        codeHash: hashCode(raw),
+        createdById: userId,
+        expiresAt,
+      },
+      new Date(now - PAIRING_KEEP_MS),
+    );
+    return {
+      code: `${raw.slice(0, 4)}-${raw.slice(4)}`,
+      expiresAt: expiresAt.toISOString(),
+    };
   }
 
   /** Pide a la base que abra su red «Vitalai base» para cambiar sus opciones, con un código nuevo. */
@@ -368,6 +407,24 @@ export class DevicesService {
   }
 
   // --- DESDE LA BASE ---
+
+  /** Canjea el código de una base nueva por su token, que solo se devuelve aquí. */
+  async pair(code: string) {
+    const pairing =
+      normalizeCode(code).length === PAIRING_LENGTH
+        ? await this.devices.consumePairing(hashCode(code), new Date())
+        : null;
+    // Caducado, usado o inventado: la misma respuesta.
+    if (!pairing) throw new BadRequestException('INVALID_PAIRING');
+    const token = newDeviceToken();
+    await this.devices.create({
+      profileId: pairing.profileId,
+      name: pairing.name,
+      tokenHash: hashDeviceToken(token),
+      createdById: pairing.createdById as string,
+    });
+    return { token };
+  }
 
   /** La base activa de ese token, o null. */
   authenticate(token: string): Promise<Device | null> {

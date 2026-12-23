@@ -4,7 +4,7 @@ import { DELETE_BUTTON, EDIT_BUTTON } from '@/components/ui/row-actions';
 import { useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { Activity, Bluetooth, Copy, Wifi, KeyRound, Loader2, Pencil, Plus, RefreshCw, Router, Save, Settings as SettingsIcon, Trash2 } from 'lucide-react';
+import { Activity, Bluetooth, Copy, Wifi, Loader2, Pencil, Plus, RefreshCw, Router, Save, Settings as SettingsIcon, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Input } from '@/components/ui/input';
@@ -30,6 +30,8 @@ const duration = (minutes: number) =>
 
 /** Con la lista de aparatos abierta, cada cuánto se vuelve a pedir. */
 const REFRESH_MS = 10_000;
+/** Con la orden de instalación a la vista, cada cuánto se mira si la base ya se ha emparejado. */
+const PAIRING_POLL_MS = 3_000;
 
 type Data = { devices: Device[]; options: DeviceOptions };
 
@@ -38,7 +40,7 @@ type Dialog =
   | { type: 'add' }
   | { type: 'rename'; device: Device }
   | { type: 'revoke'; device: Device }
-  | { type: 'token'; token: string }
+  | { type: 'pairing'; code: string; expiresAt: string; command: string; name: string; known: string[] }
   | { type: 'typed'; device: Device }
   | { type: 'options'; device: Device }
   | { type: 'software'; device: Device }
@@ -88,6 +90,23 @@ export function DeviceSettings() {
     return () => clearInterval(timer);
   }, [addingTo]);
 
+  // Con la orden a la vista se espera a la base: en cuanto se empareja, sale en la lista y se cierra.
+  const pairing = dialog?.type === 'pairing' ? dialog : null;
+  useEffect(() => {
+    if (!pairing) return;
+    const timer = setInterval(() => {
+      void fetchData()
+        .then((next) => {
+          if (!next.devices.some((d) => !pairing.known.includes(d.id))) return;
+          setData(next);
+          setDialog(null);
+          toast.success(ts('pairing.done', { name: pairing.name }));
+        })
+        .catch(() => {});
+    }, PAIRING_POLL_MS);
+    return () => clearInterval(timer);
+  }, [pairing, ts]);
+
   if (!data) {
     return (
       <div className="p-5">
@@ -121,11 +140,15 @@ export function DeviceSettings() {
     setDialog(next);
   };
 
+  /** Pide el código y enseña la orden de instalación con él; la base nueva sale en la lista al emparejarse. */
   const add = () =>
     run(async () => {
-      const { token } = await deviceApi.create(name.trim());
-      setDialog({ type: 'token', token });
-      await load();
+      const [{ code, expiresAt }, { apiUrl }] = await Promise.all([
+        deviceApi.createPairing(name.trim()),
+        fetch('/api/base-url', { cache: 'no-store' }).then((r) => r.json() as Promise<{ apiUrl: string }>),
+      ]);
+      const command = `curl -fsSL ${window.location.origin}/base/instalar.sh | sh -s -- ${code} ${apiUrl}`;
+      setDialog({ type: 'pairing', code, expiresAt, command, name: name.trim(), known: data.devices.map((d) => d.id) });
     });
 
   const rename = (id: string) =>
@@ -424,7 +447,7 @@ export function DeviceSettings() {
         open={dialog?.type === 'add'}
         icon={<Router size={22} />}
         title={t('addTitle')}
-        confirmLabel={t('add')}
+        confirmLabel={ts('pairing.next')}
         cancelLabel={t('cancel')}
         confirmDisabled={!name.trim() || busy}
         asForm
@@ -462,21 +485,36 @@ export function DeviceSettings() {
       />
 
       <ConfirmDialog
-        open={dialog?.type === 'token'}
-        icon={<KeyRound size={22} />}
-        title={t('tokenTitle')}
-        description={t('tokenWarning')}
-        confirmLabel={t('copy')}
+        open={dialog?.type === 'pairing'}
+        icon={<Router size={22} />}
+        title={ts('pairing.title')}
+        description={ts('pairing.intro')}
+        confirmLabel={ts('pairing.copy')}
         cancelLabel={t('close')}
-        onConfirm={() => dialog?.type === 'token' && copy(dialog.token)}
+        confirmDisabled={pairing !== null && Date.parse(pairing.expiresAt) <= now}
+        onConfirm={() => pairing && copy(pairing.command)}
         onCancel={() => setDialog(null)}
       >
-        <p className="flex items-start gap-2 rounded-lg bg-muted/50 p-3">
-          <Copy size={14} aria-hidden className="mt-1 shrink-0 text-muted-foreground" />
-          <code className="break-all text-sm" data-testid="device-token">
-            {dialog?.type === 'token' ? dialog.token : ''}
-          </code>
-        </p>
+        {pairing && (
+          <div className="space-y-3">
+            <p className="flex items-start gap-2 rounded-lg bg-muted/50 p-3">
+              <Copy size={14} aria-hidden className="mt-1 shrink-0 text-muted-foreground" />
+              <code className="break-all text-sm" data-testid="pairing-command">{pairing.command}</code>
+            </p>
+            {Date.parse(pairing.expiresAt) <= now ? (
+              <p role="alert" className="text-sm font-medium text-metric-alert">{ts('pairing.expired')}</p>
+            ) : (
+              <>
+                <p className="text-sm text-muted-foreground">
+                  {ts('pairing.validUntil', { time: new Date(pairing.expiresAt).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }) })}
+                </p>
+                <p role="status" className="flex items-center gap-2 text-sm">
+                  <Loader2 size={16} className="animate-spin text-muted-foreground" aria-hidden /> {ts('pairing.waiting')}
+                </p>
+              </>
+            )}
+          </div>
+        )}
       </ConfirmDialog>
     </SettingsGrid>
   );

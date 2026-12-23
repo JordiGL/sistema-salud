@@ -29,6 +29,13 @@ export class DeviceNameDto {
   name!: string;
 }
 
+export class PairDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(20)
+  code!: string;
+}
+
 export class PauseDto {
   @IsBoolean()
   paused!: boolean;
