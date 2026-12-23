@@ -904,8 +904,8 @@ test('base en casa: añadirla muestra el token una vez, se le añaden aparatos, 
   // El programa de la base: qué versión lleva, y actualizarla o reiniciarla se pide desde aquí.
   const fila = page.getByRole('list', { name: 'Mis bases' }).getByRole('listitem').first();
   await expect(fila).toContainText('Versión abc1234 · Hay una versión nueva (def5678)');
-  await page.getByRole('button', { name: 'Programa de Salón' }).click();
-  const programa = page.getByRole('dialog', { name: 'Programa de Salón' });
+  await page.getByRole('button', { name: 'Actualizar Salón' }).click();
+  const programa = page.getByRole('dialog', { name: 'Actualizar Salón' });
   // Actualizar sola: apagado de entrada, y se enciende desde aquí.
   await expect(programa.getByRole('switch', { name: 'Actualizar sola' })).not.toBeChecked();
   await programa.getByRole('switch', { name: 'Actualizar sola' }).click();
@@ -913,10 +913,13 @@ test('base en casa: añadirla muestra el token una vez, se le añaden aparatos, 
   await programa.getByRole('button', { name: 'Actualizar', exact: true }).click();
   await expect(fila).toContainText('Actualización pedida: la base la hará en unos minutos.');
   // Con una orden pendiente no se pide otra.
-  await page.getByRole('button', { name: 'Programa de Salón' }).click();
+  await page.getByRole('button', { name: 'Actualizar Salón' }).click();
   await expect(programa.getByRole('button', { name: 'Actualizar' })).toBeDisabled();
-  await expect(programa.getByRole('button', { name: 'Reiniciar' })).toBeDisabled();
   await programa.getByRole('button', { name: 'Cancelar' }).click();
+  // Reiniciar tampoco con una orden pendiente.
+  await page.getByRole('button', { name: 'Reiniciar Salón' }).click();
+  await expect(page.getByRole('dialog', { name: 'Reiniciar Salón' }).getByRole('button', { name: 'Reiniciar', exact: true })).toBeDisabled();
+  await page.getByRole('dialog', { name: 'Reiniciar Salón' }).getByRole('button', { name: 'Cancelar' }).click();
 
   await page.getByRole('button', { name: 'Opciones de Salón' }).click();
   const wifi = page.getByRole('dialog', { name: 'Opciones de Salón' });

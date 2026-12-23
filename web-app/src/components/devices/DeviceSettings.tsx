@@ -4,7 +4,7 @@ import { DELETE_BUTTON, EDIT_BUTTON } from '@/components/ui/row-actions';
 import { useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { Activity, Bluetooth, Copy, Wifi, Loader2, Pencil, Plus, RefreshCw, Router, Save, Settings as SettingsIcon, Trash2 } from 'lucide-react';
+import { Activity, Bluetooth, Copy, Wifi, Loader2, Pencil, Plus, Power, RefreshCw, Router, Save, Settings as SettingsIcon, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Input } from '@/components/ui/input';
@@ -44,6 +44,7 @@ type Dialog =
   | { type: 'typed'; device: Device }
   | { type: 'options'; device: Device }
   | { type: 'software'; device: Device }
+  | { type: 'restart'; device: Device }
   | { type: 'remove'; device: Device; peripheral: Peripheral }
   | null;
 
@@ -291,6 +292,9 @@ export function DeviceSettings() {
                       <Button variant="outline" size="icon" className={EDIT_BUTTON} aria-label={ts('open', { name: device.name })} title={ts('open', { name: device.name })} aria-haspopup="dialog" onClick={() => open({ type: 'software', device })}>
                         <RefreshCw size={16} />
                       </Button>
+                      <Button variant="outline" size="icon" className={EDIT_BUTTON} aria-label={ts('restartOpen', { name: device.name })} title={ts('restartOpen', { name: device.name })} aria-haspopup="dialog" onClick={() => open({ type: 'restart', device })}>
+                        <Power size={16} />
+                      </Button>
                       <Button variant="outline" size="icon" className={EDIT_BUTTON} aria-label={t('rename')} title={t('rename')} onClick={() => open({ type: 'rename', device })}>
                         <Pencil size={16} />
                       </Button>
@@ -442,15 +446,22 @@ export function DeviceSettings() {
                 </div>
                 <Switch checked={device.autoUpdate === true} disabled={busy} aria-labelledby={`auto-${device.id}`} onCheckedChange={(enabled) => void setAutoUpdate(device.id, enabled)} />
               </div>
-              <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border p-3">
-                <p className="min-w-0 flex-1 basis-48 text-sm text-muted-foreground">{ts('restartHint')}</p>
-                <Button type="button" variant="outline" className="ml-auto" disabled={busy || !!device.command} onClick={() => requestCommand(device.id, 'restart')}>
-                  {ts('restart')}
-                </Button>
-              </div>
             </div>
           );
         })()}
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        open={dialog?.type === 'restart'}
+        icon={<Power size={22} />}
+        title={ts('restartTitle', { name: dialog?.type === 'restart' ? dialog.device.name : '' })}
+        confirmLabel={ts('restart')}
+        cancelLabel={t('cancel')}
+        confirmDisabled={busy || (dialog?.type === 'restart' && !!latest(dialog.device).command)}
+        onConfirm={() => dialog?.type === 'restart' && requestCommand(dialog.device.id, 'restart')}
+        onCancel={() => setDialog(null)}
+      >
+        <p className="text-sm text-muted-foreground">{ts('restartHint')}</p>
       </ConfirmDialog>
 
       <ConfirmDialog
