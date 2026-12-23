@@ -236,6 +236,10 @@ createServer(async (req, res) => {
     device.command = { kind: pathname.split('/').at(-1), at: at.toISOString(), expiresAt: new Date(at.getTime() + 30 * 60_000).toISOString() };
     return json(res, 200, device.command);
   }
+  if (req.method === 'PUT' && pathname.startsWith(`${P}/devices/`) && pathname.endsWith('/auto-update')) {
+    devices.find((d) => d.id === pathname.split('/').at(-2)).autoUpdate = (await readBody(req)).enabled;
+    return json(res, 204);
+  }
   const peripheral = pathname.startsWith(`${P}/devices/`) && pathname.match(/\/devices\/([^/]+)\/peripherals(?:\/([^/]+))?(\/pause)?$/);
   if (peripheral) {
     const [, deviceId, peripheralId, pausing] = peripheral;
@@ -251,7 +255,7 @@ createServer(async (req, res) => {
     }
     return json(res, 204);
   }
-  const newDevice = (name) => ({ id: `d${nextId++}`, name, createdAt: new Date().toISOString(), lastSeenAt: null, lastReadingAt: null, battery: 36, peripherals: [], wifiCode: 'A1B2C3', software: { version: 'abc1234', available: 'def5678', last: null }, command: null, nearby: { at: new Date().toISOString(), devices: [{ type: 'heart', address: 'AA:BB', name: 'TICKR 1' }, { type: 'blood_pressure', address: 'CC:DD', name: 'BP 7' }] } });
+  const newDevice = (name) => ({ id: `d${nextId++}`, name, createdAt: new Date().toISOString(), lastSeenAt: null, lastReadingAt: null, battery: 36, peripherals: [], wifiCode: 'A1B2C3', software: { version: 'abc1234', available: 'def5678', last: null }, command: null, autoUpdate: false, nearby: { at: new Date().toISOString(), devices: [{ type: 'heart', address: 'AA:BB', name: 'TICKR 1' }, { type: 'blood_pressure', address: 'CC:DD', name: 'BP 7' }] } });
   if (req.method === 'POST' && pathname === `${P}/devices/pairings`) {
     const { name } = await readBody(req);
     // Como si la base canjeara el código unos segundos después de pegar la orden.

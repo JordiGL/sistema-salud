@@ -36,6 +36,11 @@ export class PairDto {
   code!: string;
 }
 
+export class AutoUpdateDto {
+  @IsBoolean()
+  enabled!: boolean;
+}
+
 export class PauseDto {
   @IsBoolean()
   paused!: boolean;

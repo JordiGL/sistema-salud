@@ -4,6 +4,17 @@ Programa de la Raspberry Pi que lee los aparatos Bluetooth y envía las medicion
 
 Lee bandas de pulso, tensiómetros, pulsioxímetros, básculas (también las de composición corporal), glucómetros y termómetros que usen el **formato Bluetooth estándar**, varios a la vez. Glucosa, temperatura y composición corporal solo se guardan si el perfil tiene activadas esas medidas. Solo la banda está probada con un aparato real; los demás, con datos de ejemplo. Muchos modelos usan un sistema propio del fabricante y no funcionarán.
 
+## Grabar la tarjeta
+
+Con Raspberry Pi Imager, en una tarjeta nueva. Elige «Raspberry Pi OS Lite (64 bit)» y, en los ajustes de personalización (el engranaje, o «Editar ajustes»), pon lo que ahorra teclear después:
+
+- **Nombre del equipo:** `vitalai-base`.
+- **Usuario y contraseña:** el usuario `vital`, o el que prefieras (el instalador usa el usuario con el que lo ejecutas).
+- **Wifi:** el nombre y la contraseña de tu casa (solo 2,4 GHz) y el país.
+- **Servicios:** activar SSH, con contraseña. Si tu versión de Imager lo ofrece, también Raspberry Pi Connect.
+
+Se enciende con la tarjeta puesta, se espera un par de minutos y se entra por SSH (`ssh vital@vitalai-base.local`, o con la dirección IP si el nombre no se resuelve). Ya solo queda lo de abajo.
+
 ## Preparar la Raspberry
 
 Desde la web: Ajustes → Bases → **«Nueva base»**. Se pone el nombre y sale una orden con un código dentro (vale 15 minutos y una sola vez). Se pega en la Raspberry, por SSH o por la consola de Raspberry Pi Connect:

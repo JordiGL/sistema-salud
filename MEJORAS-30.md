@@ -2,13 +2,13 @@
 
 Objetivo: no tener que entrar en la Raspberry para **darla de alta**, **actualizarla** o **reiniciarla**. Que todo se haga desde Ajustes → Bases.
 
-**Estado:** fases 1 (22 dic 2026) y 2 (23 dic 2026) hechas, pendientes de probar en la Raspberry; fase 3, sin empezar.
+**Estado:** fases 1 (22 dic 2026) y 2 (23 dic 2026) hechas y probadas en la Raspberry; fase 3 (24 dic 2026) hecha a medias a propósito: ver el final.
 
 **Punto de partida (22 dic 2026):**
 - **Alta.** Se clona el repositorio, se ejecuta `instalar.sh` dos veces y se escriben a mano en `/etc/vitalai/base.toml` la URL de la API y el token. El token se crea con `npm run device -- add`, desde un ordenador con acceso a la base de datos.
 - **Actualizar.** Se entra por SSH o por Raspberry Pi Connect y se ejecuta `git pull && sh instalar.sh`.
 - **Token que deja de valer** (base revocada, perfil borrado). La base se queda dando `401` hasta que alguien le pone otro a mano. Pasó el 22 dic 2026 al borrar el perfil que tenía la base.
-- **La base ya recibe órdenes de la web.** Pide la configuración al arrancar y manda un aviso de «sigo viva» cada 5 minutos (cada minuto si busca aparatos). Con la respuesta le llega la petición de abrir la red «Vitalai base» (MEJORAS-22). Las órdenes nuevas irán por el mismo camino.
+- **La base ya recibe órdenes de la web.** Pide la configuración al arrancar y manda un aviso de «sigo viva» cada 2 minutos desde la fase 1 (eran 5; cada minuto si busca aparatos). Con la respuesta le llega la petición de abrir la red «Vitalai base» (MEJORAS-22). Las órdenes nuevas irán por el mismo camino.
 - **El servicio está cerrado a propósito** (`vitalai-base.service`). Con `ProtectSystem=strict`, `ProtectHome=read-only` y `NoNewPrivileges`, el programa no puede cambiar su propio código, ni escribir en `/etc`, ni usar `sudo`. Solo escribe en `/var/lib/vitalai`. **Esto se mantiene.**
 
 ---
@@ -83,7 +83,7 @@ Una vez al día, la pieza que actualiza hace `git fetch` y compara solo `base-ap
 **En la web**, en la ventana de opciones de cada base (el engranaje):
 - «Versión 3f2a1c0 · al día», o «Hay una versión nueva» con el botón **«Actualizar»**;
 - **«Reiniciar»**;
-- el estado: «Pedido, puede tardar hasta 5 minutos», «Actualizando…», «Actualizada a 9b7e4d2», o el error.
+- el estado: «Pedido, puede tardar hasta 2 minutos», «Actualizando…», «Actualizada a 9b7e4d2», o el error.
 
 **Cómo llega a la base.** Igual que la petición de wifi: la API guarda la petición con su fecha y la base la recibe en la respuesta del aviso. Cada petición se atiende una sola vez, aunque la base se reinicie.
 
@@ -98,7 +98,7 @@ Una vez al día, la pieza que actualiza hace `git fetch` y compara solo `base-ap
 
 **Opcional: que se actualice sola.** Un interruptor por base, «Actualizar sola», que aplica la versión nueva de madrugada. Viene apagado: con el botón decides tú cuándo.
 
-**Lo que tarda.** Hasta 5 minutos en recibir la orden, como la wifi. Se puede bajar el aviso a cada 2 minutos si se hace largo.
+**Lo que tarda.** Hasta 2 minutos en recibir la orden, como la wifi: el aviso era cada 5 y se bajó a 2 al probarlo (23 dic 2026).
 
 ## 5. Sin teclear nada (fase 3, opcional)
 
@@ -129,11 +129,11 @@ Aun así, la primera vez alguien tiene que grabar la tarjeta y encender la Raspb
 
 - **Sin migración.** La versión, el resultado de la última orden y la orden pedida se guardan en los valores del perfil (`device_software` y `device_command`, como ya se hace con la petición de wifi), no en columnas de `devices`. No hay nada que aplicar en la base de datos.
 - **API:** `POST …/devices/:id/update` y `…/restart` (los puede dar quien edita la base). La respuesta del aviso y `GET /devices/config` traen `command`, solo mientras no se haya atendido y dentro de 30 minutos. El aviso de la base admite `software: { version, available, last }`.
-- **Base:** `software.py` (versión, «disponible» y resultado), y `__main__.py` atiende cada orden una sola vez (se apunta en su cola, así que no se repite si se reinicia a media actualización). Reiniciar: termina de enviar y sale; `Restart=always` la arranca a los 10 s. Cuenta cómo salió una actualización en cuanto lo sabe, sin esperar a los 5 minutos.
+- **Base:** `software.py` (versión, «disponible» y resultado), y `__main__.py` atiende cada orden una sola vez (se apunta en su cola, así que no se repite si se reinicia a media actualización). Reiniciar: termina de enviar y sale; `Restart=always` la arranca a los 10 s. Cuenta cómo salió una actualización en cuanto lo sabe, sin esperar al siguiente aviso.
 - **Actualizar:** la base deja `/var/lib/vitalai/actualizar` con la fecha de la orden. `vitalai-update.path` lo ve y arranca `vitalai-update.service`, que ejecuta `/usr/local/lib/vitalai/actualizar.sh` (copia de `base-app/actualizar/`, solo editable por root). El script hace `git pull --ff-only` y `instalar.sh` como tu usuario, y espera a que la base arranque y siga en marcha 20 s; si no, `git reset --hard` a la versión anterior y la instala de nuevo. Deja el resultado en `orden.json`.
 - **Versión nueva:** `vitalai-update-check.timer` (a los 3 minutos de arrancar y cada día) hace `git fetch` y apunta en `disponible` el último cambio de `base-app`.
 - **Web:** en cada base, una línea con la versión y, con la base seleccionada por su botón de recarga, una ventana con «Actualizar» y «Reiniciar». Con una orden pendiente, los dos botones quedan desactivados.
-- **Decisiones del punto 9, de momento:** «Actualizar sola» no está (queda para la fase 3); el aviso sigue cada 5 minutos; no hay reinicio de la Raspberry entera; se actualiza desde `main`.
+- **Decisiones del punto 9, de momento:** «Actualizar sola» no está (queda para la fase 3); el aviso baja de 5 a 2 minutos; no hay reinicio de la Raspberry entera; se actualiza desde `main`.
 - **Para estrenarlo:** primero publicar la API (acepta `software` en el aviso); después, **una vez a mano** en la Raspberry, `cd ~/vitalai/base-app && git pull && sh instalar.sh`. Eso instala la pieza que actualiza. Desde entonces, desde la web.
 
 ### Cómo quedó la fase 2 (23 dic 2026)
@@ -144,6 +144,14 @@ Aun así, la primera vez alguien tiene que grabar la tarjeta y encender la Raspb
 - **Instalador:** `web-app/public/base/instalar.sh` (se sirve tal cual, sin pasar por el traductor de rutas). Instala `git` y `python3-venv`, baja solo `base-app`, escribe `base.toml` (o solo cambia la URL si ya existe), ejecuta `instalar.sh`, empareja y reinicia. Se rechaza con `sudo` y con una API que no sea `https://`. Sirve también para **emparejar otra vez**.
 - **`npm run device -- add`** sigue existiendo, para emergencias.
 - **Para estrenarlo:** primero publicar y **aplicar la migración**; después, en «Nueva base», copiar la orden en la Raspberry. Una base que ya estaba instalada necesita antes `git pull && sh instalar.sh` (o la fase 1), para tener `--pair`.
+
+### Cómo quedó la fase 3 (24 dic 2026)
+
+- **Actualizar sola, hecho.** Interruptor por base en la ventana «Programa de {base}», **apagado de entrada**. La API guarda el valor (`device_auto_update`, sin migración) y lo manda a la base en la configuración (`autoUpdate`). La base, con él activado y una versión nueva más reciente que la suya, pide la actualización **entre las 3 y las 5 de la madrugada** (hora de la base) y **una sola vez por versión**: si falla y vuelve atrás, no lo reintenta cada noche, sino cuando salga otra.
+- **Guía de Imager, hecha**, en el README de la base: nombre, usuario, wifi y SSH al grabar la tarjeta.
+- **Emparejar desde la red «Vitalai base»: no se hace.** Para instalar la base hace falta internet, o sea, la wifi o el cable ya puestos, así que el caso «sin internet y sin emparejar» solo aparecería con una imagen de tarjeta preparada, que se descartó. Si algún día se hace esa imagen, se retoma: la página pediría la wifi y el código de la web, y la base canjearía el código en cuanto conectara.
+- **Script de primer arranque con Imager: no se hace.** Cambia entre versiones de Imager y de Raspberry Pi OS y no se puede probar sin una tarjeta nueva. Con la guía y la orden de la web, son dos pasos.
+- **Reiniciar la Raspberry entera: no se hace** (punto 9.3). «Reiniciar» reinicia el programa de la base; si el Bluetooth se cuelga de verdad, suele bastar.
 
 Las migraciones las aplicas tú, como siempre.
 
@@ -156,7 +164,7 @@ Las migraciones las aplicas tú, como siempre.
 
 ## 9. Por decidir
 
-1. ¿«Actualizar sola», apagado de entrada?
-2. ¿Bajar el aviso a cada 2 minutos para que las órdenes lleguen antes?
-3. ¿Botón para reiniciar **la Raspberry entera**, además de la base? Ayuda si se cuelga el Bluetooth, pero necesita otro permiso en la parte con privilegios.
-4. ¿Actualizar desde `main`, o desde una etiqueta que pongas tú (`base-v3`), para elegir qué llega a la base?
+1. ¿«Actualizar sola», apagado de entrada? **Sí, apagado** (hecho en la fase 3).
+2. ¿Bajar el aviso a cada 2 minutos para que las órdenes lleguen antes? **Sí, hecho.**
+3. ¿Botón para reiniciar **la Raspberry entera**, además de la base? Ayuda si se cuelga el Bluetooth, pero necesita otro permiso en la parte con privilegios. **No, de momento.**
+4. ¿Actualizar desde `main`, o desde una etiqueta que pongas tú (`base-v3`), para elegir qué llega a la base? **Desde `main`.**

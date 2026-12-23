@@ -161,6 +161,30 @@ class BaseTest(unittest.TestCase):
         self.base.apply({**REMOTE, "command": None})
         self.assertFalse(self.base.restart_requested)
 
+    def test_it_updates_itself_only_if_asked_only_at_night_and_once_per_version(self):
+        asked = self.base.software.folder / "actualizar"
+        self.base.software.available = lambda: "def5678"
+        # Apagado de entrada.
+        self.base.auto_update(1_800_000_000, hour=3)
+        self.assertFalse(asked.exists())
+        # Activado en la web, llega con la configuración.
+        self.base.apply({**REMOTE, "autoUpdate": True})
+        self.base.auto_update(1_800_000_000, hour=14)  # de día, no
+        self.assertFalse(asked.exists())
+        self.base.auto_update(1_800_000_000, hour=3)
+        self.assertTrue(asked.exists())
+        asked.unlink()
+        self.base.auto_update(1_800_000_100, hour=3)  # la misma versión no se vuelve a intentar
+        self.assertFalse(asked.exists())
+        self.base.software.available = lambda: "aaa1111"  # otra distinta, sí
+        self.base.auto_update(1_800_000_200, hour=4)
+        self.assertTrue(asked.exists())
+        asked.unlink()
+        self.base.apply({**REMOTE, "autoUpdate": False})
+        self.base.software.available = lambda: "bbb2222"
+        self.base.auto_update(1_800_000_300, hour=3)
+        self.assertFalse(asked.exists())
+
     def test_nothing_until_the_clock_is_synced(self):
         self.feed(120, 130)
         self.assertEqual(self.base.store.pending(), [])

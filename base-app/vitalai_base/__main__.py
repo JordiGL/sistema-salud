@@ -25,7 +25,7 @@ from .store import Store, iso
 from .wifi import Setup
 
 SEND_SECONDS = 20
-HEARTBEAT_SECONDS = 5 * 60
+HEARTBEAT_SECONDS = 2 * 60
 #: Mientras falte algo por conectar se informa más a menudo: al añadirlo en la web, llega enseguida.
 SEARCHING_SECONDS = 60
 #: Cuánto se escucha para saber qué aparatos hay cerca.
@@ -41,6 +41,8 @@ NO_WIFI_SECONDS = 90
 #: Cuánto dura abierta cada vez, y cada cuánto se mira la wifi.
 SETUP_SECONDS = 10 * 60
 WIFI_CHECK_SECONDS = 10
+#: Actualizarse sola (si se ha activado en la web): solo de madrugada, hora de la base.
+AUTO_UPDATE_HOURS = (3, 4)
 #: Aparato de una medición: la da por terminada tras este silencio...
 SETTLED_SECONDS = 5
 #: ...o, si no calla (pulsioxímetro), tras este rato de lectura.
@@ -103,6 +105,8 @@ class Base:
         self.settings = settings_from(config)
         #: Lo añadido en la web: [{type, address, name}].
         self.added: list[dict] = (config or {}).get("peripherals", [])
+        #: Se actualiza sola de madrugada cuando hay una versión nueva (se activa en la web, apagado de entrada).
+        self.auto_update_enabled: bool = bool((config or {}).get("autoUpdate"))
         #: Lo que la web permite apuntar del perfil.
         self.measures: list[str] | None = (config or {}).get("measures")
         #: Conectados ahora, por dirección: {type, address, name}.
@@ -193,6 +197,7 @@ class Base:
             monitor.settings = self.settings
         self.added = remote.get("peripherals", [])
         self.measures = remote.get("measures")
+        self.auto_update_enabled = bool(remote.get("autoUpdate"))
         self.obey(remote.get("command"))
         # Cada petición lleva su fecha: cada una abre la red una sola vez, aunque se reinicie.
         request = remote.get("wifiRequest")
@@ -210,6 +215,22 @@ class Base:
             log.info("Reinicio pedido desde la web")
             self.software.record("restart", command["at"])
             self.restart_requested = True
+
+    def auto_update(self, now: float, hour: int | None = None) -> None:
+        """Con la actualización automática activada, pide actualizarse sola cuando hay una versión nueva.
+
+        Solo de madrugada, y una sola vez por cada versión: si una versión falla (y se vuelve atrás), no se
+        reintenta cada noche; se prueba otra vez cuando salga otra.
+        """
+        if not self.auto_update_enabled:
+            return
+        if (time.localtime(now).tm_hour if hour is None else hour) not in AUTO_UPDATE_HOURS:
+            return
+        version = self.software.available()
+        if not version or self.store.is_repeated(f"auto {version}", now, float("inf")):
+            return
+        log.info("Actualización automática a la versión %s", version)
+        self.software.request_update(iso(now))
 
     async def connect_devices(self) -> None:
         """Busca mientras falte algo y atiende cada aparato por separado."""
@@ -356,6 +377,7 @@ class Base:
             if not self.synced and clock_is_synced():
                 self.synced = True
                 log.info("Hora sincronizada")
+            self.auto_update(now)
             if self.synced:
                 for address, monitor in self.monitors.items():
                     self.save(address, monitor.tick(now))

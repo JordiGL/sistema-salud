@@ -418,6 +418,8 @@ export interface Device {
   software?: DeviceSoftware | null;
   /** La orden (actualizar o reiniciar) que la base aún no ha atendido. */
   command?: DeviceCommand | null;
+  /** Se actualiza sola de madrugada cuando hay una versión nueva. */
+  autoUpdate?: boolean;
 }
 
 export type DeviceCommandKind = "update" | "restart";
@@ -480,6 +482,8 @@ export const deviceApi = {
   requestWifi: (id: string) => httpClient<WifiRequest>(deviceUrl(`/${encodeURIComponent(id)}/wifi`), { method: "POST" }),
   requestCommand: (id: string, kind: DeviceCommandKind) =>
     httpClient<DeviceCommand>(deviceUrl(`/${encodeURIComponent(id)}/${kind}`), { method: "POST" }),
+  setAutoUpdate: (id: string, enabled: boolean) =>
+    httpClient<null>(deviceUrl(`/${encodeURIComponent(id)}/auto-update`), { method: "PUT", body: JSON.stringify({ enabled }) }),
   addPeripheral: (id: string, choice: { address: string } | { name: string }) =>
     httpClient<null>(deviceUrl(`/${encodeURIComponent(id)}/peripherals`), { method: "POST", body: JSON.stringify(choice) }),
   removePeripheral: (id: string, peripheralId: string) =>

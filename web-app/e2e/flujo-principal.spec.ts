@@ -906,7 +906,11 @@ test('base en casa: añadirla muestra el token una vez, se le añaden aparatos, 
   await expect(fila).toContainText('Versión abc1234 · Hay una versión nueva (def5678)');
   await page.getByRole('button', { name: 'Programa de Salón' }).click();
   const programa = page.getByRole('dialog', { name: 'Programa de Salón' });
-  await programa.getByRole('button', { name: 'Actualizar' }).click();
+  // Actualizar sola: apagado de entrada, y se enciende desde aquí.
+  await expect(programa.getByRole('switch', { name: 'Actualizar sola' })).not.toBeChecked();
+  await programa.getByRole('switch', { name: 'Actualizar sola' }).click();
+  await expect(programa.getByRole('switch', { name: 'Actualizar sola' })).toBeChecked();
+  await programa.getByRole('button', { name: 'Actualizar', exact: true }).click();
   await expect(fila).toContainText('Actualización pedida: la base la hará en unos minutos.');
   // Con una orden pendiente no se pide otra.
   await page.getByRole('button', { name: 'Programa de Salón' }).click();

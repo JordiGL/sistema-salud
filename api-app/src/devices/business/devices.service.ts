@@ -58,13 +58,15 @@ const OPTIONS_KEY = 'device_options';
  * El código es nuevo en cada petición. (Las antiguas guardaban solo la fecha.)
  */
 const WIFI_KEY = 'device_wifi_request';
-/** La base mira cada 5 minutos como mucho: la petición vale un rato. */
+/** Bases que se actualizan solas de madrugada: { [id]: true }. Apagado de entrada. */
+const AUTO_UPDATE_KEY = 'device_auto_update';
+/** La base mira cada 2 minutos como mucho: la petición vale un rato. */
 const WIFI_REQUEST_MS = 30 * 60_000;
 /** Órdenes pedidas desde la web a cada base: { [id]: { kind, at } }. */
 const COMMAND_KEY = 'device_command';
 /** Lo que cada base dice de su programa: { [id]: { version, available, last } }. */
 const SOFTWARE_KEY = 'device_software';
-/** La base mira cada 5 minutos como mucho (y en una actualización puede reiniciarse): la orden vale un rato. */
+/** La base mira cada 2 minutos como mucho (y en una actualización puede reiniciarse): la orden vale un rato. */
 const COMMAND_MS = 30 * 60_000;
 /** Cuándo se avisó por última vez del pulso de la banda. */
 const LAST_ALERT_KEY = 'device_last_alert';
@@ -106,6 +108,7 @@ export interface Software {
 export interface Maintenance {
   software: Software | null;
   command: Command | null;
+  autoUpdate: boolean;
 }
 
 /** Lo que ve la web de una base (nunca el hash del token). */
@@ -139,6 +142,7 @@ const publicDevice = (
             }
           : null,
         software: maintenance?.software ?? null,
+        autoUpdate: maintenance?.autoUpdate ?? false,
         // La orden pedida que la base aún no ha atendido.
         command: maintenance?.command
           ? {
@@ -171,8 +175,10 @@ export class DevicesService {
     const requests = canEdit ? await this.wifiRequests(profileId) : {};
     const commands = canEdit ? await this.commands(profileId) : {};
     const software = canEdit ? await this.softwares(profileId) : {};
+    const auto = canEdit ? await this.autoUpdates(profileId) : {};
     return (await this.devices.findByProfile(profileId)).map((d) =>
       publicDevice(d, canEdit, this.currentRequest(requests[d.id]), {
+        autoUpdate: auto[d.id] === true,
         software: software[d.id] ?? null,
         command: this.pendingCommand(commands[d.id], software[d.id]),
       }),
@@ -249,6 +255,20 @@ export class DevicesService {
       ...command,
       expiresAt: new Date(Date.parse(command.at) + COMMAND_MS).toISOString(),
     };
+  }
+
+  /** Que la base se actualice sola de madrugada, cuando haya una versión nueva. */
+  async setAutoUpdate(profileId: string, id: string, enabled: boolean) {
+    await this.find(profileId, id);
+    const all = { ...(await this.autoUpdates(profileId)) };
+    if (enabled) all[id] = true;
+    else delete all[id];
+    await this.values.setValue(profileId, AUTO_UPDATE_KEY, all);
+  }
+
+  private async autoUpdates(profileId: string) {
+    return ((await this.values.getValue(profileId, AUTO_UPDATE_KEY)) ??
+      {}) as Record<string, boolean>;
   }
 
   private async commands(profileId: string) {
@@ -446,9 +466,12 @@ export class DevicesService {
       (await this.commands(profileId))[device.id],
       (await this.softwares(profileId))[device.id],
     );
+    const autoUpdate = (await this.autoUpdates(profileId))[device.id] === true;
     return {
       // Actualizar o reiniciar: una sola vez por cada orden (lleva su fecha).
       command,
+      // Si debe actualizarse sola cuando haya una versión nueva (de madrugada).
+      autoUpdate,
       thresholds,
       measures,
       options,

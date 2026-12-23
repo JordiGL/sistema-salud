@@ -936,7 +936,7 @@
       "alertPauseMinutes": "Tiempo mínimo entre avisos",
       "offlineNotify": "Avisar si la base se desconecta",
       "open": "Abrir opciones",
-      "intro": "La base se desconectará y abrirá la red «Vitalai base» unos 10 minutos. Puede tardar hasta 5 minutos en hacerlo y, sin internet, no enviará mediciones mientras tanto. El código para entrar aparecerá en la base.",
+      "intro": "La base se desconectará y abrirá la red «Vitalai base» unos 10 minutos. Puede tardar hasta 2 minutos en hacerlo y, sin internet, no enviará mediciones mientras tanto. El código para entrar aparecerá en la base.",
       "panelTitle": "Opciones abiertas",
       "validUntil": "válido hasta las {time}",
       "fixedCode": "Si la base se queda sin wifi, abrirá sola su red y el código será {code}.",
@@ -1009,7 +1009,9 @@
         "expired": "El código ha caducado. Cierra esta ventana y pide otro.",
         "done": "La base «{name}» ya está emparejada",
         "next": "Continuar"
-      }
+      },
+      "auto": "Actualizar sola",
+      "autoHint": "De madrugada (entre las 3 y las 5 de la mañana), cuando haya una versión nueva. Si no arranca, vuelve a la anterior. Apagado de entrada."
     }
   }
 }

@@ -350,6 +350,37 @@ describe('bases en casa', () => {
       .expect(400);
   });
 
+  it('la actualización automática empieza apagada, se enciende desde la web y la base lo sabe', async () => {
+    const { id, auth } = await newDevice();
+    const url = `${base}/devices/${id}/auto-update`;
+    const flag = async () =>
+      (
+        (await api().get(`${base}/devices`).set(session).expect(200)).body as {
+          id: string;
+          autoUpdate: boolean;
+        }[]
+      ).find((d) => d.id === id)!.autoUpdate;
+    const received = async () =>
+      (
+        (await api().get('/devices/config').set(auth).expect(200)).body as {
+          autoUpdate: boolean;
+        }
+      ).autoUpdate;
+    expect([await flag(), await received()]).toEqual([false, false]);
+
+    await api()
+      .put(`${base}/devices/nueva/auto-update`)
+      .set(session)
+      .send({ enabled: true })
+      .expect(404);
+    await api().put(url).send({ enabled: true }).expect(401);
+    await api().put(url).set(session).send({ enabled: 'si' }).expect(400);
+    await api().put(url).set(session).send({ enabled: true }).expect(204);
+    expect([await flag(), await received()]).toEqual([true, true]);
+    await api().put(url).set(session).send({ enabled: false }).expect(204);
+    expect([await flag(), await received()]).toEqual([false, false]);
+  });
+
   it('la base cuenta qué aparatos ve y en la web se añaden, pausan y quitan', async () => {
     const { id, auth } = await newDevice();
     const band = { type: 'heart', address: 'AA:BB', name: 'TICKR 1' };

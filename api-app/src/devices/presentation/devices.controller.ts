@@ -21,6 +21,7 @@ import {
 import { DevicesService } from '../business/devices.service.js';
 import {
   AddPeripheralDto,
+  AutoUpdateDto,
   DeviceNameDto,
   PauseDto,
 } from './dtos/device.dto.js';
@@ -92,6 +93,18 @@ export class DevicesController {
     @Param('id') id: string,
   ) {
     return this.devices.requestCommand(profileId, id, 'update');
+  }
+
+  /** Que la base se actualice sola de madrugada cuando haya una versión nueva. */
+  @CheckAbility('update', 'Device')
+  @Put(':id/auto-update')
+  @HttpCode(204)
+  setAutoUpdate(
+    @Param('profileId') profileId: string,
+    @Param('id') id: string,
+    @Body() body: AutoUpdateDto,
+  ) {
+    return this.devices.setAutoUpdate(profileId, id, body.enabled);
   }
 
   /** Que la base se reinicie. */

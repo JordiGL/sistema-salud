@@ -28,7 +28,7 @@ const STEPS = {
 const duration = (minutes: number) =>
   [minutes >= 60 && `${Math.floor(minutes / 60)} h`, minutes % 60 > 0 && `${minutes % 60} min`].filter(Boolean).join(' ');
 
-/** Con la lista de aparatos abierta, cada cuánto se vuelve a pedir. */
+/** Cada cuánto se vuelve a pedir la lista de bases (cuándo se conectaron, qué ven, su versión). */
 const REFRESH_MS = 10_000;
 /** Con la orden de instalación a la vista, cada cuánto se mira si la base ya se ha emparejado. */
 const PAIRING_POLL_MS = 3_000;
@@ -83,12 +83,19 @@ export function DeviceSettings() {
 
   const load = async () => setData(await fetchData());
 
-  // La base va contando qué ve: la lista se renueva mientras está abierta.
+  // La base va contando qué ve y cuándo se conectó: la lista se renueva sola mientras se mira la pantalla,
+  // y en cuanto se vuelve a ella.
   useEffect(() => {
-    if (!addingTo) return;
-    const timer = setInterval(() => void fetchData().then(setData).catch(() => {}), REFRESH_MS);
-    return () => clearInterval(timer);
-  }, [addingTo]);
+    const refresh = () => {
+      if (document.visibilityState === 'visible') void fetchData().then(setData).catch(() => {});
+    };
+    const timer = setInterval(refresh, REFRESH_MS);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, []);
 
   // Con la orden a la vista se espera a la base: en cuanto se empareja, sale en la lista y se cierra.
   const pairing = dialog?.type === 'pairing' ? dialog : null;
@@ -119,6 +126,8 @@ export function DeviceSettings() {
     );
   }
 
+  // Las ventanas guardan la base tal como era al abrirlas: lo que cambia después (orden pedida, versión…) se lee de la lista.
+  const latest = (device: Device) => data.devices.find((d) => d.id === device.id) ?? device;
   const options = draft ?? data.options;
   const dirty = JSON.stringify(options) !== JSON.stringify(data.options);
 
@@ -188,6 +197,12 @@ export function DeviceSettings() {
       setData((current) => current && { ...current, devices: current.devices.map((d) => (d.id === id ? { ...d, command } : d)) });
       setDialog(null);
       toast.success(ts('requested'));
+    });
+
+  const setAutoUpdate = (id: string, enabled: boolean) =>
+    run(async () => {
+      await deviceApi.setAutoUpdate(id, enabled);
+      setData((current) => current && { ...current, devices: current.devices.map((d) => (d.id === id ? { ...d, autoUpdate: enabled } : d)) });
     });
 
   const removePeripheral = (id: string, peripheralId: string) =>
@@ -407,12 +422,12 @@ export function DeviceSettings() {
         title={ts('title', { name: dialog?.type === 'software' ? dialog.device.name : '' })}
         confirmLabel={ts('update')}
         cancelLabel={t('cancel')}
-        confirmDisabled={busy || (dialog?.type === 'software' && !!dialog.device.command)}
+        confirmDisabled={busy || (dialog?.type === 'software' && !!latest(dialog.device).command)}
         onConfirm={() => dialog?.type === 'software' && requestCommand(dialog.device.id, 'update')}
         onCancel={() => setDialog(null)}
       >
         {dialog?.type === 'software' && (() => {
-          const { device } = dialog;
+          const device = latest(dialog.device);
           const status = softwareText(device);
           const done = lastOrderText(device);
           return (
@@ -420,6 +435,13 @@ export function DeviceSettings() {
               <p className="text-sm text-muted-foreground">{ts('intro')}</p>
               <p className={`text-sm ${status?.problem ? 'font-medium text-metric-alert' : ''}`}>{status?.text ?? ts('unknown')}</p>
               {done && !device.command && <p className="text-xs text-muted-foreground">{done}</p>}
+              <div className="flex items-start justify-between gap-4 rounded-lg border border-border p-3">
+                <div className="min-w-0 space-y-0.5">
+                  <p id={`auto-${device.id}`} className="text-sm font-medium">{ts('auto')}</p>
+                  <p className="text-sm text-muted-foreground">{ts('autoHint')}</p>
+                </div>
+                <Switch checked={device.autoUpdate === true} disabled={busy} aria-labelledby={`auto-${device.id}`} onCheckedChange={(enabled) => void setAutoUpdate(device.id, enabled)} />
+              </div>
               <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border p-3">
                 <p className="min-w-0 flex-1 basis-48 text-sm text-muted-foreground">{ts('restartHint')}</p>
                 <Button type="button" variant="outline" className="ml-auto" disabled={busy || !!device.command} onClick={() => requestCommand(device.id, 'restart')}>
