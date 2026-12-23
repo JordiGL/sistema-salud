@@ -230,6 +230,12 @@ createServer(async (req, res) => {
     device.wifiRequest = { code: 'Q9Z8X7', at: at.toISOString(), expiresAt: new Date(at.getTime() + 30 * 60_000).toISOString() };
     return json(res, 200, device.wifiRequest);
   }
+  if (req.method === 'POST' && pathname.startsWith(`${P}/devices/`) && /\/(update|restart)$/.test(pathname)) {
+    const device = devices.find((d) => d.id === pathname.split('/').at(-2));
+    const at = new Date();
+    device.command = { kind: pathname.split('/').at(-1), at: at.toISOString(), expiresAt: new Date(at.getTime() + 30 * 60_000).toISOString() };
+    return json(res, 200, device.command);
+  }
   const peripheral = pathname.startsWith(`${P}/devices/`) && pathname.match(/\/devices\/([^/]+)\/peripherals(?:\/([^/]+))?(\/pause)?$/);
   if (peripheral) {
     const [, deviceId, peripheralId, pausing] = peripheral;
@@ -248,7 +254,7 @@ createServer(async (req, res) => {
   if (pathname === `${P}/devices`) {
     if (req.method === 'POST') {
       const { name } = await readBody(req);
-      const device = { id: `d${nextId++}`, name, createdAt: new Date().toISOString(), lastSeenAt: null, lastReadingAt: null, battery: 36, peripherals: [], wifiCode: 'A1B2C3', nearby: { at: new Date().toISOString(), devices: [{ type: 'heart', address: 'AA:BB', name: 'TICKR 1' }, { type: 'blood_pressure', address: 'CC:DD', name: 'BP 7' }] } };
+      const device = { id: `d${nextId++}`, name, createdAt: new Date().toISOString(), lastSeenAt: null, lastReadingAt: null, battery: 36, peripherals: [], wifiCode: 'A1B2C3', software: { version: 'abc1234', available: 'def5678', last: null }, command: null, nearby: { at: new Date().toISOString(), devices: [{ type: 'heart', address: 'AA:BB', name: 'TICKR 1' }, { type: 'blood_pressure', address: 'CC:DD', name: 'BP 7' }] } };
       devices.push(device);
       return json(res, 201, { device, token: 'vtl_de-prueba' });
     }

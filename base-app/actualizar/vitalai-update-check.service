@@ -1,0 +1,8 @@
+[Unit]
+Description=Mirar si hay una versión nueva de la base de Vitalai
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/vitalai/actualizar.sh comprobar

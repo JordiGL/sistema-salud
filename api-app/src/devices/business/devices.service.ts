@@ -47,6 +47,12 @@ const OPTIONS_KEY = 'device_options';
 const WIFI_KEY = 'device_wifi_request';
 /** La base mira cada 5 minutos como mucho: la petición vale un rato. */
 const WIFI_REQUEST_MS = 30 * 60_000;
+/** Órdenes pedidas desde la web a cada base: { [id]: { kind, at } }. */
+const COMMAND_KEY = 'device_command';
+/** Lo que cada base dice de su programa: { [id]: { version, available, last } }. */
+const SOFTWARE_KEY = 'device_software';
+/** La base mira cada 5 minutos como mucho (y en una actualización puede reiniciarse): la orden vale un rato. */
+const COMMAND_MS = 30 * 60_000;
 /** Cuándo se avisó por última vez del pulso de la banda. */
 const LAST_ALERT_KEY = 'device_last_alert';
 /** Más antiguas que esto (la base estuvo sin internet), ya no avisan. */
@@ -60,16 +66,41 @@ export interface BatchResult {
   rejected: { clientId: string | null; reason: string }[];
 }
 
-/** Lo que ve la web de una base (nunca el hash del token). */
-interface WifiRequest {
+export interface WifiRequest {
   at: string;
   code: string | null;
 }
 
+export type CommandKind = 'update' | 'restart';
+export interface Command {
+  kind: CommandKind;
+  at: string;
+}
+/** El resultado de la última orden que atendió la base. */
+export interface LastOrder {
+  kind: CommandKind;
+  at: string;
+  ok: boolean;
+  version?: string;
+  message?: string;
+}
+export interface Software {
+  version: string | null;
+  available: string | null;
+  last: LastOrder | null;
+}
+/** Lo que se ve y lo que se pide desde la web de una base: solo para quien puede editarla. */
+export interface Maintenance {
+  software: Software | null;
+  command: Command | null;
+}
+
+/** Lo que ve la web de una base (nunca el hash del token). */
 const publicDevice = (
   d: Device,
   withWifiCode = false,
   request: WifiRequest | null = null,
+  maintenance: Maintenance | null = null,
 ) => ({
   id: d.id,
   name: d.name,
@@ -94,6 +125,16 @@ const publicDevice = (
               ).toISOString(),
             }
           : null,
+        software: maintenance?.software ?? null,
+        // La orden pedida que la base aún no ha atendido.
+        command: maintenance?.command
+          ? {
+              ...maintenance.command,
+              expiresAt: new Date(
+                Date.parse(maintenance.command.at) + COMMAND_MS,
+              ).toISOString(),
+            }
+          : null,
       }
     : {}),
 });
@@ -115,8 +156,13 @@ export class DevicesService {
 
   async list(profileId: string, canEdit: boolean) {
     const requests = canEdit ? await this.wifiRequests(profileId) : {};
+    const commands = canEdit ? await this.commands(profileId) : {};
+    const software = canEdit ? await this.softwares(profileId) : {};
     return (await this.devices.findByProfile(profileId)).map((d) =>
-      publicDevice(d, canEdit, this.currentRequest(requests[d.id])),
+      publicDevice(d, canEdit, this.currentRequest(requests[d.id]), {
+        software: software[d.id] ?? null,
+        command: this.pendingCommand(commands[d.id], software[d.id]),
+      }),
     );
   }
 
@@ -149,6 +195,42 @@ export class DevicesService {
       at: request.at,
       expiresAt: new Date(Date.now() + WIFI_REQUEST_MS).toISOString(),
     };
+  }
+
+  /** Pide a la base que se actualice o se reinicie: lo hará en su próximo aviso. */
+  async requestCommand(profileId: string, id: string, kind: CommandKind) {
+    await this.find(profileId, id);
+    const commands = await this.commands(profileId);
+    const command: Command = { kind, at: new Date().toISOString() };
+    await this.values.setValue(profileId, COMMAND_KEY, {
+      ...commands,
+      [id]: command,
+    });
+    return {
+      ...command,
+      expiresAt: new Date(Date.parse(command.at) + COMMAND_MS).toISOString(),
+    };
+  }
+
+  private async commands(profileId: string) {
+    return ((await this.values.getValue(profileId, COMMAND_KEY)) ??
+      {}) as Record<string, Command>;
+  }
+
+  private async softwares(profileId: string) {
+    return ((await this.values.getValue(profileId, SOFTWARE_KEY)) ??
+      {}) as Record<string, Software>;
+  }
+
+  /** La orden vigente que la base aún no ha atendido (si ya informó de ella, ya no cuenta). */
+  private pendingCommand(
+    command: Command | undefined,
+    software: Software | undefined,
+  ) {
+    if (!command || Date.now() - Date.parse(command.at) >= COMMAND_MS) {
+      return null;
+    }
+    return software?.last?.at === command.at ? null : command;
   }
 
   private async wifiRequests(profileId: string) {
@@ -303,7 +385,13 @@ export class DevicesService {
     const request = this.currentRequest(
       (await this.wifiRequests(profileId))[device.id],
     );
+    const command = this.pendingCommand(
+      (await this.commands(profileId))[device.id],
+      (await this.softwares(profileId))[device.id],
+    );
     return {
+      // Actualizar o reiniciar: una sola vez por cada orden (lleva su fecha).
+      command,
       thresholds,
       measures,
       options,
@@ -326,8 +414,14 @@ export class DevicesService {
       battery?: number;
       batteries?: { address: string; name: string; level: number }[];
       nearby?: (Omit<Seen, 'type'> & Partial<Pick<Seen, 'type'>>)[];
+      software?: {
+        version?: string;
+        available?: string;
+        last?: LastOrder;
+      };
     },
   ) {
+    if (status.software) await this.saveSoftware(device, status.software);
     const nearby = status.nearby?.map(({ type = 'heart', address, name }) => ({
       type,
       address,
@@ -388,6 +482,24 @@ export class DevicesService {
     }
     // La configuración va en la respuesta: así lo que se cambia en la web llega en minutos.
     return this.config(device);
+  }
+
+  /** Solo se escribe si ha cambiado: llega en cada aviso. */
+  private async saveSoftware(
+    device: Device,
+    reported: { version?: string; available?: string; last?: LastOrder },
+  ) {
+    const all = await this.softwares(device.profileId);
+    const next: Software = {
+      version: reported.version ?? null,
+      available: reported.available ?? null,
+      last: reported.last ?? null,
+    };
+    if (JSON.stringify(all[device.id]) === JSON.stringify(next)) return;
+    await this.values.setValue(device.profileId, SOFTWARE_KEY, {
+      ...all,
+      [device.id]: next,
+    });
   }
 
   /**

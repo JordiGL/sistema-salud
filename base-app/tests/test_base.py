@@ -142,6 +142,25 @@ class BaseTest(unittest.TestCase):
         self.base.apply({**REMOTE, "wifiRequest": None})
         self.assertFalse(self.base.wifi_requested)
 
+    def test_each_update_order_is_obeyed_once(self):
+        update = {"kind": "update", "at": "2026-12-22T10:00:00.000Z"}
+        self.base.apply({**REMOTE, "command": update})
+        self.assertEqual((self.base.software.folder / "actualizar").read_text().strip(), update["at"])
+        (self.base.software.folder / "actualizar").unlink()
+        self.base.apply({**REMOTE, "command": update})  # la base se reinicia a media actualización: no vuelve a pedirla
+        self.assertFalse((self.base.software.folder / "actualizar").exists())
+        self.assertFalse(self.base.restart_requested)
+
+    def test_a_restart_order_closes_the_base_after_recording_it(self):
+        self.base.apply({**REMOTE, "command": {"kind": "restart", "at": "2026-12-22T11:00:00.000Z"}})
+        self.assertTrue(self.base.restart_requested)
+        self.assertEqual(self.base.software.last()["kind"], "restart")
+        self.base.restart_requested = False
+        self.base.apply({**REMOTE, "command": {"kind": "restart", "at": "2026-12-22T11:00:00.000Z"}})
+        self.assertFalse(self.base.restart_requested)
+        self.base.apply({**REMOTE, "command": None})
+        self.assertFalse(self.base.restart_requested)
+
     def test_nothing_until_the_clock_is_synced(self):
         self.feed(120, 130)
         self.assertEqual(self.base.store.pending(), [])

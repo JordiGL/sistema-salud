@@ -1,0 +1,9 @@
+[Unit]
+Description=Mirar cada día si hay una versión nueva de la base de Vitalai
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=1d
+
+[Install]
+WantedBy=timers.target

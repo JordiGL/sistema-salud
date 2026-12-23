@@ -71,6 +71,28 @@ export class DevicesController {
     return this.devices.requestWifi(profileId, id);
   }
 
+  /** Que la base se actualice desde GitHub. */
+  @CheckAbility('update', 'Device')
+  @Post(':id/update')
+  @HttpCode(200)
+  requestUpdate(
+    @Param('profileId') profileId: string,
+    @Param('id') id: string,
+  ) {
+    return this.devices.requestCommand(profileId, id, 'update');
+  }
+
+  /** Que la base se reinicie. */
+  @CheckAbility('update', 'Device')
+  @Post(':id/restart')
+  @HttpCode(200)
+  requestRestart(
+    @Param('profileId') profileId: string,
+    @Param('id') id: string,
+  ) {
+    return this.devices.requestCommand(profileId, id, 'restart');
+  }
+
   @CheckAbility('update', 'Device')
   @Post(':id/peripherals')
   @HttpCode(204)

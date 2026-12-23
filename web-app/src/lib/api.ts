@@ -414,6 +414,25 @@ export interface Device {
   wifiRequest?: WifiRequest | null;
   /** Los añadidos: la base solo lee estos. */
   peripherals: Peripheral[];
+  /** Qué versión lleva y cómo salió su última orden; solo lo ven quienes pueden editarla. */
+  software?: DeviceSoftware | null;
+  /** La orden (actualizar o reiniciar) que la base aún no ha atendido. */
+  command?: DeviceCommand | null;
+}
+
+export type DeviceCommandKind = "update" | "restart";
+
+export interface DeviceCommand {
+  kind: DeviceCommandKind;
+  at: string;
+  expiresAt: string;
+}
+
+export interface DeviceSoftware {
+  version: string | null;
+  /** La última de GitHub, si no es la que lleva. */
+  available: string | null;
+  last: { kind: DeviceCommandKind; at: string; ok: boolean; version?: string; message?: string } | null;
 }
 
 export type PeripheralType = "heart" | "blood_pressure" | "oximeter" | "scale" | "glucose" | "thermometer";
@@ -458,6 +477,8 @@ export const deviceApi = {
     httpClient<null>(deviceUrl(`/${encodeURIComponent(id)}`), { method: "PATCH", body: JSON.stringify({ name }) }),
   revoke: (id: string) => httpClient<null>(deviceUrl(`/${encodeURIComponent(id)}`), { method: "DELETE" }),
   requestWifi: (id: string) => httpClient<WifiRequest>(deviceUrl(`/${encodeURIComponent(id)}/wifi`), { method: "POST" }),
+  requestCommand: (id: string, kind: DeviceCommandKind) =>
+    httpClient<DeviceCommand>(deviceUrl(`/${encodeURIComponent(id)}/${kind}`), { method: "POST" }),
   addPeripheral: (id: string, choice: { address: string } | { name: string }) =>
     httpClient<null>(deviceUrl(`/${encodeURIComponent(id)}/peripherals`), { method: "POST", body: JSON.stringify(choice) }),
   removePeripheral: (id: string, peripheralId: string) =>

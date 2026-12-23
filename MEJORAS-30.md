@@ -2,7 +2,7 @@
 
 Objetivo: no tener que entrar en la Raspberry para **darla de alta**, **actualizarla** o **reiniciarla**. Que todo se haga desde Ajustes → Bases.
 
-**Estado:** plan, sin empezar (22 dic 2026).
+**Estado:** fase 1 hecha (22 dic 2026), pendiente de probar en la Raspberry; fases 2 y 3, sin empezar.
 
 **Punto de partida (22 dic 2026):**
 - **Alta.** Se clona el repositorio, se ejecuta `instalar.sh` dos veces y se escriben a mano en `/etc/vitalai/base.toml` la URL de la API y el token. El token se crea con `npm run device -- add`, desde un ordenador con acceso a la base de datos.
@@ -119,11 +119,22 @@ Aun así, la primera vez alguien tiene que grabar la tarjeta y encender la Raspb
 
 | Fase | Qué | Migración |
 |---|---|---|
-| **1** | Versión visible, «Actualizar» y «Reiniciar» desde la web | Sí: versión y estado de la actualización en `devices` |
+| **1** | Versión visible, «Actualizar» y «Reiniciar» desde la web | **No** (ver abajo) |
 | **2** | Emparejar con código e instalador de una línea | Sí: tabla `device_pairings` |
 | **3** | Emparejar desde la red «Vitalai base», actualizar sola, guía de Imager | No |
 
 **La base de casa necesita una última actualización a mano** cuando salga la fase 1 (`git pull && sh instalar.sh`). Esa actualización instala la pieza que actualiza. Después, todo desde la web.
+
+### Cómo quedó la fase 1 (22 dic 2026)
+
+- **Sin migración.** La versión, el resultado de la última orden y la orden pedida se guardan en los valores del perfil (`device_software` y `device_command`, como ya se hace con la petición de wifi), no en columnas de `devices`. No hay nada que aplicar en la base de datos.
+- **API:** `POST …/devices/:id/update` y `…/restart` (los puede dar quien edita la base). La respuesta del aviso y `GET /devices/config` traen `command`, solo mientras no se haya atendido y dentro de 30 minutos. El aviso de la base admite `software: { version, available, last }`.
+- **Base:** `software.py` (versión, «disponible» y resultado), y `__main__.py` atiende cada orden una sola vez (se apunta en su cola, así que no se repite si se reinicia a media actualización). Reiniciar: termina de enviar y sale; `Restart=always` la arranca a los 10 s. Cuenta cómo salió una actualización en cuanto lo sabe, sin esperar a los 5 minutos.
+- **Actualizar:** la base deja `/var/lib/vitalai/actualizar` con la fecha de la orden. `vitalai-update.path` lo ve y arranca `vitalai-update.service`, que ejecuta `/usr/local/lib/vitalai/actualizar.sh` (copia de `base-app/actualizar/`, solo editable por root). El script hace `git pull --ff-only` y `instalar.sh` como tu usuario, y espera a que la base arranque y siga en marcha 20 s; si no, `git reset --hard` a la versión anterior y la instala de nuevo. Deja el resultado en `orden.json`.
+- **Versión nueva:** `vitalai-update-check.timer` (a los 3 minutos de arrancar y cada día) hace `git fetch` y apunta en `disponible` el último cambio de `base-app`.
+- **Web:** en cada base, una línea con la versión y, con la base seleccionada por su botón de recarga, una ventana con «Actualizar» y «Reiniciar». Con una orden pendiente, los dos botones quedan desactivados.
+- **Decisiones del punto 9, de momento:** «Actualizar sola» no está (queda para la fase 3); el aviso sigue cada 5 minutos; no hay reinicio de la Raspberry entera; se actualiza desde `main`.
+- **Para estrenarlo:** primero publicar la API (acepta `software` en el aviso); después, **una vez a mano** en la Raspberry, `cd ~/vitalai/base-app && git pull && sh instalar.sh`. Eso instala la pieza que actualiza. Desde entonces, desde la web.
 
 Las migraciones las aplicas tú, como siempre.
 

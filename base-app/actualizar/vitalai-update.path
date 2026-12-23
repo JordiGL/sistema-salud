@@ -1,0 +1,9 @@
+[Unit]
+Description=Vigila si la base pide actualizarse
+
+[Path]
+PathExists=/var/lib/vitalai/actualizar
+Unit=vitalai-update.service
+
+[Install]
+WantedBy=multi-user.target

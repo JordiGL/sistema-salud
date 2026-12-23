@@ -53,7 +53,8 @@ Sin probar en una Raspberry real. Si no funciona, `journalctl -u vitalai-base -f
 | Ver qué hace | `journalctl -u vitalai-base -f` |
 | Ver los aparatos cercanos | `.venv/bin/python -m vitalai_base --scan` |
 | Añadir aparatos | En la web: Ajustes → Bases |
-| Actualizar | `cd ~/vitalai/base-app && git pull && sh instalar.sh` |
+| Actualizar | En la web: Ajustes → Bases → botón de recarga de la base. A mano: `cd ~/vitalai/base-app && git pull && sh instalar.sh` |
+| Reiniciar | En la web, en el mismo sitio. A mano: `sudo systemctl restart vitalai-base` |
 | Parar | `sudo systemctl stop vitalai-base` |
 
 La banda solo admite **una conexión a la vez**: con la base en marcha, el móvil no la verá, y al revés.

@@ -982,6 +982,26 @@
       "section": "Wifi",
       "hint": "Canvia la xarxa a la qual es connecta la base: tria la wifi i posa'n la contrasenya. La base no tindrà internet fins que algú posi la wifi nova."
     },
-    "newBase": "Nova base"
+    "newBase": "Nova base",
+    "software": {
+      "title": "Programa de {name}",
+      "open": "Programa de {name}",
+      "version": "Versió {version}",
+      "unknown": "Aquesta base encara no diu quina versió porta: es veurà quan s’actualitzi.",
+      "upToDate": "Al dia",
+      "newer": "Hi ha una versió nova ({version})",
+      "intro": "La base descarrega la versió nova de GitHub, la instal·la i es reinicia. Si la nova no arrenca, torna a l’anterior. Triga uns minuts a començar i no llegeix aparells mentrestant.",
+      "update": "Actualitzar",
+      "restart": "Reiniciar",
+      "restartHint": "Tanca i torna a arrencar la base. Serveix si el Bluetooth es queda penjat.",
+      "pendingUpdate": "Actualització demanada: la base la farà d’aquí a uns minuts.",
+      "pendingRestart": "Reinici demanat: la base el farà d’aquí a uns minuts.",
+      "doneUpdate": "Actualitzada a {version}",
+      "doneUpdateNoVersion": "Actualitzada",
+      "failedUpdate": "No s’ha pogut actualitzar: {message}",
+      "failedUpdateNoMessage": "No s’ha pogut actualitzar",
+      "doneRestart": "Reiniciada",
+      "requested": "Demanat: la base ho farà d’aquí a uns minuts"
+    }
   }
 }

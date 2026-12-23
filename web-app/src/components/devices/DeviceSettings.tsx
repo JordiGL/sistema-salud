@@ -4,17 +4,18 @@ import { DELETE_BUTTON, EDIT_BUTTON } from '@/components/ui/row-actions';
 import { useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { Activity, Bluetooth, Copy, Wifi, KeyRound, Loader2, Pencil, Plus, Router, Save, Settings as SettingsIcon, Trash2 } from 'lucide-react';
+import { Activity, Bluetooth, Copy, Wifi, KeyRound, Loader2, Pencil, Plus, RefreshCw, Router, Save, Settings as SettingsIcon, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { SettingsCard, SettingsColumn, SettingsGrid, SettingsRows, StepperRow } from '@/components/settings/settings-card';
 import { useAbility } from '@/components/profiles/use-ability';
-import { deviceApi, type Device, type DeviceOptions, type Peripheral } from '@/lib/api';
+import { deviceApi, type Device, type DeviceCommandKind, type DeviceOptions, type Peripheral } from '@/lib/api';
 import { ago, isOffline } from './last-seen';
 import { AddPeripheralDialog } from './AddPeripheralDialog';
 import { PeripheralList } from './PeripheralList';
+import { useLastOrderText, useSoftwareText } from './SoftwareStatus';
 
 /** Minutos: mínimo, máximo (los de la API) y salto de los botones − y +. */
 const STEPS = {
@@ -40,6 +41,7 @@ type Dialog =
   | { type: 'token'; token: string }
   | { type: 'typed'; device: Device }
   | { type: 'options'; device: Device }
+  | { type: 'software'; device: Device }
   | { type: 'remove'; device: Device; peripheral: Peripheral }
   | null;
 
@@ -51,6 +53,9 @@ async function fetchData(): Promise<Data> {
 /** Bases en casa del perfil abierto: cuáles hay, cómo vigilan y la pausa de avisos. */
 export function DeviceSettings() {
   const t = useTranslations('Devices');
+  const ts = useTranslations('Devices.software');
+  const softwareText = useSoftwareText();
+  const lastOrderText = useLastOrderText();
   const locale = useLocale();
   const canEdit = useAbility().can('update', 'Device');
   const [data, setData] = useState<Data | null>(null);
@@ -154,6 +159,14 @@ export function DeviceSettings() {
       toast.success(t('wifi.requested'));
     });
 
+  const requestCommand = (id: string, kind: DeviceCommandKind) =>
+    run(async () => {
+      const command = await deviceApi.requestCommand(id, kind);
+      setData((current) => current && { ...current, devices: current.devices.map((d) => (d.id === id ? { ...d, command } : d)) });
+      setDialog(null);
+      toast.success(ts('requested'));
+    });
+
   const removePeripheral = (id: string, peripheralId: string) =>
     run(async () => {
       await deviceApi.removePeripheral(id, peripheralId);
@@ -217,21 +230,29 @@ export function DeviceSettings() {
           <ul aria-label={t('title')} className="space-y-3">
             {data.devices.map((device) => (
               <li key={device.id} className="rounded-xl border border-border bg-muted/30">
-                <div className="flex items-start gap-3 p-4">
-                  <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-start gap-3 p-4">
+                  {/* En el móvil, los botones bajan a su fila antes de dejar el texto en una columna estrecha. */}
+                  <div className="min-w-0 flex-1 basis-44">
                     <p className="truncate font-medium">{device.name}</p>
                     <p className={`text-xs ${isOffline(device.lastSeenAt) ? 'text-metric-alert' : 'text-muted-foreground'}`}>
                       {device.lastSeenAt ? t('lastSeen', { when: ago(device.lastSeenAt, locale) }) : t('never')}
                       {device.lastReadingAt && ` · ${t('lastReading', { when: ago(device.lastReadingAt, locale) })}`}
                     </p>
+                    {(() => {
+                      const status = softwareText(device);
+                      return status && <p className={`text-xs ${status.problem ? 'font-medium text-metric-alert' : 'text-muted-foreground'}`}>{status.text}</p>;
+                    })()}
                   </div>
                   {canEdit && (
-                    <div className="-my-1 flex shrink-0 gap-1">
+                    <div className="-my-1 ml-auto flex shrink-0 gap-1">
                       {device.wifiCode && (
                         <Button variant="outline" size="icon" className={EDIT_BUTTON} aria-label={t('options.baseOptions', { name: device.name })} title={t('options.baseOptions', { name: device.name })} aria-haspopup="dialog" onClick={() => open({ type: 'options', device })}>
                           <SettingsIcon size={16} />
                         </Button>
                       )}
+                      <Button variant="outline" size="icon" className={EDIT_BUTTON} aria-label={ts('open', { name: device.name })} title={ts('open', { name: device.name })} aria-haspopup="dialog" onClick={() => open({ type: 'software', device })}>
+                        <RefreshCw size={16} />
+                      </Button>
                       <Button variant="outline" size="icon" className={EDIT_BUTTON} aria-label={t('rename')} title={t('rename')} onClick={() => open({ type: 'rename', device })}>
                         <Pencil size={16} />
                       </Button>
@@ -355,6 +376,36 @@ export function DeviceSettings() {
             <p className="text-xs text-muted-foreground">{t('options.fixedCode', { code: dialog.device.wifiCode })}</p>
           )}
         </div>
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        open={dialog?.type === 'software'}
+        icon={<RefreshCw size={22} />}
+        title={ts('title', { name: dialog?.type === 'software' ? dialog.device.name : '' })}
+        confirmLabel={ts('update')}
+        cancelLabel={t('cancel')}
+        confirmDisabled={busy || (dialog?.type === 'software' && !!dialog.device.command)}
+        onConfirm={() => dialog?.type === 'software' && requestCommand(dialog.device.id, 'update')}
+        onCancel={() => setDialog(null)}
+      >
+        {dialog?.type === 'software' && (() => {
+          const { device } = dialog;
+          const status = softwareText(device);
+          const done = lastOrderText(device);
+          return (
+            <div className="space-y-4">
+              <p className="text-sm text-muted-foreground">{ts('intro')}</p>
+              <p className={`text-sm ${status?.problem ? 'font-medium text-metric-alert' : ''}`}>{status?.text ?? ts('unknown')}</p>
+              {done && !device.command && <p className="text-xs text-muted-foreground">{done}</p>}
+              <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border p-3">
+                <p className="min-w-0 flex-1 basis-48 text-sm text-muted-foreground">{ts('restartHint')}</p>
+                <Button type="button" variant="outline" className="ml-auto" disabled={busy || !!device.command} onClick={() => requestCommand(device.id, 'restart')}>
+                  {ts('restart')}
+                </Button>
+              </div>
+            </div>
+          );
+        })()}
       </ConfirmDialog>
 
       <ConfirmDialog

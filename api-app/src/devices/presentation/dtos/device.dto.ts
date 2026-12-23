@@ -93,6 +93,49 @@ export class AddPeripheralDto {
   address?: string;
 }
 
+/** El resultado de la última orden (actualizar o reiniciar) que atendió la base. */
+export class LastOrderDto {
+  @IsIn(['update', 'restart'])
+  kind!: 'update' | 'restart';
+
+  /** La fecha de la orden, tal como llegó en la configuración. */
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(40)
+  at!: string;
+
+  @IsBoolean()
+  ok!: boolean;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  version?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  message?: string;
+}
+
+/** El programa de la base: qué versión lleva y si hay otra. */
+export class SoftwareDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  version?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  available?: string;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => LastOrderDto)
+  last?: LastOrderDto;
+}
+
 export class HeartbeatDto {
   @IsOptional()
   @IsArray()
@@ -119,4 +162,10 @@ export class HeartbeatDto {
   @ValidateNested({ each: true })
   @Type(() => BatteryDto)
   batteries?: BatteryDto[];
+
+  /** Las bases sin actualizar no lo envían. */
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => SoftwareDto)
+  software?: SoftwareDto;
 }

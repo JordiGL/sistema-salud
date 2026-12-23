@@ -229,6 +229,64 @@ describe('bases en casa', () => {
     expect(device.wifiCode).toMatch(/^[0-9A-F]{6}$/);
   });
 
+  it('la web pide actualizar o reiniciar; la base lo recibe una vez y cuenta cómo fue', async () => {
+    const { id, auth } = await newDevice();
+    await api().post(`${base}/devices/nueva/update`).set(session).expect(404);
+    await api().post(`${base}/devices/${id}/restart`).expect(401);
+
+    const asked = (
+      await api().post(`${base}/devices/${id}/update`).set(session).expect(200)
+    ).body as { kind: string; at: string; expiresAt: string };
+    expect(asked.kind).toBe('update');
+
+    // Sin atender, sale en la web como pendiente y la base la recibe en su configuración.
+    const listed = async () =>
+      (
+        (await api().get(`${base}/devices`).set(session).expect(200)).body as {
+          id: string;
+          command: { kind: string } | null;
+          software: { version: string; last: { ok: boolean } | null } | null;
+        }[]
+      ).find((d) => d.id === id)!;
+    expect((await listed()).command?.kind).toBe('update');
+    const config = await api().get('/devices/config').set(auth).expect(200);
+    expect(config.body).toMatchObject({
+      command: { kind: 'update', at: asked.at },
+    });
+
+    // La base cuenta su versión y cómo salió: la orden deja de pedirse.
+    const software = {
+      version: 'abc1234',
+      available: 'def5678',
+      last: { kind: 'update', at: asked.at, ok: true, version: 'def5678' },
+    };
+    await api()
+      .post('/devices/heartbeat')
+      .set(auth)
+      .send({ software })
+      .expect(200);
+    expect(
+      ((await api().get('/devices/config').set(auth)).body as { command: null })
+        .command,
+    ).toBeNull();
+    const device = await listed();
+    expect(device.command).toBeNull();
+    expect(device.software).toMatchObject({
+      version: 'abc1234',
+      available: 'def5678',
+      last: { ok: true },
+    });
+
+    // Una orden nueva vuelve a pedirse, y los datos mal formados se rechazan.
+    await api().post(`${base}/devices/${id}/restart`).set(session).expect(200);
+    expect((await listed()).command?.kind).toBe('restart');
+    await api()
+      .post('/devices/heartbeat')
+      .set(auth)
+      .send({ software: { last: { kind: 'apagar', at: 'x', ok: true } } })
+      .expect(400);
+  });
+
   it('la base cuenta qué aparatos ve y en la web se añaden, pausan y quitan', async () => {
     const { id, auth } = await newDevice();
     const band = { type: 'heart', address: 'AA:BB', name: 'TICKR 1' };

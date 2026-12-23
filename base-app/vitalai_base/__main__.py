@@ -6,6 +6,7 @@
 
 import asyncio
 import logging
+import os
 import subprocess
 import sys
 import time
@@ -17,6 +18,7 @@ from .config import load_local, settings_from
 from .health import BATTERY_LEVEL, BODY_COMPOSITION, GLUCOSE, SCALE, parse_body_composition, HEART, KINDS, RECORD_ACCESS_CONTROL_POINT, PARSERS, has_timestamp, kind_of
 from .heart_rate import is_usable, parse
 from .monitor import Monitor
+from .software import Software
 from .store import Store, iso
 from .wifi import Setup
 
@@ -51,6 +53,10 @@ REPEAT_SECONDS = 10 * 60
 log = logging.getLogger("vitalai")
 
 
+class Restart(Exception):
+    """Reiniciar pedido desde la web: la base se cierra y systemd la vuelve a arrancar."""
+
+
 def clock_is_synced() -> bool:
     """La Raspberry no tiene reloj: hasta que se sincroniza, la hora puede ser cualquiera."""
     try:
@@ -80,6 +86,11 @@ class Base:
         self.local = load_local(path)
         self.store = Store(self.local.data_path)
         self.api = Api(self.local.api_url, self.local.token)
+        self.software = Software(os.path.dirname(os.path.abspath(self.local.data_path)))
+        #: Reiniciar pedido: se hace al terminar de enviar lo que haya.
+        self.restart_requested = False
+        #: Lo último que se contó de la última orden (para avisar en cuanto cambie).
+        self.reported_order = self.software.last()
         self.setup = Setup(self.local.token)
         self.fixed_code = self.setup.code
         #: Se ha pedido desde la web cambiar la wifi.
@@ -180,11 +191,23 @@ class Base:
             monitor.settings = self.settings
         self.added = remote.get("peripherals", [])
         self.measures = remote.get("measures")
+        self.obey(remote.get("command"))
         # Cada petición lleva su fecha: cada una abre la red una sola vez, aunque se reinicie.
         request = remote.get("wifiRequest")
         if request and not self.store.is_repeated(f"wifi {request}", time.time(), float("inf")):
             self.wifi_requested = True
             self.wifi_code = remote.get("wifiCode") or None
+
+    def obey(self, command: dict | None) -> None:
+        """Actualizar o reiniciar, pedido desde la web. Cada orden lleva su fecha y se atiende una vez."""
+        if not command or self.store.is_repeated(f"command {command['at']}", time.time(), float("inf")):
+            return
+        if command["kind"] == "update":
+            self.software.request_update(command["at"])
+        elif command["kind"] == "restart":
+            log.info("Reinicio pedido desde la web")
+            self.software.record("restart", command["at"])
+            self.restart_requested = True
 
     async def connect_devices(self) -> None:
         """Busca mientras falte algo y atiende cada aparato por separado."""
@@ -338,8 +361,10 @@ class Base:
             if not configured and (remote := await self.api.config()):
                 self.apply(remote)
                 configured = True
-            if now >= next_heartbeat:
-                body = {}
+            # También en cuanto se sabe cómo salió una actualización, sin esperar al aviso de 5 minutos.
+            if now >= next_heartbeat or self.software.last() != self.reported_order:
+                body = {"software": self.software.status()}
+                self.reported_order = self.software.last()
                 if self.last_reading:
                     body["lastReadingAt"] = iso(self.last_reading)
                 if self.batteries:
@@ -353,6 +378,8 @@ class Base:
                     self.apply(remote)
                 next_heartbeat = now + (SEARCHING_SECONDS if self.searching() else HEARTBEAT_SECONDS)
             await self.api.flush(self.store)
+            if self.restart_requested:
+                raise Restart
             await asyncio.sleep(SEND_SECONDS)
 
     async def run(self) -> None:
@@ -373,7 +400,10 @@ def main() -> None:
     if sys.argv[1:] == ["--scan"]:
         asyncio.run(scan())
     else:
-        asyncio.run(Base(sys.argv[1] if len(sys.argv) > 1 else "/etc/vitalai/base.toml").run())
+        try:
+            asyncio.run(Base(sys.argv[1] if len(sys.argv) > 1 else "/etc/vitalai/base.toml").run())
+        except Restart:
+            log.info("Reiniciando")  # sale bien: `Restart=always` la vuelve a arrancar
 
 
 if __name__ == "__main__":

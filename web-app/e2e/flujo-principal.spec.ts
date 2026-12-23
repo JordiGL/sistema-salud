@@ -897,6 +897,19 @@ test('base en casa: añadirla muestra el token una vez, se le añaden aparatos, 
   await page.getByRole('dialog').getByRole('button', { name: 'Quitar' }).click();
   await expect(aparatos).not.toContainText('Omron M7');
 
+  // El programa de la base: qué versión lleva, y actualizarla o reiniciarla se pide desde aquí.
+  const fila = page.getByRole('list', { name: 'Mis bases' }).getByRole('listitem').first();
+  await expect(fila).toContainText('Versión abc1234 · Hay una versión nueva (def5678)');
+  await page.getByRole('button', { name: 'Programa de Salón' }).click();
+  const programa = page.getByRole('dialog', { name: 'Programa de Salón' });
+  await programa.getByRole('button', { name: 'Actualizar' }).click();
+  await expect(fila).toContainText('Actualización pedida: la base la hará en unos minutos.');
+  // Con una orden pendiente no se pide otra.
+  await page.getByRole('button', { name: 'Programa de Salón' }).click();
+  await expect(programa.getByRole('button', { name: 'Actualizar' })).toBeDisabled();
+  await expect(programa.getByRole('button', { name: 'Reiniciar' })).toBeDisabled();
+  await programa.getByRole('button', { name: 'Cancelar' }).click();
+
   await page.getByRole('button', { name: 'Opciones de Salón' }).click();
   const wifi = page.getByRole('dialog', { name: 'Opciones de Salón' });
   // El código fijo solo se menciona para cuando la base se queda sin wifi.

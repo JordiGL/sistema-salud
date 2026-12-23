@@ -982,6 +982,26 @@
       "section": "Wifi",
       "hint": "Cambia la red a la que se conecta la base: elige la wifi y pon su contraseña. La base no tendrá internet hasta que alguien ponga la wifi nueva."
     },
-    "newBase": "Nueva base"
+    "newBase": "Nueva base",
+    "software": {
+      "title": "Programa de {name}",
+      "open": "Programa de {name}",
+      "version": "Versión {version}",
+      "unknown": "Esta base aún no dice qué versión lleva: se verá cuando se actualice.",
+      "upToDate": "Al día",
+      "newer": "Hay una versión nueva ({version})",
+      "intro": "La base descarga la versión nueva de GitHub, la instala y se reinicia. Si la nueva no arranca, vuelve a la anterior. Tarda unos minutos en empezar y no lee aparatos mientras tanto.",
+      "update": "Actualizar",
+      "restart": "Reiniciar",
+      "restartHint": "Cierra y vuelve a arrancar la base. Sirve si el Bluetooth se queda colgado.",
+      "pendingUpdate": "Actualización pedida: la base la hará en unos minutos.",
+      "pendingRestart": "Reinicio pedido: la base lo hará en unos minutos.",
+      "doneUpdate": "Actualizada a {version}",
+      "doneUpdateNoVersion": "Actualizada",
+      "failedUpdate": "No se pudo actualizar: {message}",
+      "failedUpdateNoMessage": "No se pudo actualizar",
+      "doneRestart": "Reiniciada",
+      "requested": "Pedido: la base lo hará en unos minutos"
+    }
   }
 }
