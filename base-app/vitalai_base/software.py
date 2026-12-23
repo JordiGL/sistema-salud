@@ -37,12 +37,20 @@ class Software:
         return self._version
 
     def available(self) -> str | None:
-        """La versión más nueva de GitHub, si no es la que lleva (la apunta la comprobación diaria)."""
+        """La versión más nueva de GitHub, si es más nueva que la que lleva (la apunta la comprobación diaria)."""
         try:
             latest = (self.folder / "disponible").read_text().strip()
         except OSError:
             return None
-        return latest if latest and latest != self.version() else None
+        if not latest or latest == self.version():
+            return None
+        # Apuntada hace tiempo, puede ser anterior a la que lleva (se actualizó a mano): no es una nueva.
+        try:
+            included = subprocess.run(["git", "-C", str(self.repo), "merge-base", "--is-ancestor", latest, "HEAD"],
+                                      capture_output=True, timeout=10).returncode == 0
+        except (OSError, subprocess.SubprocessError):
+            included = False
+        return None if included else latest
 
     def last(self) -> dict | None:
         """Cómo salió la última orden: {kind, at, ok, version?, message?}."""

@@ -47,4 +47,6 @@ sudo systemctl enable vitalai-base
 # Sin --now en la que se está ejecutando (si lo arranca ella misma, no debe reiniciarse a media actualización).
 sudo systemctl enable --now vitalai-update.path vitalai-update-check.timer
 sudo systemctl restart vitalai-base
+# Al día lo que se dice de la última versión (si se acaba de actualizar a mano, ya no es «nueva»).
+sudo /usr/local/lib/vitalai/actualizar.sh comprobar || true
 echo "En marcha. Para ver lo que hace: journalctl -u vitalai-base -f"

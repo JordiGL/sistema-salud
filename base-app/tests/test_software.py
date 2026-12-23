@@ -35,6 +35,24 @@ class SoftwareTest(unittest.TestCase):
         (self.folder / "disponible").write_text("3f2a1c0\n")
         self.assertIsNone(self.software.available())
 
+    def test_an_older_version_than_the_one_it_carries_is_not_a_new_one(self):
+        # Se apuntó cuando llevaba otra y luego se actualizó a mano: la «disponible» ya está incluida.
+        (self.folder / "disponible").write_text("6d3afe7\n")
+
+        def git(command, **kwargs):
+            if "merge-base" in command:
+                return mock.Mock(returncode=0)
+            return mock.Mock(stdout="f27cc92\n")
+
+        with mock.patch("subprocess.run", side_effect=git):
+            self.assertIsNone(self.software.available())
+
+        def newer(command, **kwargs):
+            return mock.Mock(returncode=1) if "merge-base" in command else mock.Mock(stdout="f27cc92\n")
+
+        with mock.patch("subprocess.run", side_effect=newer):
+            self.assertEqual(self.software.available(), "6d3afe7")
+
     def test_the_status_leaves_out_what_is_unknown(self):
         with mock.patch("subprocess.run", side_effect=FileNotFoundError):
             self.assertEqual(self.software.status(), {})
