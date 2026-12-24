@@ -331,6 +331,8 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
 
   const { isOnline, pendingCount } = useOfflineSync(refreshData);
   const justAdded = useHasAdded();
+  const totalCount = metrics.length + events.length + olderCount;
+  const countText = shownCount !== null && shownCount !== totalCount ? t('History.countOf', { shown: shownCount, total: totalCount }) : totalCount;
 
   // Lo que llega solo (una base en casa, otro móvil) aparece sin recargar: al volver a la
   // pestaña y, mientras se está mirando, cada minuto. Sin avisos de error: se reintenta.
@@ -556,10 +558,9 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
                   {/* En móvil: contador y vista en la primera línea, exportar debajo a todo el ancho. */}
                   <div className="rounded-t-xl p-4 border-b border-border bg-muted/30 flex flex-wrap items-center justify-between gap-3">
                     {/* Total de registros; con filtros, cuántos se ven de ese total ("12 de 291"). */}
-                    <Badge tone="primary" className={`order-1 ${justAdded ? 'count-pop' : ''}`}>
-                      {shownCount !== null && shownCount !== metrics.length + events.length + olderCount
-                        ? t('History.countOf', { shown: shownCount, total: metrics.length + events.length + olderCount })
-                        : metrics.length + events.length + olderCount}
+                    {/* En la tabla del móvil, el contador sale en la celda de la fecha. */}
+                    <Badge tone="primary" className={`order-1 ${justAdded ? 'count-pop' : ''} ${viewMode === 'table' ? 'max-sm:hidden' : ''}`}>
+                      {countText}
                     </Badge>
 
                     <ExportButtons
@@ -621,6 +622,7 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
                       viewMode={viewMode}
                       showFilters={showFilters}
                       onCountChange={setShownCount}
+                      count={<Badge tone="primary" className={justAdded ? 'count-pop' : ''}>{countText}</Badge>}
                       onRefresh={refreshData}
                     />
                   </div>

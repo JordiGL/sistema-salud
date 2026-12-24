@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { ArrowUpDown } from 'lucide-react';
 import { TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -33,6 +34,7 @@ export function HistoryTableHeader({
   onToggleGroup,
   showActions,
   showLast,
+  count,
 }: {
   sortConfig: SortConfig;
   onSort: (key: SortKey) => void;
@@ -43,6 +45,8 @@ export function HistoryTableHeader({
   showActions: boolean;
   /** Hay última columna (nota o acciones). */
   showLast: boolean;
+  /** Contador de registros, solo en el móvil y en la celda de la fecha. */
+  count?: ReactNode;
 }) {
   const t = useTranslations('History.cols');
   const measureName = useMeasureName();
@@ -89,6 +93,7 @@ export function HistoryTableHeader({
         onClick={() => onSort(key)}
         aria-sort={sortConfig.key === key ? (sortConfig.direction === 'asc' ? 'ascending' : 'descending') : undefined}
       >
+        {key === 'createdAt' && count && <div className="mb-2 sm:hidden">{count}</div>}
         <div className={`flex items-center ${bottom}`}>
           {title}
           <SortIcon active={sortConfig.key === key} />

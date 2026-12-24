@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { LayoutList, SearchX } from 'lucide-react';
 import type { HealthEvent, Metric } from '@/types/metrics';
@@ -19,6 +19,7 @@ export function HistoryBody({
   viewMode,
   showFilters,
   onCountChange,
+  count,
   onRefresh,
 }: {
   metrics: Metric[];
@@ -28,6 +29,8 @@ export function HistoryBody({
   showFilters: boolean;
   /** Cuántos registros pasan el filtro, para el contador de la cabecera. */
   onCountChange: (shown: number) => void;
+  /** Contador de la cabecera, para repetirlo en la celda de la fecha de la tabla. */
+  count?: ReactNode;
   onRefresh: (change?: DataChange) => void;
 }) {
   const t = useTranslations();
@@ -71,7 +74,7 @@ export function HistoryBody({
         </div>
       ) : (
         <div className="animate-in fade-in duration-200">
-          <HistoryTableView key={filterKey} data={filtered} allData={metrics} onRefresh={onRefresh} />
+          <HistoryTableView key={filterKey} count={count} data={filtered} allData={metrics} onRefresh={onRefresh} />
         </div>
       )}
     </>

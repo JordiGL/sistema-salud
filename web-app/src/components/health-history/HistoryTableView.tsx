@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { MoveHorizontal } from 'lucide-react';
 import { Metric, HealthEvent } from '@/types/metrics';
@@ -57,12 +57,13 @@ function sortItems(items: HistoryItem[], { key, direction }: SortConfig): Histor
 
 interface HistoryTableViewProps {
   data: HistoryItem[];
+  count?: ReactNode;
   onRefresh: (change?: DataChange) => void;
   /** Todos los registros cargados, si `data` llega filtrado: deciden qué columnas salen. */
   allData?: HistoryItem[];
 }
 
-export function HistoryTableView({ data, onRefresh, allData }: HistoryTableViewProps) {
+export function HistoryTableView({ data, count, onRefresh, allData }: HistoryTableViewProps) {
   const t = useTranslations();
 
   const deleting = useModalTarget<HistoryItem>();
@@ -121,6 +122,7 @@ export function HistoryTableView({ data, onRefresh, allData }: HistoryTableViewP
               onToggleGroup={toggleGroup}
               showActions={showActions}
               showLast={showActions || showNote}
+              count={count}
             />
             <TableBody>
               {visibleRows.map((row, index) =>

@@ -2,7 +2,7 @@
 
 Objetivo: no tener que entrar en la Raspberry para **darla de alta**, **actualizarla** o **reiniciarla**. Que todo se haga desde Ajustes → Bases.
 
-**Estado:** fases 1 (22 dic 2026) y 2 (23 dic 2026) hechas y probadas en la Raspberry; fase 3 (24 dic 2026) hecha a medias a propósito: ver el final.
+**Estado:** fases 1 (22 dic 2026) y 2 (23 dic 2026) hechas y probadas en la Raspberry; fase 3 (24 dic 2026) hecha, con tres cosas descartadas a propósito: ver el final.
 
 **Punto de partida (22 dic 2026):**
 - **Alta.** Se clona el repositorio, se ejecuta `instalar.sh` dos veces y se escriben a mano en `/etc/vitalai/base.toml` la URL de la API y el token. El token se crea con `npm run device -- add`, desde un ordenador con acceso a la base de datos.
@@ -59,7 +59,7 @@ Desaparece la ventana que enseña el token una vez: el token ya no lo ve nadie. 
 La orden que da la web:
 
 ```sh
-curl -fsSL https://vitalai.cat/base/instalar | sh -s -- K7MQ-3XPD
+curl -fsSL https://vitalai.cat/base/instalar.sh | sh -s -- K7MQ-3XPD
 ```
 
 Se pega en la Raspberry, por SSH o por la consola de Raspberry Pi Connect. El script:
@@ -69,7 +69,7 @@ Se pega en la Raspberry, por SSH o por la consola de Raspberry Pi Connect. El sc
 4. Ejecuta `instalar.sh` (servicio, permisos de wifi y la pieza que actualiza, del punto 4).
 5. Canjea el código por el token y arranca la base.
 
-Se puede repetir sin romper nada. Lo sirve vitalai.cat, nunca un sitio ajeno. Es corto y legible, y la URL de la API la pone la web al servirlo, así que la orden no la lleva.
+Se puede repetir sin romper nada. Lo sirve vitalai.cat, nunca un sitio ajeno. Es corto y legible, y la URL de la API va en la orden, que la web da ya completa.
 
 ## 4. Actualizar y reiniciar desde la web
 
@@ -80,9 +80,9 @@ Se puede repetir sin romper nada. Lo sirve vitalai.cat, nunca un sitio ajeno. Es
 
 Una vez al día, la pieza que actualiza hace `git fetch` y compara solo `base-app`. Lo de la web y la API no cuenta como versión nueva.
 
-**En la web**, en la ventana de opciones de cada base (el engranaje):
-- «Versión 3f2a1c0 · al día», o «Hay una versión nueva» con el botón **«Actualizar»**;
-- **«Reiniciar»**;
+**En la web**, cada base tiene dos botones, cada uno con su ventana:
+- **Actualizar** (flechas circulares): «Versión 3f2a1c0 · al día», o «Hay una versión nueva», con el botón «Actualizar» y el interruptor «Actualizar sola»;
+- **Reiniciar** (icono de apagado), con su botón «Reiniciar»;
 - el estado: «Pedido, puede tardar hasta 2 minutos», «Actualizando…», «Actualizada a 9b7e4d2», o el error.
 
 **Cómo llega a la base.** Igual que la petición de wifi: la API guarda la petición con su fecha y la base la recibe en la respuesta del aviso. Cada petición se atiende una sola vez, aunque la base se reinicie.
@@ -93,7 +93,7 @@ Una vez al día, la pieza que actualiza hace `git fetch` y compara solo `base-ap
 1. La base deja el archivo `/var/lib/vitalai/actualizar`.
 2. Una unidad `vitalai-update.path` lo ve y arranca `vitalai-update.service`. Es un único paso, como root, y vive aparte de la base.
 3. Apunta la versión actual, hace `git pull --ff-only` (como el usuario `vital`), ejecuta `instalar.sh` y reinicia la base.
-4. Si la base no está en marcha al cabo de 60 s, **vuelve a la versión anterior** y lo apunta como error.
+4. Si la base no arranca o no sigue en marcha unos 20 s, **vuelve a la versión anterior** y lo apunta como error.
 5. Escribe el resultado, que la base manda en el siguiente aviso.
 
 **Opcional: que se actualice sola.** Un interruptor por base, «Actualizar sola», que aplica la versión nueva de madrugada. Viene apagado: con el botón decides tú cuándo.
@@ -132,7 +132,7 @@ Aun así, la primera vez alguien tiene que grabar la tarjeta y encender la Raspb
 - **Base:** `software.py` (versión, «disponible» y resultado), y `__main__.py` atiende cada orden una sola vez (se apunta en su cola, así que no se repite si se reinicia a media actualización). Reiniciar: termina de enviar y sale; `Restart=always` la arranca a los 10 s. Cuenta cómo salió una actualización en cuanto lo sabe, sin esperar al siguiente aviso.
 - **Actualizar:** la base deja `/var/lib/vitalai/actualizar` con la fecha de la orden. `vitalai-update.path` lo ve y arranca `vitalai-update.service`, que ejecuta `/usr/local/lib/vitalai/actualizar.sh` (copia de `base-app/actualizar/`, solo editable por root). El script hace `git pull --ff-only` y `instalar.sh` como tu usuario, y espera a que la base arranque y siga en marcha 20 s; si no, `git reset --hard` a la versión anterior y la instala de nuevo. Deja el resultado en `orden.json`.
 - **Versión nueva:** `vitalai-update-check.timer` (a los 3 minutos de arrancar y cada día) hace `git fetch` y apunta en `disponible` el último cambio de `base-app`.
-- **Web:** en cada base, una línea con la versión y, con la base seleccionada por su botón de recarga, una ventana con «Actualizar» y «Reiniciar». Con una orden pendiente, los dos botones quedan desactivados.
+- **Web:** en cada base, una línea con la versión y, con la base seleccionada por su botón de recarga, dos botones con su ventana: «Actualizar» y «Reiniciar». Con una orden pendiente, sus botones de confirmar quedan desactivados. (Al principio iban juntos en una ventana; se separaron el 24 dic 2026.)
 - **Decisiones del punto 9, de momento:** «Actualizar sola» no está (queda para la fase 3); el aviso baja de 5 a 2 minutos; no hay reinicio de la Raspberry entera; se actualiza desde `main`.
 - **Para estrenarlo:** primero publicar la API (acepta `software` en el aviso); después, **una vez a mano** en la Raspberry, `cd ~/vitalai/base-app && git pull && sh instalar.sh`. Eso instala la pieza que actualiza. Desde entonces, desde la web.
 
@@ -147,7 +147,7 @@ Aun así, la primera vez alguien tiene que grabar la tarjeta y encender la Raspb
 
 ### Cómo quedó la fase 3 (24 dic 2026)
 
-- **Actualizar sola, hecho.** Interruptor por base en la ventana «Programa de {base}», **apagado de entrada**. La API guarda el valor (`device_auto_update`, sin migración) y lo manda a la base en la configuración (`autoUpdate`). La base, con él activado y una versión nueva más reciente que la suya, pide la actualización **entre las 3 y las 5 de la madrugada** (hora de la base) y **una sola vez por versión**: si falla y vuelve atrás, no lo reintenta cada noche, sino cuando salga otra.
+- **Actualizar sola, hecho.** Interruptor por base en la ventana «Actualizar {base}», **apagado de entrada**. La API guarda el valor (`device_auto_update`, sin migración) y lo manda a la base en la configuración (`autoUpdate`). La base, con él activado y una versión nueva más reciente que la suya, pide la actualización **entre las 3 y las 5 de la madrugada** (hora de la base) y **una sola vez por versión**: si falla y vuelve atrás, no lo reintenta cada noche, sino cuando salga otra.
 - **Guía de Imager, hecha**, en el README de la base: nombre, usuario, wifi y SSH al grabar la tarjeta.
 - **Emparejar desde la red «Vitalai base»: no se hace.** Para instalar la base hace falta internet, o sea, la wifi o el cable ya puestos, así que el caso «sin internet y sin emparejar» solo aparecería con una imagen de tarjeta preparada, que se descartó. Si algún día se hace esa imagen, se retoma: la página pediría la wifi y el código de la web, y la base canjearía el código en cuanto conectara.
 - **Script de primer arranque con Imager: no se hace.** Cambia entre versiones de Imager y de Raspberry Pi OS y no se puede probar sin una tarjeta nueva. Con la guía y la orden de la web, son dos pasos.
@@ -158,8 +158,8 @@ Las migraciones las aplicas tú, como siempre.
 ## 8. Pruebas
 
 - **Base** (`unittest`): sin token no lee nada; el token de `base.toml` manda sobre el de `/var/lib`; cada petición se atiende una vez; reiniciar cierra después de enviar lo pendiente; deja el archivo de actualizar.
-- **API** (`app.http.spec.ts`): códigos que caducan, de un solo uso y con límite de intentos; un lector no puede pedir códigos, ni actualizar ni reiniciar; la respuesta del aviso lleva las peticiones.
-- **Web** (e2e con la API de prueba): «Nueva base» enseña la orden y pasa a «Conectada»; los botones y estados de la ventana de opciones.
+- **API** (`devices.http.spec.ts`): códigos que caducan, de un solo uso y con límite de intentos; un lector no puede pedir códigos, ni actualizar ni reiniciar; la respuesta del aviso lleva las peticiones.
+- **Web** (e2e con la API de prueba): «Nueva base» enseña la orden y pasa a «Conectada»; los botones «Actualizar» y «Reiniciar» y sus estados.
 - **En una Raspberry de verdad**, solo tú: instalar desde cero con la orden, actualizar, el paso atrás si falla, y reiniciar.
 
 ## 9. Por decidir
