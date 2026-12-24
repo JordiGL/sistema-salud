@@ -46,8 +46,9 @@ export function HistoryFiltersBar({
   // Un tipo de evento se elige aquí mismo: «events:<tipo>» es «Eventos» filtrado por ese tipo.
   const kindValue = filters.kind === 'events' && filters.eventType !== 'all' ? `events:${filters.eventType}` : filters.kind;
   const chooseKind = (v: string) => {
-    const [kind, eventType] = v.split(':');
-    set({ kind: kind as HistoryKind, eventType: eventType ?? 'all' });
+    // Los tipos propios son «custom:<id>»: solo se corta el «events:» del principio.
+    if (v.startsWith('events:')) set({ kind: 'events', eventType: v.slice('events:'.length) });
+    else set({ kind: v as HistoryKind, eventType: 'all' });
   };
 
   return (
