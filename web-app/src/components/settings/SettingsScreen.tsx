@@ -67,7 +67,7 @@ export function SettingsScreen({ onDirtyChange, initialTab }: { onDirtyChange?: 
               className="gap-2 px-2 py-2 rounded-lg text-sm font-semibold sm:px-4"
             >
               {/* En móvil solo el icono, para que quepan todas las pestañas */}
-              <Icon size={16} className="size-6 shrink-0 sm:size-4" /> <span className="hidden sm:inline">{t(`tabs.${id}`)}</span>
+              <Icon size={16} className="size-5.5 shrink-0 sm:size-4" /> <span className="hidden sm:inline">{t(`tabs.${id}`)}</span>
             </TabsTrigger>
           ))}
         </TabsList>
