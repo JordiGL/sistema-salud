@@ -106,7 +106,7 @@ Carpeta nueva `movil-app/`. Kotlin, Android 12 o superior: desde esa versión, e
 - **La primera vez**, Android pide permitir que el navegador instale apps. La web todavía no lo explica.
 - **La clave de firma no va al repositorio, que es público.** Se guarda con copia: si se pierde, hay que desinstalar la app y volver a emparejar.
 - La app mira una vez al día `https://vitalai.cat/movil/version.json` y avisa si hay una versión nueva. Android obliga a aceptar la instalación con un toque, y solo la admite si lleva la misma firma.
-- **En 2027 hará falta un registro, no publicar.** Google exigirá que las apps de fuera de Play sean de un desarrollador verificado; ya pasa en cuatro países desde el 30 sep 2026 y [en 2027 llega al resto](https://developer.android.com/blog/posts/android-developer-verification-rolling-out-to-all-developers-on-play-console-and-android-developer-console). Con una cuenta de Play verificada basta con [registrar el nombre del paquete y la huella de la firma](https://support.google.com/googleplay/android-developer/answer/16761053?hl=en) en Play Console. Se hace una vez, sin subir la app a la tienda. **Enviado el 25 dic 2026, en revisión.**
+- **En 2027 hará falta un registro, no publicar.** Google exigirá que las apps de fuera de Play sean de un desarrollador verificado; ya pasa en cuatro países desde el 30 sep 2026 y [en 2027 llega al resto](https://developer.android.com/blog/posts/android-developer-verification-rolling-out-to-all-developers-on-play-console-and-android-developer-console). Con una cuenta de Play verificada basta con [registrar el nombre del paquete y la huella de la firma](https://support.google.com/googleplay/android-developer/answer/16761053?hl=en) en Play Console. Se hace una vez, sin subir la app a la tienda. **Registrada el 25 dic 2026.**
 
 ## 8. Seguridad y privacidad
 
@@ -179,10 +179,9 @@ Si falla, se prueba el plan B del punto 4. Si también falla, se para: ese móvi
 
 **A mano**
 - Guardar una copia de la clave de firma y su contraseña fuera del ordenador.
-- Registro de `cat.vitalai.movil` y su huella en Play Console (punto 7): enviado el 25 dic 2026, **en revisión**.
 
 **Por hacer**
-- **Fase 4:** programada (tensiómetro, pulsioxímetro, báscula, glucómetro y termómetro, varios a la vez), versión 0.4. En el móvil, la banda conecta y envía datos (26 dic 2026); el resto de dispositivos, sin probar. Falta publicar la release.
+- **Fase 4:** programada (tensiómetro, pulsioxímetro, báscula, glucómetro y termómetro, varios a la vez), versión 0.4. En el móvil, la banda conecta y envía datos (26 dic 2026); el resto de dispositivos, sin probar. Release 0.4 publicada.
 - Explicar en la web el permiso para instalar la app (punto 7).
 
 **Por decidir** (punto 12)
