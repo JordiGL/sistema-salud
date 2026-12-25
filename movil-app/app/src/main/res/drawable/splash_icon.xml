@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- El logo de la pantalla de inicio de la web, al mismo tamaño (128 dp) en el lienzo de Android. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="288dp"
+    android:height="288dp"
+    android:viewportWidth="288"
+    android:viewportHeight="288">
+    <group
+        android:scaleX="5.3333"
+        android:scaleY="5.3333"
+        android:translateX="80"
+        android:translateY="80">
+        <path
+            android:pathData="M2,12h3l2,-3 3,10 4,-14 3,7h5"
+            android:strokeWidth="2.5"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round">
+            <aapt:attr name="android:strokeColor">
+                <gradient
+                    android:startX="2"
+                    android:startY="0"
+                    android:endX="22"
+                    android:endY="0"
+                    android:startColor="#2563EB"
+                    android:endColor="#0E7490" />
+            </aapt:attr>
+        </path>
+    </group>
+</vector>

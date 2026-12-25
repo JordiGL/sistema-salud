@@ -4,7 +4,7 @@ import { DELETE_BUTTON, EDIT_BUTTON } from '@/components/ui/row-actions';
 import { useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { Activity, Bluetooth, Copy, Download, Wifi, Loader2, Pencil, Plus, Power, RefreshCw, Router, Save, Settings as SettingsIcon, Smartphone, Trash2 } from 'lucide-react';
+import { Activity, Bluetooth, Check, Copy, Cpu, Download, Wifi, Loader2, Pencil, Plus, Power, RefreshCw, Router, Save, Settings as SettingsIcon, Smartphone, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Input } from '@/components/ui/input';
@@ -74,6 +74,7 @@ export function DeviceSettings() {
   const lastOrderText = useLastOrderText();
   const locale = useLocale();
   const canEdit = useAbility().can('update', 'Device');
+  const [copied, setCopied] = useState<string | null>(null);
   const [data, setData] = useState<Data | null>(null);
   const [failed, setFailed] = useState(false);
   const [draft, setDraft] = useState<DeviceOptions | null>(null);
@@ -247,6 +248,16 @@ export function DeviceSettings() {
       () => toast.error(t('error')),
     );
 
+  /** El botón enseña una marca unos segundos. */
+  const copyCommand = (command: string) =>
+    navigator.clipboard.writeText(command).then(
+      () => {
+        setCopied(command);
+        setTimeout(() => setCopied(null), 2000);
+      },
+      () => toast.error(t('error')),
+    );
+
   const field = (key: keyof typeof STEPS) => (
     <StepperRow
       {...STEPS[key]}
@@ -287,7 +298,12 @@ export function DeviceSettings() {
                   {/* En el móvil, los botones bajan a su fila antes de dejar el texto en una columna estrecha. */}
                   <div className="min-w-0 flex-1 basis-44">
                     <p className="flex items-center gap-1.5 font-medium">
-                      {device.software?.platform === 'android' && <Smartphone size={16} role="img" aria-label={ts('pairing.phone')} className="shrink-0 text-muted-foreground" />}
+                      {device.software?.platform === 'android' ? (
+                        <Smartphone size={16} role="img" aria-label={ts('pairing.phone')} className="shrink-0 text-muted-foreground" />
+                      ) : (
+                        // Quien solo mira no sabe qué es cada base: sin icono antes que uno equivocado.
+                        canEdit && <Cpu size={16} role="img" aria-label="Raspberry" className="shrink-0 text-muted-foreground" />
+                      )}
                       <span className="truncate">{device.name}</span>
                     </p>
                     <p className={`text-xs ${isOffline(device.lastSeenAt) ? 'text-metric-alert' : 'text-muted-foreground'}`}>
@@ -301,7 +317,7 @@ export function DeviceSettings() {
                   </div>
                   {canEdit && (
                     <div className="-my-1 ml-auto flex shrink-0 gap-1">
-                      {device.wifiCode && (
+                      {device.wifiCode && device.software?.platform !== 'android' && (
                         <Button variant="outline" size="icon" className={EDIT_BUTTON} aria-label={t('options.baseOptions', { name: device.name })} title={t('options.baseOptions', { name: device.name })} aria-haspopup="dialog" onClick={() => open({ type: 'options', device })}>
                           <SettingsIcon size={16} />
                         </Button>
@@ -542,16 +558,7 @@ export function DeviceSettings() {
         open={dialog?.type === 'pairing'}
         icon={<Router size={22} />}
         title={ts('pairing.title')}
-        confirmLabel={
-          pairing?.target === 'raspberry' ? ts('pairing.copy') : pairing?.android ? ts('pairing.openApp') : undefined
-        }
         cancelLabel={t('close')}
-        confirmDisabled={pairing !== null && Date.parse(pairing.expiresAt) <= now}
-        onConfirm={() => {
-          if (!pairing) return;
-          if (pairing.target === 'raspberry') void copy(pairing.command);
-          else window.location.href = appLink(pairing.code);
-        }}
         onCancel={() => setDialog(null)}
       >
         {pairing &&
@@ -577,20 +584,35 @@ export function DeviceSettings() {
               {pairing.target === 'raspberry' ? (
                 <>
                   <p className="text-sm text-muted-foreground">{ts('pairing.raspberryHint')}</p>
-                  <p className="flex items-start gap-2 rounded-lg bg-muted/50 p-3">
-                    <Copy size={14} aria-hidden className="mt-1 shrink-0 text-muted-foreground" />
-                    <code className="break-all text-sm" data-testid="pairing-command">{pairing.command}</code>
-                  </p>
+                  <div className="flex items-start gap-3 rounded-lg border border-border bg-muted/30 p-3">
+                    <code className="min-w-0 flex-1 break-all text-sm" data-testid="pairing-command">{pairing.command}</code>
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      className={`shrink-0 shadow-sm ${copied === pairing.command ? 'border-metric-stable text-metric-stable' : ''}`}
+                      aria-label={ts('pairing.copy')}
+                      title={ts('pairing.copy')}
+                      onClick={() => void copyCommand(pairing.command)}
+                    >
+                      {copied === pairing.command ? <Check size={18} aria-hidden /> : <Copy size={18} aria-hidden />}
+                    </Button>
+                    <span role="status" className="sr-only">{copied === pairing.command && t('copied')}</span>
+                  </div>
                 </>
               ) : (
                 <>
                   <p className="text-sm text-muted-foreground">{ts('pairing.phoneHint')}</p>
-                  <div className="flex justify-end">
+                  <div className="flex flex-wrap justify-end gap-2">
                     <Button asChild variant="outline">
                       <a href={APK_PATH} download>
                         <Download size={16} aria-hidden /> {ts('pairing.download')}
                       </a>
                     </Button>
+                    {pairing.android && (
+                      <Button type="button" onClick={() => (window.location.href = appLink(pairing.code))}>
+                        {ts('pairing.openApp')}
+                      </Button>
+                    )}
                   </div>
                 </>
               )}

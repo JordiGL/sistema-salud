@@ -567,9 +567,10 @@ class BandService : Service() {
         val version = Updates.available(prefs) ?: return
         if (prefs.notifiedCode == prefs.latestCode) return
         prefs.notifiedCode = prefs.latestCode
+        val text = Appearance.localized(this)
         val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
-            NotificationChannel(UPDATE_CHANNEL, getString(R.string.update_channel), NotificationManager.IMPORTANCE_DEFAULT),
+            NotificationChannel(UPDATE_CHANNEL, text.getString(R.string.update_channel), NotificationManager.IMPORTANCE_DEFAULT),
         )
         val download = PendingIntent.getActivity(
             this, 1, Intent(Intent.ACTION_VIEW, Uri.parse(Updates.APK_URL)), PendingIntent.FLAG_IMMUTABLE,
@@ -578,8 +579,8 @@ class BandService : Service() {
             UPDATE_NOTIFICATION_ID,
             Notification.Builder(this, UPDATE_CHANNEL)
                 .setSmallIcon(R.drawable.ic_pulse)
-                .setContentTitle(getString(R.string.update_available, version))
-                .setContentText(getString(R.string.update_download))
+                .setContentTitle(text.getString(R.string.update_available, version))
+                .setContentText(text.getString(R.string.update_download))
                 .setContentIntent(download)
                 .setAutoCancel(true)
                 .build(),
@@ -642,15 +643,16 @@ class BandService : Service() {
 
     /** La notificación fija. Sin el pulso: se ve con el móvil bloqueado. */
     private fun notification(): Notification {
+        val text = Appearance.localized(this)
         val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL, getString(R.string.channel), NotificationManager.IMPORTANCE_LOW),
+            NotificationChannel(CHANNEL, text.getString(R.string.channel), NotificationManager.IMPORTANCE_LOW),
         )
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_pulse)
-            .setContentTitle(getString(R.string.app_name))
-            .setContentText(getString(Live.status.takeIf { it != Status.STOPPED }?.text ?: R.string.status_searching))
+            .setContentTitle(text.getString(R.string.app_name))
+            .setContentText(text.getString(Live.status.takeIf { it != Status.STOPPED }?.text ?: R.string.status_searching))
             .setContentIntent(open)
             .setOngoing(true)
             .build()

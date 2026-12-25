@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fitsSystemWindows="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageButton android:id="@+id/back" style="@style/IconButton" android:contentDescription="@string/back" android:src="@drawable/ic_back" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:accessibilityHeading="true"
+                android:text="@string/options"
+                android:textColor="@color/foreground"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/Card">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:background="@drawable/icon_tile"
+                    android:importantForAccessibility="no"
+                    android:scaleType="center"
+                    android:src="@drawable/ic_language"
+                    android:tint="@color/accent" />
+
+                <TextView style="@style/Title" android:layout_marginStart="12dp" android:accessibilityHeading="true" android:text="@string/language" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/track"
+                android:orientation="horizontal"
+                android:padding="4dp">
+
+                <TextView android:id="@+id/lang_auto" style="@style/Segment" android:text="@string/automatic" />
+                <TextView android:id="@+id/lang_ca" style="@style/Segment" android:text="Català" />
+                <TextView android:id="@+id/lang_es" style="@style/Segment" android:text="Castellano" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout style="@style/Card">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:background="@drawable/icon_tile"
+                    android:importantForAccessibility="no"
+                    android:scaleType="center"
+                    android:src="@drawable/ic_palette"
+                    android:tint="@color/accent" />
+
+                <TextView style="@style/Title" android:layout_marginStart="12dp" android:accessibilityHeading="true" android:text="@string/theme" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/track"
+                android:orientation="horizontal"
+                android:padding="4dp">
+
+                <TextView android:id="@+id/theme_auto" style="@style/Segment" android:text="@string/automatic" />
+                <TextView android:id="@+id/theme_light" style="@style/Segment" android:text="@string/light" />
+                <TextView android:id="@+id/theme_dark" style="@style/Segment" android:text="@string/dark" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

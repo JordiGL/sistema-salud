@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Los de la web (web-app/src/app/globals.css). -->
+<resources>
+    <color name="background">#020617</color>
+    <color name="foreground">#F8FAFC</color>
+    <color name="card">#121C30</color>
+    <color name="border">#2C3A54</color>
+    <color name="input">#45556F</color>
+    <color name="muted_foreground">#94A3B8</color>
+    <color name="primary">#2563EB</color>
+    <color name="primary_foreground">#FFFFFF</color>
+    <color name="alert">#F87171</color>
+    <color name="stable">#34D399</color>
+    <color name="warning">#FBBF24</color>
+    <color name="track">#25324A</color>
+    <color name="segment">#3B4A66</color>
+    <color name="accent">#60A5FA</color>
+</resources>

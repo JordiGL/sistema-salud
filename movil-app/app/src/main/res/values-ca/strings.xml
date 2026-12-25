@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Vitalai pont</string>
+    <string name="app_name">Vitalai Base</string>
     <string name="channel">Lectura del dispositiu</string>
     <string name="setup_missing">Falten permisos o treure l’estalvi de bateria d’aquesta app.</string>
     <string name="give_permissions">Donar permisos</string>
@@ -33,6 +33,15 @@
     <string name="update_available">Hi ha una versió nova (%1$s)</string>
     <string name="update_download">Baixar</string>
     <string name="already_paired">Aquest mòbil ja està emparellat: desvincula’l abans de fer servir un altre codi.</string>
+    <string name="options">Opcions</string>
+    <string name="back">Enrere</string>
+    <string name="language">Idioma</string>
+    <string name="theme">Tema</string>
+    <string name="automatic">Automàtic</string>
+    <string name="light">Clar</string>
+    <string name="dark">Fosc</string>
+    <string name="device">Dispositiu</string>
+    <string name="sending">Enviament a Vitalai</string>
     <plurals name="pending">
         <item quantity="one">%d mesura per enviar</item>
         <item quantity="many">%d mesures per enviar</item>

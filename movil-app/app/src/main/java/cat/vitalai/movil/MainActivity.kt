@@ -3,6 +3,7 @@ package cat.vitalai.movil
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -34,9 +35,16 @@ class MainActivity : Activity() {
         }
     }
 
+    /** El idioma con el que se ha dibujado: si cambia en «Opciones», se vuelve a dibujar. */
+    private var language: String? = null
+
+    override fun attachBaseContext(base: Context) = super.attachBaseContext(Appearance.localized(base))
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+        language = Appearance.language(this)
+        findViewById<View>(R.id.settings).setOnClickListener { startActivity(Intent(this, SettingsActivity::class.java)) }
         button(R.id.permissions) { requestPermissions(Permissions.asked.toTypedArray(), 1) }
         button(R.id.battery) { askUnrestricted() }
         button(R.id.pair) { pair() }
@@ -44,7 +52,10 @@ class MainActivity : Activity() {
         button(R.id.unpair) { confirmUnpair() }
         button(R.id.update) { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Updates.APK_URL))) }
         // Al girar la pantalla no se vuelve a leer el enlace.
-        if (savedInstanceState == null) fromLink(intent)
+        if (savedInstanceState == null) {
+            fromLink(intent)
+            SplashView.show(this)
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -64,6 +75,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        if (language != Appearance.language(this)) recreate()
         paired = prefs.token != null
         // Abrir la app la levanta si Android la había cerrado, y revisa al momento.
         startService()
@@ -108,11 +120,12 @@ class MainActivity : Activity() {
         val unrestricted = Permissions.unrestricted(this)
         show(R.id.permissions, !permitted)
         show(R.id.battery, !unrestricted)
-        text(R.id.setup, if (permitted && unrestricted) null else getString(R.string.setup_missing))
+        show(R.id.setupCard, !permitted || !unrestricted)
+        text(R.id.setup, getString(R.string.setup_missing))
 
         val version = Updates.available(prefs)
         text(R.id.updateText, version?.let { getString(R.string.update_available, it) })
-        show(R.id.update, version != null)
+        show(R.id.updateCard, version != null)
 
         show(R.id.unpaired, !paired)
         show(R.id.paired, paired)
@@ -122,6 +135,16 @@ class MainActivity : Activity() {
             return
         }
         text(R.id.status, getString(Live.status.text))
+        findViewById<TextView>(R.id.status).setTextColor(
+            getColor(
+                when (Live.status) {
+                    Status.CONNECTED -> R.color.stable
+                    Status.PAUSED -> R.color.warning
+                    Status.BLUETOOTH_OFF, Status.NO_PERMISSION -> R.color.alert
+                    else -> R.color.muted_foreground
+                },
+            ),
+        )
         text(R.id.band, Live.band ?: prefs.lastName)
         text(
             R.id.bpm,

@@ -1,13 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- El logo de la web (web-app/public/icons). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:pathData="M28,54h12l8,-22l14,44l8,-22h12"
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="6"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round" />
+<group android:scaleX="2.25" android:scaleY="2.25" android:translateX="27" android:translateY="27">
+<path
+    android:pathData="M2,12h3l2,-3 3,10 4,-14 3,7h5"
+    android:strokeWidth="2.5"
+    android:strokeLineCap="round"
+    android:strokeLineJoin="round">
+    <aapt:attr name="android:strokeColor">
+        <gradient android:startX="2" android:startY="0" android:endX="22" android:endY="0" android:startColor="#2563EB" android:endColor="#0E7490" />
+    </aapt:attr>
+</path>
+</group>
 </vector>
