@@ -50,7 +50,7 @@ export function PeripheralList({ device, canEdit, busy, onPause, onRemove, onAdd
             />
           </label>
           {canEdit && (
-            <Button variant="ghost" size="icon" aria-label={t('peripherals.remove', { name })} title={t('peripherals.remove', { name })} onClick={() => onRemove(peripheral)} className={DELETE_BUTTON}>
+            <Button variant="outline" size="icon" aria-label={t('peripherals.remove', { name })} title={t('peripherals.remove', { name })} onClick={() => onRemove(peripheral)} className={DELETE_BUTTON}>
               <Trash2 size={16} />
             </Button>
           )}
@@ -67,7 +67,7 @@ export function PeripheralList({ device, canEdit, busy, onPause, onRemove, onAdd
       {device.peripherals.length === 0 && <p className="px-4 py-3 text-sm text-muted-foreground">{t('peripherals.empty')}</p>}
       {canEdit && (
         <div className="flex justify-end border-t border-border px-4 py-3">
-          <Button variant="outline" onClick={onAdd} aria-haspopup="dialog" className="gap-2">
+          <Button onClick={onAdd} aria-haspopup="dialog" className="gap-2">
             <Plus size={16} /> {t('peripherals.add')}
           </Button>
         </div>

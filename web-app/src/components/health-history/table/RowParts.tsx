@@ -77,7 +77,7 @@ export function ActionsCell({
           </Button>
         )}
         {onDelete && (
-          <Button variant="ghost" size="icon" aria-label={t('delete')} title={t('delete')} onClick={onDelete} className={DELETE_BUTTON}>
+          <Button variant="outline" size="icon" aria-label={t('delete')} title={t('delete')} onClick={onDelete} className={DELETE_BUTTON}>
             <Trash2 size={16} />
           </Button>
         )}

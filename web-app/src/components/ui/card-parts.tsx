@@ -56,7 +56,7 @@ export function CardActions({ onEdit, onDelete }: { onEdit: () => void; onDelete
       <Button variant="ghost" size="icon" aria-label={t('History.edit')} title={t('History.edit')} onClick={onEdit} className={`${EDIT_BUTTON} text-muted-foreground`}>
         <Pencil size={15} />
       </Button>
-      <Button variant="ghost" size="icon" aria-label={t('History.delete')} title={t('History.delete')} onClick={onDelete} className={DELETE_BUTTON}>
+      <Button variant="outline" size="icon" aria-label={t('History.delete')} title={t('History.delete')} onClick={onDelete} className={DELETE_BUTTON}>
         <Trash2 size={15} />
       </Button>
     </div>

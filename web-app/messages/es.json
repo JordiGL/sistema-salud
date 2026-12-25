@@ -1003,6 +1003,7 @@
       "requested": "Pedido: la base lo hará en unos minutos",
       "pairing": {
         "title": "Instalar la base",
+        "copyCode": "Copiar código",
         "raspberryHint": "Pega esta orden en la Raspberry, por SSH o por Raspberry Pi Connect, con tu usuario normal (sin sudo).",
         "phone": "Móvil",
         "phoneHint": "Instala la app en el Android que leerá el dispositivo. Pon en ella este código.",

@@ -863,6 +863,7 @@ test('base en casa: añadirla muestra el token una vez, se le añaden aparatos, 
   await expect(page.getByText('vtl_')).toHaveCount(0);
   await expect(page.getByTestId('pairing-code')).toHaveText('K7MQ-3XPD');
   await expect(page.getByRole('dialog').getByRole('button', { name: 'Copiar orden' })).toBeVisible();
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'Copiar código' })).toBeVisible();
   // En el ordenador se puede elegir el móvil, pero ahí no hay app que abrir.
   const ventana = page.getByRole('dialog');
   await ventana.getByRole('button', { name: 'Móvil' }).click();

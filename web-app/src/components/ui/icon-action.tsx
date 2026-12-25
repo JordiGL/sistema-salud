@@ -17,7 +17,7 @@ export function IconAction({
   return (
     <Button
       type="button"
-      variant="outline"
+      variant={destructive ? 'outline' : 'default'}
       size="icon"
       aria-label={label}
       title={label}

@@ -1,6 +1,6 @@
 'use client';
 
-import { DELETE_BUTTON, EDIT_BUTTON } from '@/components/ui/row-actions';
+import { DELETE_BUTTON } from '@/components/ui/row-actions';
 import { useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
@@ -64,6 +64,24 @@ type Dialog =
 async function fetchData(): Promise<Data> {
   const [devices, options] = await Promise.all([deviceApi.list(), deviceApi.getOptions()]);
   return { devices, options };
+}
+
+/** Copiar, dentro de la ventana de instalar: con `done`, ya copiado (lo dice y enseña una marca). */
+function CopyButton({ label, done, onClick }: { label: string; done: string | null; onClick: () => void }) {
+  return (
+    <>
+      <Button
+        size="icon"
+        className="shrink-0"
+        aria-label={label}
+        title={label}
+        onClick={onClick}
+      >
+        {done ? <Check size={18} aria-hidden /> : <Copy size={18} aria-hidden />}
+      </Button>
+      <span role="status" className="sr-only">{done}</span>
+    </>
+  );
 }
 
 /** Bases en casa del perfil abierto: cuáles hay, cómo vigilan y la pausa de avisos. */
@@ -249,10 +267,10 @@ export function DeviceSettings() {
     );
 
   /** El botón enseña una marca unos segundos. */
-  const copyCommand = (command: string) =>
-    navigator.clipboard.writeText(command).then(
+  const copyText = (text: string) =>
+    navigator.clipboard.writeText(text).then(
       () => {
-        setCopied(command);
+        setCopied(text);
         setTimeout(() => setCopied(null), 2000);
       },
       () => toast.error(t('error')),
@@ -282,7 +300,7 @@ export function DeviceSettings() {
           description={t('description')}
           action={
             canEdit && (
-              <Button variant="outline" onClick={() => open({ type: 'add' })} className="gap-2">
+              <Button onClick={() => open({ type: 'add' })} className="gap-2">
                 <Plus size={16} /> {t('newBase')}
               </Button>
             )
@@ -318,24 +336,24 @@ export function DeviceSettings() {
                   {canEdit && (
                     <div className="-my-1 ml-auto flex shrink-0 gap-1">
                       {device.wifiCode && device.software?.platform !== 'android' && (
-                        <Button variant="outline" size="icon" className={EDIT_BUTTON} aria-label={t('options.baseOptions', { name: device.name })} title={t('options.baseOptions', { name: device.name })} aria-haspopup="dialog" onClick={() => open({ type: 'options', device })}>
+                        <Button size="icon" className="h-8 w-8" aria-label={t('options.baseOptions', { name: device.name })} title={t('options.baseOptions', { name: device.name })} aria-haspopup="dialog" onClick={() => open({ type: 'options', device })}>
                           <SettingsIcon size={16} />
                         </Button>
                       )}
                       {device.software?.platform !== 'android' && (
                         <>
-                        <Button variant="outline" size="icon" className={EDIT_BUTTON} aria-label={ts('open', { name: device.name })} title={ts('open', { name: device.name })} aria-haspopup="dialog" onClick={() => open({ type: 'software', device })}>
+                        <Button size="icon" className="h-8 w-8" aria-label={ts('open', { name: device.name })} title={ts('open', { name: device.name })} aria-haspopup="dialog" onClick={() => open({ type: 'software', device })}>
                           <RefreshCw size={16} />
                         </Button>
-                        <Button variant="outline" size="icon" className={EDIT_BUTTON} aria-label={ts('restartOpen', { name: device.name })} title={ts('restartOpen', { name: device.name })} aria-haspopup="dialog" onClick={() => open({ type: 'restart', device })}>
+                        <Button size="icon" className="h-8 w-8" aria-label={ts('restartOpen', { name: device.name })} title={ts('restartOpen', { name: device.name })} aria-haspopup="dialog" onClick={() => open({ type: 'restart', device })}>
                           <Power size={16} />
                         </Button>
                         </>
                       )}
-                      <Button variant="outline" size="icon" className={EDIT_BUTTON} aria-label={t('rename')} title={t('rename')} onClick={() => open({ type: 'rename', device })}>
+                      <Button size="icon" className="h-8 w-8" aria-label={t('rename')} title={t('rename')} onClick={() => open({ type: 'rename', device })}>
                         <Pencil size={16} />
                       </Button>
-                      <Button variant="ghost" size="icon" aria-label={t('revoke')} title={t('revoke')} onClick={() => open({ type: 'revoke', device })} className={DELETE_BUTTON}>
+                      <Button variant="outline" size="icon" aria-label={t('revoke')} title={t('revoke')} onClick={() => open({ type: 'revoke', device })} className={DELETE_BUTTON}>
                         <Trash2 size={16} />
                       </Button>
                     </div>
@@ -566,11 +584,14 @@ export function DeviceSettings() {
             <p role="alert" className="text-sm font-medium text-metric-alert">{ts('pairing.expired')}</p>
           ) : (
             <>
-              <div className="rounded-lg border border-border bg-muted/30 px-4 py-3 text-center">
-                <p className="font-mono text-3xl font-semibold tracking-wider" data-testid="pairing-code">{pairing.code}</p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {ts('pairing.validUntil', { time: new Date(pairing.expiresAt).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }) })}
-                </p>
+              <div className="flex items-center gap-3 rounded-lg border border-border bg-muted/30 p-3">
+                <div className="min-w-0 flex-1">
+                  <p className="font-mono text-3xl font-semibold tracking-wider" data-testid="pairing-code">{pairing.code}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {ts('pairing.validUntil', { time: new Date(pairing.expiresAt).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }) })}
+                  </p>
+                </div>
+                <CopyButton label={ts('pairing.copyCode')} done={copied === pairing.code ? t('copied') : null} onClick={() => void copyText(pairing.code)} />
               </div>
               <Segmented<Target>
                 label={ts('pairing.target')}
@@ -586,17 +607,7 @@ export function DeviceSettings() {
                   <p className="text-sm text-muted-foreground">{ts('pairing.raspberryHint')}</p>
                   <div className="flex items-start gap-3 rounded-lg border border-border bg-muted/30 p-3">
                     <code className="min-w-0 flex-1 break-all text-sm" data-testid="pairing-command">{pairing.command}</code>
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      className={`shrink-0 shadow-sm ${copied === pairing.command ? 'border-metric-stable text-metric-stable' : ''}`}
-                      aria-label={ts('pairing.copy')}
-                      title={ts('pairing.copy')}
-                      onClick={() => void copyCommand(pairing.command)}
-                    >
-                      {copied === pairing.command ? <Check size={18} aria-hidden /> : <Copy size={18} aria-hidden />}
-                    </Button>
-                    <span role="status" className="sr-only">{copied === pairing.command && t('copied')}</span>
+                    <CopyButton label={ts('pairing.copy')} done={copied === pairing.command ? t('copied') : null} onClick={() => void copyText(pairing.command)} />
                   </div>
                 </>
               ) : (
