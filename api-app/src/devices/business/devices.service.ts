@@ -100,6 +100,8 @@ export interface LastOrder {
   message?: string;
 }
 export interface Software {
+  /** 'android' si la base es un móvil; sin él, es una Raspberry. */
+  platform?: 'android';
   version: string | null;
   available: string | null;
   last: LastOrder | null;
@@ -495,6 +497,7 @@ export class DevicesService {
       batteries?: { address: string; name: string; level: number }[];
       nearby?: (Omit<Seen, 'type'> & Partial<Pick<Seen, 'type'>>)[];
       software?: {
+        platform?: 'android';
         version?: string;
         available?: string;
         last?: LastOrder;
@@ -567,10 +570,16 @@ export class DevicesService {
   /** Solo se escribe si ha cambiado: llega en cada aviso. */
   private async saveSoftware(
     device: Device,
-    reported: { version?: string; available?: string; last?: LastOrder },
+    reported: {
+      platform?: 'android';
+      version?: string;
+      available?: string;
+      last?: LastOrder;
+    },
   ) {
     const all = await this.softwares(device.profileId);
     const next: Software = {
+      ...(reported.platform ? { platform: reported.platform } : {}),
       version: reported.version ?? null,
       available: reported.available ?? null,
       last: reported.last ?? null,
@@ -591,6 +600,7 @@ export class DevicesService {
     const enabled = await this.settings.getMeasures(device.profileId);
     const result: BatchResult = { accepted: [], rejected: [] };
     const fresh: DeviceMetricDto[] = [];
+    const { historyMinutes } = await this.getOptions(device.profileId);
 
     for (const item of items) {
       const dto = plainToInstance(DeviceMetricDto, item);
@@ -602,7 +612,10 @@ export class DevicesService {
         });
         continue;
       }
-      if (!(await this.metrics.findMetric(device.profileId, dto.clientId))) {
+      if (
+        !(await this.metrics.findMetric(device.profileId, dto.clientId)) &&
+        !(await this.isRepeatedHistory(device, dto, historyMinutes))
+      ) {
         await this.metrics.createMetric(device.profileId, {
           id: dto.clientId,
           createdAt: new Date(dto.createdAt),
@@ -623,6 +636,29 @@ export class DevicesService {
     await this.devices.saveStatus(device.id, { lastSeenAt: new Date() });
     await this.alert(device, fresh);
     return result;
+  }
+
+  /**
+   * Móvil y Raspberry leyendo la misma banda: las del historial saldrían dobles. Se dan por
+   * recibidas sin guardarlas. Las que avisan se guardan siempre.
+   */
+  private isRepeatedHistory(
+    device: Device,
+    dto: DeviceMetricDto,
+    historyMinutes: number,
+  ): Promise<boolean> {
+    const { sourceName } = dto;
+    if (!dto.continuous || dto.alert || !sourceName)
+      return Promise.resolve(false);
+    const at = Date.parse(dto.createdAt);
+    const span = historyMinutes * 60_000;
+    return this.metrics.hasDeviceMetric(
+      device.profileId,
+      device.id,
+      sourceName,
+      new Date(at - span),
+      new Date(at + span),
+    );
   }
 
   /**

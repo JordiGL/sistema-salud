@@ -134,6 +134,40 @@ describe('bases en casa', () => {
     ]);
   });
 
+  it('dos bases con la misma banda no duplican el historial, pero los avisos sí se guardan', async () => {
+    const home = await newDevice();
+    const phone = await newDevice();
+    const at = (minutesAgo: number) =>
+      new Date(Date.now() - minutesAgo * 60_000).toISOString();
+    const read = (minutesAgo: number, extra: object = {}) =>
+      measurement({
+        createdAt: at(minutesAgo),
+        sourceName: 'TICKR 1',
+        continuous: true,
+        ...extra,
+      });
+    const saved = async () =>
+      (
+        (await api().get(`${base}/metrics`).set(session).expect(200)).body as {
+          sourceName: string;
+        }[]
+      ).filter((m) => m.sourceName === 'TICKR 1').length;
+
+    await send(home.auth, [read(3)]).expect(200);
+    const repeated = read(1);
+    // Se da por recibida, para que el móvil la quite de su cola.
+    expect((await send(phone.auth, [repeated]).expect(200)).body).toEqual({
+      accepted: [repeated.clientId],
+      rejected: [],
+    });
+    expect(await saved()).toBe(1);
+    await send(phone.auth, [read(0, { alert: true })]).expect(200);
+    expect(await saved()).toBe(2);
+    // Y al revés: lo que ya tiene la otra tampoco se repite.
+    await send(home.auth, [read(2)]).expect(200);
+    expect(await saved()).toBe(2);
+  });
+
   it('rechaza una a una las que no se guardarán nunca, sin tirar el lote', async () => {
     const { auth } = await newDevice();
     const good = measurement();
@@ -339,6 +373,19 @@ describe('bases en casa', () => {
       available: 'def5678',
       last: { ok: true },
     });
+
+    // El móvil dice que lo es, y solo se admite esa plataforma.
+    await api()
+      .post('/devices/heartbeat')
+      .set(auth)
+      .send({ software: { platform: 'android', version: '0.2' } })
+      .expect(200);
+    expect((await listed()).software).toMatchObject({ platform: 'android' });
+    await api()
+      .post('/devices/heartbeat')
+      .set(auth)
+      .send({ software: { platform: 'ios' } })
+      .expect(400);
 
     // Una orden nueva vuelve a pedirse, y los datos mal formados se rechazan.
     await api().post(`${base}/devices/${id}/restart`).set(session).expect(200);

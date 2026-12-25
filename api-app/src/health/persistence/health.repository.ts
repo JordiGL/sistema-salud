@@ -106,6 +106,27 @@ export class HealthRepository {
     });
   }
 
+  /** Si otra base ya guardó un pulso de esa banda entre esas dos fechas. */
+  async hasDeviceMetric(
+    profileId: string,
+    exceptDeviceId: string,
+    sourceName: string,
+    from: Date,
+    to: Date,
+  ): Promise<boolean> {
+    const found = await this.prisma.healthMetric.findFirst({
+      where: {
+        profileId,
+        sourceName,
+        deviceId: { not: exceptDeviceId },
+        pulse: { not: null },
+        createdAt: { gt: from, lt: to },
+      },
+      select: { id: true },
+    });
+    return !!found;
+  }
+
   findMetric(profileId: string, id: string): Promise<HealthMetric | null> {
     return this.prisma.healthMetric.findUnique({ where: { id, profileId } });
   }

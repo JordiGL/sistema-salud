@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Vitalai puente</string>
+    <string name="channel">Lectura de la banda</string>
+    <string name="setup_missing">Faltan permisos o quitar el ahorro de batería de esta app.</string>
+    <string name="give_permissions">Dar permisos</string>
+    <string name="allow_background">No ahorrar batería</string>
+    <string name="pair_hint">En la web, en el perfil de quien lleva la banda: Ajustes → Bases → Nueva base. Escribe aquí el código que sale.</string>
+    <string name="code_hint">Código</string>
+    <string name="pair">Emparejar</string>
+    <string name="pair_invalid">El código no vale: puede haber caducado (15 minutos) o ya estar usado. Pide otro en la web.</string>
+    <string name="pair_offline">No hay conexión con Vitalai.</string>
+    <string name="pair_wait">Demasiados intentos: espera un minuto.</string>
+    <string name="pair_failed">Vitalai no ha podido emparejar. Inténtalo más tarde.</string>
+    <string name="revoked">La web ha quitado esta base. Para volver a usarla, emparéjala con un código nuevo.</string>
+    <string name="status_stopped">Parada</string>
+    <string name="status_searching">Buscando la banda…</string>
+    <string name="status_connected">Conectada a la banda</string>
+    <string name="status_paused">En pausa</string>
+    <string name="status_no_band">Añade la banda en la web: Ajustes → Bases</string>
+    <string name="status_bluetooth_off">El Bluetooth está apagado</string>
+    <string name="status_no_permission">Falta el permiso de Bluetooth</string>
+    <string name="bpm">%1$d ppm</string>
+    <string name="no_contact">La banda no toca la piel</string>
+    <string name="sync_down">Sin conexión con Vitalai: se enviará después.</string>
+    <string name="sync_ok">Vitalai: conectada a las %1$s</string>
+    <string name="sync_waiting">Conectando con Vitalai…</string>
+    <string name="pause">Pausar</string>
+    <string name="resume">Reanudar</string>
+    <string name="unpair">Desvincular</string>
+    <string name="unpair_message">El móvil dejará de leer y se borrará lo que falte por enviar. Quita también esta base en la web.</string>
+    <plurals name="pending">
+        <item quantity="one">%d medición por enviar</item>
+        <item quantity="other">%d mediciones por enviar</item>
+    </plurals>
+</resources>

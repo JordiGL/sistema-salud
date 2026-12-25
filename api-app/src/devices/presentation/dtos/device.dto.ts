@@ -132,6 +132,11 @@ export class LastOrderDto {
 
 /** El programa de la base: qué versión lleva y si hay otra. */
 export class SoftwareDto {
+  /** Solo la app del móvil (MEJORAS-31). */
+  @IsOptional()
+  @IsIn(['android'])
+  platform?: 'android';
+
   @IsOptional()
   @IsString()
   @MaxLength(40)

@@ -67,6 +67,31 @@ export function memoryHealthRepository() {
           : null,
       );
     },
+    hasDeviceMetric: (
+      profileId: string,
+      exceptDeviceId: string,
+      sourceName: string,
+      from: Date,
+      to: Date,
+    ) =>
+      Promise.resolve(
+        inProfile(metrics, profileId).some((m) => {
+          const row = m as unknown as {
+            deviceId?: string | null;
+            sourceName?: string | null;
+            pulse?: number | null;
+            createdAt: Date;
+          };
+          return (
+            !!row.deviceId &&
+            row.deviceId !== exceptDeviceId &&
+            row.sourceName === sourceName &&
+            row.pulse != null &&
+            row.createdAt > from &&
+            row.createdAt < to
+          );
+        }),
+      ),
     findMetric: (profileId: string, id: string) =>
       Promise.resolve(findIn(metrics, profileId, id)),
     updateMetric: (

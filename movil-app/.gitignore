@@ -1,0 +1,12 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+.idea/
+*.iml
+# Ni las APK ni las claves de firma van al repositorio.
+*.apk
+*.aab
+*.jks
+*.keystore
+keystore.properties
