@@ -18,6 +18,8 @@ export function useSoftwareText() {
     }
     if (!software?.version) return null;
     const version = t('version', { version: software.version });
+    // En un móvil la versión nueva la avisa la propia app.
+    if (software.platform === 'android') return { text: version, problem: false };
     return { text: software.available ? `${version} · ${t('newer', { version: software.available })}` : `${version} · ${t('upToDate')}`, problem: false };
   };
 }

@@ -2,7 +2,7 @@
 
 Objetivo: que un móvil Android haga lo mismo que la Raspberry, también **fuera de casa**: leer la banda todo el día con la pantalla apagada, vigilar el pulso y enviar las mediciones.
 
-**Estado (25 dic 2026):** fase 1 dada por buena tras una prueba corta en un realme 8 (Android 13), sin la de dos noches. Fase 2 hecha en [movil-app/](movil-app/README.md); falta publicar la API y probarla con la banda.
+**Estado (25 dic 2026):** fase 1 dada por buena tras una prueba corta en un realme 8 (Android 13), sin la de dos noches. Fase 2 hecha en [movil-app/](movil-app/README.md) y probada: el móvil lee la banda y las mediciones salen en Registros. Falta verlo con la pantalla apagada durante horas. Fase 3 programada; falta crear la clave de firma, publicar la primera versión y registrar el paquete.
 
 ```
 Banda (Bluetooth) ──► app puente en el móvil ──► API ──► perfil ──► web
@@ -47,8 +47,8 @@ Para que las dos vigilen igual, los tests de la app leen **el mismo archivo** qu
 
 ## 3. Cómo se usa
 
-1. En el móvil: Ajustes → Bases → «Nueva base» → **«Este móvil»**.
-2. Se descarga la app de vitalai.cat, si no está instalada, y se pulsa **«Abrir la app»**. Se abre con el código puesto. También se puede escribir a mano.
+1. Ajustes → Bases → «Nueva base». Sale el código y un selector **Raspberry | Móvil** que solo cambia las instrucciones. En un Android viene elegido «Móvil»; en un ordenador o un iPhone, «Raspberry».
+2. «Móvil» → «Descargar la app» si no está instalada, y «Abrir la app» (solo en Android): se abre con el código puesto y se toca «Emparejar». También se puede escribir a mano.
 3. La app pide los permisos: Bluetooth, notificaciones y no ahorrar batería.
 4. La banda se añade en la web, como con la Raspberry. La app la busca y se conecta.
 5. Queda una notificación fija: «Conectada a la banda».
@@ -86,7 +86,7 @@ Carpeta nueva `movil-app/`. Kotlin, Android 12 o superior: desde esa versión, e
 - Se publica **antes** que la app: la API rechaza los campos que no conoce.
 
 **Web**, en Bases:
-- «Nueva base» pregunta primero: **Raspberry** o **Este móvil**. «Este móvil» solo sale en Android.
+- «Nueva base» enseña el código en grande y el selector Raspberry | Móvil. Las dos opciones salen en todos los dispositivos.
 - En una base que es un móvil: icono de móvil y su versión. Sin wifi, «Actualizar» ni «Reiniciar».
 - Hay que leer antes MODALES.md, BOTONES.md y BLOQUES.md.
 
@@ -99,7 +99,7 @@ Carpeta nueva `movil-app/`. Kotlin, Android 12 o superior: desde esa versión, e
 ## 7. Instalar y actualizar
 
 - **Decidido (25 dic 2026): la app se descarga desde vitalai.cat, sin Google Play de momento.**
-- La dirección es fija, `https://vitalai.cat/movil/vitalai.apk`, y siempre da la última versión. El botón está en «Nueva base» → «Este móvil».
+- La dirección es fija, `https://vitalai.cat/movil/vitalai.apk`, y siempre da la última versión. El botón está en «Nueva base» → «Móvil».
 - **El archivo no se guarda en el repositorio:** cada versión lo engordaría para siempre. Se sube como versión publicada en GitHub y vitalai.cat lo sirve desde ahí.
 - **La primera vez**, Android pide permitir que el navegador instale apps. La ventana de la web lo explica en una línea.
 - **La clave de firma no va al repositorio, que es público.** Se guarda con copia: si se pierde, hay que desinstalar la app y volver a emparejar.
@@ -109,7 +109,7 @@ Carpeta nueva `movil-app/`. Kotlin, Android 12 o superior: desde esa versión, e
 ## 8. Seguridad y privacidad
 
 - El token solo permite enviar a un perfil y leer sus umbrales, como el de la Raspberry. Se guarda cifrado con el almacén de claves de Android y fuera de las copias de Google.
-- El botón de la web abre **solo** nuestra app, para que otra no pueda quedarse el código. La dirección de la API va dentro de la app, nunca en el enlace.
+- El botón de la web abre **solo** nuestra app. El enlace solo rellena el código: hay que tocar «Emparejar», y si el móvil ya está emparejado no se hace caso. La dirección de la API va dentro de la app, nunca en el enlace.
 - El pulso no sale en la pantalla de bloqueo ni en los registros del móvil.
 - Móvil perdido: se revoca en la web, como cualquier base.
 - Actualizar PRIVACIDAD.md, «La base en casa».
@@ -120,7 +120,7 @@ Carpeta nueva `movil-app/`. Kotlin, Android 12 o superior: desde esa versión, e
 |---|---|---|
 | **1. Prueba** | App mínima: lee la banda y cuenta las lecturas de cada minuto. Sin API | Pasa la prueba de abajo |
 | **2. Base** | Emparejar, vigilar, cola, envío y «sigo viva». En la API, `platform` y repetidas | Un día entero de uso, dentro y fuera de casa |
-| **3. Web e instalación** | «Este móvil» en Bases, descarga del APK firmado desde vitalai.cat, aviso de versión nueva y PRIVACIDAD.md | Alta desde cero sin usar el ordenador |
+| **3. Web e instalación** | «Móvil» en «Nueva base», descarga del APK firmado desde vitalai.cat, aviso de versión nueva y PRIVACIDAD.md | Alta desde cero sin usar el ordenador |
 | **4. Más aparatos** | Tensiómetro, pulsioxímetro, báscula, glucómetro y termómetro | Mismos resultados que la base con los mismos datos |
 
 **La prueba de la fase 1 decide si se sigue.** Dos noches con la banda puesta, la pantalla apagada y el móvil **sin enchufar**, más un día de uso normal:
@@ -135,7 +135,7 @@ Si falla, se prueba el plan B del punto 4. Si también falla, se para: ese móvi
 
 - **App, sin móvil:** `vigilancia.json`, lectura de la banda, cola (aceptadas, rechazadas y sin conexión) y `401`.
 - **API:** `platform`, y repetidas entre dos bases, también cuando llegan tarde por falta de cobertura.
-- **Web:** e2e del alta con «Este móvil» y de una base sin wifi, «Actualizar» ni «Reiniciar».
+- **Web:** e2e del alta con «Móvil» y de una base sin wifi, «Actualizar» ni «Reiniciar».
 - **CI:** un trabajo nuevo que compila la app y pasa sus tests.
 - **Con la banda de verdad**, solo tú: todo lo de la fase 1.
 
@@ -160,3 +160,10 @@ Si falla, se prueba el plan B del punto 4. Si también falla, se para: ese móvi
 - **App:** emparejar con código, vigilar (`Monitor.kt`, con los ejemplos de la base), cola en el móvil, «sigo viva», batería de la banda, pausar y desvincular. La banda se añade en la web.
 - **CI:** trabajo nuevo que compila, prueba y revisa la app.
 - **Sin hacer, por estar sin decidir** (puntos 12.2 y 12.3): el aviso de la app cuando deja de vigilar y el aviso en el móvil sin cobertura.
+
+### Fase 3 (25 dic 2026)
+
+- **Web:** «Nueva base» con el código y Raspberry | Móvil; las bases de móvil llevan icono y versión, sin wifi, «Actualizar» ni «Reiniciar».
+- **App 0.3:** se abre desde la web con el código, mira una vez al día si hay versión nueva y la avisa.
+- **Descarga:** `/movil/vitalai.apk` lleva al APK de la última release de GitHub.
+- **Pendiente, a mano:** crear la clave de firma y publicar la versión ([cómo](movil-app/README.md)); registrar `cat.vitalai.movil` y la huella en Play Console antes de 2027.

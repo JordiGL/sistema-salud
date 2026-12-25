@@ -37,6 +37,19 @@
             android:layout_gravity="end"
             android:text="@string/allow_background" />
 
+        <TextView
+            android:id="@+id/updateText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp" />
+
+        <Button
+            android:id="@+id/update"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end"
+            android:text="@string/update_download" />
+
         <LinearLayout
             android:id="@+id/unpaired"
             android:layout_width="match_parent"

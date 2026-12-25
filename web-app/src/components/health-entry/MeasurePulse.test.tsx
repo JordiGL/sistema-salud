@@ -45,7 +45,7 @@ describe('MeasurePulse', () => {
   it('las lecturas sin contacto no cuentan y se avisa', async () => {
     const { band, seconds, onResult } = await open();
     await seconds(40, () => band.send(0x04, 87));
-    expect(screen.getByRole('status')).toHaveTextContent('Ajusta la banda');
+    expect(screen.getByRole('status')).toHaveTextContent('Ajusta el dispositivo');
     expect(onResult).not.toHaveBeenCalled();
   });
 

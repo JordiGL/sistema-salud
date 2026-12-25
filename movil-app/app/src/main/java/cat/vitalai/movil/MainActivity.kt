@@ -13,6 +13,7 @@ import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
+import android.widget.Toast
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -41,6 +42,24 @@ class MainActivity : Activity() {
         button(R.id.pair) { pair() }
         button(R.id.pause) { togglePause() }
         button(R.id.unpair) { confirmUnpair() }
+        button(R.id.update) { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Updates.APK_URL))) }
+        // Al girar la pantalla no se vuelve a leer el enlace.
+        if (savedInstanceState == null) fromLink(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        fromLink(intent)
+    }
+
+    private fun fromLink(intent: Intent?) {
+        val code = PairLink.code(intent?.dataString) ?: return
+        if (prefs.token != null) {
+            Toast.makeText(this, R.string.already_paired, Toast.LENGTH_LONG).show()
+        } else {
+            pairingError = null
+            findViewById<EditText>(R.id.code).setText(code)
+        }
     }
 
     override fun onResume() {
@@ -48,6 +67,7 @@ class MainActivity : Activity() {
         paired = prefs.token != null
         // Abrir la app la levanta si Android la había cerrado, y revisa al momento.
         startService()
+        if (Updates.due(prefs)) thread { Updates.check(prefs) }
         refresh.run()
     }
 
@@ -89,6 +109,10 @@ class MainActivity : Activity() {
         show(R.id.permissions, !permitted)
         show(R.id.battery, !unrestricted)
         text(R.id.setup, if (permitted && unrestricted) null else getString(R.string.setup_missing))
+
+        val version = Updates.available(prefs)
+        text(R.id.updateText, version?.let { getString(R.string.update_available, it) })
+        show(R.id.update, version != null)
 
         show(R.id.unpaired, !paired)
         show(R.id.paired, paired)

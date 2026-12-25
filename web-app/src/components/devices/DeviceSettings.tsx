@@ -4,10 +4,11 @@ import { DELETE_BUTTON, EDIT_BUTTON } from '@/components/ui/row-actions';
 import { useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { Activity, Bluetooth, Copy, Wifi, Loader2, Pencil, Plus, Power, RefreshCw, Router, Save, Settings as SettingsIcon, Trash2 } from 'lucide-react';
+import { Activity, Bluetooth, Copy, Download, Wifi, Loader2, Pencil, Plus, Power, RefreshCw, Router, Save, Settings as SettingsIcon, Smartphone, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Input } from '@/components/ui/input';
+import { Segmented } from '@/components/ui/segmented';
 import { Switch } from '@/components/ui/switch';
 import { SettingsCard, SettingsColumn, SettingsGrid, SettingsRows, StepperRow } from '@/components/settings/settings-card';
 import { useAbility } from '@/components/profiles/use-ability';
@@ -32,6 +33,18 @@ const duration = (minutes: number) =>
 const REFRESH_MS = 10_000;
 /** Con la orden de instalación a la vista, cada cuánto se mira si la base ya se ha emparejado. */
 const PAIRING_POLL_MS = 3_000;
+/** La app de Android (MEJORAS-31). */
+const APK_PATH = '/movil/vitalai.apk';
+
+/** Qué va a hacer de base: solo cambia las instrucciones, el código es el mismo. */
+type Target = 'raspberry' | 'phone';
+
+const isAndroid = () => /android/i.test(navigator.userAgent);
+
+/** Enlace que abre solo nuestra app con el código puesto; sin ella instalada, la descarga. */
+const appLink = (code: string) =>
+  `intent://pair?code=${encodeURIComponent(code)}#Intent;scheme=vitalai;package=cat.vitalai.movil;` +
+  `S.browser_fallback_url=${encodeURIComponent(window.location.origin + APK_PATH)};end`;
 
 type Data = { devices: Device[]; options: DeviceOptions };
 
@@ -40,7 +53,7 @@ type Dialog =
   | { type: 'add' }
   | { type: 'rename'; device: Device }
   | { type: 'revoke'; device: Device }
-  | { type: 'pairing'; code: string; expiresAt: string; command: string; name: string; known: string[] }
+  | { type: 'pairing'; code: string; expiresAt: string; command: string; name: string; known: string[]; target: Target; android: boolean }
   | { type: 'typed'; device: Device }
   | { type: 'options'; device: Device }
   | { type: 'software'; device: Device }
@@ -98,7 +111,7 @@ export function DeviceSettings() {
     };
   }, []);
 
-  // Con la orden a la vista se espera a la base: en cuanto se empareja, sale en la lista y se cierra.
+  // Con el código a la vista se espera a la base: en cuanto se empareja, sale en la lista y se cierra.
   const pairing = dialog?.type === 'pairing' ? dialog : null;
   useEffect(() => {
     if (!pairing) return;
@@ -150,7 +163,7 @@ export function DeviceSettings() {
     setDialog(next);
   };
 
-  /** Pide el código y enseña la orden de instalación con él; la base nueva sale en la lista al emparejarse. */
+  /** Pide el código y enseña cómo instalar con él; la base nueva sale en la lista al emparejarse. */
   const add = () =>
     run(async () => {
       const [{ code, expiresAt }, { apiUrl }] = await Promise.all([
@@ -158,7 +171,8 @@ export function DeviceSettings() {
         fetch('/api/base-url', { cache: 'no-store' }).then((r) => r.json() as Promise<{ apiUrl: string }>),
       ]);
       const command = `curl -fsSL ${window.location.origin}/base/instalar.sh | sh -s -- ${code} ${apiUrl}`;
-      setDialog({ type: 'pairing', code, expiresAt, command, name: name.trim(), known: data.devices.map((d) => d.id) });
+      const android = isAndroid();
+      setDialog({ type: 'pairing', code, expiresAt, command, name: name.trim(), known: data.devices.map((d) => d.id), target: android ? 'phone' : 'raspberry', android });
     });
 
   const rename = (id: string) =>
@@ -272,7 +286,10 @@ export function DeviceSettings() {
                 <div className="flex flex-wrap items-start gap-3 p-4">
                   {/* En el móvil, los botones bajan a su fila antes de dejar el texto en una columna estrecha. */}
                   <div className="min-w-0 flex-1 basis-44">
-                    <p className="truncate font-medium">{device.name}</p>
+                    <p className="flex items-center gap-1.5 font-medium">
+                      {device.software?.platform === 'android' && <Smartphone size={16} role="img" aria-label={ts('pairing.phone')} className="shrink-0 text-muted-foreground" />}
+                      <span className="truncate">{device.name}</span>
+                    </p>
                     <p className={`text-xs ${isOffline(device.lastSeenAt) ? 'text-metric-alert' : 'text-muted-foreground'}`}>
                       {device.lastSeenAt ? t('lastSeen', { when: ago(device.lastSeenAt, locale) }) : t('never')}
                       {device.lastReadingAt && ` · ${t('lastReading', { when: ago(device.lastReadingAt, locale) })}`}
@@ -289,12 +306,16 @@ export function DeviceSettings() {
                           <SettingsIcon size={16} />
                         </Button>
                       )}
-                      <Button variant="outline" size="icon" className={EDIT_BUTTON} aria-label={ts('open', { name: device.name })} title={ts('open', { name: device.name })} aria-haspopup="dialog" onClick={() => open({ type: 'software', device })}>
-                        <RefreshCw size={16} />
-                      </Button>
-                      <Button variant="outline" size="icon" className={EDIT_BUTTON} aria-label={ts('restartOpen', { name: device.name })} title={ts('restartOpen', { name: device.name })} aria-haspopup="dialog" onClick={() => open({ type: 'restart', device })}>
-                        <Power size={16} />
-                      </Button>
+                      {device.software?.platform !== 'android' && (
+                        <>
+                        <Button variant="outline" size="icon" className={EDIT_BUTTON} aria-label={ts('open', { name: device.name })} title={ts('open', { name: device.name })} aria-haspopup="dialog" onClick={() => open({ type: 'software', device })}>
+                          <RefreshCw size={16} />
+                        </Button>
+                        <Button variant="outline" size="icon" className={EDIT_BUTTON} aria-label={ts('restartOpen', { name: device.name })} title={ts('restartOpen', { name: device.name })} aria-haspopup="dialog" onClick={() => open({ type: 'restart', device })}>
+                          <Power size={16} />
+                        </Button>
+                        </>
+                      )}
                       <Button variant="outline" size="icon" className={EDIT_BUTTON} aria-label={t('rename')} title={t('rename')} onClick={() => open({ type: 'rename', device })}>
                         <Pencil size={16} />
                       </Button>
@@ -521,33 +542,63 @@ export function DeviceSettings() {
         open={dialog?.type === 'pairing'}
         icon={<Router size={22} />}
         title={ts('pairing.title')}
-        description={ts('pairing.intro')}
-        confirmLabel={ts('pairing.copy')}
+        confirmLabel={
+          pairing?.target === 'raspberry' ? ts('pairing.copy') : pairing?.android ? ts('pairing.openApp') : undefined
+        }
         cancelLabel={t('close')}
         confirmDisabled={pairing !== null && Date.parse(pairing.expiresAt) <= now}
-        onConfirm={() => pairing && copy(pairing.command)}
+        onConfirm={() => {
+          if (!pairing) return;
+          if (pairing.target === 'raspberry') void copy(pairing.command);
+          else window.location.href = appLink(pairing.code);
+        }}
         onCancel={() => setDialog(null)}
       >
-        {pairing && (
-          <div className="space-y-3">
-            <p className="flex items-start gap-2 rounded-lg bg-muted/50 p-3">
-              <Copy size={14} aria-hidden className="mt-1 shrink-0 text-muted-foreground" />
-              <code className="break-all text-sm" data-testid="pairing-command">{pairing.command}</code>
-            </p>
-            {Date.parse(pairing.expiresAt) <= now ? (
-              <p role="alert" className="text-sm font-medium text-metric-alert">{ts('pairing.expired')}</p>
-            ) : (
-              <>
-                <p className="text-sm text-muted-foreground">
+        {pairing &&
+          (Date.parse(pairing.expiresAt) <= now ? (
+            <p role="alert" className="text-sm font-medium text-metric-alert">{ts('pairing.expired')}</p>
+          ) : (
+            <>
+              <div className="rounded-lg border border-border bg-muted/30 px-4 py-3 text-center">
+                <p className="font-mono text-3xl font-semibold tracking-wider" data-testid="pairing-code">{pairing.code}</p>
+                <p className="mt-1 text-xs text-muted-foreground">
                   {ts('pairing.validUntil', { time: new Date(pairing.expiresAt).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }) })}
                 </p>
-                <p role="status" className="flex items-center gap-2 text-sm">
-                  <Loader2 size={16} className="animate-spin text-muted-foreground" aria-hidden /> {ts('pairing.waiting')}
-                </p>
-              </>
-            )}
-          </div>
-        )}
+              </div>
+              <Segmented<Target>
+                label={ts('pairing.target')}
+                value={pairing.target}
+                onChange={(target) => setDialog({ ...pairing, target })}
+                options={[
+                  { value: 'raspberry', label: 'Raspberry' },
+                  { value: 'phone', label: ts('pairing.phone') },
+                ]}
+              />
+              {pairing.target === 'raspberry' ? (
+                <>
+                  <p className="text-sm text-muted-foreground">{ts('pairing.raspberryHint')}</p>
+                  <p className="flex items-start gap-2 rounded-lg bg-muted/50 p-3">
+                    <Copy size={14} aria-hidden className="mt-1 shrink-0 text-muted-foreground" />
+                    <code className="break-all text-sm" data-testid="pairing-command">{pairing.command}</code>
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="text-sm text-muted-foreground">{ts('pairing.phoneHint')}</p>
+                  <div className="flex justify-end">
+                    <Button asChild variant="outline">
+                      <a href={APK_PATH} download>
+                        <Download size={16} aria-hidden /> {ts('pairing.download')}
+                      </a>
+                    </Button>
+                  </div>
+                </>
+              )}
+              <p role="status" className="flex items-center gap-2 text-sm">
+                <Loader2 size={16} className="animate-spin text-muted-foreground" aria-hidden /> {ts('pairing.waiting')}
+              </p>
+            </>
+          ))}
       </ConfirmDialog>
     </SettingsGrid>
   );

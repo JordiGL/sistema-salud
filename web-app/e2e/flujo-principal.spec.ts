@@ -861,6 +861,13 @@ test('base en casa: añadirla muestra el token una vez, se le añaden aparatos, 
   await expect(orden).toContainText('instalar.sh | sh -s -- K7MQ-3XPD http');
   await expect(page.getByText('Esperando a que la base se empareje')).toBeVisible();
   await expect(page.getByText('vtl_')).toHaveCount(0);
+  await expect(page.getByTestId('pairing-code')).toHaveText('K7MQ-3XPD');
+  // En el ordenador se puede elegir el móvil, pero ahí no hay app que abrir.
+  const ventana = page.getByRole('dialog');
+  await ventana.getByRole('button', { name: 'Móvil' }).click();
+  await expect(ventana.getByRole('link', { name: 'Descargar la app' })).toHaveAttribute('href', '/movil/vitalai.apk');
+  await expect(ventana.getByRole('button', { name: 'Abrir la app' })).toHaveCount(0);
+  await ventana.getByRole('button', { name: 'Raspberry' }).click();
   // Al emparejarse la base, la ventana se cierra sola y sale en la lista.
   await expect(page.getByRole('list', { name: 'Mis bases' })).toContainText('Salón', { timeout: 15_000 });
   await expect(page.getByTestId('pairing-command')).toHaveCount(0);
@@ -1275,4 +1282,23 @@ test('historial: en el móvil las columnas se eligen en una hoja desde abajo', a
   await page.goBack();
   await expect(sheet).toHaveCount(0);
   await expect(pulse).toBeVisible();
+});
+
+test.describe('en un Android', () => {
+  test.use({ userAgent: 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/130 Mobile Safari/537.36', viewport: { width: 360, height: 780 } });
+
+  test('nueva base: sale elegido el móvil, con la app para abrir; la base móvil no se actualiza ni se reinicia', async ({ page }) => {
+    await login(page);
+    await page.goto('/es?seccion=ajustes&pestana=base');
+    await page.getByRole('button', { name: 'Nueva base' }).click();
+    const add = page.getByRole('dialog', { name: 'Nueva base' });
+    await add.getByLabel('Nombre de la base').fill('Móvil de casa');
+    await add.getByRole('button', { name: 'Continuar' }).click();
+    const ventana = page.getByRole('dialog');
+    await expect(ventana.getByRole('button', { name: 'Móvil', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(ventana.getByRole('button', { name: 'Abrir la app' })).toBeVisible();
+    await expect(page.getByRole('list', { name: 'Mis bases' })).toContainText('Móvil de casa', { timeout: 15_000 });
+    await expect(page.getByRole('img', { name: 'Móvil' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Reiniciar Móvil de casa' })).toHaveCount(0);
+  });
 });

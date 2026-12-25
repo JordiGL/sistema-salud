@@ -1,7 +1,13 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
 }
+
+// La clave de firma y su contraseña no van al repositorio. Sin el archivo, la versión final sale sin firmar.
+val keystore = rootProject.file("keystore.properties").takeIf { it.exists() }
+    ?.let { file -> Properties().apply { file.inputStream().use(::load) } }
 
 android {
     namespace = "cat.vitalai.movil"
@@ -12,10 +18,25 @@ android {
         // Desde Android 12, buscar aparatos Bluetooth no pide permiso de ubicación.
         minSdk = 31
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2"
+        versionCode = 3
+        versionName = "0.3"
         // La dirección va dentro de la app: nunca llega en un enlace.
         buildConfigField("String", "API_URL", "\"https://sistema-salud-api-app.vercel.app\"")
+        buildConfigField("String", "WEB_URL", "\"https://vitalai.cat\"")
+    }
+
+    signingConfigs {
+        if (keystore != null) create("release") {
+            storeFile = file(keystore.getProperty("storeFile"))
+            storePassword = keystore.getProperty("storePassword")
+            keyAlias = keystore.getProperty("keyAlias")
+            keyPassword = keystore.getProperty("keyPassword")
+        }
+    }
+    buildTypes {
+        release {
+            signingConfig = signingConfigs.findByName("release")
+        }
     }
 
     buildFeatures {

@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Vitalai pont</string>
-    <string name="channel">Lectura de la banda</string>
+    <string name="channel">Lectura del dispositiu</string>
     <string name="setup_missing">Falten permisos o treure l’estalvi de bateria d’aquesta app.</string>
     <string name="give_permissions">Donar permisos</string>
     <string name="allow_background">No estalviar bateria</string>
-    <string name="pair_hint">Al web, al perfil de qui porta la banda: Configuració → Bases → Nova base. Escriu aquí el codi que surt.</string>
+    <string name="pair_hint">Al web, al perfil de la persona a qui es mesura: Configuració → Bases → Nova base. Escriu aquí el codi que surt.</string>
     <string name="code_hint">Codi</string>
     <string name="pair">Emparellar</string>
     <string name="pair_invalid">El codi no val: pot haver caducat (15 minuts) o ja estar usat. Demana’n un altre al web.</string>
@@ -14,14 +14,14 @@
     <string name="pair_failed">Vitalai no ha pogut emparellar. Torna-ho a provar més tard.</string>
     <string name="revoked">El web ha tret aquesta base. Per tornar-la a fer servir, emparella-la amb un codi nou.</string>
     <string name="status_stopped">Aturada</string>
-    <string name="status_searching">Buscant la banda…</string>
-    <string name="status_connected">Connectada a la banda</string>
+    <string name="status_searching">Buscant el dispositiu…</string>
+    <string name="status_connected">Connectada al dispositiu</string>
     <string name="status_paused">En pausa</string>
-    <string name="status_no_band">Afegeix la banda al web: Configuració → Bases</string>
+    <string name="status_no_band">Afegeix el dispositiu al web: Configuració → Bases</string>
     <string name="status_bluetooth_off">El Bluetooth està apagat</string>
     <string name="status_no_permission">Falta el permís de Bluetooth</string>
     <string name="bpm">%1$d ppm</string>
-    <string name="no_contact">La banda no toca la pell</string>
+    <string name="no_contact">El dispositiu no toca la pell</string>
     <string name="sync_down">Sense connexió amb Vitalai: s’enviarà després.</string>
     <string name="sync_ok">Vitalai: connectada a les %1$s</string>
     <string name="sync_waiting">Connectant amb Vitalai…</string>
@@ -29,6 +29,10 @@
     <string name="resume">Reprendre</string>
     <string name="unpair">Desvincular</string>
     <string name="unpair_message">El mòbil deixarà de llegir i s’esborrarà el que falti per enviar. Treu també aquesta base al web.</string>
+    <string name="update_channel">Versions noves</string>
+    <string name="update_available">Hi ha una versió nova (%1$s)</string>
+    <string name="update_download">Baixar</string>
+    <string name="already_paired">Aquest mòbil ja està emparellat: desvincula’l abans de fer servir un altre codi.</string>
     <plurals name="pending">
         <item quantity="one">%d mesura per enviar</item>
         <item quantity="many">%d mesures per enviar</item>

@@ -1,6 +1,6 @@
 # movil-app — el móvil como base (MEJORAS-31)
 
-App de Android que hace de base: lee la banda añadida en la web, vigila el pulso y lo envía a Vitalai, también con la pantalla apagada. Va por la **fase 2**.
+App de Android que hace de base: lee el dispositivo añadido en la web, vigila el pulso y lo envía a Vitalai, también con la pantalla apagada. Va por la **fase 3**.
 
 ## Compilar e instalar
 
@@ -16,12 +16,38 @@ Los tests usan `base-app/tests/data/vigilancia.json`: el móvil y la Raspberry t
 ## Usarla
 
 1. Instala la app y ábrela: «Dar permisos» y «No ahorrar batería».
-2. En la web, en el perfil de quien lleva la banda: Ajustes → Bases → «Nueva base». Escribe el código en la app.
-3. Ponte la banda. En menos de un minuto sale en esa base, en la web: añádela.
+2. En la web, en el perfil de la persona a la que se mide: Ajustes → Bases → «Nueva base» → «Móvil». Desde el mismo Android, «Abrir la app» pone el código; si no, escríbelo. Toca «Emparejar».
+3. Ponte o enciende el dispositivo (hoy, de pulso). En menos de un minuto sale en esa base, en la web: añádelo.
 4. En el móvil, permite que la app funcione en segundo plano y que se inicie sola (en realme: ajustes de la app → uso de batería), y bloquéala en las apps recientes.
 
-**Si hay una Raspberry:** muchas bandas admiten una sola conexión, así que la lee la base que se conecte primero.
+**Si hay una Raspberry:** muchos dispositivos admiten una sola conexión, así que lo lee la base que se conecte primero.
 
-«Pausar» suelta la banda, para usarla con otra app. «Desvincular» olvida el código de este móvil; quita además la base en la web.
+«Pausar» suelta el dispositivo, para usarlo con otra app. «Desvincular» olvida el código de este móvil; quita además la base en la web.
 
-Hasta la fase 3, en la web la base del móvil enseña botones que no hacen nada en él: wifi, «Actualizar» y «Reiniciar».
+## Publicar una versión
+
+La app se descarga de `https://vitalai.cat/movil/vitalai.apk`, que lleva al `vitalai.apk` de la **última release** de GitHub: toda release tiene que llevarlo.
+
+**Una sola vez, la clave de firma** (fuera del repositorio; guarda una copia del archivo y de la contraseña: sin ellos no se puede actualizar la app instalada):
+
+```sh
+keytool -genkeypair -v -keystore C:/claves/vitalai.jks -alias vitalai -keyalg RSA -keysize 4096 -validity 10000
+```
+
+Y `movil-app/keystore.properties` (no se sube):
+
+```properties
+storeFile=C:/claves/vitalai.jks
+storePassword=…
+keyAlias=vitalai
+keyPassword=…
+```
+
+**Cada versión:**
+
+1. Sube `versionCode` y `versionName` en `app/build.gradle.kts`.
+2. `./gradlew testDebugUnitTest assembleRelease`
+3. `cp app/build/outputs/apk/release/app-release.apk vitalai.apk` y `gh release create movil-v0.3 vitalai.apk --title "Móvil 0.3" --latest`
+4. Pon la misma versión en `web-app/public/movil/version.json` y publica la web: la app avisa en un día.
+
+Quien tenga instalada la versión de desarrollo (firmada de otra forma) tiene que desinstalarla y volver a emparejar.

@@ -887,8 +887,8 @@
     "title": "Mesurar el pols",
     "connecting": "S'està connectant…",
     "keepStill": "No et moguis: queden {seconds} s",
-    "noContact": "Ajusta la banda: no toca la pell",
-    "noSignal": "No arriba cap lectura. Revisa la banda.",
+    "noContact": "Ajusta el dispositiu: no toca la pell",
+    "noSignal": "No arriba cap lectura. Revisa el dispositiu.",
     "failed": "No s'ha pogut connectar amb el dispositiu",
     "lost": "S'ha perdut la connexió",
     "retry": "Repetir",
@@ -900,7 +900,7 @@
     "readDone": "Llegit de {name}"
   },
   "Devices": {
-    "description": "Es queden a casa, es connecten per Bluetooth als teus dispositius (banda, tensiòmetre, bàscula…) i apunten les mesures per tu.",
+    "description": "Una Raspberry a casa o un mòbil Android: es connecten per Bluetooth als teus dispositius (banda, tensiòmetre, bàscula…) i apunten les mesures per tu.",
     "title": "Les meves bases",
     "add": "Afegir",
     "addTitle": "Nova base",
@@ -1003,7 +1003,12 @@
       "requested": "Demanat: la base ho farà d’aquí a uns minuts",
       "pairing": {
         "title": "Instal·lar la base",
-        "intro": "Enganxa aquesta ordre a la Raspberry, per SSH o per Raspberry Pi Connect, amb el teu usuari normal (sense sudo). Instal·la el programa i aparella la base amb aquest perfil.",
+        "raspberryHint": "Enganxa aquesta ordre a la Raspberry, per SSH o per Raspberry Pi Connect, amb el teu usuari normal (sense sudo).",
+        "phone": "Mòbil",
+        "phoneHint": "Instal·la l'app a l'Android que llegirà el dispositiu. Posa-hi aquest codi.",
+        "download": "Baixa l'app",
+        "openApp": "Obre l'app",
+        "target": "On s'instal·la",
         "copy": "Copia l’ordre",
         "validUntil": "El codi val una sola vegada, fins a les {time}.",
         "waiting": "Esperant que la base s’aparelli…",

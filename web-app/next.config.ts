@@ -33,6 +33,10 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   reactCompiler: true,
+  // La app de Android (MEJORAS-31): el APK no está en el repositorio, va en la última release.
+  async redirects() {
+    return [{ source: "/movil/vitalai.apk", destination: "https://github.com/JordiGL/sistema-salud/releases/latest/download/vitalai.apk", permanent: false }];
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

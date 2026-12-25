@@ -58,6 +58,23 @@ class Prefs(context: Context) {
         get() = values.getInt("lastAddressType", 0)
         set(value) = values.edit().putInt("lastAddressType", value).apply()
 
+    var updateCheckedAt: Long
+        get() = values.getLong("updateCheckedAt", 0)
+        set(value) = values.edit().putLong("updateCheckedAt", value).apply()
+
+    var latestCode: Int
+        get() = values.getInt("latestCode", 0)
+        set(value) = values.edit().putInt("latestCode", value).apply()
+
+    var latestName: String?
+        get() = text("latestName")
+        set(value) = put("latestName", value)
+
+    /** La versión de la que ya se ha avisado. */
+    var notifiedCode: Int
+        get() = values.getInt("notifiedCode", 0)
+        set(value) = values.edit().putInt("notifiedCode", value).apply()
+
     /** El token, cifrado con una clave que no sale del almacén de Android. */
     var token: String?
         get() = text("token")?.let(Vault::open)

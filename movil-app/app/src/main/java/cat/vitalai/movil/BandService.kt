@@ -23,6 +23,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
+import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -85,6 +86,8 @@ private const val HEARTBEAT_MS = 2 * 60_000L
 private const val SEARCHING_MS = 60_000L
 /** Lo que se recuerda un aparato visto, para la lista de la web. */
 private const val SEEN_MS = 5 * 60_000L
+private const val UPDATE_CHANNEL = "actualizaciones"
+private const val UPDATE_NOTIFICATION_ID = 2
 
 private data class Seen(val name: String, val at: Long)
 
@@ -524,6 +527,7 @@ class BandService : Service() {
 
     /** Envía el aviso y la cola, sin parar el hilo principal. */
     private fun sync() {
+        checkUpdates()
         val api = api ?: return
         val now = SystemClock.elapsedRealtime()
         if (syncing || now - lastSync < SEND_MS) return
@@ -548,6 +552,38 @@ class BandService : Service() {
                 sendLock.release()
             }
         }
+    }
+
+    private fun checkUpdates() {
+        if (!Updates.due(prefs) || io.isShutdown) return
+        io.execute {
+            Updates.check(prefs)
+            handler.post { announceUpdate() }
+        }
+    }
+
+    /** Un aviso por cada versión nueva; al tocarlo se descarga. */
+    private fun announceUpdate() {
+        val version = Updates.available(prefs) ?: return
+        if (prefs.notifiedCode == prefs.latestCode) return
+        prefs.notifiedCode = prefs.latestCode
+        val manager = getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(
+            NotificationChannel(UPDATE_CHANNEL, getString(R.string.update_channel), NotificationManager.IMPORTANCE_DEFAULT),
+        )
+        val download = PendingIntent.getActivity(
+            this, 1, Intent(Intent.ACTION_VIEW, Uri.parse(Updates.APK_URL)), PendingIntent.FLAG_IMMUTABLE,
+        )
+        manager.notify(
+            UPDATE_NOTIFICATION_ID,
+            Notification.Builder(this, UPDATE_CHANNEL)
+                .setSmallIcon(R.drawable.ic_pulse)
+                .setContentTitle(getString(R.string.update_available, version))
+                .setContentText(getString(R.string.update_download))
+                .setContentIntent(download)
+                .setAutoCancel(true)
+                .build(),
+        )
     }
 
     /** Vacía la cola por lotes. Lo aceptado y lo rechazado sale de ella. */

@@ -887,8 +887,8 @@
     "title": "Medir el pulso",
     "connecting": "Conectando…",
     "keepStill": "Quédate quieto: quedan {seconds} s",
-    "noContact": "Ajusta la banda: no toca la piel",
-    "noSignal": "No llega ninguna lectura. Revisa la banda.",
+    "noContact": "Ajusta el dispositivo: no toca la piel",
+    "noSignal": "No llega ninguna lectura. Revisa el dispositivo.",
     "failed": "No se ha podido conectar con el dispositivo",
     "lost": "Se ha perdido la conexión",
     "retry": "Repetir",
@@ -900,7 +900,7 @@
     "readDone": "Leído de {name}"
   },
   "Devices": {
-    "description": "Se quedan en casa, se conectan por Bluetooth a tus dispositivos (banda, tensiómetro, báscula…) y apuntan las mediciones por ti.",
+    "description": "Una Raspberry en casa o un móvil Android: se conectan por Bluetooth a tus dispositivos (banda, tensiómetro, báscula…) y apuntan las mediciones por ti.",
     "title": "Mis bases",
     "add": "Añadir",
     "addTitle": "Nueva base",
@@ -1003,7 +1003,12 @@
       "requested": "Pedido: la base lo hará en unos minutos",
       "pairing": {
         "title": "Instalar la base",
-        "intro": "Pega esta orden en la Raspberry, por SSH o por Raspberry Pi Connect, con tu usuario normal (sin sudo). Instala el programa y empareja la base con este perfil.",
+        "raspberryHint": "Pega esta orden en la Raspberry, por SSH o por Raspberry Pi Connect, con tu usuario normal (sin sudo).",
+        "phone": "Móvil",
+        "phoneHint": "Instala la app en el Android que leerá el dispositivo. Pon en ella este código.",
+        "download": "Descargar la app",
+        "openApp": "Abrir la app",
+        "target": "Dónde se instala",
         "copy": "Copiar orden",
         "validUntil": "El código vale una sola vez, hasta las {time}.",
         "waiting": "Esperando a que la base se empareje…",

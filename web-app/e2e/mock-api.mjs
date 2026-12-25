@@ -259,7 +259,11 @@ createServer(async (req, res) => {
   if (req.method === 'POST' && pathname === `${P}/devices/pairings`) {
     const { name } = await readBody(req);
     // Como si la base canjeara el código unos segundos después de pegar la orden.
-    setTimeout(() => devices.push(newDevice(name)), 4000);
+    setTimeout(() => {
+      const device = newDevice(name);
+      if (name.startsWith('Móvil')) Object.assign(device, { wifiCode: null, software: { platform: 'android', version: '0.3', available: null, last: null } });
+      devices.push(device);
+    }, 4000);
     return json(res, 200, { code: 'K7MQ-3XPD', expiresAt: new Date(Date.now() + 15 * 60_000).toISOString() });
   }
   if (pathname === `${P}/devices`) {
