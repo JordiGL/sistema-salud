@@ -1,6 +1,8 @@
 # movil-app — el móvil como base (MEJORAS-31)
 
-App de Android que hace de base: lee el dispositivo añadido en la web, vigila el pulso y lo envía a Vitalai, también con la pantalla apagada. Va por la **fase 3**.
+App de Android que hace de base: lee los dispositivos añadidos en la web, vigila el pulso y lo envía todo a Vitalai, también con la pantalla apagada. Va por la **fase 4**.
+
+Lee lo mismo que la Raspberry, con el formato Bluetooth estándar, varios a la vez: bandas de pulso, tensiómetros, pulsioxímetros, básculas (también de composición corporal), glucómetros y termómetros. La banda queda conectada; los demás se conectan al medir. **Solo la banda está probada con un dispositivo real**; el resto, con datos de ejemplo. Muchos modelos usan un sistema propio del fabricante y no funcionarán.
 
 ## Compilar e instalar
 
@@ -17,7 +19,7 @@ Los tests usan `base-app/tests/data/vigilancia.json`: el móvil y la Raspberry t
 
 1. Instala la app y ábrela: «Dar permisos» y «No ahorrar batería».
 2. En la web, en el perfil de la persona a la que se mide: Ajustes → Bases → «Nueva base» → «Móvil». Desde el mismo Android, «Abrir la app» pone el código; si no, escríbelo. Toca «Emparejar».
-3. Ponte o enciende el dispositivo (hoy, de pulso). En menos de un minuto sale en esa base, en la web: añádelo.
+3. Ponte o enciende el dispositivo (en un tensiómetro o una báscula, mídete). En un par de minutos sale en esa base, en la web: añádelo. Los siguientes aparecen solos en la app.
 4. En el móvil, permite que la app funcione en segundo plano y que se inicie sola (en realme: ajustes de la app → uso de batería), y bloquéala en las apps recientes.
 
 **Si hay una Raspberry:** muchos dispositivos admiten una sola conexión, así que lo lee la base que se conecte primero.
@@ -47,7 +49,7 @@ keyPassword=…
 
 1. Sube `versionCode` y `versionName` en `app/build.gradle.kts`.
 2. `./gradlew testDebugUnitTest assembleRelease`
-3. `cp app/build/outputs/apk/release/app-release.apk vitalai.apk` y `gh release create movil-v0.3 vitalai.apk --title "Móvil 0.3" --latest`
+3. `cp app/build/outputs/apk/release/app-release.apk vitalai.apk` y `gh release create movil-v0.4 vitalai.apk --title "Móvil 0.4" --latest`
 4. Pon la misma versión en `web-app/public/movil/version.json` y publica la web: la app avisa en un día.
 
 Quien tenga instalada la versión de desarrollo (firmada de otra forma) tiene que desinstalarla y volver a emparejar.

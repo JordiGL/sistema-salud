@@ -15,4 +15,5 @@
     <color name="track">#25324A</color>
     <color name="segment">#3B4A66</color>
     <color name="accent">#60A5FA</color>
+    <color name="row">#59253248</color>
 </resources>

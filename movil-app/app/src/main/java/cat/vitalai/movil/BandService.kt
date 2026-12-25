@@ -8,12 +8,7 @@ import android.app.PendingIntent
 import android.app.Service
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
-import android.bluetooth.BluetoothGatt
-import android.bluetooth.BluetoothGattCallback
-import android.bluetooth.BluetoothGattCharacteristic
-import android.bluetooth.BluetoothGattDescriptor
 import android.bluetooth.BluetoothManager
-import android.bluetooth.BluetoothProfile
 import android.bluetooth.le.ScanCallback
 import android.bluetooth.le.ScanFilter
 import android.bluetooth.le.ScanResult
@@ -37,49 +32,62 @@ import org.json.JSONException
 import org.json.JSONObject
 import java.time.Instant
 import java.util.concurrent.Executors
-import java.util.UUID
 
 enum class Status(val text: Int) {
     STOPPED(R.string.status_stopped),
     SEARCHING(R.string.status_searching),
     CONNECTED(R.string.status_connected),
+    /** Solo quedan dispositivos que se conectan al medir. */
+    WAITING(R.string.status_waiting),
     PAUSED(R.string.status_paused),
     NO_BAND(R.string.status_no_band),
     BLUETOOTH_OFF(R.string.status_bluetooth_off),
     NO_PERMISSION(R.string.status_no_permission),
 }
 
-/** Lo que la pantalla enseña. El pulso en directo solo se ve aquí. */
+enum class DeviceState { CONNECTED, MEASURING, SEARCHING, WAITING }
+
+/** Un dispositivo añadido en la web, como se ve ahora. */
+data class DeviceView(
+    val name: String,
+    val kind: Kind?,
+    val state: DeviceState,
+    val battery: Int? = null,
+    val bpm: Int? = null,
+    val contactLost: Boolean = false,
+    /** La última medición suelta y cuándo fue. */
+    val last: Values? = null,
+    val lastAt: Long? = null,
+)
+
+/** Lo que la pantalla enseña. Las mediciones solo se ven aquí mientras la app vive. */
 object Live {
     @Volatile var status = Status.STOPPED
-    @Volatile var bpm: Int? = null
-    @Volatile var contactLost = false
-    @Volatile var band: String? = null
+    @Volatile var devices = emptyList<DeviceView>()
     /** Última vez que la API ha respondido. */
     @Volatile var syncedAt: Long? = null
     @Volatile var apiDown = false
 }
 
-val HEART_SERVICE: UUID = UUID.fromString("0000180d-0000-1000-8000-00805f9b34fb")
-private val HEART_MEASUREMENT: UUID = UUID.fromString("00002a37-0000-1000-8000-00805f9b34fb")
-private val NOTIFY_CONFIG: UUID = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")
-private val BAND_BATTERY_SERVICE: UUID = UUID.fromString("0000180f-0000-1000-8000-00805f9b34fb")
-private val BATTERY_LEVEL: UUID = UUID.fromString("00002a19-0000-1000-8000-00805f9b34fb")
-
 private const val TAG = "vitalai"
 private const val CHANNEL = "band"
 private const val NOTIFICATION_ID = 1
 private const val TICK_MS = 15_000L
-/** Banda conectada pero sin ningún dato: se vuelve a conectar (como la base). */
-private const val SILENCE_MS = 60_000L
-/** Lo mínimo entre dos intentos de conexión. */
+/** Lo mínimo entre dos intentos de conexión con la banda. */
 private const val RETRY_MS = 5_000L
-/** Sin banda, además de esperarla, se busca: a menudo al principio y luego menos, por la batería. */
+/** Tras medir, un rato sin volver a conectar (como la base). */
+private const val COOLDOWN_MS = 60_000L
+/** Sin fecha, un paquete idéntico dentro de este tiempo es la misma medición. */
+private const val REPEAT_MS = 10 * 60_000L
+/** Cuántas conexiones a la vez, contando las pendientes: Android admite pocas. */
+private const val MAX_LINKS = 6
+/** Si falta la banda, se busca: a menudo al principio y luego menos, por la batería. */
 private const val SCAN_SOON_MS = 60_000L
 private const val SCAN_LATE_MS = 5 * 60_000L
 private const val SCAN_SOON_FOR_MS = 30 * 60_000L
 private const val SCAN_MS = 10_000L
-private const val BATTERY_MS = 30 * 60_000L
+/** Android degrada una búsqueda que dura más de 30 minutos: antes se vuelve a empezar. */
+private const val SCAN_RENEW_MS = 25 * 60_000L
 /** Envío de la cola, y aviso de «sigo viva» (cada menos si falta la banda, como la base). */
 private const val SEND_MS = 20_000L
 private const val HEARTBEAT_MS = 2 * 60_000L
@@ -89,11 +97,13 @@ private const val SEEN_MS = 5 * 60_000L
 private const val UPDATE_CHANNEL = "actualizaciones"
 private const val UPDATE_NOTIFICATION_ID = 2
 
-private data class Seen(val name: String, val at: Long)
+private data class Seen(val kind: Kind, val name: String, val at: Long)
+private data class Last(val values: Values, val at: Long)
+private class Pulse(val monitor: Monitor, var bpm: Int? = null, var contactLost: Boolean = false)
 
 /**
- * El servicio en primer plano que hace de base: lee la banda añadida en la web, vigila el pulso
- * y lo envía, también con la pantalla apagada.
+ * El servicio en primer plano que hace de base: lee los dispositivos añadidos en la web, vigila
+ * el pulso y lo envía todo, también con la pantalla apagada.
  * Todo pasa en el hilo principal: las respuestas del Bluetooth llegan en otros y se reenvían.
  */
 @SuppressLint("MissingPermission") // Se comprueban antes de arrancar (Permissions.bluetooth).
@@ -116,7 +126,6 @@ class BandService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private val prefs by lazy { Prefs(this) }
     private val queue by lazy { Queue.of(this) }
-    private val monitor = Monitor()
     private var remote: RemoteConfig? = null
     private var api: Api? = null
     private val io = Executors.newSingleThreadExecutor()
@@ -126,23 +135,23 @@ class BandService : Service() {
     private var lastBeat = 0L
     private var lastCheck = 0L
     private var lastReading: Long? = null
-    private var battery: Int? = null
     private val seen = HashMap<String, Seen>()
-    private var bandName: String? = null
-    private var bandAddress: String? = null
 
     private var started = false
-    private var gatt: BluetoothGatt? = null
-    /** Hay enlace, aunque aún no lleguen datos. */
-    private var linkUp = false
-    /** Lleguen datos: suscritos a la medida de pulso. */
-    private var connected = false
-    private var lastData = 0L
-    private var lastAttempt = 0L
+    /** Las conexiones, hechas o pendientes, por dirección. */
+    private val links = HashMap<String, Link>()
+    /** Vigilancia del pulso, una por banda. */
+    private val pulses = HashMap<String, Pulse>()
+    private val batteries = HashMap<String, Pair<String, Int>>()
+    private val results = HashMap<String, Last>()
+    /** Hasta cuándo no se vuelve a conectar con cada uno. */
+    private val cooling = HashMap<String, Long>()
     private var lostSince = 0L
     private var lastScan = 0L
-    private var lastBattery = 0L
+    private var scanStarted = 0L
     private var scanning = false
+    /** La búsqueda sigue mientras falte algo que solo aparece al medir. */
+    private var scanningAlways = false
     private val sendLock by lazy {
         getSystemService(PowerManager::class.java)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "vitalai:envio")
@@ -157,18 +166,26 @@ class BandService : Service() {
             handler.postDelayed(this, TICK_MS)
         }
     }
-    private val reconnect = Runnable { if (gatt == null) connect() }
     private val endScan = Runnable { stopScan() }
+    private val again = Runnable { if (started) check() }
 
     private val bluetoothChanges = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action == BluetoothDevice.ACTION_BOND_STATE_CHANGED) {
+                val device = intent.getParcelableExtra<BluetoothDevice>(BluetoothDevice.EXTRA_DEVICE) ?: return
+                when (intent.getIntExtra(BluetoothDevice.EXTRA_BOND_STATE, BluetoothDevice.ERROR)) {
+                    BluetoothDevice.BOND_BONDED -> links[device.address]?.bonded(true)
+                    BluetoothDevice.BOND_NONE -> links[device.address]?.bonded(false)
+                }
+                return
+            }
             when (intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR)) {
                 BluetoothAdapter.STATE_OFF -> {
                     stopScan()
-                    drop()
-                    show(Status.BLUETOOTH_OFF)
+                    dropAll()
+                    publish()
                 }
-                BluetoothAdapter.STATE_ON -> connect()
+                BluetoothAdapter.STATE_ON -> check()
             }
         }
     }
@@ -192,9 +209,10 @@ class BandService : Service() {
             api = Api(token)
             // Con la última configuración se vigila aunque no haya internet.
             prefs.config?.let { apply(it) }
-            registerReceiver(bluetoothChanges, IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED), bluetoothFlags())
+            val changes = IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED)
+            changes.addAction(BluetoothDevice.ACTION_BOND_STATE_CHANGED)
+            registerReceiver(bluetoothChanges, changes, bluetoothFlags())
             lostSince = SystemClock.elapsedRealtime()
-            connect(direct = true)
             handler.post(tick)
         } else {
             check()
@@ -209,138 +227,124 @@ class BandService : Service() {
             unregisterReceiver(bluetoothChanges)
             stopScan()
         }
-        drop()
+        dropAll()
         io.shutdown()
         Live.status = Status.STOPPED
-        Live.band = null
+        Live.devices = emptyList()
         super.onDestroy()
     }
 
     private fun bluetoothFlags() = if (Build.VERSION.SDK_INT >= 33) Context.RECEIVER_NOT_EXPORTED else 0
 
     /**
-     * Lo que se revisa cada poco. Con el móvil dormido lo mueven los datos de la banda y, sin
-     * ella, la alarma.
+     * Lo que se revisa cada poco. Con el móvil dormido lo mueven los datos de los dispositivos
+     * y, sin ellos, la alarma.
      */
     private fun check() {
         val now = SystemClock.elapsedRealtime()
         lastCheck = now
-        save(monitor.tick(System.currentTimeMillis() / 1000))
+        for ((address, pulse) in pulses) {
+            save(address, pulse.monitor.tick(System.currentTimeMillis() / 1000))
+        }
         if (prefs.paused) {
             stopScan()
-            drop()
-            show(Status.PAUSED)
+            dropAll()
             // Al reanudar, se busca enseguida.
             lostSince = now
             lastScan = 0
-        } else {
-            keepBand(now)
+        } else if (adapter?.isEnabled == true) {
+            links.values.toList().forEach {
+                if (it.expired(now)) it.close() else it.refreshBattery(now)
+            }
+            keepLinks(now)
+            keepScanning(now)
         }
+        publish()
         sync()
     }
 
-    private fun keepBand(now: Long) {
-        if (linkUp && now - lastData > SILENCE_MS) {
-            drop()
-            connect(direct = true)
-            return
-        }
-        if (linkUp) {
-            if (connected && now - lastBattery >= BATTERY_MS) readBattery()
-            return
-        }
-        if (gatt == null) connect()
-        val every = when {
-            remote?.bands.isNullOrEmpty() -> HEARTBEAT_MS
-            now - lostSince < SCAN_SOON_FOR_MS -> SCAN_SOON_MS
-            else -> SCAN_LATE_MS
-        }
-        if (!scanning && now - lastScan >= every) scan()
+    /** Lo añadido en la web con lo que aún no hay conexión. */
+    private fun missing(): List<Entry> {
+        val connected = links.values.filter { it.ready }
+        return remote?.devices.orEmpty().filter { entry -> connected.none { entry.matches(it.address, it.name) } }
     }
 
-    private fun save(measurements: List<Measurement>) {
-        val name = bandName ?: prefs.lastName ?: return
-        val address = bandAddress ?: prefs.lastAddress ?: return
-        for (measurement in measurements) queue.add(measurement, name, address)
-    }
-
-    /** La banda a la que dejar la conexión pendiente: la última, o la añadida en la web. */
-    private fun target(adapter: BluetoothAdapter): Pair<BluetoothDevice, String>? {
-        val config = remote ?: return null
-        val last = prefs.lastAddress
-        val (address, name, type) = if (last != null && config.wants(last, prefs.lastName ?: "")) {
-            Triple(last, prefs.lastName ?: last, prefs.lastAddressType)
-        } else {
-            val entry = config.bands.firstOrNull { BluetoothAdapter.checkBluetoothAddress(it.address) } ?: return null
-            Triple(entry.address, entry.name, guessType(entry.address))
+    /** Deja pendiente la conexión con cada dispositivo del que se sabe la dirección. */
+    private fun keepLinks(now: Long) {
+        val adapter = adapter ?: return
+        val known = prefs.known
+        for (entry in missing()) {
+            if (links.size >= MAX_LINKS) return
+            if (links.values.any { entry.matches(it.address, it.name) }) continue
+            val (address, past) = known.entries.firstOrNull { entry.matches(it.key, it.value.name) }?.toPair()
+                ?: (entry.address to null)
+            // Sin haberlo visto ni saber el tipo, solo se puede encontrar buscando.
+            val kind = past?.kind ?: entry.kind ?: continue
+            if (!BluetoothAdapter.checkBluetoothAddress(address) || now < (cooling[address] ?: 0)) continue
+            val type = past?.addressType ?: guessType(address)
+            val device = if (Build.VERSION.SDK_INT >= 33) {
+                adapter.getRemoteLeDevice(address, type)
+            } else {
+                adapter.getRemoteDevice(address)
+            }
+            open(device, past?.name ?: entry.name, kind, direct = false)
         }
-        val device = if (Build.VERSION.SDK_INT >= 33) {
-            adapter.getRemoteLeDevice(address, type)
-        } else {
-            adapter.getRemoteDevice(address)
-        }
-        return device to name
     }
 
     /** Las direcciones aleatorias fijas empiezan por los bits 11. */
     private fun guessType(address: String) =
         if (address.take(2).toInt(16) >= 0xC0) BluetoothDevice.ADDRESS_TYPE_RANDOM else BluetoothDevice.ADDRESS_TYPE_PUBLIC
 
+    private fun open(device: BluetoothDevice, name: String, kind: Kind?, direct: Boolean) {
+        val link = Link(this, handler, device, name, kind, direct, listener)
+        links[device.address] = link
+        link.open()
+    }
+
+    private fun dropAll() {
+        links.values.toList().forEach { it.close(notify = false) }
+        links.clear()
+        pulses.values.forEach {
+            it.bpm = null
+            it.contactLost = false
+        }
+    }
+
     /**
-     * Sin `direct` queda una conexión pendiente: el móvil se conecta solo cuando la banda
-     * vuelve a anunciarse, gastando menos que buscándola.
+     * Un tensiómetro o una báscula se anuncian poco rato: mientras falte alguno se busca sin
+     * parar, gastando poco. Si no, a ratos: para la banda y para la lista de la web.
      */
-    private fun connect(direct: Boolean = false, found: Pair<BluetoothDevice, String>? = null) {
-        val adapter = adapter
-        if (adapter == null || !adapter.isEnabled) {
-            show(Status.BLUETOOTH_OFF)
+    private fun keepScanning(now: Long) {
+        val missing = missing()
+        val always = missing.any { it.kind != Kind.HEART }
+        if (always) {
+            if (scanning && scanningAlways && now - scanStarted < SCAN_RENEW_MS) return
+            // Android corta a quien empieza a buscar demasiadas veces seguidas.
+            if (now - scanStarted < SCAN_MS) return
+            stopScan()
+            scan(always = true)
             return
         }
-        if (prefs.paused) return
-        drop()
-        show(if (remote?.bands.isNullOrEmpty()) Status.NO_BAND else Status.SEARCHING)
-        val (device, name) = found ?: target(adapter) ?: return
-        bandName = name
-        bandAddress = device.address
-        lastAttempt = SystemClock.elapsedRealtime()
-        gatt = device.connectGatt(this, !direct, callback, BluetoothDevice.TRANSPORT_LE)
-    }
-
-    private fun drop() {
-        battery = null
-        linkUp = false
-        connected = false
-        Live.bpm = null
-        Live.contactLost = false
-        gatt?.let {
-            it.disconnect()
-            it.close()
+        if (scanning && scanningAlways) stopScan()
+        val every = when {
+            missing.isEmpty() -> HEARTBEAT_MS
+            now - lostSince < SCAN_SOON_FOR_MS -> SCAN_SOON_MS
+            else -> SCAN_LATE_MS
         }
-        gatt = null
+        if (!scanning && now - lastScan >= every) scan(always = false)
     }
 
-    /** Se ha perdido la conexión, o no se ha podido hacer: se vuelve a dejar pendiente. */
-    private fun lost(status: Int) {
-        if (connected) {
-            Log.i(TAG, "Banda desconectada ($status)")
-            lostSince = SystemClock.elapsedRealtime()
-        }
-        drop()
-        show(Status.SEARCHING)
-        // Al momento, salvo que falle sin parar: el móvil puede dormirse antes de un reintento aplazado.
-        if (SystemClock.elapsedRealtime() - lastAttempt > RETRY_MS) connect()
-        else handler.postDelayed(reconnect, RETRY_MS)
-    }
-
-    private fun scan() {
+    private fun scan(always: Boolean) {
         val scanner = adapter?.bluetoothLeScanner ?: return
         scanning = true
-        lastScan = SystemClock.elapsedRealtime()
+        scanningAlways = always
+        scanStarted = SystemClock.elapsedRealtime()
+        lastScan = scanStarted
         // Con la pantalla apagada, Android solo busca si se filtra por algo.
-        val filter = ScanFilter.Builder().setServiceUuid(ParcelUuid(HEART_SERVICE)).build()
-        val settings = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build()
-        scanner.startScan(listOf(filter), settings, scanCallback)
-        handler.postDelayed(endScan, SCAN_MS)
+        val filters = Kind.entries.map { ScanFilter.Builder().setServiceUuid(ParcelUuid(it.service)).build() }
+        val mode = if (always) ScanSettings.SCAN_MODE_LOW_POWER else ScanSettings.SCAN_MODE_LOW_LATENCY
+        scanner.startScan(filters, ScanSettings.Builder().setScanMode(mode).build(), scanCallback)
+        if (!always) handler.postDelayed(endScan, SCAN_MS)
     }
 
     private fun stopScan() {
@@ -352,130 +356,152 @@ class BandService : Service() {
 
     private val scanCallback = object : ScanCallback() {
         override fun onScanResult(callbackType: Int, result: ScanResult) {
-            handler.post {
-                if (!scanning || linkUp) return@post
-                val device = result.device
-                val name = (result.scanRecord?.deviceName ?: device.name ?: device.address).take(60)
-                seen[device.address] = Seen(name, SystemClock.elapsedRealtime())
-                if (remote?.wants(device.address, name) != true) return@post
-                stopScan()
-                connect(direct = true, found = device to name)
-            }
+            handler.post { found(result) }
+        }
+
+        override fun onScanFailed(errorCode: Int) {
+            Log.w(TAG, "No se puede buscar ($errorCode)")
+            handler.post { scanning = false }
         }
     }
 
-    private val callback = object : BluetoothGattCallback() {
-        override fun onConnectionStateChange(source: BluetoothGatt, status: Int, newState: Int) {
-            handler.post {
-                if (source !== gatt) return@post
-                if (newState == BluetoothProfile.STATE_CONNECTED && status == BluetoothGatt.GATT_SUCCESS) {
-                    stopScan()
-                    linkUp = true
-                    lastData = SystemClock.elapsedRealtime()
-                    source.discoverServices()
-                } else if (newState == BluetoothProfile.STATE_DISCONNECTED || status != BluetoothGatt.GATT_SUCCESS) {
-                    lost(status)
-                }
-            }
-        }
-
-        override fun onServicesDiscovered(source: BluetoothGatt, status: Int) {
-            handler.post {
-                if (source !== gatt) return@post
-                val measurement = source.getService(HEART_SERVICE)?.getCharacteristic(HEART_MEASUREMENT)
-                val config = measurement?.getDescriptor(NOTIFY_CONFIG)
-                if (status != BluetoothGatt.GATT_SUCCESS || measurement == null || config == null) {
-                    lost(status)
-                    return@post
-                }
-                source.setCharacteristicNotification(measurement, true)
-                if (Build.VERSION.SDK_INT >= 33) {
-                    source.writeDescriptor(config, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE)
-                } else {
-                    @Suppress("DEPRECATION")
-                    run {
-                        config.value = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
-                        source.writeDescriptor(config)
-                    }
-                }
-            }
-        }
-
-        override fun onDescriptorWrite(source: BluetoothGatt, descriptor: BluetoothGattDescriptor, status: Int) {
-            handler.post {
-                if (source !== gatt) return@post
-                if (status != BluetoothGatt.GATT_SUCCESS) {
-                    lost(status)
-                    return@post
-                }
-                connected = true
-                lastData = SystemClock.elapsedRealtime()
-                val device = source.device
-                bandName = device.name?.take(60) ?: bandName
-                bandAddress = device.address
-                prefs.lastAddress = device.address
-                prefs.lastName = bandName
-                prefs.lastAddressType =
-                    if (Build.VERSION.SDK_INT >= 35) device.addressType else guessType(device.address)
-                Live.band = bandName
-                show(Status.CONNECTED)
-                readBattery()
-            }
-        }
-
-        override fun onCharacteristicRead(
-            source: BluetoothGatt,
-            characteristic: BluetoothGattCharacteristic,
-            value: ByteArray,
-            status: Int,
-        ) {
-            if (status == BluetoothGatt.GATT_SUCCESS) batteryRead(value.firstOrNull())
-        }
-
-        // Antes de Android 13 llega por aquí.
-        @Deprecated("Deprecated in Java")
-        override fun onCharacteristicRead(source: BluetoothGatt, characteristic: BluetoothGattCharacteristic, status: Int) {
-            @Suppress("DEPRECATION")
-            if (status == BluetoothGatt.GATT_SUCCESS) batteryRead(characteristic.value?.firstOrNull())
-        }
-
-        override fun onCharacteristicChanged(source: BluetoothGatt, characteristic: BluetoothGattCharacteristic, value: ByteArray) {
-            received(source, value.copyOf())
-        }
-
-        // Antes de Android 13 llega por aquí.
-        @Deprecated("Deprecated in Java")
-        override fun onCharacteristicChanged(source: BluetoothGatt, characteristic: BluetoothGattCharacteristic) {
-            @Suppress("DEPRECATION")
-            received(source, characteristic.value?.copyOf() ?: return)
-        }
+    private fun found(result: ScanResult) {
+        if (!scanning || prefs.paused) return
+        val device = result.device
+        val record = result.scanRecord ?: return
+        val kind = Kind.among(record.serviceUuids.orEmpty().map { it.uuid }) ?: return
+        val name = (record.deviceName ?: device.name ?: device.address).take(60)
+        val now = SystemClock.elapsedRealtime()
+        seen[device.address] = Seen(kind, name, now)
+        // Con la búsqueda continua no se espera a la siguiente revisión para pedir la conexión.
+        if (now - lastCheck >= TICK_MS) check()
+        if (remote?.wants(device.address, name) != true || now < (cooling[device.address] ?: 0)) return
+        val link = links[device.address]
+        // Se está viendo: la conexión pendiente se cambia por una inmediata.
+        if (link != null && (link.linkUp || link.direct)) return
+        link?.close(notify = false)
+        links.remove(device.address)
+        open(device, name, kind, direct = true)
     }
 
-    private fun received(source: BluetoothGatt, data: ByteArray) {
-        val at = System.currentTimeMillis()
-        handler.post {
-            if (source !== gatt) return@post
-            lastData = SystemClock.elapsedRealtime()
-            val reading = HeartRate.parse(data) ?: return@post
+    private val listener = object : Link.Listener {
+        override fun ready(link: Link) {
+            val kind = link.kind ?: return
+            link.name = link.device.name?.take(60) ?: link.name
+            val type = if (Build.VERSION.SDK_INT >= 35) link.device.addressType else guessType(link.address)
+            prefs.known = prefs.known + (link.address to Known(link.name, kind, type))
+            Log.i(TAG, "Conectado: ${link.name}")
+            publish()
+        }
+
+        override fun heart(link: Link, data: ByteArray) {
+            val at = System.currentTimeMillis()
+            val reading = HeartRate.parse(data) ?: return
             val usable = HeartRate.isUsable(reading)
-            Live.bpm = if (usable) reading.bpm else null
-            Live.contactLost = reading.contact == false
+            val pulse = pulses.getOrPut(link.address) {
+                Pulse(Monitor(remote?.settings ?: Settings()))
+            }
+            pulse.bpm = if (usable) reading.bpm else null
+            pulse.contactLost = reading.contact == false
             if (usable) lastReading = at
-            save(monitor.add(reading.bpm, usable, at / 1000))
+            save(link.address, pulse.monitor.add(reading.bpm, usable, at / 1000))
+            publish()
             // Con la pantalla apagada, los datos de la banda son lo que despierta el móvil.
             if (SystemClock.elapsedRealtime() - lastCheck >= TICK_MS) check()
         }
+
+        override fun battery(link: Link, level: Int) {
+            batteries[link.address] = link.name to level
+            publish()
+        }
+
+        override fun closed(link: Link) {
+            if (links[link.address] !== link) return
+            links.remove(link.address)
+            measured(link)
+            val now = SystemClock.elapsedRealtime()
+            val heart = link.kind == Kind.HEART
+            if (heart) {
+                pulses[link.address]?.let {
+                    it.bpm = null
+                    it.contactLost = false
+                }
+                if (link.ready) lostSince = now
+            }
+            // La banda, al momento, salvo que falle sin parar: el móvil puede dormirse antes.
+            val wait = when {
+                !heart && link.linkUpOnce -> COOLDOWN_MS
+                now - link.since > RETRY_MS -> 0
+                else -> RETRY_MS
+            }
+            cooling[link.address] = now + wait
+            handler.postDelayed(again, wait)
+            publish()
+        }
     }
 
-    private fun readBattery() {
-        lastBattery = SystemClock.elapsedRealtime()
-        // No todas la informan.
-        gatt?.getService(BAND_BATTERY_SERVICE)?.getCharacteristic(BATTERY_LEVEL)?.let { gatt?.readCharacteristic(it) }
+    private fun save(address: String, measurements: List<Measurement>) {
+        if (measurements.isEmpty()) return
+        val name = prefs.known[address]?.name ?: return
+        for (measurement in measurements) queue.add(measurement, name, address)
     }
 
-    private fun batteryRead(value: Byte?) {
-        val level = value?.toInt() ?: return
-        handler.post { if (level in 0..100) battery = level }
+    /** La medición final de un dispositivo que no es la banda. */
+    private fun measured(link: Link) {
+        val kind = link.kind ?: return
+        val data = link.data
+        val body = link.body
+        val values = Health.merge(data?.let { Health.parse(kind, it) }, body?.let(Health::bodyComposition))
+            ?.only(remote?.measures)
+            ?.takeUnless { it.isEmpty }
+            ?: return
+        val now = System.currentTimeMillis()
+        // Muchos vuelven a enviar la última que guardan cada vez que se conectan.
+        val within = if (data != null && Health.hasTimestamp(kind, data)) Long.MAX_VALUE else REPEAT_MS
+        val key = "${link.address} ${data?.toHexString().orEmpty()} ${body?.toHexString().orEmpty()}"
+        if (queue.isRepeated(key, now, within)) return
+        lastReading = now
+        results[link.address] = Last(values, now)
+        queue.add(now, values, link.name, link.address)
+        // Se envía sin esperar.
+        lastSync = 0
+        handler.post { sync() }
+    }
+
+    private fun ByteArray.toHexString() = joinToString("") { "%02x".format(it) }
+
+    /** Lo que enseñan la pantalla y la notificación. */
+    private fun publish() {
+        val entries = remote?.devices.orEmpty()
+        val known = prefs.known
+        Live.devices = entries.map { entry ->
+            val link = links.values.firstOrNull { it.linkUp && entry.matches(it.address, it.name) }
+            val past = known.entries.firstOrNull { entry.matches(it.key, it.value.name) }
+            val address = link?.address ?: past?.key ?: entry.address
+            val kind = link?.kind ?: entry.kind ?: past?.value?.kind
+            val state = when {
+                link != null && kind == Kind.HEART && link.ready -> DeviceState.CONNECTED
+                link != null && kind != Kind.HEART -> DeviceState.MEASURING
+                kind == null || kind == Kind.HEART -> DeviceState.SEARCHING
+                else -> DeviceState.WAITING
+            }
+            val pulse = pulses[address]
+            val last = results[address]
+            DeviceView(
+                link?.name ?: entry.name, kind, state, batteries[address]?.second,
+                pulse?.bpm, pulse?.contactLost == true, last?.values, last?.at,
+            )
+        }
+        show(
+            when {
+                adapter?.isEnabled != true -> Status.BLUETOOTH_OFF
+                prefs.paused -> Status.PAUSED
+                entries.isEmpty() -> Status.NO_BAND
+                Live.devices.any { it.state == DeviceState.CONNECTED || it.state == DeviceState.MEASURING } -> Status.CONNECTED
+                Live.devices.any { it.state == DeviceState.SEARCHING } -> Status.SEARCHING
+                else -> Status.WAITING
+            },
+        )
     }
 
     private fun apply(config: String) {
@@ -486,16 +512,18 @@ class BandService : Service() {
         }
         remote = parsed
         prefs.config = config
-        monitor.settings = parsed.settings
-        val name = bandName
-        val address = bandAddress
-        // Quitada en la web: se suelta.
-        if (gatt != null && name != null && address != null && !parsed.wants(address, name)) {
-            drop()
-            Live.band = null
-            show(Status.SEARCHING)
-        }
-        if (gatt == null && started && parsed.bands.isNotEmpty() && Live.status == Status.NO_BAND) connect(direct = true)
+        pulses.values.forEach { it.monitor.settings = parsed.settings }
+        // Quitado en la web: se suelta.
+        links.values.toList()
+            .filterNot { parsed.wants(it.address, it.name) }
+            .forEach {
+                it.close(notify = false)
+                links.remove(it.address)
+            }
+        val known = prefs.known
+        pulses.keys.retainAll { address -> known[address]?.let { parsed.wants(address, it.name) } == true }
+        publish()
+        if (started) handler.post(again)
     }
 
     private fun heartbeat(): JSONObject {
@@ -504,23 +532,21 @@ class BandService : Service() {
             JSONObject().put("platform", "android").put("version", BuildConfig.VERSION_NAME),
         )
         lastReading?.let { body.put("lastReadingAt", Instant.ofEpochMilli(it).toString()) }
-        val name = bandName
-        val address = bandAddress
-        val level = battery
-        if (name != null && address != null && level != null) {
-            body.put(
-                "batteries",
-                JSONArray().put(JSONObject().put("address", address).put("name", name).put("level", level)),
-            )
+        if (batteries.isNotEmpty()) {
+            val levels = JSONArray()
+            batteries.entries.take(20).forEach { (address, it) ->
+                levels.put(JSONObject().put("address", address).put("name", it.first).put("level", it.second))
+            }
+            body.put("batteries", levels)
         }
         val now = SystemClock.elapsedRealtime()
         seen.values.removeAll { now - it.at > SEEN_MS }
-        val nearby = seen.mapValues { it.value.name }.toMutableMap()
-        // La conectada deja de anunciarse, pero se está viendo.
-        if (connected && name != null && address != null) nearby[address] = name
+        val nearby = seen.mapValues { it.value.kind to it.value.name }.toMutableMap()
+        // Los conectados dejan de anunciarse, pero se están viendo.
+        links.values.filter { it.ready }.forEach { link -> link.kind?.let { nearby[link.address] = it to link.name } }
         val list = JSONArray()
-        nearby.entries.take(20).forEach {
-            list.put(JSONObject().put("type", "heart").put("address", it.key).put("name", it.value))
+        nearby.entries.take(20).forEach { (address, it) ->
+            list.put(JSONObject().put("type", it.first.key).put("address", address).put("name", it.second))
         }
         return body.put("nearby", list)
     }
@@ -531,8 +557,10 @@ class BandService : Service() {
         val api = api ?: return
         val now = SystemClock.elapsedRealtime()
         if (syncing || now - lastSync < SEND_MS) return
-        // Sin banda, más a menudo: así llega antes a la web lo que se ve, y de la web lo que se añade.
-        val every = if (connected || prefs.paused) HEARTBEAT_MS else SEARCHING_MS
+        // Sin banda o sin nada añadido, más a menudo: así llega antes a la web lo que se ve, y
+        // de la web lo que se añade.
+        val waiting = remote?.devices.isNullOrEmpty() || missing().any { it.kind == Kind.HEART }
+        val every = if (waiting && !prefs.paused) SEARCHING_MS else HEARTBEAT_MS
         val beat = if (lastBeat == 0L || now - lastBeat >= every) heartbeat() else null
         lastSync = now
         if (beat != null) lastBeat = now

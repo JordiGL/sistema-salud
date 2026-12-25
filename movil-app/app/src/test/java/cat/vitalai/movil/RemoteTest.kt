@@ -23,13 +23,14 @@ class RemoteTest {
     )
 
     @Test
-    fun settingsAndBands() {
+    fun settingsAndDevices() {
         val remote = config("""["pulse"]""")
         assertEquals(Settings(10, 3, Limits(50, 110), Limits(null, 130)), remote.settings)
         assertTrue(remote.wants("F0:13", "otra"))
         assertTrue(remote.wants("00:00", "tickr fit 1"))
         assertTrue(remote.wants("00:00", "H6M 21723"))
-        assertFalse(remote.wants("AA:BB", "Báscula"))
+        assertEquals(Kind.SCALE, remote.entry("AA:BB", "Báscula")?.kind)
+        assertFalse(remote.wants("CC:DD", "otro"))
     }
 
     @Test

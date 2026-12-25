@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Vitalai Base</string>
-    <string name="channel">Lectura del dispositiu</string>
+    <string name="channel">Lectura dels dispositius</string>
     <string name="setup_missing">Falten permisos o treure l’estalvi de bateria d’aquesta app.</string>
     <string name="give_permissions">Donar permisos</string>
     <string name="allow_background">No estalviar bateria</string>
@@ -15,13 +15,13 @@
     <string name="revoked">El web ha tret aquesta base. Per tornar-la a fer servir, emparella-la amb un codi nou.</string>
     <string name="status_stopped">Aturada</string>
     <string name="status_searching">Buscant el dispositiu…</string>
-    <string name="status_connected">Connectada al dispositiu</string>
+    <string name="status_connected">Connectada</string>
     <string name="status_paused">En pausa</string>
-    <string name="status_no_band">Afegeix el dispositiu al web: Configuració → Bases</string>
+    <string name="status_no_band">Afegeix els dispositius al web: Configuració → Bases</string>
     <string name="status_bluetooth_off">El Bluetooth està apagat</string>
     <string name="status_no_permission">Falta el permís de Bluetooth</string>
     <string name="bpm">%1$d ppm</string>
-    <string name="no_contact">El dispositiu no toca la pell</string>
+    <string name="no_contact">No toca la pell</string>
     <string name="sync_down">Sense connexió amb Vitalai: s’enviarà després.</string>
     <string name="sync_ok">Vitalai: connectada a les %1$s</string>
     <string name="sync_waiting">Connectant amb Vitalai…</string>
@@ -40,8 +40,20 @@
     <string name="automatic">Automàtic</string>
     <string name="light">Clar</string>
     <string name="dark">Fosc</string>
-    <string name="device">Dispositiu</string>
     <string name="sending">Enviament a Vitalai</string>
+    <string name="status_waiting">Esperant una mesura</string>
+    <string name="devices">Dispositius</string>
+    <string name="device_connected">Connectat</string>
+    <string name="device_measuring">Mesurant…</string>
+    <string name="device_waiting">Es connecta en mesurar</string>
+    <string name="battery_level">bateria %1$d %%</string>
+    <string name="last_at">darrera mesura %1$s</string>
+    <string name="kind_heart">Banda de pols</string>
+    <string name="kind_blood_pressure">Tensiòmetre</string>
+    <string name="kind_oximeter">Pulsioxímetre</string>
+    <string name="kind_scale">Bàscula</string>
+    <string name="kind_glucose">Glucòmetre</string>
+    <string name="kind_thermometer">Termòmetre</string>
     <plurals name="pending">
         <item quantity="one">%d mesura per enviar</item>
         <item quantity="many">%d mesures per enviar</item>

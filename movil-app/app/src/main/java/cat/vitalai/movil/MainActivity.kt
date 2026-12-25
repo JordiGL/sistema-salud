@@ -13,8 +13,10 @@ import android.provider.Settings as AndroidSettings
 import android.view.View
 import android.widget.Button
 import android.widget.EditText
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -145,14 +147,7 @@ class MainActivity : Activity() {
                 },
             ),
         )
-        text(R.id.band, Live.band ?: prefs.lastName)
-        text(
-            R.id.bpm,
-            when {
-                Live.contactLost -> getString(R.string.no_contact)
-                else -> Live.bpm?.let { getString(R.string.bpm, it) }
-            },
-        )
+        renderDevices()
         val at = Live.syncedAt?.let { SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(it)) }
         text(
             R.id.sync,
@@ -165,6 +160,70 @@ class MainActivity : Activity() {
         val pending = Queue.of(this).size()
         text(R.id.pending, if (pending > 0) resources.getQuantityString(R.plurals.pending, pending, pending) else null)
         findViewById<Button>(R.id.pause).setText(if (prefs.paused) R.string.resume else R.string.pause)
+    }
+
+    /** Un recuadro por cada dispositivo añadido en la web. */
+    private fun renderDevices() {
+        val list = findViewById<LinearLayout>(R.id.devices)
+        val devices = Live.devices
+        while (list.childCount > devices.size) list.removeViewAt(list.childCount - 1)
+        while (list.childCount < devices.size) layoutInflater.inflate(R.layout.item_device, list)
+        devices.forEachIndexed { index, device -> bind(list.getChildAt(index), device) }
+        text(R.id.count, if (devices.isEmpty()) null else devices.size.toString())
+        show(R.id.status, devices.isEmpty() || Live.status in listOf(Status.PAUSED, Status.BLUETOOTH_OFF, Status.NO_PERMISSION))
+    }
+
+    private fun bind(row: View, device: DeviceView) {
+        fun line(id: Int, value: CharSequence?) {
+            val view = row.findViewById<TextView>(id)
+            view.text = value
+            view.visibility = if (value.isNullOrEmpty()) View.GONE else View.VISIBLE
+        }
+        line(R.id.name, device.name)
+        val time = device.lastAt?.let { getString(R.string.last_at, SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(it))) }
+        line(
+            R.id.detail,
+            listOfNotNull(
+                device.kind?.let { getString(it.label) },
+                device.battery?.let { getString(R.string.battery_level, it) },
+                time,
+            ).joinToString(" · "),
+        )
+        val running = Live.status !in listOf(Status.PAUSED, Status.BLUETOOTH_OFF, Status.NO_PERMISSION, Status.STOPPED)
+        line(
+            R.id.state,
+            if (!running) null else getString(
+                when {
+                    device.contactLost -> R.string.no_contact
+                    device.state == DeviceState.CONNECTED -> R.string.device_connected
+                    device.state == DeviceState.MEASURING -> R.string.device_measuring
+                    device.state == DeviceState.SEARCHING -> R.string.status_searching
+                    else -> R.string.device_waiting
+                },
+            ),
+        )
+        row.findViewById<TextView>(R.id.state).setTextColor(
+            getColor(
+                when {
+                    device.contactLost -> R.color.warning
+                    device.state == DeviceState.CONNECTED || device.state == DeviceState.MEASURING -> R.color.stable
+                    else -> R.color.muted_foreground
+                },
+            ),
+        )
+        line(R.id.value, value(device))
+    }
+
+    private fun value(device: DeviceView): String? {
+        device.bpm?.let { return getString(R.string.bpm, it) }
+        val last = device.last ?: return null
+        fun number(value: Double) = NumberFormat.getNumberInstance().apply { maximumFractionDigits = 1 }.format(value)
+        return last.bloodPressure
+            ?: last.spo2?.let { "$it %" }
+            ?: last.weight?.let { "${number(it)} kg" }
+            ?: last.extra["glucose"]?.let { "${number(it)} mg/dL" }
+            ?: last.extra["temperature"]?.let { "${number(it)} °C" }
+            ?: last.extra["bodyFat"]?.let { "${number(it)} %" }
     }
 
     private fun askUnrestricted() {

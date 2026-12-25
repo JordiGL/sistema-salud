@@ -94,9 +94,8 @@
             <LinearLayout style="@style/Card">
 
                 <LinearLayout
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="12dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
@@ -109,21 +108,29 @@
                         android:src="@drawable/ic_device"
                         android:tint="@color/accent" />
 
-                    <TextView style="@style/Title" android:layout_marginStart="12dp" android:accessibilityHeading="true" android:text="@string/device" />
+                    <TextView style="@style/Title" android:layout_width="0dp" android:layout_weight="1" android:layout_marginStart="12dp" android:accessibilityHeading="true" android:text="@string/devices" />
+
+                    <TextView
+                        android:id="@+id/count"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/badge"
+                        android:paddingStart="8dp"
+                        android:paddingTop="2dp"
+                        android:paddingEnd="8dp"
+                        android:paddingBottom="2dp"
+                        android:textColor="@color/foreground"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
                 </LinearLayout>
 
-                <TextView android:id="@+id/band" style="@style/Title" />
+                <TextView android:id="@+id/status" style="@style/Body" android:layout_marginTop="12dp" />
 
-                <TextView android:id="@+id/status" style="@style/Body" />
-
-                <TextView
-                    android:id="@+id/bpm"
-                    android:layout_width="wrap_content"
+                <LinearLayout
+                    android:id="@+id/devices"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:textColor="@color/foreground"
-                    android:textSize="36sp"
-                    android:textStyle="bold" />
+                    android:orientation="vertical" />
             </LinearLayout>
 
             <LinearLayout style="@style/Card">

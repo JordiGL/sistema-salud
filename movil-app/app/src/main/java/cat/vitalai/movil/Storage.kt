@@ -17,6 +17,9 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
+/** Un dispositivo ya visto: su tipo de dirección hace falta para volver a conectar. */
+data class Known(val name: String, val kind: Kind, val addressType: Int)
+
 /** Lo que la app recuerda entre arranques. */
 class Prefs(context: Context) {
     private val values = context.getSharedPreferences("puente", Context.MODE_PRIVATE)
@@ -45,18 +48,22 @@ class Prefs(context: Context) {
         get() = text("config")
         set(value) = put("config", value)
 
-    /** La última banda con la que se conectó, para dejar la conexión pendiente. */
-    var lastAddress: String?
-        get() = text("lastAddress")
-        set(value) = put("lastAddress", value)
-
-    var lastName: String?
-        get() = text("lastName")
-        set(value) = put("lastName", value)
-
-    var lastAddressType: Int
-        get() = values.getInt("lastAddressType", 0)
-        set(value) = values.edit().putInt("lastAddressType", value).apply()
+    /** Los dispositivos con los que se ha conectado, por dirección, para dejar la conexión pendiente. */
+    var known: Map<String, Known>
+        get() {
+            val json = JSONObject(text("known") ?: "{}")
+            return json.keys().asSequence().associateWith {
+                val item = json.getJSONObject(it)
+                Known(item.getString("name"), Kind.of(item.getString("kind")) ?: Kind.HEART, item.getInt("addressType"))
+            }
+        }
+        set(value) {
+            val json = JSONObject()
+            value.forEach { (address, it) ->
+                json.put(address, JSONObject().put("name", it.name).put("kind", it.kind.key).put("addressType", it.addressType))
+            }
+            put("known", json.toString())
+        }
 
     var updateCheckedAt: Long
         get() = values.getLong("updateCheckedAt", 0)
@@ -122,27 +129,58 @@ private object Vault {
 }
 
 /** La cola de envío (como store.py): cada medición se guarda antes de enviarla. */
-class Queue private constructor(context: Context) : SQLiteOpenHelper(context, "cola.db", null, 1) {
+class Queue private constructor(context: Context) : SQLiteOpenHelper(context, "cola.db", null, 2) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE queue (id TEXT PRIMARY KEY, body TEXT NOT NULL)")
+        onUpgrade(db, 1, 2)
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, from: Int, to: Int) = Unit
+    override fun onUpgrade(db: SQLiteDatabase, from: Int, to: Int) {
+        db.execSQL("CREATE TABLE received (key TEXT PRIMARY KEY, at INTEGER NOT NULL)")
+    }
 
-    fun add(measurement: Measurement, name: String, address: String) {
-        val id = UUID.randomUUID().toString()
+    /** Una lectura de la banda, que solo avisa con `alert`. */
+    fun add(measurement: Measurement, name: String, address: String) = insert(
+        measurement.at * 1000,
+        JSONObject().put("pulse", measurement.pulse).put("continuous", true).put("alert", measurement.alert),
+        name,
+        address,
+    )
+
+    /** Una medición suelta (tensión, peso...): avisa como una hecha a mano. */
+    fun add(at: Long, values: Values, name: String, address: String) {
         val body = JSONObject()
-            .put("clientId", id)
-            .put("createdAt", Instant.ofEpochSecond(measurement.at).toString())
+        values.bloodPressure?.let { body.put("bloodPressure", it) }
+        values.pulse?.let { body.put("pulse", it) }
+        values.spo2?.let { body.put("spo2", it) }
+        values.weight?.let { body.put("weight", it) }
+        if (values.extra.isNotEmpty()) body.put("values", JSONObject(values.extra as Map<*, *>))
+        insert(at, body, name, address)
+    }
+
+    private fun insert(at: Long, body: JSONObject, name: String, address: String) {
+        val id = UUID.randomUUID().toString()
+        body.put("clientId", id)
+            .put("createdAt", Instant.ofEpochMilli(at).toString())
             .put("sourceName", name.take(60))
             .put("address", address.take(64))
-            .put("pulse", measurement.pulse)
-            .put("continuous", true)
-            .put("alert", measurement.alert)
         writableDatabase.insert("queue", null, ContentValues().apply {
             put("id", id)
             put("body", body.toString())
         })
+    }
+
+    /** Si `key` ya se recibió hace menos de `withinMs`; si no, queda apuntada. */
+    fun isRepeated(key: String, at: Long, withinMs: Long): Boolean {
+        val last = readableDatabase.rawQuery("SELECT at FROM received WHERE key = ?", arrayOf(key)).use {
+            if (it.moveToFirst()) it.getLong(0) else null
+        }
+        if (last != null && at - last < withinMs) return true
+        writableDatabase.insertWithOnConflict("received", null, ContentValues().apply {
+            put("key", key)
+            put("at", at)
+        }, SQLiteDatabase.CONFLICT_REPLACE)
+        return false
     }
 
     fun pending(limit: Int = 100): List<JSONObject> =
@@ -161,6 +199,7 @@ class Queue private constructor(context: Context) : SQLiteOpenHelper(context, "c
 
     fun clear() {
         writableDatabase.delete("queue", null, null)
+        writableDatabase.delete("received", null, null)
     }
 
     companion object {

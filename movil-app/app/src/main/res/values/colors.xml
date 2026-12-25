@@ -13,6 +13,7 @@
     <color name="alert">#B91C1C</color>
     <color name="stable">#059669</color>
     <color name="warning">#B45309</color>
+    <color name="row">#F8FAFC</color>
     <color name="track">#F1F5F9</color>
     <color name="segment">#FFFFFF</color>
     <color name="accent">#2563EB</color>
