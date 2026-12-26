@@ -5,6 +5,7 @@ import {
   EMAIL_LIMIT,
   LoginRateLimiter,
 } from '../business/login-rate-limiter.js';
+import { clientIp } from '../../common/client-ip.js';
 import { secretsMatch } from '../../common/secret.js';
 
 const header = (request: Request, name: string) => {
@@ -14,21 +15,21 @@ const header = (request: Request, name: string) => {
 
 /**
  * Con qué se cuenta el intento. El navegador no llama a la API: lo hace el servidor de la web,
- * así que `request.ip` sería siempre el mismo. La web envía la IP del usuario en `X-Client-IP`
+ * así que su IP sería siempre la misma. La web envía la IP del usuario en `X-Client-IP`
  * junto con la clave `CLIENT_IP_SECRET`; solo con la clave correcta se hace caso a esa IP
  * (si no, cualquiera podría saltarse el límite cambiando la cabecera).
  */
 export function loginKey(request: Request): string {
   const secret = process.env.CLIENT_IP_SECRET?.trim();
-  const clientIp = header(request, 'x-client-ip');
+  const forwardedIp = header(request, 'x-client-ip');
   if (
     secret &&
-    clientIp &&
+    forwardedIp &&
     secretsMatch(header(request, 'x-client-ip-secret'), secret)
   ) {
-    return clientIp.slice(0, 64);
+    return forwardedIp.slice(0, 64);
   }
-  return request.ip ?? 'desconocida';
+  return clientIp(request);
 }
 
 /**

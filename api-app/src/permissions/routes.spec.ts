@@ -2,26 +2,30 @@
 // deja pasar a nadie, y este test lo avisa antes de desplegar.
 import 'reflect-metadata';
 import { describe, it, expect } from 'vitest';
-import { DevicesController } from '../devices/presentation/devices.controller.js';
-import { AdminController } from '../admin/presentation/admin.controller.js';
-import { HealthController } from '../health/presentation/health.controller.js';
-import {
-  NotificationsController,
-  ProfileReminderController,
-} from '../notifications/presentation/notifications.controller.js';
-import { ProfilesController } from '../profiles/presentation/profiles.controller.js';
-import { SettingsController } from '../settings/presentation/settings.controller.js';
+import { AppModule } from '../app.module.js';
 import { AbilityGuard, CHECK_ABILITY } from './ability.guard.js';
 
-const CONTROLLERS = [
-  AdminController,
-  DevicesController,
-  HealthController,
-  NotificationsController,
-  ProfileReminderController,
-  ProfilesController,
-  SettingsController,
-];
+type Controller = { name: string; prototype: object };
+type ModuleRef = object | { module: object; imports?: ModuleRef[] };
+
+/** Todos los de la aplicación, siguiendo los módulos: uno nuevo entra solo. */
+function controllersOf(ref: ModuleRef, seen = new Set<object>()): Controller[] {
+  const module = 'module' in ref ? ref.module : ref;
+  if (seen.has(module)) return [];
+  seen.add(module);
+  const list = <T>(key: string) =>
+    (Reflect.getMetadata(key, module) as T[] | undefined) ?? [];
+  const imports = [
+    ...list<ModuleRef>('imports'),
+    ...('module' in ref ? (ref.imports ?? []) : []),
+  ];
+  return [
+    ...list<Controller>('controllers'),
+    ...imports.flatMap((child) => controllersOf(child, seen)),
+  ];
+}
+
+const CONTROLLERS = controllersOf(AppModule);
 
 const guards = (target: object): unknown[] =>
   (Reflect.getMetadata('__guards__', target) as unknown[] | undefined) ?? [];
@@ -46,6 +50,7 @@ const guarded = ROUTES.filter(({ controller, handler }) =>
 
 describe('rutas protegidas', () => {
   it('se encuentran las rutas', () => {
+    expect(CONTROLLERS.length).toBeGreaterThan(10);
     expect(guarded.length).toBeGreaterThan(25);
   });
 

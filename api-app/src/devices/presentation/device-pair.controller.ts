@@ -1,5 +1,6 @@
 import { Body, Controller, HttpCode, Post, Req } from '@nestjs/common';
 import type { Request } from 'express';
+import { clientIp } from '../../common/client-ip.js';
 import { LoginRateLimiter } from '../../auth/business/login-rate-limiter.js';
 import { DevicesService } from '../business/devices.service.js';
 import { PairDto } from './dtos/device.dto.js';
@@ -18,7 +19,7 @@ export class DevicePairController {
   @Post('pair')
   @HttpCode(200)
   async pair(@Body() body: PairDto, @Req() request: Request) {
-    await this.limiter.hit(`pair:${request.ip ?? '?'}`, PAIR_LIMIT);
+    await this.limiter.hit(`pair:${clientIp(request)}`, PAIR_LIMIT);
     return this.devices.pair(body.code);
   }
 }

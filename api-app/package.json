@@ -15,7 +15,7 @@
     "start:real": "tsx scripts/start.ts real --watch",
     "start:debug": "tsx scripts/start.ts local --debug --watch",
     "start:prod": "node dist/src/main",
-    "lint": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",
+    "lint": "eslint \"{src,scripts}/**/*.ts\" --fix",
     "test": "node scripts/vitest.mjs run",
     "test:watch": "node scripts/vitest.mjs",
     "test:cov": "node scripts/vitest.mjs run --coverage",
@@ -27,6 +27,7 @@
     "db:migrate": "tsx scripts/local-db.ts migrate",
     "backup": "tsx scripts/backup.ts",
     "restore": "tsx scripts/restore.ts",
+    "check:restore": "tsx scripts/check-restore.ts",
     "profile": "tsx scripts/profile.ts",
     "device": "tsx scripts/device.ts"
   },

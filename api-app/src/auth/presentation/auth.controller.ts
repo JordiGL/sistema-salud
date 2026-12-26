@@ -41,8 +41,12 @@ export class AuthController {
   @AllowPendingPassword()
   @HttpCode(HttpStatus.OK)
   @Post('refresh')
-  refresh(@Req() request: { user: { email: string } }) {
-    return this.authService.refresh(request.user.email);
+  refresh(
+    @Req() request: { user: { email: string; iat: number; since?: number } },
+  ) {
+    // Los tokens de antes no llevan `since`: cuentan desde que se emitieron.
+    const { email, iat, since = iat } = request.user;
+    return this.authService.refresh(email, since);
   }
 
   /** Anula todos los tokens emitidos al usuario (cierra la sesión en todos los dispositivos). */

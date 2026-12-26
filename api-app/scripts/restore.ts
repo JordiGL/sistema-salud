@@ -10,6 +10,29 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient, Prisma } from '../src/generated/prisma/client.js';
 import { decryptBackup } from './backup-files.js';
 
+// Las filas tal cual salen de la base (backup.ts), con las fechas en texto.
+type Row<T> = T & { [column: string]: unknown };
+interface Backup {
+  app: string;
+  version: number;
+  createdAt: string;
+  tables: {
+    users: Row<Prisma.UserCreateManyInput>[];
+    profiles: Row<Prisma.ProfileCreateManyInput>[];
+    profileMembers: Row<Prisma.ProfileMemberCreateManyInput>[];
+    profileAlerts: Row<Prisma.ProfileAlertCreateManyInput>[];
+    userModules: Row<Prisma.UserModuleCreateManyInput>[];
+    healthMetrics: Row<Prisma.HealthMetricCreateManyInput>[];
+    healthEvents: Row<Prisma.HealthEventCreateManyInput>[];
+    settings: Row<Prisma.SettingCreateManyInput>[];
+    pushSubscriptions: Row<Prisma.PushSubscriptionCreateManyInput>[];
+    // Las copias anteriores a las huellas y a las bases no las tienen.
+    passkeys?: Row<Prisma.PasskeyCreateManyInput>[];
+    devices?: Row<Prisma.DeviceCreateManyInput>[];
+    customMeasures?: Row<Prisma.CustomMeasureCreateManyInput>[];
+  };
+}
+
 const [file, flag] = process.argv.slice(2);
 if (!file) {
   console.error(
@@ -29,7 +52,7 @@ try {
 const text = file.endsWith('.enc')
   ? decryptBackup(readFileSync(file), process.env.BACKUP_PASSWORD ?? '')
   : readFileSync(file, 'utf8');
-const backup = JSON.parse(text);
+const backup = JSON.parse(text) as Backup;
 if (backup.app !== 'vital.ai' || backup.version !== 2) {
   // Las copias de versión 1 son de antes de los perfiles: no encajan en las tablas actuales.
   console.error(
@@ -47,7 +70,6 @@ const {
   healthEvents,
   settings,
   pushSubscriptions,
-  // Las copias anteriores a las huellas y a las bases no las tienen.
   passkeys = [],
   devices = [],
   customMeasures = [],
@@ -55,7 +77,7 @@ const {
 
 console.log(`Copia del ${backup.createdAt}:`);
 for (const [table, rows] of Object.entries(backup.tables))
-  console.log(`  ${table}: ${(rows as unknown[]).length}`);
+  console.log(`  ${table}: ${rows.length}`);
 
 if (!confirm) {
   console.log(
@@ -83,23 +105,12 @@ const results = await prisma.$transaction([
   // Antes que las mediciones, que dicen de qué base vienen.
   prisma.device.createMany({
     // Una columna JSON vacía no se puede escribir como null: se omite.
-    data: devices.map(
-      ({
-        nearby,
-        band,
-        peripherals,
-        ...device
-      }: {
-        nearby: unknown;
-        band: unknown;
-        peripherals: unknown;
-      }) => ({
-        ...device,
-        ...(nearby ? { nearby } : {}),
-        ...(band ? { band } : {}),
-        ...(peripherals ? { peripherals } : {}),
-      }),
-    ),
+    data: devices.map(({ nearby, band, peripherals, ...device }) => ({
+      ...device,
+      ...(nearby ? { nearby } : {}),
+      ...(band ? { band } : {}),
+      ...(peripherals ? { peripherals } : {}),
+    })),
     skipDuplicates: true,
   }),
   // Antes que las mediciones, que llevan sus valores con la clave de la medida.
@@ -109,7 +120,7 @@ const results = await prisma.$transaction([
   }),
   prisma.healthMetric.createMany({
     // Una columna JSON vacía no se puede escribir como null: se omite.
-    data: healthMetrics.map(({ values, ...metric }: { values: unknown }) => ({
+    data: healthMetrics.map(({ values, ...metric }) => ({
       ...metric,
       ...(values ? { values } : {}),
     })),
@@ -117,14 +128,7 @@ const results = await prisma.$transaction([
   }),
   prisma.healthEvent.createMany({ data: healthEvents, skipDuplicates: true }),
   prisma.setting.createMany({
-    data: settings.map(
-      (s: {
-        profileId: string;
-        key: string;
-        value: Prisma.InputJsonValue;
-        updatedAt: string;
-      }) => s,
-    ),
+    data: settings,
     skipDuplicates: true,
   }),
   prisma.pushSubscription.createMany({

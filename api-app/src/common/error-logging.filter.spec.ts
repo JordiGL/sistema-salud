@@ -58,6 +58,20 @@ describe('ErrorLoggingFilter', () => {
     expect(line).not.toContain('130');
   });
 
+  it('de un error de validación de Prisma no registra los valores', () => {
+    const { host } = makeHost();
+    const error = new Error(
+      'Invalid `create()` invocation:\n{ data: { notes: "dato de salud" } }',
+    );
+    error.name = 'PrismaClientValidationError';
+    new ErrorLoggingFilter().catch(error, host);
+
+    const line = String(log.mock.calls[0][0]);
+    expect(line).not.toContain('dato de salud');
+    const { stack } = JSON.parse(line) as { stack: string };
+    expect(stack).toContain('error-logging.filter.spec');
+  });
+
   it('no registra los errores esperados (4xx)', () => {
     const { host } = makeHost();
     const filter = new ErrorLoggingFilter();

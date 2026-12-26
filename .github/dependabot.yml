@@ -17,6 +17,19 @@ updates:
     groups:
       menores:
         update-types: [minor, patch]
+  # La base de la Raspberry.
+  - package-ecosystem: pip
+    directory: /base-app
+    target-branch: dev
+    schedule: { interval: monthly }
+  # La app de Android.
+  - package-ecosystem: gradle
+    directory: /movil-app
+    target-branch: dev
+    schedule: { interval: monthly }
+    groups:
+      menores:
+        update-types: [minor, patch]
   - package-ecosystem: github-actions
     directory: /
     target-branch: dev

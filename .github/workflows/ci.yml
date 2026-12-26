@@ -66,7 +66,7 @@ jobs:
       - name: Tipos
         run: npx tsc --noEmit
       - name: Lint
-        run: npx eslint "{src,test}/**/*.ts"
+        run: npx eslint "{src,scripts}/**/*.ts"
       - name: Reglas de arquitectura
         run: npm run arch:check
       - name: Tests
@@ -147,6 +147,8 @@ jobs:
           fi
       - name: Datos ficticios
         run: npx tsx scripts/seed.ts
+      - name: Una copia de seguridad se recupera entera
+        run: npm run check:restore
 
   migrations:
     # Solo en main: avisa (falla) si hay migraciones de la base de datos sin aplicar.

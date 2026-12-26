@@ -5,6 +5,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import type { Request } from 'express';
+import { clientIp } from '../../common/client-ip.js';
 import { LoginRateLimiter } from '../../auth/business/login-rate-limiter.js';
 import { DevicesService, type Device } from '../business/devices.service.js';
 
@@ -23,7 +24,7 @@ export class DeviceAuthGuard implements CanActivate {
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<DeviceRequest>();
-    await this.limiter.hit(`device:${request.ip ?? '?'}`, DEVICE_LIMIT);
+    await this.limiter.hit(`device:${clientIp(request)}`, DEVICE_LIMIT);
 
     const [type, token] = request.headers.authorization?.split(' ') ?? [];
     if (type !== 'Bearer' || !token) throw new UnauthorizedException();

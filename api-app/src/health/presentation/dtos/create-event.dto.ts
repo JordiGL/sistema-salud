@@ -7,6 +7,7 @@ import {
   MaxLength,
   IsUUID,
 } from 'class-validator';
+import { NoNullChar } from '../../../common/no-null-char.js';
 import { OPTION_VALUE } from '../../business/metric-options.js';
 
 export class CreateEventDto {
@@ -22,6 +23,7 @@ export class CreateEventDto {
   @IsOptional()
   @IsString()
   @MaxLength(2000)
+  @NoNullChar()
   notes?: string;
 
   /** Identificador generado en el dispositivo: reenviar el mismo registro no lo duplica. */

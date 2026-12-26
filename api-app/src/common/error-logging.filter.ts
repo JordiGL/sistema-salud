@@ -8,6 +8,26 @@ import { BaseExceptionFilter } from '@nestjs/core';
 import type { Request, Response } from 'express';
 
 /**
+ * Mensaje y pila de un error. El de validación de Prisma cita los valores de la consulta
+ * (mediciones, notas): de ese solo queda dónde ha pasado.
+ */
+function describe(error: Error) {
+  const frames = (error.stack ?? '')
+    .split('\n')
+    .filter((line) => /^\s+at /.test(line));
+  if (error.name === 'PrismaClientValidationError') {
+    return {
+      message: 'Consulta no válida (sin detalles: citan los datos)',
+      stack: frames.slice(0, 8).join('\n'),
+    };
+  }
+  return {
+    message: error.message,
+    stack: error.stack?.split('\n').slice(0, 8).join('\n'),
+  };
+}
+
+/**
  * Escribe un error inesperado como una línea JSON (fácil de buscar en los logs de Vercel).
  * Nunca incluye el cuerpo ni los parámetros de la petición: podrían llevar datos de salud.
  */
@@ -23,8 +43,7 @@ export function logServerError(exception: unknown, request?: Request) {
       // Sin la query (?...): solo la ruta.
       path: request?.path,
       error: error.name,
-      message: error.message,
-      stack: error.stack?.split('\n').slice(0, 8).join('\n'),
+      ...describe(error),
     }),
   );
 }

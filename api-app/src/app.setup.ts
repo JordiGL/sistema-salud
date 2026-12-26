@@ -14,6 +14,9 @@ export function configureApp(app: INestApplication): void {
     }),
   );
   const { httpAdapter } = app.get(HttpAdapterHost);
+  // No decir con qué está hecha.
+  const server = httpAdapter.getInstance<{ disable(setting: string): void }>();
+  server.disable('x-powered-by');
   // El filtro general va primero: Nest usa el más específico que encaje.
   app.useGlobalFilters(
     new ErrorLoggingFilter(httpAdapter),

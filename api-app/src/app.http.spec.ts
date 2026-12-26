@@ -149,6 +149,24 @@ describe('API por HTTP', () => {
     await api().post(M).set(auth()).send({ pulse: 'mucho' }).expect(400);
   });
 
+  it('un texto con un carácter nulo da 400: Postgres no lo admite', async () => {
+    const notes = 'hola\u0000';
+    await api().post(M).set(auth()).send({ pulse: 70, notes }).expect(400);
+    const accents = 'Mareo, más tarde\nmejor ✓';
+    const saved = await api()
+      .post(M)
+      .set(auth())
+      .send({ pulse: 70, notes: accents })
+      .expect(201);
+    const { id } = saved.body as { id: string };
+    await api().delete(`${M}/${id}`).set(auth()).expect(200);
+  });
+
+  it('no dice con qué está hecha', async () => {
+    const res = await api().get('/profiles');
+    expect(res.headers).not.toHaveProperty('x-powered-by');
+  });
+
   it('rechaza campos desconocidos y datos mal formados con 400, no con 500', async () => {
     const post = (body: object) => api().post(M).set(auth()).send(body);
     await post({ pulse: 70, id: 'mio' }).expect(400);

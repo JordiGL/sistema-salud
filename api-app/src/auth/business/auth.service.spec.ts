@@ -38,7 +38,8 @@ describe('AuthService', () => {
   });
 
   it('devuelve un token con credenciales correctas', async () => {
-    await expect(service.signIn(email, password)).resolves.toEqual({
+    const now = new Date('2026-12-26T10:00:00Z');
+    await expect(service.signIn(email, password, now)).resolves.toEqual({
       access_token: 'token-firmado',
     });
     expect(findUnique).toHaveBeenCalledWith(email);
@@ -46,6 +47,7 @@ describe('AuthService', () => {
       sub: 'u1',
       email,
       ver: 0,
+      since: +now / 1000,
     });
   });
 
@@ -64,15 +66,28 @@ describe('AuthService', () => {
     expect(signAsync).not.toHaveBeenCalled();
   });
 
-  it('renueva el token si el usuario sigue existiendo', async () => {
-    await expect(service.refresh(email)).resolves.toEqual({
+  it('renueva el token sin olvidar cuándo se entró', async () => {
+    const since = Date.now() / 1000 - 86_400;
+    await expect(service.refresh(email, since)).resolves.toEqual({
       access_token: 'token-firmado',
     });
     expect(signAsync).toHaveBeenCalledWith({
       sub: 'u1',
       email,
       ver: 0,
+      since: Math.floor(since),
     });
+  });
+
+  it('a los 90 días de entrar ya no se renueva', async () => {
+    const now = new Date('2026-12-26T10:00:00Z');
+    const daysAgo = (days: number) => +now / 1000 - days * 86_400;
+    await expect(
+      service.refresh(email, daysAgo(89), now),
+    ).resolves.toBeDefined();
+    await expect(
+      service.refresh(email, daysAgo(91), now),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
   });
 
   it('guarda la fecha del último acceso', async () => {
@@ -89,9 +104,9 @@ describe('AuthService', () => {
     await expect(service.signIn(email, password)).rejects.toThrow(
       'Credenciales incorrectas',
     );
-    await expect(service.refresh(email)).rejects.toBeInstanceOf(
-      UnauthorizedException,
-    );
+    await expect(
+      service.refresh(email, Date.now() / 1000),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
   });
 
   it('una contraseña temporal caducada no deja entrar, y lo dice', async () => {
@@ -144,8 +159,8 @@ describe('AuthService', () => {
 
   it('no renueva el token de un usuario que ya no existe', async () => {
     findUnique.mockResolvedValue(null);
-    await expect(service.refresh(email)).rejects.toBeInstanceOf(
-      UnauthorizedException,
-    );
+    await expect(
+      service.refresh(email, Date.now() / 1000),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
   });
 });

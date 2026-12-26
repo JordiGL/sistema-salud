@@ -12,6 +12,7 @@ import {
   IsUUID,
 } from 'class-validator';
 
+import { NoNullChar } from '../../../common/no-null-char.js';
 import {
   OPTION_VALUE,
   SESSION_SOURCES,
@@ -40,6 +41,7 @@ export class CreateMetricDto {
   @IsOptional()
   @IsString()
   @MaxLength(2000)
+  @NoNullChar()
   notes?: string;
 
   @IsOptional()

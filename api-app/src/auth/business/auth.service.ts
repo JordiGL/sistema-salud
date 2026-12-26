@@ -19,6 +19,12 @@ const DUMMY_HASH =
 /** Mensaje del 401 cuando la contraseña es la temporal y ya ha caducado. */
 export const TEMP_PASSWORD_EXPIRED = 'TEMP_PASSWORD_EXPIRED';
 
+/**
+ * Una sesión que se usa se renueva sola, pero no para siempre: pasados estos días desde que se
+ * entró (con contraseña o huella) hay que volver a entrar.
+ */
+const MAX_SESSION_DAYS = 90;
+
 interface SessionUser {
   id: string;
   email: string;
@@ -68,19 +74,28 @@ export class AuthService {
     now = new Date(),
   ): Promise<{ access_token: string }> {
     await this.users.update(user.id, { lastLoginAt: now });
-    return this.issueToken(user);
+    return this.issueToken(user, now);
   }
 
   /**
    * Renueva la sesión: con un token todavía válido se emite otro con la caducidad
    * completa. Se comprueba que el usuario siga existiendo y activo.
+   * `since` es cuándo se entró, en segundos.
    */
-  async refresh(email: string): Promise<{ access_token: string }> {
+  async refresh(
+    email: string,
+    since: number,
+    now = new Date(),
+  ): Promise<{ access_token: string }> {
+    const start = new Date(since * 1000);
+    if (+now - +start > MAX_SESSION_DAYS * 86_400_000) {
+      throw new UnauthorizedException('Sesión demasiado antigua');
+    }
     const user = await this.users.findByEmail(email);
     if (!user || user.disabledAt) {
       throw new UnauthorizedException('Credenciales incorrectas');
     }
-    return this.issueToken(user);
+    return this.issueToken(user, start);
   }
 
   /**
@@ -157,11 +172,13 @@ export class AuthService {
 
   private async issueToken(
     user: Pick<SessionUser, 'id' | 'email' | 'sessionVersion'>,
+    since = new Date(),
   ): Promise<{ access_token: string }> {
     const payload = {
       sub: user.id,
       email: user.email,
       ver: user.sessionVersion,
+      since: Math.floor(+since / 1000),
     };
     return { access_token: await this.jwtService.signAsync(payload) };
   }

@@ -9,7 +9,11 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../src/generated/prisma/client.js';
 import { backupName, backupsToDelete, encryptBackup } from './backup-files.js';
 
-process.loadEnvFile();
+try {
+  process.loadEnvFile();
+} catch {
+  // Sin .env (CI): las variables vienen del entorno.
+}
 const dir = process.env.BACKUP_DIR?.trim();
 const password = process.env.BACKUP_PASSWORD ?? '';
 if (dir && password.length < 12) {
