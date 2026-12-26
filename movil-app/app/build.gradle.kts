@@ -61,5 +61,5 @@ tasks.withType<Test>().configureEach {
 dependencies {
     testImplementation("junit:junit:4.13.2")
     // En los tests, el org.json de Android está vacío.
-    testImplementation("org.json:json:20240303")
+    testImplementation("org.json:json:20261213")
 }
