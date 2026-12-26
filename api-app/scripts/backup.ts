@@ -61,7 +61,6 @@ for (const [name, table] of Object.entries(TABLES)) {
     `SELECT * FROM "${table}"`,
   );
 }
-await prisma.$disconnect();
 
 const backup = {
   app: 'vital.ai',
@@ -81,6 +80,7 @@ if (dir) {
   console.log(
     `${backup.createdAt} Copia cifrada guardada en ${file} (borradas ${old.length} antiguas)`,
   );
+  await recordDate();
 } else {
   mkdirSync('backups', { recursive: true });
   const file = `backups/backup-${backup.createdAt.replace(/[:.]/g, '-')}.json`;
@@ -89,3 +89,21 @@ if (dir) {
 }
 for (const [table, rows] of Object.entries(backup.tables))
   console.log(`  ${table}: ${rows.length}`);
+await prisma.$disconnect();
+
+/** Apunta la fecha: Vitalai avisa si pasan días sin copia. La copia vale aunque esto falle. */
+async function recordDate() {
+  // La tabla puede faltar todavía: se copia justo antes de migrar.
+  if (!existing.has('backup_state')) return;
+  try {
+    await prisma.backupState.upsert({
+      where: { id: 'last' },
+      create: { id: 'last', lastAt: now },
+      update: { lastAt: now },
+    });
+  } catch (error) {
+    console.error(
+      `La copia está hecha, pero no se ha podido apuntar su fecha: ${String(error)}`,
+    );
+  }
+}

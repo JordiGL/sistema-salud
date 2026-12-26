@@ -7,6 +7,7 @@ import { KeyRound } from 'lucide-react';
 import { meApi, type Me } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { AdminAccounts } from './AdminAccounts';
+import { BackupCard } from './BackupCard';
 import { SettingsCard, SettingsColumn, SettingsGrid } from '@/components/settings/settings-card';
 import { PasskeySettings } from './PasskeySettings';
 import { defineAbility } from '@/lib/permissions/abilities';
@@ -20,6 +21,8 @@ export function AccountSettings() {
   useEffect(() => {
     meApi.get().then(setMe).catch(() => setMe(null));
   }, []);
+
+  const isAdmin = me !== null && defineAbility(me, null).can('read', 'Account');
 
   return (
     <SettingsGrid>
@@ -35,8 +38,9 @@ export function AccountSettings() {
           }
         />
         {me && <PasskeySettings userId={me.id} />}
+        {isAdmin && <BackupCard />}
       </SettingsColumn>
-      {me && defineAbility(me, null).can('read', 'Account') && (
+      {isAdmin && (
         <SettingsColumn>
           <AdminAccounts myId={me.id} />
         </SettingsColumn>

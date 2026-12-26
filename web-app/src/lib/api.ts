@@ -339,7 +339,14 @@ export interface Account {
   passkeys: number;
 }
 
+/** Última copia de seguridad; `late` si hace demasiado o no hay ninguna apuntada. */
+export interface BackupStatus {
+  lastAt: string | null;
+  late: boolean;
+}
+
 export const adminApi = {
+  backup: () => httpClient<BackupStatus>("/admin/backup", { cache: "no-store" }),
   list: () => httpClient<Account[]>("/admin/users", { cache: "no-store" }),
   create: (email: string, name: string) =>
     httpClient<{ account: Account; temporaryPassword: string }>("/admin/users", {

@@ -22,6 +22,8 @@ import { PushSubscriptionRepository } from './notifications/persistence/push-sub
 import { memoryPushSubscriptionRepository } from './notifications/persistence/memory-push-subscription.repository.js';
 import { DeviceRepository } from './devices/persistence/device.repository.js';
 import { memoryDeviceRepository } from './devices/persistence/memory-device.repository.js';
+import { BackupStateRepository } from './admin/persistence/backup-state.repository.js';
+import { memoryBackupStateRepository } from './admin/persistence/memory-backup-state.repository.js';
 import { LoginRateLimiter } from './auth/business/login-rate-limiter.js';
 import { PasskeyRepository } from './auth/persistence/passkey.repository.js';
 import { memoryPasskeyRepository } from './auth/persistence/memory-passkey.repository.js';
@@ -82,6 +84,8 @@ describe('permisos por ruta', () => {
       .useValue(settings)
       .overrideProvider(DeviceRepository)
       .useValue(memoryDeviceRepository())
+      .overrideProvider(BackupStateRepository)
+      .useValue(memoryBackupStateRepository())
       .overrideProvider(PushSubscriptionRepository)
       .useValue(memoryPushSubscriptionRepository())
       .compile();
@@ -329,6 +333,7 @@ describe('permisos por ruta', () => {
 
   const ADMIN_ROUTES: Route[] = [
     ['ver cuentas', 'get', () => '/admin/users'],
+    ['ver la última copia', 'get', () => '/admin/backup'],
     ['crear cuenta', 'post', () => '/admin/users', { email: 'no-es-correo' }],
     [
       'restablecer contraseña',

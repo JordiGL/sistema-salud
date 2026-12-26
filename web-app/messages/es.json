@@ -706,6 +706,12 @@
     "pageText": "Al cambiarla se cierran tus otras sesiones; en este dispositivo sigues dentro.",
     "back": "Volver"
   },
+  "Backup": {
+    "title": "Copia de seguridad",
+    "last": "Última: {date}",
+    "none": "Aún no hay ninguna copia apuntada.",
+    "late": "Hace más de 3 días. Enciende el ordenador que las hace."
+  },
   "Admin": {
     "title": "Cuentas",
     "hint": "Quién puede entrar en la app. Desde aquí no se ven los datos de salud de nadie.",

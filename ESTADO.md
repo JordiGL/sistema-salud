@@ -2,7 +2,7 @@
 
 Revisión completa del 26 de diciembre de 2026, sobre el commit `fd27f51`. Ese mismo día se corrigió casi todo lo encontrado: el punto 3 dice qué queda y el 4, qué se corrigió.
 
-**En resumen:** todo funciona y pasa sus pruebas. Quedan ajustes de GitHub, que las copias no dependan de un ordenador encendido y detalles.
+**En resumen:** todo funciona y pasa sus pruebas. Solo quedan detalles.
 
 > El repositorio es público. Los fallos de seguridad que alguien de fuera podría aprovechar no se escriben aquí hasta que están corregidos.
 
@@ -43,7 +43,7 @@ Dispositivos Bluetooth
 | Permisos entre perfiles | ✅ Todas las rutas de perfiles y cuentas piden permiso y cada consulta filtra por perfil |
 | Migraciones en la base de datos real | ✅ Todas aplicadas (lo comprueba la CI) |
 | **Recuperar una copia de seguridad** | ✅ Copia y restauración en dos bases de prueba: contenido idéntico en las 12 tablas. Ahora se comprueba sola en la CI |
-| Copia automática | ✅ La última, el 25 de diciembre (ver D1) |
+| Copia automática | ✅ La última, el 25 de diciembre. La hace un ordenador: en diciembre faltan los días 5, 6, 7, 16 y 17, que estaba apagado |
 | Código repetido | ✅ 1,3 %. Casi todo son reglas que la web y la API comparten a propósito, con una prueba que avisa si se separan |
 
 La recuperación se ha probado con datos inventados, no con una de tus copias.
@@ -52,15 +52,7 @@ La recuperación se ha probado con datos inventados, no con una de tus copias.
 
 Gravedad: 🟡 cuando toque · ⚪ detalle.
 
-**S1 🟡 GitHub no protege `main`.** Se puede reescribir o borrar por error, y de ahí se actualizan la web, la API y la Raspberry.
-Solución: en GitHub → Settings → Branches, impedir el *force push* y el borrado. Y comprobar que la cuenta tiene la verificación en dos pasos.
-
-**S2 🟡 Los avisos de seguridad de dependencias no crean su corrección.** Solución: activar *Dependabot security updates* en GitHub → Settings → Advanced Security.
-
-**D1 🟡 La copia de seguridad depende de un ordenador.** Si está apagado, no hay copia: en diciembre faltan los días 5, 6, 7, 16 y 17. El fallo solo se avisa si la copia llega a empezar.
-Solución: que Vitalai avise si hace más de 3 días de la última copia, o hacerla desde un sitio siempre encendido.
-
-**C1 🟡 Hay tres actualizaciones esperando en GitHub:** [#15](https://github.com/JordiGL/sistema-salud/pull/15) y [#16](https://github.com/JordiGL/sistema-salud/pull/16) son menores; [#12](https://github.com/JordiGL/sistema-salud/pull/12) es TypeScript 6 en la web. Prisma 8, TypeScript 7 y ESLint 10 pueden esperar.
+**C1 🟡 Hay actualizaciones de Dependabot esperando en GitHub.** Las menores son [#15](https://github.com/JordiGL/sistema-salud/pull/15) (web) y [#17](https://github.com/JordiGL/sistema-salud/pull/17) (API); el resto, de una en una. La de la Raspberry (`bleak`) hay que probarla en la de casa. Prisma 8, TypeScript 7 y ESLint 10 pueden esperar.
 
 **D2 ⚪ La columna `band` de las bases ya no se usa** ([schema.prisma:204](api-app/prisma/schema.prisma#L204)). Se borra en dos pasos: primero se publica el código que no la pide y después se aplica la migración.
 
@@ -78,6 +70,7 @@ El 26 de diciembre de 2026.
 |---|---|
 | **La web se recargaba sola y se perdía lo escrito** al cerrar una ventana mientras llegaban datos nuevos | Las medidas se aplican sin pedir la página otra vez, y cerrar una ventana ya no afecta a Next.js ([close-on-back.ts](web-app/src/lib/close-on-back.ts)). Con una prueba de principio a fin |
 | **Un pulsioxímetro que se deja puesto llenaría el historial** | Se guarda uno cada «Guardar en el historial cada», el mismo ajuste del pulso, o antes si el oxígeno baja 3 puntos. En la Raspberry y en el móvil |
+| Con el ordenador de las copias apagado, nadie se enteraba de que faltaban | A los 3 días sin copia llega una notificación a los administradores, y la fecha de la última se ve en Ajustes → Cuenta |
 | Dos tablas sin *Row Level Security*, que las demás sí tenían | Migración `20261226100000_rls_remaining_tables` y una prueba que lo exige en todas |
 | El límite de peticiones de las bases era común a todas | Cuenta por la dirección de cada casa ([client-ip.ts](api-app/src/common/client-ip.ts)) |
 | Cambiar la contraseña no tenía límite de intentos | 5 por minuto |
@@ -88,6 +81,8 @@ El 26 de diciembre de 2026.
 | No se comprobaba que una copia se recupera | `npm run check:restore`, también en la CI |
 | La prueba de permisos usaba una lista escrita a mano | La saca de la propia aplicación |
 | Dependabot no miraba la Raspberry ni Android | Los mira cada mes |
+| `main` se podía borrar o reescribir por error | GitHub lo impide (regla «Proteger main») |
+| Las alertas de vulnerabilidades de GitHub estaban apagadas | Activadas, y Dependabot propone la corrección |
 | Los comandos de `api-app/scripts` no pasaban el control de estilo | Corregidos, y la CI los revisa |
 | README, PRIVACIDAD, MEJORAS-25 y el README de la base no decían la verdad en varios puntos | Corregidos |
 
@@ -111,8 +106,8 @@ La banda de pulso sí está probada, en la Raspberry y en el móvil, también un
 
 | Cada cuánto | Qué |
 |---|---|
-| **Cada semana** | Mirar que haya copias recientes en la carpeta de Google Drive |
-| **Cada mes** | Aceptar las actualizaciones menores de Dependabot si la CI está en verde. Actualizar la Raspberry si la web lo ofrece |
+| **Si avisa de que falta la copia** | Encender el ordenador que las hace: la copia empieza sola al iniciar sesión |
+| **Cada mes** | Mirar que las copias lleguen a Google Drive: Vitalai sabe que se han hecho, no que se hayan subido. Aceptar las actualizaciones menores de Dependabot si la CI está en verde. Actualizar la Raspberry si la web lo ofrece |
 | **Cada 3 meses** | Descifrar la última copia sin restaurarla: `npm run restore -- "<archivo>"`, **sin** `--confirm`. Enseña cuántos datos hay y no cambia nada |
 | **Cada 6 meses** | Mirar los avisos de Supabase (Advisors) y GitHub (Security). Actualizar el sistema de la Raspberry: `sudo apt update && sudo apt upgrade` |
 | **Cada año** | Comprobar que el dominio se renueva. Revisar este documento |
@@ -121,4 +116,4 @@ La banda de pulso sí está probada, en la Raspberry y en el móvil, también un
 
 - La contraseña de las copias (`BACKUP_PASSWORD`). Sin ella no sirve ninguna.
 - La clave de firma de Android y su contraseña. Sin ellas no se puede actualizar la app instalada: habría que desinstalarla y emparejar de nuevo.
-- El acceso a GitHub, Vercel, Supabase y el dominio.
+- El acceso a GitHub, Vercel, Supabase y el dominio, con verificación en dos pasos. De GitHub se actualizan la web, la API y la Raspberry.

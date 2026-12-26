@@ -339,6 +339,9 @@ createServer(async (req, res) => {
   if (req.method === 'GET' && pathname === '/me') {
     return json(res, 200, { id: 'test', email: USER.email, name: null, isAdmin: true, mustChangePassword: false, modules: ALL_MODULES });
   }
+  if (req.method === 'GET' && pathname === '/admin/backup') {
+    return json(res, 200, { lastAt: new Date(Date.now() - 5 * 86_400_000).toISOString(), late: true });
+  }
   if (req.method === 'GET' && pathname === '/admin/users') return json(res, 200, accounts);
   if (req.method === 'POST' && pathname === '/admin/users') {
     const { email, name } = await readBody(req);

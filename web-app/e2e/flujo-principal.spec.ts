@@ -325,6 +325,7 @@ test('la administradora crea una cuenta y ve su contraseña temporal una sola ve
   await page.getByRole('button', { name: 'Ajustes' }).click();
   await page.getByRole('tab', { name: 'Cuenta' }).click();
 
+  await expect(page.getByText('Hace más de 3 días. Enciende el ordenador que las hace.')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Cambiar contraseña' })).toHaveAttribute('href', '/es/cambiar-contrasena');
   // «Volver» de la página de contraseña vuelve a Ajustes → Cuenta, no a Registros.
   await page.getByRole('link', { name: 'Cambiar contraseña' }).click();

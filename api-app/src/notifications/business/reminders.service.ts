@@ -2,13 +2,16 @@ import { Injectable, Logger } from '@nestjs/common';
 import { HealthRepository } from '../../health/persistence/health.repository.js';
 import { SettingsRepository } from '../../settings/persistence/settings.repository.js';
 import { DeviceRepository } from '../../devices/persistence/device.repository.js';
+import { BackupService } from '../../admin/business/backup.service.js';
 import { NotificationsService } from './notifications.service.js';
 import {
+  buildBackupMessage,
   buildOfflineMessage,
   buildReminderMessage,
 } from './notification-message.js';
 import {
   DEFAULT_REMINDER,
+  isDaytime,
   isReminderDue,
   parseReminderConfig,
   type ReminderConfig,
@@ -34,6 +37,7 @@ export class RemindersService {
     private readonly health: HealthRepository,
     private readonly notifications: NotificationsService,
     private readonly devices: DeviceRepository,
+    private readonly backups: BackupService,
   ) {}
 
   async getConfig(profileId: string): Promise<ReminderConfig> {
@@ -83,7 +87,25 @@ export class RemindersService {
       }
     }
     await this.notifyOfflineDevices(now);
+    await this.notifyLateBackup(now);
     return { sent };
+  }
+
+  /** Demasiados días sin copia de seguridad: a los administradores, y no de noche. */
+  private async notifyLateBackup(now: Date) {
+    if (!isDaytime(now)) return;
+    try {
+      const days = await this.backups.daysToWarn(now);
+      if (days === null) return;
+      const count = await this.notifications.sendToAdmins((locale) =>
+        buildBackupMessage(days, locale),
+      );
+      this.logger.log(
+        `${days} días sin copia: avisado a ${count} dispositivo(s).`,
+      );
+    } catch (error) {
+      this.logger.error(`Aviso de la copia de seguridad: ${String(error)}`);
+    }
   }
 
   /**

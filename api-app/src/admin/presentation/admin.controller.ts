@@ -15,6 +15,7 @@ import { IsBoolean, IsOptional, IsString, MaxLength } from 'class-validator';
 import { AuthGuard } from '../../auth/auth.guard.js';
 import { AbilityGuard, CheckAbility } from '../../permissions/ability.guard.js';
 import { AccountsService } from '../business/accounts.service.js';
+import { BackupService } from '../business/backup.service.js';
 
 class CreateAccountDto {
   @IsString()
@@ -86,5 +87,18 @@ export class AdminController {
     @Body() body: ModuleDto,
   ) {
     return this.accounts.setModule(id, module, body.enabled);
+  }
+}
+
+/** Fecha de la última copia de seguridad: solo administradores. */
+@Controller('admin/backup')
+@UseGuards(AuthGuard, AbilityGuard)
+export class AdminBackupController {
+  constructor(private readonly backups: BackupService) {}
+
+  @CheckAbility('read', 'Account')
+  @Get()
+  status() {
+    return this.backups.status();
   }
 }

@@ -280,3 +280,13 @@ model CustomMeasure {
   @@index([profileId])
   @@map("custom_measures")
 }
+
+/// Cuándo se hizo la última copia de seguridad (una sola fila). La apunta scripts/backup.ts.
+model BackupState {
+  id       String    @id @default("last")
+  lastAt   DateTime
+  /// Último aviso de que faltan copias.
+  warnedAt DateTime?
+
+  @@map("backup_state")
+}

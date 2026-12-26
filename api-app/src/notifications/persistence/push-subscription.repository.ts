@@ -51,6 +51,13 @@ export class PushSubscriptionRepository {
     }));
   }
 
+  /** Dispositivos de los administradores activos. */
+  findForAdmins(): Promise<PushSubscription[]> {
+    return this.prisma.pushSubscription.findMany({
+      where: { user: { isAdmin: true, disabledAt: null } },
+    });
+  }
+
   /** A cuántos perfiles tiene acceso la cuenta. */
   countProfiles(userId: string): Promise<number> {
     return this.prisma.profileMember.count({ where: { userId } });

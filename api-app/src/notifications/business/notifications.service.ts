@@ -205,12 +205,8 @@ export class NotificationsService {
       this.repository.findForProfile(profileId, kind),
       this.profiles.getName(profileId),
     ]);
-    return this.sendEach(
-      targets.map((target) => ({
-        ...target,
-        profile: this.label(profileId, name, target.profileCount),
-      })),
-      build,
+    return this.sendEach(targets, (locale, target) =>
+      build(locale, this.label(profileId, name, target.profileCount)),
     );
   }
 
@@ -227,26 +223,30 @@ export class NotificationsService {
       this.repository.countProfiles(userId),
     ]);
     const profile = this.label(profileId, name, count);
-    return this.sendEach(
-      devices.map((device) => ({ ...device, profile })),
-      build,
-    );
+    return this.sendEach(devices, (locale) => build(locale, profile));
   }
 
-  private async sendEach(
-    subscriptions: {
+  /** Envía un mensaje sobre la app (de ningún perfil) a los administradores. Devuelve a cuántos. */
+  async sendToAdmins(
+    build: (locale: NotificationLocale) => PushPayload,
+  ): Promise<number> {
+    if (!this.ensureConfigured()) return 0;
+    return this.sendEach(await this.repository.findForAdmins(), build);
+  }
+
+  private async sendEach<
+    T extends {
       endpoint: string;
       p256dh: string;
       auth: string;
       locale: string;
-      profile: ProfileLabel;
-    }[],
-    build: (locale: NotificationLocale, profile: ProfileLabel) => PushPayload,
+    },
+  >(
+    subscriptions: T[],
+    build: (locale: NotificationLocale, subscription: T) => PushPayload,
   ): Promise<number> {
     const results = await Promise.allSettled(
-      subscriptions.map((s) =>
-        this.send(s, build(toLocale(s.locale), s.profile)),
-      ),
+      subscriptions.map((s) => this.send(s, build(toLocale(s.locale), s))),
     );
     return results.filter((r) => r.status === 'fulfilled').length;
   }

@@ -65,8 +65,13 @@ const EXTRA = `
     SELECT "profileId", "userId", true FROM profile_members LIMIT 1;
   INSERT INTO user_modules ("userId", module) SELECT id, 'report' FROM "User" LIMIT 1;`;
 
-/** No van en la copia a propósito: caducan en minutos. */
-const EPHEMERAL = ['_prisma_migrations', 'login_attempts', 'device_pairings'];
+/** No van en la copia a propósito: caducan en minutos, o hablan de la propia copia. */
+const EPHEMERAL = [
+  '_prisma_migrations',
+  'login_attempts',
+  'device_pairings',
+  'backup_state',
+];
 
 /** Tabla → sus filas, en un orden fijo. */
 const contents = (database: string) =>
@@ -102,6 +107,13 @@ try {
   await withClient(urlOf(SOURCE), (client) => client.query(EXTRA));
 
   run(SOURCE, tsx, 'scripts/backup.ts');
+  const recorded = await withClient(urlOf(SOURCE), (client) =>
+    client.query('SELECT "lastAt" FROM backup_state'),
+  );
+  if (recorded.rowCount !== 1) {
+    failed = true;
+    console.error('La copia no ha apuntado su fecha.');
+  }
   const [file] = readdirSync(folder);
   run(TARGET, tsx, 'scripts/restore.ts', join(folder, file), '--confirm');
 

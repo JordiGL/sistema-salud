@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AdminModule } from '../admin/admin.module.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { SettingsModule } from '../settings/settings.module.js';
 import { ProfilesModule } from '../profiles/profiles.module.js';
@@ -13,7 +14,7 @@ import { HealthRepository } from '../health/persistence/health.repository.js';
 import { PushSubscriptionRepository } from './persistence/push-subscription.repository.js';
 
 @Module({
-  imports: [AuthModule, SettingsModule, ProfilesModule],
+  imports: [AdminModule, AuthModule, SettingsModule, ProfilesModule],
   controllers: [NotificationsController, ProfileReminderController],
   providers: [
     NotificationsService,

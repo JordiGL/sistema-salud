@@ -184,6 +184,35 @@ export function buildOfflineMessage(
   };
 }
 
+const BACKUP: Record<
+  NotificationLocale,
+  { title: string; body: (days: number) => string }
+> = {
+  es: {
+    title: 'Copia de seguridad',
+    body: (days) =>
+      `Hace ${days} días de la última. Enciende el ordenador que las hace.`,
+  },
+  ca: {
+    title: 'Còpia de seguretat',
+    body: (days) =>
+      `Fa ${days} dies de l'última. Engega l'ordinador que les fa.`,
+  },
+};
+
+/** Demasiados días sin copia (solo para administradores). Abre Ajustes → Cuenta. */
+export function buildBackupMessage(
+  days: number,
+  locale: NotificationLocale,
+): PushPayload {
+  return {
+    title: `${BACKUP[locale].title} · Vitalai`,
+    body: BACKUP[locale].body(days),
+    url: `/${locale}?seccion=ajustes&pestana=cuenta`,
+    tag: 'backup',
+  };
+}
+
 export function buildTestMessage(locale: NotificationLocale): PushPayload {
   return {
     title: TEXTS[locale].test,

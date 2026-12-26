@@ -706,6 +706,12 @@
     "pageText": "En canviar-la es tanquen les teves altres sessions; en aquest dispositiu continues dins.",
     "back": "Tornar"
   },
+  "Backup": {
+    "title": "Còpia de seguretat",
+    "last": "Última: {date}",
+    "none": "Encara no hi ha cap còpia apuntada.",
+    "late": "Fa més de 3 dies. Engega l'ordinador que les fa."
+  },
   "Admin": {
     "title": "Comptes",
     "hint": "Qui pot entrar a l'app. Des d'aquí no es veuen les dades de salut de ningú.",

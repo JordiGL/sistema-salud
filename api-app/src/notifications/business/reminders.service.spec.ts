@@ -3,7 +3,9 @@ import { RemindersService } from './reminders.service.js';
 import type { DeviceRepository } from '../../devices/persistence/device.repository.js';
 import type { SettingsRepository } from '../../settings/persistence/settings.repository.js';
 import type { HealthRepository } from '../../health/persistence/health.repository.js';
+import type { BackupService } from '../../admin/business/backup.service.js';
 import type { NotificationsService } from './notifications.service.js';
+import type { PushPayload } from './notification-message.js';
 
 describe('RemindersService', () => {
   const config = { enabled: true, everyDays: 1, hour: 20, minute: 0 };
@@ -18,6 +20,8 @@ describe('RemindersService', () => {
   let service: RemindersService;
 
   let findByProfile: ReturnType<typeof vi.fn>;
+  let sendToAdmins: ReturnType<typeof vi.fn>;
+  let daysToWarn: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     settings = {
@@ -34,11 +38,18 @@ describe('RemindersService', () => {
     sendToProfile = vi.fn().mockResolvedValue(3);
     findLastMetricDate = vi.fn().mockResolvedValue(null);
     findByProfile = vi.fn(() => Promise.resolve([]));
+    sendToAdmins = vi.fn().mockResolvedValue(1);
+    daysToWarn = vi.fn().mockResolvedValue(null);
     service = new RemindersService(
       settings as unknown as SettingsRepository,
       { findLastMetricDate } as unknown as HealthRepository,
-      { sendToUser, sendToProfile } as unknown as NotificationsService,
+      {
+        sendToUser,
+        sendToProfile,
+        sendToAdmins,
+      } as unknown as NotificationsService,
       { findByProfile } as unknown as DeviceRepository,
+      { daysToWarn } as unknown as BackupService,
     );
   });
 
@@ -76,6 +87,38 @@ describe('RemindersService', () => {
     ]);
     // Los perfiles se procesan en orden: falla el primero.
     findLastMetricDate.mockRejectedValueOnce(new Error('fallo'));
+    await expect(
+      service.run(new Date('2026-01-15T19:30:00Z')),
+    ).resolves.toEqual({ sent: 1 });
+  });
+
+  it('avisa a los administradores si faltan copias, y nunca de noche', async () => {
+    const day = new Date('2026-01-15T12:00:00Z');
+    await service.run(day);
+    expect(sendToAdmins).not.toHaveBeenCalled();
+
+    daysToWarn.mockResolvedValue(4);
+    // 02:30 en Madrid: ni siquiera se apunta como avisado.
+    daysToWarn.mockClear();
+    await service.run(new Date('2026-01-15T01:30:00Z'));
+    expect(daysToWarn).not.toHaveBeenCalled();
+
+    await service.run(day);
+    expect(sendToAdmins).toHaveBeenCalledTimes(1);
+    const build = sendToAdmins.mock.calls[0][0] as (
+      locale: 'es' | 'ca',
+    ) => PushPayload;
+    expect(build('es')).toEqual({
+      title: 'Copia de seguridad · Vitalai',
+      body: 'Hace 4 días de la última. Enciende el ordenador que las hace.',
+      url: '/es?seccion=ajustes&pestana=cuenta',
+      tag: 'backup',
+    });
+    expect(build('ca').body).toContain('Fa 4 dies');
+  });
+
+  it('si falla lo de las copias, los recordatorios se envían igual', async () => {
+    daysToWarn.mockRejectedValue(new Error('sin tabla'));
     await expect(
       service.run(new Date('2026-01-15T19:30:00Z')),
     ).resolves.toEqual({ sent: 1 });

@@ -195,7 +195,14 @@ npm run profile -- delete <id> --yes     # lo exporta y después lo borra con to
 2. Prueba a mano con `npm run backup` y comprueba que aparece el archivo `.json.enc`.
 3. Crea la tarea diaria: `powershell -ExecutionPolicy Bypass -File scripts\schedule-backup.ps1`.
 
-Se hace a las 20:00 (o en cuanto se encienda el equipo) y al iniciar sesión. Se conserva la última de cada día durante 30 días y, de antes, la última de cada mes. Si falla, muestra un aviso de Windows; el motivo queda en `api-app/backups/backup.log`. Para ver el aviso sin hacer ninguna copia: `powershell -ExecutionPolicy Bypass -File scripts\run-backup.ps1 -Command "exit 1"`. El aviso no cubre que la tarea no llegue a ejecutarse (equipo apagado): mira de vez en cuando la carpeta de Drive. Para recuperar una: `npm run restore -- "G:/Mi unidad/Copias Vital.ai/vitalai-....json.enc"` (y después con `--confirm`).
+Se hace a las 20:00 (o en cuanto se encienda el equipo) y al iniciar sesión. Se conserva la última de cada día durante 30 días y, de antes, la última de cada mes. Si falla, muestra un aviso de Windows; el motivo queda en `api-app/backups/backup.log`. Para ver el aviso sin hacer ninguna copia: `powershell -ExecutionPolicy Bypass -File scripts\run-backup.ps1 -Command "exit 1"`. Para recuperar una: `npm run restore -- "G:/Mi unidad/Copias Vital.ai/vitalai-....json.enc"` (y después con `--confirm`).
+
+**Si el equipo está apagado no hay copia ni aviso de Windows.** Por eso cada copia guardada en `BACKUP_DIR` apunta su fecha en la base de datos (tabla `backup_state`, solo la fecha):
+
+- Si pasan más de 3 días, llega una notificación a los dispositivos de los administradores que las tengan activadas, entre las 9 y las 22 h. Se repite cada 3 días hasta que haya otra. La envía el mismo programador que los [recordatorios](#recordatorios): sin él, no hay aviso.
+- La fecha se ve siempre en **Ajustes → Cuenta → Copia de seguridad** (solo administradores).
+
+Sobre las copias:
 
 - La copia incluye mediciones, eventos, umbrales, suscripciones de notificaciones y el usuario (con la contraseña cifrada). Guárdala en un sitio seguro, fuera del repositorio.
 - La restauración **solo añade** lo que falta; los registros que ya existen (mismo id) no se tocan. Para volver exactamente al estado de la copia, primero hay que vaciar las tablas.

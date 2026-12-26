@@ -68,6 +68,12 @@ function madrid(date: Date): { day: string; hour: number; minute: number } {
   };
 }
 
+/** De 9 a 22 en Madrid: para los avisos que pueden esperar a que no sea de noche. */
+export const isDaytime = (now: Date): boolean => {
+  const { hour } = madrid(now);
+  return hour >= 9 && hour < 22;
+};
+
 /** Días de calendario (en Madrid) entre dos fechas. */
 const daysBetween = (from: Date, to: Date): number =>
   Math.round(
