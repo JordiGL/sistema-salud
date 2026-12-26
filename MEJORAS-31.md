@@ -2,7 +2,7 @@
 
 Objetivo: que un móvil Android haga lo mismo que la Raspberry, también **fuera de casa**: leer el dispositivo de pulso todo el día con la pantalla apagada, vigilar el pulso y enviar las mediciones.
 
-**Estado (26 dic 2026):** fases 1 a 4 hechas y publicadas: la app **Vitalai Base** 0.4 se descarga desde vitalai.cat, está instalada y emparejada en un realme 8 (Android 13). Probada toda una noche con la pantalla apagada. Lo pendiente, en el punto 14.
+**Estado (26 dic 2026):** fases 1 a 4 hechas y publicadas: la app **Vitalai Base** 0.5 se descarga desde vitalai.cat. La 0.4 está instalada y emparejada en un realme 8 (Android 13), y probada toda una noche con la pantalla apagada. Lo pendiente, en el punto 14.
 
 ```
 Dispositivo (Bluetooth) ──► Vitalai Base (móvil) ──► API ──► perfil ──► web

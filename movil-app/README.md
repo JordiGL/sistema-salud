@@ -49,7 +49,7 @@ keyPassword=…
 
 1. Sube `versionCode` y `versionName` en `app/build.gradle.kts`.
 2. `./gradlew testDebugUnitTest assembleRelease`
-3. `cp app/build/outputs/apk/release/app-release.apk vitalai.apk` y `gh release create movil-v0.4 vitalai.apk --title "Móvil 0.4" --latest`
+3. `cp app/build/outputs/apk/release/app-release.apk vitalai.apk` y `gh release create movil-v0.5 vitalai.apk --title "Móvil 0.5" --latest`
 4. Pon la misma versión en `web-app/public/movil/version.json` y publica la web: la app avisa en un día.
 
 Quien tenga instalada la versión de desarrollo (firmada de otra forma) tiene que desinstalarla y volver a emparejar.

@@ -26,7 +26,7 @@ Dispositivos Bluetooth
 | Web, [vitalai.cat](https://vitalai.cat) | `web-app` | Next.js 16 | Sola, al subir a `main` |
 | API | `api-app` | NestJS 12, Prisma 7 | Sola, al subir a `main`. Las migraciones, a mano |
 | Base en la Raspberry | `base-app` | Python | Desde la web: Ajustes → Bases |
-| App Android «Vitalai Base» | `movil-app` | 0.4 | Release en GitHub; la app avisa |
+| App Android «Vitalai Base» | `movil-app` | 0.5 | Release en GitHub; la app avisa |
 
 ## 2. Qué se ha comprobado
 
