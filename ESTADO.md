@@ -52,11 +52,16 @@ La recuperación se ha probado con datos inventados, no con una de tus copias.
 
 Gravedad: 🟡 cuando toque · ⚪ detalle.
 
-**C1 ⚪ Tres versiones grandes que todavía no se pueden poner** (mirado el 26 de diciembre de 2026):
+**C1 ⚪ Pasar a Prisma 8.** Se puede, pero de momento no conviene (mirado el 26 de diciembre de 2026):
 
-- **TypeScript 7:** `typescript-eslint` solo admite hasta la 6.0.
-- **ESLint 10 en la web:** tres complementos que trae Next.js (`react`, `jsx-a11y` e `import`) no lo admiten.
-- **Prisma 8:** `@prisma/client` no tiene versión 8; habría que cambiar cómo se usa.
+- Salió el 22 de diciembre y es una reescritura: cambian las consultas (unas 450 en la API) y el sistema de migraciones.
+- Aún no tiene los códigos de error como `P2002`, que la API usa para responder 404, 400 o 409.
+- Prisma 7 recibe arreglos y parches de seguridad **hasta el 22 de junio de 2028**. Volver a mirarlo a lo largo de 2027.
+
+**C2 ⚪ Quitar dos apoyos cuando ya no hagan falta:**
+
+- **TypeScript 6**, que sigue instalado junto al 7 para las herramientas que aún lo necesitan (`typescript-eslint`, Next.js y Nest). Sobra cuando `typescript-eslint` admita el 7.
+- **`@eslint/compat` y los `overrides`** de [package.json](web-app/package.json) de la web. Sobran cuando `react`, `jsx-a11y` e `import` admitan ESLint 10.
 
 ## 4. Corregido
 
@@ -79,6 +84,7 @@ El 26 de diciembre de 2026.
 | Las guías de estilo no se habían comparado con el código | Se cumplen, salvo tres botones a todo el ancho, ya corregidos |
 | `api-app/vercel.json` usaba un formato antiguo (`builds`) | El actual: Vercel detecta NestJS. Probado antes en una rama |
 | La columna `band` de las bases ya no se usaba | Borrada (migración `20261226210000_drop_device_band`) |
+| TypeScript 7 y ESLint 10 no se podían poner | Puestos. Dan los mismos errores y avisos que antes, comprobado con archivos mal escritos a propósito |
 | No se comprobaba que una copia se recupera | `npm run check:restore`, también en la CI |
 | La prueba de permisos usaba una lista escrita a mano | La saca de la propia aplicación |
 | Dependabot no miraba la Raspberry ni Android | Los mira cada mes |
