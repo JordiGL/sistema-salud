@@ -2,7 +2,6 @@ import java.util.Properties
 
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
 }
 
 // La clave de firma y su contraseña no van al repositorio. Sin el archivo, la versión final sale sin firmar.
@@ -46,9 +45,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions {
-        jvmTarget = "17"
-    }
 }
 
 // Los mismos ejemplos que prueban la base: las dos tienen que vigilar igual.
@@ -61,5 +57,5 @@ tasks.withType<Test>().configureEach {
 dependencies {
     testImplementation("junit:junit:4.13.2")
     // En los tests, el org.json de Android está vacío.
-    testImplementation("org.json:json:20240303")
+    testImplementation("org.json:json:20261213")
 }

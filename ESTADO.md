@@ -52,7 +52,7 @@ La recuperación se ha probado con datos inventados, no con una de tus copias.
 
 Gravedad: 🟡 cuando toque · ⚪ detalle.
 
-**C1 🟡 Hay actualizaciones de Dependabot esperando en GitHub.** Las menores son [#15](https://github.com/JordiGL/sistema-salud/pull/15) (web) y [#17](https://github.com/JordiGL/sistema-salud/pull/17) (API); el resto, de una en una. La de la Raspberry (`bleak`) hay que probarla en la de casa. Prisma 8, TypeScript 7 y ESLint 10 pueden esperar.
+**C1 ⚪ Quedan tres saltos de versión grandes que pueden esperar:** Prisma 8, TypeScript 7 y, en la web, ESLint 10. El resto está al día.
 
 **D2 ⚪ La columna `band` de las bases ya no se usa** ([schema.prisma:204](api-app/prisma/schema.prisma#L204)). Se borra en dos pasos: primero se publica el código que no la pide y después se aplica la migración.
 

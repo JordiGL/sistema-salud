@@ -1,4 +1,4 @@
 plugins {
-    id("com.android.application") version "8.8.0" apply false
-    id("org.jetbrains.kotlin.android") version "2.0.0" apply false
+    // Incluye Kotlin: no hace falta su plugin.
+    id("com.android.application") version "9.5.3" apply false
 }
