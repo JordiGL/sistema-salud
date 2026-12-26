@@ -18,8 +18,8 @@ android {
         // Desde Android 12, buscar aparatos Bluetooth no pide permiso de ubicación.
         minSdk = 31
         targetSdk = 35
-        versionCode = 4
-        versionName = "0.4"
+        versionCode = 5
+        versionName = "0.5"
         // La dirección va dentro de la app: nunca llega en un enlace.
         buildConfigField("String", "API_URL", "\"https://sistema-salud-api-app.vercel.app\"")
         buildConfigField("String", "WEB_URL", "\"https://vitalai.cat\"")
