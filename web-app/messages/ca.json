@@ -696,6 +696,7 @@
     "mismatch": "Les contrasenyes noves no coincideixen.",
     "tooShort": "La contrasenya nova ha de tenir almenys 8 caràcters.",
     "wrong": "La contrasenya actual no és correcta.",
+    "tooMany": "Massa intents. Espera un minut.",
     "unchanged": "La contrasenya nova ha de ser diferent de l'actual.",
     "error": "No s'ha pogut canviar la contrasenya.",
     "requiredTitle": "Tria la teva contrasenya",
@@ -894,9 +895,9 @@
     "retry": "Repetir",
     "cancel": "Cancel·lar",
     "from": "Bluetooth · {name}",
-    "read": "Llegeix amb l'aparell",
+    "read": "Llegeix amb el dispositiu",
     "reading": "Llegint…",
-    "readFailed": "No s'ha pogut llegir. Encén l'aparell, fes una mesura i torna-ho a provar.",
+    "readFailed": "No s'ha pogut llegir. Encén el dispositiu, fes una mesura i torna-ho a provar.",
     "readDone": "Llegit de {name}"
   },
   "Devices": {
@@ -987,7 +988,7 @@
       "unknown": "Aquesta base encara no diu quina versió porta: es veurà quan s’actualitzi.",
       "upToDate": "Al dia",
       "newer": "Hi ha una versió nova ({version})",
-      "intro": "La base s’actualitza i es reinicia; si falla, torna a la versió anterior. Triga uns minuts i no llegeix aparells mentrestant.",
+      "intro": "La base s’actualitza i es reinicia; si falla, torna a la versió anterior. Triga uns minuts i no llegeix dispositius mentrestant.",
       "update": "Actualitzar",
       "restart": "Reiniciar",
       "restartOpen": "Reiniciar {name}",

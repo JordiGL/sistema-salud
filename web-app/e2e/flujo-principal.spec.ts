@@ -1110,7 +1110,7 @@ test('medidas nuevas: se activa la glucosa, se apunta y sale en su pantalla', as
   await expect(dialog.getByRole('switch', { name: 'Glucosa' })).not.toBeChecked();
 });
 
-test('glucosa y temperatura: «Leer con el aparato» rellena el campo con el valor del glucómetro', async ({ page }) => {
+test('glucosa y temperatura: «Leer con el dispositivo» rellena el campo con el valor del glucómetro', async ({ page }) => {
   // Glucómetro de mentira: una lectura de 100 mg/dL (0,001 kg/L) al activar las notificaciones.
   await page.addInitScript(() => {
     const reading = new Uint8Array([0x02, 1, 0, 0xea, 0x07, 12, 15, 9, 30, 0, 100, 0xb0, 0x11]);
@@ -1120,7 +1120,7 @@ test('glucosa y temperatura: «Leer con el aparato» rellena el campo con el val
     });
     const control = Object.assign(new EventTarget(), {
       async startNotifications() {},
-      // Al pedir la última lectura, el aparato la envía.
+      // Al pedir la última lectura, el dispositivo la envía.
       async writeValue() {
         setTimeout(() => measurement.dispatchEvent(new Event('characteristicvaluechanged')), 50);
       },
@@ -1152,7 +1152,7 @@ test('glucosa y temperatura: «Leer con el aparato» rellena el campo con el val
 
   await openNew(page);
   await page.getByRole('group', { name: /¿Qué quieres apuntar\?/ }).getByRole('button', { name: 'Glucosa' }).click();
-  await page.getByRole('button', { name: 'Leer con el aparato' }).click();
+  await page.getByRole('button', { name: 'Leer con el dispositivo' }).click();
   await expect(page.getByLabel(/^Glucosa/)).toHaveValue('100');
 
   // Se deja como estaba para las demás pruebas.
@@ -1161,6 +1161,43 @@ test('glucosa y temperatura: «Leer con el aparato» rellena el campo con el val
   await page.getByRole('listitem').filter({ hasText: 'Principal' }).getByRole('button', { name: 'Medidas' }).click();
   await dialog.getByRole('switch', { name: 'Glucosa' }).click();
   await expect(dialog.getByRole('switch', { name: 'Glucosa' })).not.toBeChecked();
+});
+
+test('activar una medida y escribir enseguida un registro: la página no se recarga ni borra lo escrito', async ({ page }) => {
+  await login(page);
+  await page.getByRole('button', { name: 'Ajustes' }).click();
+  await page.getByRole('tab', { name: 'Perfiles' }).click();
+  await page.getByRole('listitem').filter({ hasText: 'Principal' }).getByRole('button', { name: 'Medidas' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Medidas de Principal' });
+  await dialog.getByRole('button', { name: /^Otras medidas/ }).click();
+
+  // Los datos del servidor, lentos, y se apunta si la página se recarga entera.
+  await page.route((url) => url.searchParams.has('_rsc'), async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await route.continue().catch(() => undefined);
+  });
+  let reloads = 0;
+  page.on('request', (request) => {
+    if (request.isNavigationRequest()) reloads += 1;
+  });
+
+  await dialog.getByRole('switch', { name: 'Temperatura' }).click();
+  await dialog.getByRole('button', { name: 'Hecho' }).click();
+  await openNew(page);
+  await expect(page.getByRole('group', { name: /¿Qué quieres apuntar\?/ }).getByRole('button', { name: 'Temperatura' })).toBeVisible();
+  const notes = page.locator('textarea').first();
+  await notes.fill('Nota a medias');
+  await page.waitForTimeout(2500);
+  await expect(notes).toHaveValue('Nota a medias');
+  expect(reloads).toBe(0);
+
+  // Se deja como estaba para las demás pruebas.
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+  await page.getByRole('button', { name: 'Ajustes' }).click();
+  await page.getByRole('tab', { name: 'Perfiles' }).click();
+  await page.getByRole('listitem').filter({ hasText: 'Principal' }).getByRole('button', { name: 'Medidas' }).click();
+  await dialog.getByRole('switch', { name: 'Temperatura' }).click();
+  await expect(dialog.getByRole('switch', { name: 'Temperatura' })).not.toBeChecked();
 });
 
 test('medidas propias: se crea el colesterol, se apunta en Análisis y sale en el historial', async ({ page }) => {

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { MeasuresProvider } from '@/components/measures-provider';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import { renderWithIntl } from '@/test/render';
@@ -11,9 +12,8 @@ import { LabReview } from './LabReview';
 
 // Todos los datos de este archivo son inventados.
 
-const refresh = vi.fn();
 const push = vi.fn();
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh, push, replace: push }) }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push, replace: push }) }));
 
 const result = (code: string, name: string, value: number | null, unit: string, min: number | null, max: number | null): LabResult => ({
   section: '', sample: '', code, name, value, raw: value === null ? '-' : String(value), unit, range: { min, max }, flagged: false, doubts: [], line: `${name} (${code}) ${value ?? '-'} ${unit}`,
@@ -35,12 +35,15 @@ const rosa = profile('p1', 'Rosa');
 
 function open({ data = report, profiles = [rosa] }: { data?: LabReport; profiles?: Profile[] } = {}) {
   const props = { onClose: vi.fn(), onSaved: vi.fn(), onDirtyChange: vi.fn() };
+  const onMeasures = vi.fn();
   const view = renderWithIntl(
     <ProfileProvider profile={profiles[0]} profiles={profiles}>
-      <LabReview report={data} {...props} />
+      <MeasuresProvider measures={['pulse', 'ca125']} onChange={onMeasures}>
+        <LabReview report={data} {...props} />
+      </MeasuresProvider>
     </ProfileProvider>,
   );
-  return { ...view, ...props };
+  return { ...view, ...props, onMeasures };
 }
 const save = () => screen.getByRole('button', { name: /^Guardar/ }) as HTMLButtonElement;
 const box = (name: string) => screen.findByRole('checkbox', { name }) as Promise<HTMLInputElement>;
@@ -57,12 +60,11 @@ describe('LabReview', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
-    refresh.mockClear();
     push.mockClear();
   });
 
   it('marca lo que ya se lleva y deja sin marcar lo nuevo; guarda solo lo marcado', async () => {
-    const { user, onSaved } = open();
+    const { user, onSaved, onMeasures } = open();
     expect((await box('CA-125')).checked).toBe(true);
     expect((await box('Hemoglobina')).checked).toBe(false);
     // Sin marcar, solo el valor; el aviso de que está bajo, siempre.
@@ -85,7 +87,7 @@ describe('LabReview', () => {
       results: [{ key: 'ca125', value: 15 }, { value: 11.4, measure: expect.objectContaining({ name: 'Hemoglobina', warning: { min: 12, max: 18 } }) }],
     });
     // Hay una medida nueva: se piden otra vez las del perfil.
-    expect(refresh).toHaveBeenCalled();
+    await waitFor(() => expect(onMeasures).toHaveBeenCalledWith(['pulse', 'ca125']));
   });
 
   it('un valor imposible no deja guardar hasta corregirlo o quitarlo', async () => {

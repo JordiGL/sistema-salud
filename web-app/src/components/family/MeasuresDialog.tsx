@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { Activity, ChevronDown, Droplet, Droplets, Dumbbell, Flame, Heart, Loader2, Percent, Ruler, Scale, TestTube, Thermometer, Waves } from 'lucide-react';
 import { toast } from 'sonner';
@@ -10,6 +9,8 @@ import { ALL_MEASURES, type BuiltInMeasure, type ProfileMeasure } from '@/lib/me
 import { customMeasuresApi } from '@/lib/api';
 import { inLocale, type CustomMeasure } from '@/lib/custom-measures';
 import { useMeasureName } from '@/hooks/useMeasureName';
+import { useSetMeasures } from '@/components/measures-provider';
+import { useCurrentProfile } from '@/components/profiles/profile-context';
 import type { Profile } from '@/types/profile';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -42,7 +43,8 @@ export const ICONS: Record<BuiltInMeasure, typeof Heart> = {
 export function MeasuresDialog({ profile, onClose }: { profile: Profile | null; onClose: () => void }) {
   const t = useTranslations('Family');
   const locale = useLocale();
-  const router = useRouter();
+  const openProfileId = useCurrentProfile()?.id;
+  const setOpenMeasures = useSetMeasures();
   const builtInName = useMeasureName();
   // Las propias de ese perfil (puede no ser el que está abierto).
   const [own, setOwn] = useState<{ profileId: string; list: CustomMeasure[] } | null>(null);
@@ -87,9 +89,10 @@ export function MeasuresDialog({ profile, onClose }: { profile: Profile | null; 
     const previous = measures;
     setMeasures(next);
     try {
-      setMeasures(await measuresApi.update(profile.id, next));
+      const saved = await measuresApi.update(profile.id, next);
+      setMeasures(saved);
       // Para que la pantalla principal muestre ya solo estas.
-      router.refresh();
+      if (profile.id === openProfileId) setOpenMeasures(saved);
     } catch {
       setMeasures(previous);
       toast.error(t('error'));

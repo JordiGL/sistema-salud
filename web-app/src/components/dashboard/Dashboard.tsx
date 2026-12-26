@@ -100,7 +100,7 @@ interface DashboardProps {
 const AUTO_REFRESH_MS = 60_000;
 const AUTO_REFRESH_MIN_MS = 15_000;
 
-export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initialSection, userId, modules, measures, initialMetrics, initialEvents, initialOlderMetrics, initialThresholds }: DashboardProps) {
+export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initialSection, userId, modules, measures: initialMeasures, initialMetrics, initialEvents, initialOlderMetrics, initialThresholds }: DashboardProps) {
   // Antes de que ningún hijo llame a la API (sus efectos se ejecutan antes que los de aquí).
   setCurrentProfile(profile.id, userId);
   // El perfil aún no está en el contexto (se pone más abajo): se miran sus permisos aquí.
@@ -119,6 +119,7 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
 
   // --- ESTADO ---
   const [allMetrics, setMetrics] = useState<Metric[]>(initialMetrics);
+  const [measures, setMeasures] = useState(initialMeasures);
   // Las medidas desactivadas no se muestran (siguen guardadas).
   const metrics = useMemo(() => onlyMeasures(allMetrics, measures), [allMetrics, measures]);
   const [events, setEvents] = useState<HealthEvent[]>(initialEvents);
@@ -265,17 +266,19 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
 
   // Si el servidor envía datos nuevos (router.refresh), se recogen.
   // Se ajusta el estado durante el render, como recomienda React, en lugar de en un efecto.
-  const [serverProps, setServerProps] = useState({ initialMetrics, initialEvents });
+  const [serverProps, setServerProps] = useState({ initialMetrics, initialEvents, initialMeasures });
   if (
     serverProps.initialMetrics !== initialMetrics ||
-    serverProps.initialEvents !== initialEvents
+    serverProps.initialEvents !== initialEvents ||
+    serverProps.initialMeasures !== initialMeasures
   ) {
     if (serverProps.initialMetrics !== initialMetrics) {
       setMetrics(initialMetrics);
       setOlder(initialOlderMetrics);
     }
     if (serverProps.initialEvents !== initialEvents) setEvents(initialEvents);
-    setServerProps({ initialMetrics, initialEvents });
+    if (serverProps.initialMeasures !== initialMeasures) setMeasures(initialMeasures);
+    setServerProps({ initialMetrics, initialEvents, initialMeasures });
   }
 
   const refreshData = useCallback(async (change?: DataChange, silent = false) => {
@@ -450,7 +453,7 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
 
   return (
     <ModulesProvider modules={modules}>
-    <MeasuresProvider measures={measures}>
+    <MeasuresProvider measures={measures} onChange={setMeasures}>
     <ProfileProvider profile={profile} profiles={profiles}>
     <OptionsProvider>
     <CustomMeasuresProvider onChange={setOwnMeasures}>

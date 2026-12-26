@@ -42,7 +42,7 @@ export function ChangePasswordForm({ onDone, temporary = false }: { onDone?: () 
       toast.success(t('changed'));
       onDone?.();
     } catch (err) {
-      const key = err instanceof ApiError ? API_ERRORS[err.message] : undefined;
+      const key = err instanceof ApiError ? (err.status === 429 ? 'tooMany' : API_ERRORS[err.message]) : undefined;
       setError(t(key ?? 'error'));
     } finally {
       setSaving(false);

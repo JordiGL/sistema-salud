@@ -1,7 +1,6 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { Archive, ArchiveRestore, Plus, Ruler } from 'lucide-react';
@@ -10,7 +9,9 @@ import { Input } from '@/components/ui/input';
 import { Segmented } from '@/components/ui/segmented';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useCustomMeasures } from '@/components/custom-measures-provider';
-import { ApiError, customMeasuresApi } from '@/lib/api';
+import { useSetMeasures } from '@/components/measures-provider';
+import { useCurrentProfile } from '@/components/profiles/profile-context';
+import { ApiError, customMeasuresApi, measuresApi } from '@/lib/api';
 import { MAX_CUSTOM_MEASURES, MEASURE_GROUPS, type CustomMeasure, type MeasureGroup } from '@/lib/custom-measures';
 import { MEASURE_SUGGESTIONS, type MeasureSuggestion } from '@/lib/measure-suggestions';
 import { SettingsCard, SettingsRows } from './settings-card';
@@ -243,14 +244,15 @@ function NewMeasure({ taken, onCreated }: { taken: readonly string[]; onCreated:
 /** Tarjeta «Medidas propias» de la pestaña Listas (MEJORAS-25, punto 3). */
 export function CustomMeasuresSettings() {
   const t = useTranslations('OptionLists.measures');
-  const router = useRouter();
+  const profileId = useCurrentProfile()?.id;
+  const setMeasures = useSetMeasures();
   const { custom, setCustom } = useCustomMeasures();
   const active = custom.filter((m) => !m.archived).length;
 
-  // La lista de medidas activas del perfil la trae el servidor: se vuelve a pedir.
+  // Crear, archivar o borrar una cambia también las medidas activas del perfil.
   const changed = (list: readonly CustomMeasure[]) => {
     setCustom(list);
-    router.refresh();
+    if (profileId) measuresApi.get(profileId).then(setMeasures, () => undefined);
   };
 
   const update = async (measure: CustomMeasure, data: Parameters<typeof customMeasuresApi.update>[1]) => {

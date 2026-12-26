@@ -13,7 +13,7 @@ describe('SourceMark', () => {
     expect(screen.queryByRole('button')).toBeNull();
   });
 
-  it('dice con qué aparato se midió, y al tocarlo se abre una ventana', () => {
+  it('dice con qué dispositivo se midió, y al tocarlo se abre una ventana', () => {
     renderWithIntl(<SourceMark metric={metric({ source: 'bluetooth', sourceName: 'H6M 123' })} value="pulse" />);
     const mark = screen.getByRole('button', { name: 'Bluetooth · H6M 123' });
     expect(screen.queryByRole('dialog')).toBeNull();

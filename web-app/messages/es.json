@@ -696,6 +696,7 @@
     "mismatch": "Las contraseñas nuevas no coinciden.",
     "tooShort": "La contraseña nueva debe tener al menos 8 caracteres.",
     "wrong": "La contraseña actual no es correcta.",
+    "tooMany": "Demasiados intentos. Espera un minuto.",
     "unchanged": "La contraseña nueva tiene que ser distinta de la actual.",
     "error": "No se ha podido cambiar la contraseña.",
     "requiredTitle": "Elige tu contraseña",
@@ -894,9 +895,9 @@
     "retry": "Repetir",
     "cancel": "Cancelar",
     "from": "Bluetooth · {name}",
-    "read": "Leer con el aparato",
+    "read": "Leer con el dispositivo",
     "reading": "Leyendo…",
-    "readFailed": "No se ha podido leer. Enciende el aparato, haz una medición y vuelve a probar.",
+    "readFailed": "No se ha podido leer. Enciende el dispositivo, haz una medición y vuelve a probar.",
     "readDone": "Leído de {name}"
   },
   "Devices": {
@@ -987,7 +988,7 @@
       "unknown": "Esta base aún no dice qué versión lleva: se verá cuando se actualice.",
       "upToDate": "Al día",
       "newer": "Hay una versión nueva ({version})",
-      "intro": "La base se actualiza y se reinicia; si falla, vuelve a la versión anterior. Tarda unos minutos y no lee aparatos mientras tanto.",
+      "intro": "La base se actualiza y se reinicia; si falla, vuelve a la versión anterior. Tarda unos minutos y no lee dispositivos mientras tanto.",
       "update": "Actualizar",
       "restart": "Reiniciar",
       "restartOpen": "Reiniciar {name}",

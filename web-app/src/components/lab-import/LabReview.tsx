@@ -1,11 +1,11 @@
 'use client';
 
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { ChevronDown, FileText, Loader2, WifiOff } from 'lucide-react';
 import { useCustomMeasures } from '@/components/custom-measures-provider';
+import { useSetMeasures } from '@/components/measures-provider';
 import { useCurrentProfile, useProfiles } from '@/components/profiles/profile-context';
 import { abilityFor } from '@/components/profiles/use-ability';
 import { useSwitchProfile } from '@/components/profiles/use-switch-profile';
@@ -15,7 +15,7 @@ import { Collapse } from '@/components/ui/collapse';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ApiError, labResultsApi } from '@/lib/api';
+import { ApiError, labResultsApi, measuresApi } from '@/lib/api';
 import { fromAppDateTime, toAppDateTime } from '@/lib/app-time';
 import { newClientId } from '@/lib/client-id';
 import { inLocale } from '@/lib/custom-measures';
@@ -47,7 +47,7 @@ export function LabReview({ report, onClose, onSaved, onDirtyChange }: {
   const t = useTranslations('LabImport');
   const locale = useLocale() === 'ca' ? 'ca' : 'es';
   const format = useFormatter();
-  const router = useRouter();
+  const setMeasures = useSetMeasures();
   const id = useId();
   const { setCustom } = useCustomMeasures();
 
@@ -141,8 +141,8 @@ export function LabReview({ report, onClose, onSaved, onDirtyChange }: {
       }
       setCustom(saved.customMeasures);
       onSaved({ kind: 'metric', saved: saved.metric }, ...(saved.event ? [{ kind: 'event' as const, saved: saved.event }] : []));
-      // La lista de medidas activas la trae el servidor.
-      if (marked.some((r) => r.row.change !== 'none')) router.refresh();
+      // Lo importado puede activar o crear medidas.
+      if (marked.some((r) => r.row.change !== 'none')) measuresApi.get(profileId).then(setMeasures, () => undefined);
     } catch (err) {
       setSaving(false);
       const code = err instanceof ApiError ? err.message : '';

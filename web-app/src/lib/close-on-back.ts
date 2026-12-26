@@ -12,20 +12,23 @@ export const LAYER_KEY = 'vitalaiLayer';
 
 interface Layer {
   id: number;
+  /** La dirección al abrirse. */
+  href: string;
   close: () => void;
 }
 const stack: Layer[] = [];
 let nextId = 1;
-// Cuántos «popstate» provocamos nosotros al quitar la entrada de una capa ya cerrada.
-let ignorePops = 0;
+// Los «popstate» que provocamos nosotros al quitar la entrada de una capa ya cerrada: su dirección.
+const ignorePops: string[] = [];
 let listening = false;
 
-function onPop() {
-  if (ignorePops > 0) {
-    ignorePops -= 1;
-    return;
-  }
-  stack.pop()?.close();
+function onPop(event: PopStateEvent) {
+  const own = ignorePops.shift();
+  const layer = own === undefined ? stack.pop() : undefined;
+  // La dirección no cambia: Next no tiene nada que restaurar y no se entera. Si lo hiciera con
+  // datos nuevos aún llegando (`router.refresh`), recargaría la página entera y se perdería lo escrito.
+  if (window.location.href === (own ?? layer?.href)) event.stopImmediatePropagation();
+  layer?.close();
 }
 
 export function useCloseOnBack(open: boolean, onClose: () => void, enabled = true) {
@@ -39,11 +42,12 @@ export function useCloseOnBack(open: boolean, onClose: () => void, enabled = tru
     if (!open || !enabled) return;
     const id = nextId++;
     if (!listening) {
-      window.addEventListener('popstate', onPop);
+      // En captura: antes que Next, que también lo escucha en `window`.
+      window.addEventListener('popstate', onPop, true);
       listening = true;
     }
     window.history.pushState({ ...window.history.state, [LAYER_KEY]: id }, '');
-    stack.push({ id, close: () => close.current() });
+    stack.push({ id, href: window.location.href, close: () => close.current() });
 
     return () => {
       const at = stack.findIndex((layer) => layer.id === id);
@@ -53,7 +57,7 @@ export function useCloseOnBack(open: boolean, onClose: () => void, enabled = tru
       // Cerrada de otra forma: se quita su entrada, si sigue siendo la actual. Si la pantalla
       // ya cambió (se eligió algo del menú), la entrada pasó a ser la de esa pantalla.
       if (window.history.state?.[LAYER_KEY] === id) {
-        ignorePops += 1;
+        ignorePops.push(window.location.href);
         window.history.back();
       }
     };
