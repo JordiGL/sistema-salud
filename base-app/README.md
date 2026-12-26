@@ -1,8 +1,8 @@
 # Base de Vitalai
 
-Programa de la Raspberry Pi que lee los aparatos Bluetooth y envía las mediciones (MEJORAS-11 y 22).
+Programa de la Raspberry Pi que lee los dispositivos Bluetooth y envía las mediciones (MEJORAS-11 y 22).
 
-Lee bandas de pulso, tensiómetros, pulsioxímetros, básculas (también las de composición corporal), glucómetros y termómetros que usen el **formato Bluetooth estándar**, varios a la vez. Glucosa, temperatura y composición corporal solo se guardan si el perfil tiene activadas esas medidas. Solo la banda está probada con un aparato real; los demás, con datos de ejemplo. Muchos modelos usan un sistema propio del fabricante y no funcionarán.
+Lee bandas de pulso, tensiómetros, pulsioxímetros, básculas (también las de composición corporal), glucómetros y termómetros que usen el **formato Bluetooth estándar**, varios a la vez. Glucosa, temperatura y composición corporal solo se guardan si el perfil tiene activadas esas medidas. Solo la banda está probada con un dispositivo real; los demás, con datos de ejemplo. Un pulsioxímetro que se deja puesto se guarda cada cierto rato (el mismo «Guardar en el historial cada» del pulso), o antes si el oxígeno baja 3 puntos. Muchos modelos usan un sistema propio del fabricante y no funcionarán.
 
 ## Grabar la tarjeta
 
@@ -66,22 +66,22 @@ Sin acceso a la Raspberry: en la web, Ajustes → Bases → «Cambiar wifi» (o,
 
 Con acceso: `sudo nmcli device wifi connect "RED" password "CLAVE"`.
 
-Sin probar en una Raspberry real. Si no funciona, `journalctl -u vitalai-base -f` dice por qué.
+Probado en una Raspberry real. Si no funciona, `journalctl -u vitalai-base -f` dice por qué.
 
 ## Día a día
 
 | Para | Orden |
 |---|---|
 | Ver qué hace | `journalctl -u vitalai-base -f` |
-| Ver los aparatos cercanos | `.venv/bin/python -m vitalai_base --scan` |
-| Añadir aparatos | En la web: Ajustes → Bases |
+| Ver los dispositivos cercanos | `.venv/bin/python -m vitalai_base --scan` |
+| Añadir dispositivos | En la web: Ajustes → Bases |
 | Actualizar | En la web: Ajustes → Bases → botón de recarga de la base. A mano: `cd ~/vitalai/base-app && git pull && sh instalar.sh` |
 | Reiniciar | En la web, en el mismo sitio. A mano: `sudo systemctl restart vitalai-base` |
 | Parar | `sudo systemctl stop vitalai-base` |
 
 La banda solo admite **una conexión a la vez**: con la base en marcha, el móvil no la verá, y al revés.
 
-Solo lee los aparatos añadidos en la web (Ajustes → Bases): sin ninguno, no se conecta a nada. Algunos tensiómetros exigen emparejarse: la base lo intenta sola y, si no puede, se hace una vez con `bluetoothctl` (`pair <dirección>`).
+Solo lee los dispositivos añadidos en la web (Ajustes → Bases): sin ninguno, no se conecta a nada. Algunos tensiómetros exigen emparejarse: la base lo intenta sola y, si no puede, se hace una vez con `bluetoothctl` (`pair <dirección>`).
 
 ## Tests
 

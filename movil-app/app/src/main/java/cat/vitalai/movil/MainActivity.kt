@@ -10,6 +10,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings as AndroidSettings
+import android.text.format.DateUtils
 import android.view.View
 import android.widget.Button
 import android.widget.EditText
@@ -148,7 +149,7 @@ class MainActivity : Activity() {
             ),
         )
         renderDevices()
-        val at = Live.syncedAt?.let { SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(it)) }
+        val at = Live.syncedAt?.let(::moment)
         text(
             R.id.sync,
             when {
@@ -160,6 +161,16 @@ class MainActivity : Activity() {
         val pending = Queue.of(this).size()
         text(R.id.pending, if (pending > 0) resources.getQuantityString(R.plurals.pending, pending, pending) else null)
         findViewById<Button>(R.id.pause).setText(if (prefs.paused) R.string.resume else R.string.pause)
+    }
+
+    /** «09:30» si es de hoy; si no, con el día: «ayer 09:30», «24 dic 09:30». */
+    private fun moment(at: Long): String {
+        val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(at))
+        return when {
+            DateUtils.isToday(at) -> time
+            DateUtils.isToday(at + DateUtils.DAY_IN_MILLIS) -> getString(R.string.yesterday_at, time)
+            else -> SimpleDateFormat("d MMM", Locale.getDefault()).format(Date(at)) + " " + time
+        }
     }
 
     /** Un recuadro por cada dispositivo añadido en la web. */
@@ -180,7 +191,7 @@ class MainActivity : Activity() {
             view.visibility = if (value.isNullOrEmpty()) View.GONE else View.VISIBLE
         }
         line(R.id.name, device.name)
-        val time = device.lastAt?.let { getString(R.string.last_at, SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(it))) }
+        val time = device.lastAt?.let { getString(R.string.last_at, moment(it)) }
         line(
             R.id.detail,
             listOfNotNull(

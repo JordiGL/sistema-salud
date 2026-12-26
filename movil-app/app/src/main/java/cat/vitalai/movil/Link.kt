@@ -76,6 +76,9 @@ class Link(
         private set
     var body: ByteArray? = null
         private set
+    /** Se ha soltado cuando aún enviaba. */
+    var sending = false
+        private set
     var battery: Int? = null
         private set
 
@@ -97,7 +100,13 @@ class Link(
 
     private val tick = object : Runnable {
         override fun run() {
-            if (expired(SystemClock.elapsedRealtime())) close() else handler.postDelayed(this, TICK_MS)
+            val now = SystemClock.elapsedRealtime()
+            if (expired(now)) {
+                sending = kind?.let { Health.sending(it, now - lastData) } == true
+                close()
+            } else {
+                handler.postDelayed(this, TICK_MS)
+            }
         }
     }
 

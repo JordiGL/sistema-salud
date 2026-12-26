@@ -5,7 +5,7 @@ página: se escribe el código de la base, que se ve en Ajustes → Bases, se el
 pone su contraseña. Sin wifi la base no puede preguntar a vitalai.cat quién es quién, por eso
 la llave es ese código, que conocen la web y la base (viene del token).
 
-Usa NetworkManager (`nmcli`). Sin probar en una Raspberry real.
+Usa NetworkManager (`nmcli`). Probado en una Raspberry real (17 dic 2026).
 """
 
 import asyncio

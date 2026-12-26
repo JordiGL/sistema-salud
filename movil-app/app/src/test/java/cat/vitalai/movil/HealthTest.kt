@@ -98,6 +98,8 @@ class HealthTest {
         assertTrue(Health.finished(Kind.OXIMETER, hasData = true, quietMs = 0, elapsedMs = 30_000))
         assertFalse(Health.finished(Kind.BLOOD_PRESSURE, hasData = false, quietMs = 60_000, elapsedMs = 60_000))
         assertTrue(Health.finished(Kind.BLOOD_PRESSURE, hasData = false, quietMs = 300_000, elapsedMs = 300_000))
+        assertTrue(Health.sending(Kind.OXIMETER, quietMs = 1_000))
+        assertFalse(Health.sending(Kind.OXIMETER, quietMs = 5_000))
         assertTrue(Health.finished(Kind.HEART, hasData = false, quietMs = 60_000, elapsedMs = 60_000))
     }
 

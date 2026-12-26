@@ -64,6 +64,9 @@ object Health {
         else -> hasData && (quietMs >= SETTLED_MS || elapsedMs >= STABLE_MS)
     }
 
+    /** Se suelta cuando aún enviaba: un pulsioxímetro que se deja puesto. */
+    fun sending(kind: Kind, quietMs: Long) = kind == Kind.OXIMETER && quietMs < SETTLED_MS
+
     private fun u8(data: ByteArray, at: Int) = data[at].toInt() and 0xFF
     private fun u16(data: ByteArray, at: Int) = u8(data, at) or (u8(data, at + 1) shl 8)
 

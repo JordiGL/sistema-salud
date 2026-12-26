@@ -65,6 +65,14 @@ class BaseTest(unittest.TestCase):
         self.base.on_measurement("scale", "AA", bytes([0x00, 0x20, 0x4E]))
         self.assertEqual([m["weight"] for m in self.base.store.pending()], [100.0])
 
+    def test_an_oximeter_left_on_does_not_fill_the_history(self):
+        self.base.apply({**REMOTE, "measures": ["spo2", "pulse"]})
+        self.base.synced = True
+        for turn in range(11):  # 15 minutos: cada vuelta, un paquete distinto
+            with mock.patch("time.time", return_value=1_800_000_000 + turn * 90):
+                self.base.on_measurement("oximeter", "OX", bytes([0x00, 97, 0, 60 + turn, 0]), sending=True)
+        self.assertEqual([m["pulse"] for m in self.base.store.pending()], [60, 70])
+
     def test_body_composition_goes_with_the_weight(self):
         self.base.apply({**REMOTE, "measures": ["weight", "bodyFat"]})
         self.base.synced = True

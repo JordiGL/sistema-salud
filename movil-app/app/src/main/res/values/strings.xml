@@ -47,6 +47,7 @@
     <string name="device_measuring">Midiendo…</string>
     <string name="device_waiting">Se conecta al medir</string>
     <string name="battery_level">batería %1$d %%</string>
+    <string name="yesterday_at">ayer %1$s</string>
     <string name="last_at">última medición %1$s</string>
     <string name="kind_heart">Banda de pulso</string>
     <string name="kind_blood_pressure">Tensiómetro</string>

@@ -144,6 +144,8 @@ class BandService : Service() {
     private val pulses = HashMap<String, Pulse>()
     private val batteries = HashMap<String, Pair<String, Int>>()
     private val results = HashMap<String, Last>()
+    /** Pulsioxímetros, por si se dejan puestos. */
+    private val streams = HashMap<String, Stream>()
     /** Hasta cuándo no se vuelve a conectar con cada uno. */
     private val cooling = HashMap<String, Long>()
     private var lostSince = 0L
@@ -456,6 +458,10 @@ class BandService : Service() {
             ?.takeUnless { it.isEmpty }
             ?: return
         val now = System.currentTimeMillis()
+        if (kind == Kind.OXIMETER) {
+            val every = (remote?.settings ?: Settings()).historyMinutes * 60_000L
+            if (!streams.getOrPut(link.address, ::Stream).keep(now, link.sending, values.spo2, every)) return
+        }
         // Muchos vuelven a enviar la última que guardan cada vez que se conectan.
         val within = if (data != null && Health.hasTimestamp(kind, data)) Long.MAX_VALUE else REPEAT_MS
         val key = "${link.address} ${data?.toHexString().orEmpty()} ${body?.toHexString().orEmpty()}"

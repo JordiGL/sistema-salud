@@ -2,7 +2,7 @@
 
 App de Android que hace de base: lee los dispositivos añadidos en la web, vigila el pulso y lo envía todo a Vitalai, también con la pantalla apagada. Va por la **fase 4**.
 
-Lee lo mismo que la Raspberry, con el formato Bluetooth estándar, varios a la vez: bandas de pulso, tensiómetros, pulsioxímetros, básculas (también de composición corporal), glucómetros y termómetros. La banda queda conectada; los demás se conectan al medir. **Solo la banda está probada con un dispositivo real**; el resto, con datos de ejemplo. Muchos modelos usan un sistema propio del fabricante y no funcionarán.
+Lee lo mismo que la Raspberry, con el formato Bluetooth estándar, varios a la vez: bandas de pulso, tensiómetros, pulsioxímetros, básculas (también de composición corporal), glucómetros y termómetros. La banda queda conectada; los demás se conectan al medir. **Solo la banda está probada con un dispositivo real**; el resto, con datos de ejemplo. Muchos modelos usan un sistema propio del fabricante y no funcionarán. Un pulsioxímetro que se deja puesto se guarda cada cierto rato, como en la Raspberry.
 
 ## Compilar e instalar
 

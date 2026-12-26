@@ -16,12 +16,13 @@ from bleak import BleakClient, BleakScanner
 
 from .api import Api
 from .config import load_local, settings_from
-from .health import BATTERY_LEVEL, BODY_COMPOSITION, GLUCOSE, SCALE, parse_body_composition, HEART, KINDS, RECORD_ACCESS_CONTROL_POINT, PARSERS, has_timestamp, kind_of
+from .health import BATTERY_LEVEL, BODY_COMPOSITION, GLUCOSE, OXIMETER, SCALE, parse_body_composition, HEART, KINDS, RECORD_ACCESS_CONTROL_POINT, PARSERS, has_timestamp, kind_of
 from .heart_rate import is_usable, parse
 from .monitor import Monitor
 from .pairing import PairingError, pair
 from .software import Software
 from .store import Store, iso
+from .stream import Stream
 from .wifi import Setup
 
 SEND_SECONDS = 20
@@ -113,6 +114,8 @@ class Base:
         self.connected: dict[str, dict] = {}
         #: Vigilancia del pulso, una por banda.
         self.monitors: dict[str, Monitor] = {}
+        #: Pulsioxímetros, por si se dejan puestos.
+        self.streams: dict[str, Stream] = {}
         self.names: dict[str, str] = {}
         self.tasks: set[asyncio.Task] = set()
         # El adaptador no admite dos búsquedas a la vez, ni conectar mientras busca.
@@ -139,8 +142,12 @@ class Base:
             self.last_reading = now
         self.save(address, self.monitor_of(address).add(reading, now))
 
-    def on_measurement(self, kind: str, address: str, data: bytes | None, body: bytes | None = None) -> None:
-        """La medición final de un tensiómetro, pulsioxímetro o báscula (con su composición corporal)."""
+    def on_measurement(self, kind: str, address: str, data: bytes | None, body: bytes | None = None,
+                       sending: bool = False) -> None:
+        """La medición final de un tensiómetro, pulsioxímetro o báscula (con su composición corporal).
+
+        `sending`: se ha soltado cuando aún enviaba (un pulsioxímetro que se deja puesto).
+        """
         values = PARSERS[kind](data) if data is not None else None
         composition = parse_body_composition(body) if body is not None else None
         if composition:
@@ -158,6 +165,9 @@ class Base:
         if not values:
             return
         now = time.time()
+        if kind == OXIMETER and not self.streams.setdefault(address, Stream()).keep(
+                now, sending, values.get("spo2"), self.settings.history_minutes * 60):
+            return
         # Muchos vuelven a enviar la última que guardan cada vez que se conectan.
         seconds = float("inf") if data is not None and has_timestamp(kind, data) else REPEAT_SECONDS
         if self.store.is_repeated(f"{address} {(data or b'').hex()} {(body or b'').hex()}", now, seconds):
@@ -257,6 +267,7 @@ class Base:
         last: list[bytes] = []
         body: list[bytes] = []
         last_data = time.time()
+        sending = False
 
         def on_body(_, data: bytearray) -> None:
             if parse_body_composition(bytes(data)) is not None:
@@ -295,6 +306,7 @@ class Base:
                     if kind != HEART and (quiet >= IDLE_SECONDS or
                                           ((last or body) and (quiet >= SETTLED_SECONDS
                                                      or time.time() - started >= STABLE_SECONDS))):
+                        sending = quiet < SETTLED_SECONDS
                         break
                     await asyncio.sleep(1)
             finally:
@@ -303,7 +315,7 @@ class Base:
             log.warning("Bluetooth (%s): %s", name, error)
         finally:
             if last or body:
-                self.on_measurement(kind, address, last[0] if last else None, body[0] if body else None)
+                self.on_measurement(kind, address, last[0] if last else None, body[0] if body else None, sending)
             self.connected.pop(address, None)
             waiting[address] = time.time() + (RETRY_SECONDS if kind == HEART else COOLDOWN_SECONDS)
             log.info("Desconectado: %s", name)
