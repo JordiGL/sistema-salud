@@ -76,7 +76,7 @@ Si una medición se toma con un aparato Bluetooth (MEJORAS-21), se guarda junto 
 
 ## La base en casa
 
-Una base (MEJORAS-11) envía mediciones a **un solo perfil** con su propio token, no con tu contraseña. Con él solo puede enviar mediciones y leer los umbrales, las medidas y las opciones de vigilancia de ese perfil: **no puede leer el historial**, ni borrar nada, ni ver otros perfiles. Del token solo se guarda su huella (hash). Si se pierde la base, se revoca y deja de valer al momento. Se guardan también el nombre que le pongas, cuándo se conectó por última vez y la batería de los dispositivos. Para poder elegirla en la web, la base envía además el nombre, la dirección Bluetooth y el tipo de los aparatos de salud que ve cerca (bandas de pulso, tensiómetros, pulsioxímetros, básculas, glucómetros y termómetros; ni móviles ni auriculares); de esa lista se guarda solo la última, además de los aparatos que se hayan añadido. Para cambiar su wifi, la base abre durante unos minutos una red propia sin contraseña, protegida por un código de la base que ven solo propietarios y editores; la contraseña de la wifi nueva se guarda solo en la Raspberry, nunca en Vitalai.
+Una base (MEJORAS-11) envía mediciones a **un solo perfil** con su propio token, no con tu contraseña. Con él solo puede enviar mediciones y leer los umbrales, las medidas y las opciones de vigilancia de ese perfil: **no puede leer el historial**, ni borrar nada, ni ver otros perfiles. Del token solo se guarda su huella (hash). Si se pierde la base, se revoca y deja de valer al momento. Se guardan también el nombre que le pongas, cuándo se conectó por última vez y la batería de los dispositivos. Para poder elegirla en la web, la base envía además el nombre, la dirección Bluetooth y el tipo de los dispositivos de salud que ve cerca (bandas de pulso, tensiómetros, pulsioxímetros, básculas, glucómetros y termómetros; ni móviles ni auriculares); de esa lista se guarda solo la última, además de los dispositivos que se hayan añadido. Para cambiar su wifi, la base abre durante unos minutos una red propia sin contraseña, protegida por un código de la base que ven solo propietarios y editores; la contraseña de la wifi nueva se guarda solo en la Raspberry, nunca en Vitalai.
 
 **Un móvil Android puede hacer de base** (MEJORAS-31) con las mismas limitaciones. Guarda en el propio móvil su token (cifrado con el almacén de claves de Android), la última configuración del perfil y las mediciones que falten por enviar; no entra en las copias de seguridad de Android, y todo se borra al desvincularlo. El pulso en directo solo se ve con la app abierta, no en la pantalla de bloqueo. No pide la ubicación. Además de con Vitalai, solo se conecta una vez al día a `vitalai.cat` para saber si hay una versión nueva, sin enviar ningún dato del perfil; la descarga de la app la sirve GitHub.
 
@@ -104,13 +104,13 @@ Aunque el RGPD no se aplique por la exclusión doméstica, la app sigue las medi
 | Datos en la UE | Base de datos en Frankfurt (Supabase `eu-central-1`) y funciones de Vercel en Frankfurt (`fra1`). |
 | Cifrado en tránsito | Todo por HTTPS, con HSTS. |
 | Cifrado en reposo | Supabase cifra la base de datos y las copias. |
-| Sesión protegida | Token en cookie `httpOnly` (el navegador no puede leerlo) y renovación automática. Cerrar sesión o cambiar la contraseña anula el token en los demás dispositivos. |
-| Límite de intentos | 10 intentos de inicio de sesión por minuto por IP y 5 por correo (se guarda su hash, no el correo). |
+| Sesión protegida | Token en cookie `httpOnly` (el navegador no puede leerlo) y renovación automática, como mucho 90 días desde que se entró. Cerrar sesión o cambiar la contraseña anula el token en los demás dispositivos. |
+| Límite de intentos | 10 intentos de inicio de sesión por minuto por IP y 5 por correo (se guarda su hash, no el correo). También se limitan los cambios de contraseña y las peticiones de las bases. |
 | Cuentas | Sin registro abierto: las crea el administrador. Las cuentas desactivadas no pueden entrar ni renovar la sesión. |
 | Contraseña | Guardada con bcrypt, nunca en claro. Las temporales caducan a los 7 días y hay que cambiarlas al entrar. |
 | Acceso por perfil | Cada cuenta solo ve los perfiles que le han compartido (ver «Quién puede ver los datos»). |
 | Mínimo en el dispositivo | Al cerrar sesión se borran las páginas guardadas y los registros pendientes. Si la sesión caduca sola, las páginas se borran al llegar al login (con conexión) y los pendientes se conservan para enviarlos. Sin conexión, la última página guardada sigue disponible. Cada perfil se guarda por separado (va en la dirección), y los pendientes de una cuenta no se muestran ni se envían si entra otra en ese dispositivo. |
-| Registros sin datos de salud | Los logs de errores no incluyen el contenido de las peticiones. |
+| Registros sin datos de salud | Los logs de errores no incluyen el contenido de las peticiones, ni los mensajes de la base de datos que citan valores. |
 | Sin terceros | Sin servicios externos de analítica ni de errores. |
 | No indexable | `robots.txt` y etiqueta `noindex`: los buscadores no la indexan. |
 | Copias de seguridad | `npm run backup` (ver README), cifradas si se guardan fuera del equipo. Guardarlas en un lugar seguro. |
@@ -122,7 +122,7 @@ Entonces el RGPD se aplica entero, y haría falta, como mínimo:
 
 1. **Base legal**: consentimiento **explícito** de cada usuario para sus datos de salud (art. 9.2.a), que pueda retirar.
 2. **Información**: política de privacidad clara (quién es el responsable, para qué, cuánto tiempo, derechos).
-3. **Derechos**: poder ver, corregir, exportar (ya existe el JSON) y **borrar** todos los datos de cada usuario (hoy, borrar un perfil es un script; haría falta hacerlo desde la app).
+3. **Derechos**: poder ver, corregir, exportar (ya existe el JSON) y **borrar** todos los datos de cada usuario (borrar un perfil ya se hace desde la app; borrar una cuenta entera, no).
 4. **Encargados del tratamiento**: firmar el acuerdo de tratamiento de datos (DPA) de Vercel y Supabase.
 5. **Registro de actividades de tratamiento** (art. 30).
 6. **Evaluación de impacto** (EIPD, art. 35): obligatoria en la práctica para datos de salud a cierta escala.

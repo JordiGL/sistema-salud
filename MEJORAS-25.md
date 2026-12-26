@@ -143,7 +143,7 @@ Sustituye al formulario de «Registros».
 
 Cada fase se puede usar sola.
 
-**Estado:** fases 1 a 4 hechas (sin commit aún). La 2 lleva la migración `20261218100000_metric_values` (columna `values`); las medidas nuevas vienen desactivadas y salen en una sola columna «Otras medidas» del historial hasta la fase 3.
+**Estado:** fases 1 a 5 hechas y publicadas. La 2 lleva la migración `20261218100000_metric_values` (columna `values`); las medidas nuevas vienen desactivadas y salen en una sola columna «Otras medidas» del historial hasta la fase 3.
 
 Fase 4 (hecha, sin aparatos reales): glucómetro (`0x1808`/`0x2A18`, con petición de la última lectura por `0x2A52`) y termómetro (`0x1809`/`0x2A1C`) en la web («Leer con el aparato» junto al campo) y en la base (tipos «glucose» y «thermometer», mediciones en `values`). Pendiente: contexto de la glucosa y lugar de la temperatura (hoy no se guardan), HbA1c por `0x2A34`, hora del aparato, y probar con un glucómetro y un termómetro reales.
 

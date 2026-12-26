@@ -1,6 +1,6 @@
 # Vitalai
 
-Aplicación para registrar y seguir mediciones de salud: tensión, pulso, oxígeno (SpO₂), peso y CA125, además de eventos como sesiones de quimioterapia o visitas médicas. Colorea cada valor según unos umbrales configurables (aviso / alerta), dibuja gráficas, funciona sin conexión, se puede instalar como app y puede enviar notificaciones push cuando se registra un valor en alerta.
+Aplicación para registrar y seguir mediciones de salud: tensión, pulso, oxígeno (SpO₂), peso, glucosa, temperatura, composición corporal, análisis de laboratorio y medidas propias, además de eventos como sesiones de quimioterapia o visitas médicas. Se apuntan a mano, se importan de un PDF de análisis o las envía sola una base en casa. Colorea cada valor según unos umbrales configurables (aviso / alerta), dibuja gráficas, funciona sin conexión, se puede instalar como app y puede enviar notificaciones push cuando se registra un valor en alerta.
 
 En el móvil o el ordenador se puede [entrar con la huella](#entrar-con-huella) (opcional).
 
@@ -13,15 +13,19 @@ Navegador ──► web-app (Next.js, Vercel) ──► api-app (NestJS, Vercel)
                │  /api/backend/*  (intermediario)
                │  /api/auth/*     (login y logout)
                └─ service worker (sin conexión y notificaciones)
+
+Dispositivos Bluetooth ──► base-app (Raspberry Pi) o movil-app (Android) ──► api-app
 ```
 
 - **web-app**: Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS, componentes de shadcn/ui, Recharts para las gráficas y next-intl para los idiomas.
-  - **Sesión**: el JWT de la API se guarda en una cookie `httpOnly`; el navegador nunca lo ve. Todas las llamadas a la API pasan por `/api/backend/*`, que añade el token. La sesión se renueva sola al pasar la mitad de su duración.
+  - **Sesión**: el JWT de la API se guarda en una cookie `httpOnly`; el navegador nunca lo ve. Todas las llamadas a la API pasan por `/api/backend/*`, que añade el token. La sesión se renueva sola al pasar la mitad de su duración, hasta 90 días después de haber entrado.
   - **Sin conexión**: el service worker (`public/sw.js`) guarda las páginas visitadas; los registros creados sin conexión quedan en una cola y se envían al volver la conexión.
   - **Umbrales**: se guardan en la API y se aplican en la web para colorear cada valor.
 - **api-app**: NestJS 12 (módulos ES), Prisma 7 con el adaptador `pg`, en capas `presentation` → `business` → `persistence`. Las reglas entre capas se comprueban con dependency-cruiser (`npm run arch:check`).
-  - Módulos: `auth` (login y renovación), `health` (mediciones y eventos), `settings` (umbrales), `notifications` (push).
+  - Módulos: `auth` (sesión, contraseña y huellas), `health` (mediciones, eventos y análisis), `settings` (umbrales, medidas y listas propias), `profiles` (perfiles y accesos), `devices` (bases en casa), `notifications` (avisos y recordatorios), `admin` (cuentas). Los permisos están en `permissions`.
   - Al guardar una medición nueva fuera de rango, avisa a los dispositivos suscritos con web-push.
+- **base-app**: Python, para una Raspberry Pi. Lee los dispositivos Bluetooth de casa y envía las mediciones a un perfil con su propio token. Ver [base-app/README.md](base-app/README.md).
+- **movil-app**: «Vitalai Base», en Kotlin: un móvil Android que hace lo mismo que la Raspberry. Se descarga desde la web. Ver [movil-app/README.md](movil-app/README.md).
 
 Algunas listas y reglas existen en los dos proyectos (claves de contexto y lugar, umbrales por defecto, cálculo de estados). Un test de la web (`src/lib/shared-with-api.test.ts`) comprueba que coinciden.
 
@@ -108,8 +112,13 @@ El service worker solo se registra en modo producción. Para probar la instalaci
 | web-app | `npm run typecheck`, `npm run lint` | Tipos y estilo. |
 | api-app | `npm test` | Servicios y reglas (Vitest). |
 | api-app | `npm run arch:check` | Reglas entre capas. |
+| api-app | `npm run check:restore` | Una copia de seguridad se recupera entera, en dos bases temporales. Hace falta `npm run db:up`. |
+| base-app | `python -m unittest discover -s tests -t .` | La Raspberry, sin Bluetooth real. |
+| movil-app | `./gradlew testDebugUnitTest lintDebug` | La app Android, sin Bluetooth real. |
 
-La CI de GitHub Actions (`.github/workflows/ci.yml`) ejecuta todo esto en cada push y en cada PR, además de `npm audit` de las dependencias de producción. Dependabot propone actualizaciones cada semana.
+La CI de GitHub Actions (`.github/workflows/ci.yml`) ejecuta todo esto en cada push y en cada PR, además de `npm audit` de las dependencias de producción. Dependabot propone actualizaciones de los cuatro proyectos.
+
+El estado del proyecto, lo que falta y el mantenimiento están en [ESTADO.md](ESTADO.md).
 
 ## Permisos y módulos
 

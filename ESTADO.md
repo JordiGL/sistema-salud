@@ -1,0 +1,124 @@
+# Estado del proyecto
+
+Revisión completa del 26 de diciembre de 2026, sobre el commit `fd27f51`. Ese mismo día se corrigió casi todo lo encontrado: el punto 3 dice qué queda y el 4, qué se corrigió.
+
+**En resumen:** todo funciona y pasa sus pruebas. Quedan ajustes de GitHub, que las copias no dependan de un ordenador encendido y detalles.
+
+> El repositorio es público. Los fallos de seguridad que alguien de fuera podría aprovechar no se escriben aquí hasta que están corregidos.
+
+**Índice:** 1 Qué hay en marcha · 2 Qué se ha comprobado · 3 Pendiente · 4 Corregido · 5 Sin probar en la realidad · 6 Decidido o aplazado · 7 Mantenimiento
+
+---
+
+## 1. Qué hay en marcha
+
+```
+Navegador ─► Web (Vercel) ─► API (Vercel) ─► Base de datos (Supabase, Frankfurt)
+                              ▲
+Raspberry en casa ────────────┤   cada una con su propio token,
+Móvil con «Vitalai Base» ─────┘   para un solo perfil
+      ▲
+Dispositivos Bluetooth
+```
+
+| Parte | Carpeta | Versión | Cómo se actualiza |
+|---|---|---|---|
+| Web, [vitalai.cat](https://vitalai.cat) | `web-app` | Next.js 16 | Sola, al subir a `main` |
+| API | `api-app` | NestJS 12, Prisma 7 | Sola, al subir a `main`. Las migraciones, a mano |
+| Base en la Raspberry | `base-app` | Python | Desde la web: Ajustes → Bases |
+| App Android «Vitalai Base» | `movil-app` | 0.4 | Release en GitHub; la app avisa |
+
+## 2. Qué se ha comprobado
+
+| Qué | Resultado |
+|---|---|
+| Pruebas de la web | ✅ 380 de 380 |
+| Pruebas de la web de principio a fin, con accesibilidad | ✅ 53 de 53 |
+| Pruebas de la API | ✅ 713 de 713 |
+| Pruebas de la Raspberry | ✅ 64 de 64 |
+| Pruebas de Android | ✅ 20 de 20 |
+| Tipos, estilo y reglas entre capas | ✅ Sin errores |
+| Vulnerabilidades en lo publicado | ✅ 0 en la web y 0 en la API |
+| Claves o contraseñas en el historial de git | ✅ Ninguna |
+| Permisos entre perfiles | ✅ Todas las rutas de perfiles y cuentas piden permiso y cada consulta filtra por perfil |
+| Migraciones en la base de datos real | ✅ Todas aplicadas (lo comprueba la CI) |
+| **Recuperar una copia de seguridad** | ✅ Copia y restauración en dos bases de prueba: contenido idéntico en las 12 tablas. Ahora se comprueba sola en la CI |
+| Copia automática | ✅ La última, el 25 de diciembre (ver D1) |
+| Código repetido | ✅ 1,3 %. Casi todo son reglas que la web y la API comparten a propósito, con una prueba que avisa si se separan |
+
+La recuperación se ha probado con datos inventados, no con una de tus copias.
+
+## 3. Pendiente
+
+Gravedad: 🟡 cuando toque · ⚪ detalle.
+
+**S1 🟡 GitHub no protege `main`.** Se puede reescribir o borrar por error, y de ahí se actualizan la web, la API y la Raspberry.
+Solución: en GitHub → Settings → Branches, impedir el *force push* y el borrado. Y comprobar que la cuenta tiene la verificación en dos pasos.
+
+**S2 🟡 Los avisos de seguridad de dependencias no crean su corrección.** Solución: activar *Dependabot security updates* en GitHub → Settings → Advanced Security.
+
+**D1 🟡 La copia de seguridad depende de un ordenador.** Si está apagado, no hay copia: en diciembre faltan los días 5, 6, 7, 16 y 17. El fallo solo se avisa si la copia llega a empezar.
+Solución: que Vitalai avise si hace más de 3 días de la última copia, o hacerla desde un sitio siempre encendido.
+
+**C1 🟡 Hay tres actualizaciones esperando en GitHub:** [#15](https://github.com/JordiGL/sistema-salud/pull/15) y [#16](https://github.com/JordiGL/sistema-salud/pull/16) son menores; [#12](https://github.com/JordiGL/sistema-salud/pull/12) es TypeScript 6 en la web. Prisma 8, TypeScript 7 y ESLint 10 pueden esperar.
+
+**D2 ⚪ La columna `band` de las bases ya no se usa** ([schema.prisma:204](api-app/prisma/schema.prisma#L204)). Se borra en dos pasos: primero se publica el código que no la pide y después se aplica la migración.
+
+**P4 ⚪ La conexión Bluetooth de Android no tiene pruebas** (`BandService.kt`, `Link.kt`). Lo que interpreta los datos y decide qué guardar sí.
+
+**C3 ⚪ `api-app/vercel.json` usa un formato antiguo** (`builds`). Funciona, pero Vercel recomienda otro. Cambiarlo hay que probarlo en un *preview*.
+
+Las guías de estilo (`MENU.md`, `SESION.md`, `MODALES.md` y demás) no se han comparado con el código.
+
+## 4. Corregido
+
+El 26 de diciembre de 2026.
+
+| Qué pasaba | Qué se ha hecho |
+|---|---|
+| **La web se recargaba sola y se perdía lo escrito** al cerrar una ventana mientras llegaban datos nuevos | Las medidas se aplican sin pedir la página otra vez, y cerrar una ventana ya no afecta a Next.js ([close-on-back.ts](web-app/src/lib/close-on-back.ts)). Con una prueba de principio a fin |
+| **Un pulsioxímetro que se deja puesto llenaría el historial** | Se guarda uno cada «Guardar en el historial cada», el mismo ajuste del pulso, o antes si el oxígeno baja 3 puntos. En la Raspberry y en el móvil |
+| Dos tablas sin *Row Level Security*, que las demás sí tenían | Migración `20261226100000_rls_remaining_tables` y una prueba que lo exige en todas |
+| El límite de peticiones de las bases era común a todas | Cuenta por la dirección de cada casa ([client-ip.ts](api-app/src/common/client-ip.ts)) |
+| Cambiar la contraseña no tenía límite de intentos | 5 por minuto |
+| Una sesión se renovaba para siempre | A los 90 días hay que volver a entrar |
+| Un error de Prisma podía dejar datos de salud en los registros | Ese mensaje ya no se guarda |
+| Una nota con un carácter nulo daba «Error interno» | Responde que el texto no es válido |
+| La app Android no decía de qué día era la última medición | «ayer 09:30», «24 dic 09:30» |
+| No se comprobaba que una copia se recupera | `npm run check:restore`, también en la CI |
+| La prueba de permisos usaba una lista escrita a mano | La saca de la propia aplicación |
+| Dependabot no miraba la Raspberry ni Android | Los mira cada mes |
+| Los comandos de `api-app/scripts` no pasaban el control de estilo | Corregidos, y la CI los revisa |
+| README, PRIVACIDAD, MEJORAS-25 y el README de la base no decían la verdad en varios puntos | Corregidos |
+
+## 5. Sin probar en la realidad
+
+| Qué | Cómo está |
+|---|---|
+| Tensiómetro, pulsioxímetro, báscula, glucómetro y termómetro | Hechos según el estándar Bluetooth y probados con datos de ejemplo. Algunos modelos usan un sistema propio y no funcionarán: mirar que sean compatibles **antes de comprarlos** |
+| Móvil y Raspberry a la vez en la misma casa | Sin probar |
+| Recuperar una de tus copias reales, con tu contraseña | Sin probar. Ver el punto 7 |
+
+La banda de pulso sí está probada, en la Raspberry y en el móvil, también una noche entera con la pantalla apagada.
+
+## 6. Decidido o aplazado
+
+- **Cifrar los datos de salud dentro de la base de datos** ([MEJORAS-28.md](MEJORAS-28.md)): aplazado. Hay que hacerlo **antes de que use la app alguien de fuera de la familia**. Hoy, quien entre en Supabase puede leerlos.
+- **Google Play:** no se publica de momento. La app se descarga desde vitalai.cat.
+- **Avisar si el móvil deja de vigilar o se queda sin cobertura:** descartado.
+
+## 7. Mantenimiento
+
+| Cada cuánto | Qué |
+|---|---|
+| **Cada semana** | Mirar que haya copias recientes en la carpeta de Google Drive |
+| **Cada mes** | Aceptar las actualizaciones menores de Dependabot si la CI está en verde. Actualizar la Raspberry si la web lo ofrece |
+| **Cada 3 meses** | Descifrar la última copia sin restaurarla: `npm run restore -- "<archivo>"`, **sin** `--confirm`. Enseña cuántos datos hay y no cambia nada |
+| **Cada 6 meses** | Mirar los avisos de Supabase (Advisors) y GitHub (Security). Actualizar el sistema de la Raspberry: `sudo apt update && sudo apt upgrade` |
+| **Cada año** | Comprobar que el dominio se renueva. Revisar este documento |
+
+**Lo que no se puede perder.** Tiene que estar guardado también fuera de tu ordenador:
+
+- La contraseña de las copias (`BACKUP_PASSWORD`). Sin ella no sirve ninguna.
+- La clave de firma de Android y su contraseña. Sin ellas no se puede actualizar la app instalada: habría que desinstalarla y emparejar de nuevo.
+- El acceso a GitHub, Vercel, Supabase y el dominio.
