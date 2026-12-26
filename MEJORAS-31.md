@@ -2,7 +2,7 @@
 
 Objetivo: que un móvil Android haga lo mismo que la Raspberry, también **fuera de casa**: leer el dispositivo de pulso todo el día con la pantalla apagada, vigilar el pulso y enviar las mediciones.
 
-**Estado (25 dic 2026):** fases 1 a 3 hechas y publicadas: la app **Vitalai Base** 0.3 se descarga desde vitalai.cat, está instalada y emparejada en un realme 8 (Android 13). **Falta probarla durante horas con la pantalla apagada.** Lo pendiente, en el punto 14.
+**Estado (26 dic 2026):** fases 1 a 4 hechas y publicadas: la app **Vitalai Base** 0.4 se descarga desde vitalai.cat, está instalada y emparejada en un realme 8 (Android 13). Probada toda una noche con la pantalla apagada. Lo pendiente, en el punto 14.
 
 ```
 Dispositivo (Bluetooth) ──► Vitalai Base (móvil) ──► API ──► perfil ──► web
@@ -144,14 +144,14 @@ Si falla, se prueba el plan B del punto 4. Si también falla, se para: ese móvi
 ## 11. Límites
 
 - **No sustituye a una alarma médica.** Un móvil sin batería, sin cobertura o que cierre la app deja de vigilar.
-- **Si se para, hoy se sabe tarde:** el aviso de base desconectada salta a las **24 horas** y viene apagado (punto 12.2).
+- **Si se para, hoy se sabe tarde:** el aviso de base desconectada salta a las **24 horas** y viene apagado (descartado cambiarlo, punto 12).
 - Sin cobertura, los avisos esperan. Los de hace más de 2 horas ya no se mandan.
 
-## 12. Por decidir
+## 12. Decisiones
 
 1. **¿Qué móvil?** Resuelto: se ha probado en un realme 8 con Android 13. La app pide Android 12 o superior.
-2. **¿Avisar antes de que un móvil deja de vigilar?** Propuesta: que la propia app avise si lleva 15 minutos sin poder leer por un fallo suyo (Bluetooth apagado o permiso quitado), y bajar las 24 horas a 2 en los móviles. Quitarse el dispositivo sigue sin avisar.
-3. **¿Aviso en el propio móvil si el pulso sigue fuera de rango y no hay cobertura?** Propuesta: sí.
+2. **¿Avisar antes de que un móvil deja de vigilar?** Descartado (26 dic 2026).
+3. **¿Aviso en el propio móvil si no hay cobertura?** Descartado (26 dic 2026).
 4. **¿Quién manda en casa si las dos ven el dispositivo?** Propuesta: la que se conecte primero. Dar prioridad a la Raspberry obligaría al móvil a soltarla para comprobarlo.
 
 ## 13. Cómo quedó
@@ -161,7 +161,7 @@ Si falla, se prueba el plan B del punto 4. Si también falla, se para: ese móvi
 - **API:** `software.platform: "android"` y las repetidas del historial: si otra base guardó ese dispositivo a menos del intervalo del historial (15 minutos), se da por recibida sin guardar. Sin migración.
 - **App:** emparejar con código, vigilar (`Monitor.kt`, con los ejemplos de la base), cola en el móvil, «sigo viva», batería del dispositivo, pausar y desvincular. El dispositivo se añade en la web.
 - **CI:** trabajo nuevo que compila, prueba y revisa la app.
-- **Sin hacer, por estar sin decidir** (puntos 12.2 y 12.3): el aviso de la app cuando deja de vigilar y el aviso en el móvil sin cobertura.
+- **Sin hacer, descartados después** (punto 12): el aviso de la app cuando deja de vigilar y el aviso en el móvil sin cobertura.
 
 ### Fase 3 (25 dic 2026)
 
@@ -173,19 +173,17 @@ Si falla, se prueba el plan B del punto 4. Si también falla, se para: ese móvi
 
 ## 14. Lo que falta
 
+**Comprobado**
+- **Toda una noche con la pantalla apagada:** funciona correctamente. El móvil sirve de base.
+
 **Por comprobar**
-- **Horas con la pantalla apagada y sin enchufar**, con el dispositivo puesto: sin huecos en Registros y con un gasto de batería asumible. Es lo que decide si el móvil sirve de base. Si la marca cierra la app, queda el plan B del punto 4.
+- Los demás dispositivos, cuando se tengan.
 - Móvil y Raspberry a la vez (punto 6).
 
-**A mano**
-- Guardar una copia de la clave de firma y su contraseña fuera del ordenador.
+**Fase 4, publicada** (release 0.4, 26 dic 2026): tensiómetro, pulsioxímetro, báscula, glucómetro y termómetro, varios a la vez. La banda conecta y envía datos; el resto, sin probar con dispositivos reales.
 
-**Por hacer**
-- **Fase 4:** programada (tensiómetro, pulsioxímetro, báscula, glucómetro y termómetro, varios a la vez), versión 0.4. En el móvil, la banda conecta y envía datos (26 dic 2026); el resto de dispositivos, sin probar. Release 0.4 publicada.
+**Descartado** (26 dic 2026)
+- El aviso cuando el móvil deja de vigilar, el cambio de 24 a 2 horas y el aviso sin cobertura (punto 12).
 - Explicar en la web el permiso para instalar la app (punto 7).
-
-**Por decidir** (punto 12)
-- Avisar cuando el móvil deja de vigilar y bajar de 24 a 2 horas el aviso de base desconectada. Con la fase 4 conviene más.
-- Aviso en el propio móvil si no hay cobertura.
 
 **Publicar una versión nueva:** [movil-app/README.md](movil-app/README.md).
