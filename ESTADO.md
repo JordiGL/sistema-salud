@@ -32,11 +32,11 @@ Dispositivos Bluetooth
 
 | Qué | Resultado |
 |---|---|
-| Pruebas de la web | ✅ 380 de 380 |
+| Pruebas de la web | ✅ 383 de 383 |
 | Pruebas de la web de principio a fin, con accesibilidad | ✅ 53 de 53 |
-| Pruebas de la API | ✅ 713 de 713 |
+| Pruebas de la API | ✅ 735 de 735 |
 | Pruebas de la Raspberry | ✅ 64 de 64 |
-| Pruebas de Android | ✅ 20 de 20 |
+| Pruebas de Android | ✅ 39 de 39 |
 | Tipos, estilo y reglas entre capas | ✅ Sin errores |
 | Vulnerabilidades en lo publicado | ✅ 0 en la web y 0 en la API |
 | Claves o contraseñas en el historial de git | ✅ Ninguna |
@@ -46,7 +46,7 @@ Dispositivos Bluetooth
 | Copia automática | ✅ La última, el 25 de diciembre. La hace un ordenador: en diciembre faltan los días 5, 6, 7, 16 y 17, que estaba apagado |
 | Código repetido | ✅ 1,3 %. Casi todo son reglas que la web y la API comparten a propósito, con una prueba que avisa si se separan |
 
-La recuperación se ha probado con datos inventados, no con una de tus copias.
+La recuperación completa se ha probado con datos inventados. Una copia real se ha descifrado y leído bien, sin restaurarla (26 de diciembre de 2026).
 
 ## 3. Pendiente
 
@@ -58,9 +58,9 @@ Gravedad: 🟡 cuando toque · ⚪ detalle.
 - Aún no tiene los códigos de error como `P2002`, que la API usa para responder 404, 400 o 409.
 - Prisma 7 recibe arreglos y parches de seguridad **hasta el 22 de junio de 2028**. Volver a mirarlo a lo largo de 2027.
 
-**C2 ⚪ Quitar dos apoyos cuando ya no hagan falta:**
+**C2 ⚪ Quitar dos apoyos cuando ya no hagan falta** (volver a mirarlo a finales de marzo de 2027):
 
-- **TypeScript 6**, que sigue instalado junto al 7 para las herramientas que aún lo necesitan (`typescript-eslint`, Next.js y Nest). Sobra cuando `typescript-eslint` admita el 7.
+- **TypeScript 6**, que sigue instalado junto al 7 para las herramientas que aún lo necesitan (`typescript-eslint`, Next.js y Nest). Sobra cuando los tres funcionen solo con el 7.
 - **`@eslint/compat` y los `overrides`** de [package.json](web-app/package.json) de la web. Sobran cuando `react`, `jsx-a11y` e `import` admitan ESLint 10.
 
 ## 4. Corregido
@@ -99,7 +99,7 @@ El 26 de diciembre de 2026.
 |---|---|
 | Tensiómetro, pulsioxímetro, báscula, glucómetro y termómetro | Hechos según el estándar Bluetooth y probados con datos de ejemplo. Algunos modelos usan un sistema propio y no funcionarán: mirar que sean compatibles **antes de comprarlos** |
 | Móvil y Raspberry a la vez en la misma casa | Sin probar |
-| Recuperar una de tus copias reales, con tu contraseña | Sin probar. Ver el punto 7 |
+| Restaurar entera una de tus copias reales | Sin probar. Sí se ha comprobado que se descifra y se lee (punto 7) |
 
 La banda de pulso sí está probada, en la Raspberry y en el móvil, también una noche entera con la pantalla apagada.
 
@@ -115,7 +115,7 @@ La banda de pulso sí está probada, en la Raspberry y en el móvil, también un
 |---|---|
 | **Si avisa de que falta la copia** | Encender el ordenador que las hace: la copia empieza sola al iniciar sesión |
 | **Cada mes** | Mirar que las copias lleguen a Google Drive: Vitalai sabe que se han hecho, no que se hayan subido. Aceptar las actualizaciones menores de Dependabot si la CI está en verde. Actualizar la Raspberry si la web lo ofrece |
-| **Cada 3 meses** | Descifrar la última copia sin restaurarla: `npm run restore -- "<archivo>"`, **sin** `--confirm`. Enseña cuántos datos hay y no cambia nada |
+| **Cada 3 meses** | Descifrar la última copia sin restaurarla: desde `api-app`, `npm run restore -- "G:/Mi unidad/Copias Vital.ai/<archivo>"`, **sin** `--confirm`. Enseña cuántos datos hay y no cambia nada |
 | **Cada 6 meses** | Mirar los avisos de Supabase (Advisors) y GitHub (Security). Actualizar el sistema de la Raspberry: `sudo apt update && sudo apt upgrade` |
 | **Cada año** | Comprobar que el dominio se renueva. Revisar este documento |
 
