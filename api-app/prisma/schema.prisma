@@ -200,8 +200,8 @@ model Device {
   battery       Int?
   /// Aparatos que ve la base, según su último aviso: { at, devices: [{ type, address, name }] }.
   nearby        Json?
-  /// Sustituida por `peripherals`. Se borrará en una migración posterior a su despliegue.
-  band          Json?
+  /// Sustituida por `peripherals`. El código ya no la pide (`@ignore`): cuando esté publicado, se borra con una migración.
+  band          Json?     @ignore
   /// Aparatos añadidos en la web: [{ id, type, address, name, paused }].
   peripherals   Json?
   /// Revocada: su token deja de valer. La fila se conserva por sus mediciones.

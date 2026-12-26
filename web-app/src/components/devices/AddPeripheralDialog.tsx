@@ -53,7 +53,7 @@ export function AddPeripheralDialog({ device, onChoose, onName, onType, onClose 
       onCancel={onClose}
     >
       <p className="text-xs text-muted-foreground">{seen.length === 0 ? t('peripherals.none') : t('peripherals.hint')}</p>
-      <ul className="space-y-3">
+      {seen.length > 0 && <ul className="space-y-3">
         {seen.map((found) => {
           const Icon = PERIPHERAL_ICONS[found.type ?? 'heart'];
           return (
@@ -74,19 +74,17 @@ export function AddPeripheralDialog({ device, onChoose, onName, onType, onClose 
             </li>
           );
         })}
+      </ul>}
+      <div className="flex flex-wrap justify-end gap-2">
         {bluetooth && (
-          <li>
-            <Button type="button" variant="outline" onClick={() => void search()} className="w-full gap-2">
-              <BluetoothSearching size={16} /> {t('peripherals.phone')}
-            </Button>
-          </li>
-        )}
-        <li>
-          <Button type="button" variant="outline" onClick={onType} className="w-full gap-2">
-            <Keyboard size={16} /> {t('peripherals.type')}
+          <Button type="button" variant="outline" onClick={() => void search()}>
+            <BluetoothSearching size={16} /> {t('peripherals.phone')}
           </Button>
-        </li>
-      </ul>
+        )}
+        <Button type="button" variant="outline" onClick={onType}>
+          <Keyboard size={16} /> {t('peripherals.type')}
+        </Button>
+      </div>
     </ConfirmDialog>
   );
 }

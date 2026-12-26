@@ -111,6 +111,9 @@ class BandService : Service() {
     companion object {
         private const val EXTRA_REASON = "reason"
 
+        /** Los tests ponen aquí un servidor suyo. */
+        internal var apiUrl = BuildConfig.API_URL
+
         /** `reason`: usuario, apertura, arranque o alarma. */
         fun start(context: Context, reason: String) {
             if (!Permissions.bluetooth(context)) return
@@ -208,7 +211,7 @@ class BandService : Service() {
         }
         if (!started) {
             started = true
-            api = Api(token)
+            api = Api(token, apiUrl)
             // Con la última configuración se vigila aunque no haya internet.
             prefs.config?.let { apply(it) }
             val changes = IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED)

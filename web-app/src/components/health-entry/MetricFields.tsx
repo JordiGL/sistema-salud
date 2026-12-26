@@ -81,8 +81,8 @@ function ReadFromDevice({ kind, onValue }: { kind: 'glucose' | 'temperature'; on
   }
 
   return (
-    <Button type="button" variant="outline" size="sm" className="w-full gap-1.5" disabled={reading} onClick={read}>
-      <Bluetooth size={14} aria-hidden /> {reading ? t('reading') : t('read')}
+    <Button type="button" variant="outline" size="sm" className="ml-auto flex w-fit gap-1.5" disabled={reading} aria-label={reading ? undefined : t('read')} title={t('read')} onClick={read}>
+      <Bluetooth size={14} aria-hidden /> {t(reading ? 'reading' : 'readShort')}
     </Button>
   );
 }

@@ -221,7 +221,7 @@ describe('API por HTTP', () => {
       .set(auth())
       .send({
         subscription: {
-          endpoint: 'https://push.example.com/abc',
+          endpoint: 'https://fcm.googleapis.com/fcm/send/abc',
           expirationTime: null,
           keys: { p256dh: 'a', auth: 'b' },
         },
@@ -231,6 +231,30 @@ describe('API por HTTP', () => {
       .expect((res) => {
         expect(res.status).not.toBe(400);
       });
+  });
+
+  it.each([
+    ['https://updates.push.services.mozilla.com/wpush/v2/a', true],
+    ['https://wns2-par02p.notify.windows.com/w/?token=a', true],
+    ['https://web.push.apple.com/a', true],
+    ['https://jmt17.google.com/fcm/send/a', true],
+    ['http://fcm.googleapis.com/fcm/send/a', false],
+    ['https://example.com/a', false],
+    ['https://localhost/a', false],
+    ['https://169.254.169.254/latest/meta-data', false],
+    ['https://fcm.googleapis.com.example.com/a', false],
+    ['https://fcm.googleapis.com@example.com/a', false],
+    ['https://malgoogle.com/a', false],
+  ])('suscripción push a %s: se acepta = %s', async (endpoint, accepted) => {
+    const { status } = await api()
+      .post('/notifications/subscriptions')
+      .set(auth())
+      .send({
+        subscription: { endpoint, keys: { p256dh: 'a', auth: 'b' } },
+        minLevel: 'danger',
+      });
+    if (accepted) expect(status).toBe(204);
+    else expect(status).toBe(400);
   });
 
   it('al cerrar sesión el token anterior deja de valer, y se puede volver a entrar', async () => {
@@ -452,7 +476,7 @@ describe('API por HTTP', () => {
     });
 
     it('cada cuenta solo puede quitar sus propios dispositivos', async () => {
-      const endpoint = 'https://push.example.com/de-otra';
+      const endpoint = 'https://fcm.googleapis.com/fcm/send/de-otra';
       await api()
         .post('/notifications/subscriptions')
         .set(otherAuth())
@@ -704,7 +728,7 @@ describe('API por HTTP', () => {
           .set(otherAuth())
           .send({
             subscription: {
-              endpoint: 'https://push.example.com/otra',
+              endpoint: 'https://fcm.googleapis.com/fcm/send/otra',
               keys: { p256dh: 'a', auth: 'b' },
             },
             minLevel: 'danger',

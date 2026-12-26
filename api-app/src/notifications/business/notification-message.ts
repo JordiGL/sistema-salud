@@ -147,9 +147,9 @@ const BATTERY: Record<
   (percent: number, device?: string) => string
 > = {
   es: (n, device) =>
-    `${device ? `A «${device}»` : 'A la banda'} le queda poca batería (${n} %).`,
+    `${device ? `A «${device}»` : 'Al dispositivo'} le queda poca batería (${n} %).`,
   ca: (n, device) =>
-    `${device ? `A «${device}»` : 'A la banda'} li queda poca bateria (${n} %).`,
+    `${device ? `A «${device}»` : 'Al dispositiu'} li queda poca bateria (${n} %).`,
 };
 
 export function buildBatteryMessage(

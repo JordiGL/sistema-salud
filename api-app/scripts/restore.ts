@@ -5,6 +5,7 @@
 // Solo AÑADE lo que falta: los registros que ya existen (mismo id) no se tocan ni se borran.
 // Para volver exactamente al estado de la copia en una base de datos con otros datos,
 // primero hay que vaciar las tablas a mano.
+import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient, Prisma } from '../src/generated/prisma/client.js';
@@ -105,12 +106,17 @@ const results = await prisma.$transaction([
   // Antes que las mediciones, que dicen de qué base vienen.
   prisma.device.createMany({
     // Una columna JSON vacía no se puede escribir como null: se omite.
-    data: devices.map(({ nearby, band, peripherals, ...device }) => ({
-      ...device,
-      ...(nearby ? { nearby } : {}),
-      ...(band ? { band } : {}),
-      ...(peripherals ? { peripherals } : {}),
-    })),
+    data: devices.map(({ nearby, band, peripherals, ...device }) => {
+      // Las copias de antes de `peripherals` llevan una sola banda en `band`.
+      const list =
+        peripherals ??
+        (band && [{ id: randomUUID(), type: 'heart', ...band, paused: false }]);
+      return {
+        ...device,
+        ...(nearby ? { nearby } : {}),
+        ...(list ? { peripherals: list } : {}),
+      };
+    }),
     skipDuplicates: true,
   }),
   // Antes que las mediciones, que llevan sus valores con la clave de la medida.

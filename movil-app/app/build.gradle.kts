@@ -38,6 +38,9 @@ android {
         }
     }
 
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
     buildFeatures {
         buildConfig = true
     }
@@ -56,6 +59,8 @@ tasks.withType<Test>().configureEach {
 
 dependencies {
     testImplementation("junit:junit:4.13.2")
+    // Android simulado, con su Bluetooth: sin móvil ni emulador.
+    testImplementation("org.robolectric:robolectric:4.18.1")
     // En los tests, el org.json de Android está vacío.
     testImplementation("org.json:json:20261213")
 }

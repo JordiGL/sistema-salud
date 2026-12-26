@@ -52,15 +52,15 @@ La recuperación se ha probado con datos inventados, no con una de tus copias.
 
 Gravedad: 🟡 cuando toque · ⚪ detalle.
 
-**C1 ⚪ Quedan tres saltos de versión grandes que pueden esperar:** Prisma 8, TypeScript 7 y, en la web, ESLint 10. El resto está al día. La base usa `bleak` 3, sin probar todavía con un dispositivo de verdad en la Raspberry.
+**D2 ⚪ Borrar la columna `band` de las bases** ([schema.prisma](api-app/prisma/schema.prisma)). El código ya no la pide. Falta la migración que la borra, y solo se puede aplicar **después** de publicar ese código.
 
-**D2 ⚪ La columna `band` de las bases ya no se usa** ([schema.prisma:204](api-app/prisma/schema.prisma#L204)). Se borra en dos pasos: primero se publica el código que no la pide y después se aplica la migración.
+**C3 ⚪ `api-app/vercel.json` usa un formato antiguo** (`builds`). Funciona, pero Vercel recomienda otro. Hay que probarlo en un *preview*, en una rama aparte.
 
-**P4 ⚪ La conexión Bluetooth de Android no tiene pruebas** (`BandService.kt`, `Link.kt`). Lo que interpreta los datos y decide qué guardar sí.
+**C1 ⚪ Tres versiones grandes que todavía no se pueden poner** (mirado el 26 de diciembre de 2026):
 
-**C3 ⚪ `api-app/vercel.json` usa un formato antiguo** (`builds`). Funciona, pero Vercel recomienda otro. Cambiarlo hay que probarlo en un *preview*.
-
-Las guías de estilo (`MENU.md`, `SESION.md`, `MODALES.md` y demás) no se han comparado con el código.
+- **TypeScript 7:** `typescript-eslint` solo admite hasta la 6.0.
+- **ESLint 10 en la web:** tres complementos que trae Next.js (`react`, `jsx-a11y` e `import`) no lo admiten.
+- **Prisma 8:** `@prisma/client` no tiene versión 8; habría que cambiar cómo se usa.
 
 ## 4. Corregido
 
@@ -78,6 +78,9 @@ El 26 de diciembre de 2026.
 | Un error de Prisma podía dejar datos de salud en los registros | Ese mensaje ya no se guarda |
 | Una nota con un carácter nulo daba «Error interno» | Responde que el texto no es válido |
 | La app Android no decía de qué día era la última medición | «ayer 09:30», «24 dic 09:30» |
+| La conexión Bluetooth de Android no tenía pruebas | 19 pruebas con un Android simulado: conectar, emparejarse, cortes, sin internet, pausa y base revocada |
+| Al activar las notificaciones se aceptaba cualquier dirección | Solo las de los servicios de los navegadores (Google, Mozilla, Microsoft y Apple) |
+| Las guías de estilo no se habían comparado con el código | Se cumplen, salvo tres botones a todo el ancho, ya corregidos |
 | No se comprobaba que una copia se recupera | `npm run check:restore`, también en la CI |
 | La prueba de permisos usaba una lista escrita a mano | La saca de la propia aplicación |
 | Dependabot no miraba la Raspberry ni Android | Los mira cada mes |

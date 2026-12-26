@@ -39,8 +39,21 @@ class SubscriptionKeysDto {
   auth: string;
 }
 
+/**
+ * Los servicios de avisos de los navegadores: Chrome y derivados, Firefox, Edge y Safari. La API
+ * envía a la dirección que recibe: con cualquier otra, haría peticiones a donde le dijeran.
+ */
+const PUSH_HOSTS = [
+  'fcm.googleapis.com',
+  'android.googleapis.com',
+  /\.google\.com$/,
+  /\.push\.services\.mozilla\.com$/,
+  /\.notify\.windows\.com$/,
+  /\.push\.apple\.com$/,
+];
+
 class PushSubscriptionDto {
-  @IsUrl({ protocols: ['https'], require_tld: false })
+  @IsUrl({ protocols: ['https'], host_whitelist: PUSH_HOSTS })
   endpoint: string;
 
   // El navegador lo incluye en subscription.toJSON(); no se usa.

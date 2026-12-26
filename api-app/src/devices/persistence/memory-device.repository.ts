@@ -40,7 +40,6 @@ export function memoryDeviceRepository() {
         lastReadingAt: null,
         battery: null,
         nearby: null,
-        band: null,
         peripherals: null,
         revokedAt: null,
       };

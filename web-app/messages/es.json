@@ -902,6 +902,7 @@
     "cancel": "Cancelar",
     "from": "Bluetooth · {name}",
     "read": "Leer con el dispositivo",
+    "readShort": "Leer",
     "reading": "Leyendo…",
     "readFailed": "No se ha podido leer. Enciende el dispositivo, haz una medición y vuelve a probar.",
     "readDone": "Leído de {name}"

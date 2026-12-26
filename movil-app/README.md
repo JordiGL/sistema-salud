@@ -13,7 +13,7 @@ Hace falta Java 17 y el SDK de Android (plataforma 35). La ruta del SDK va en `l
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Los tests usan `base-app/tests/data/vigilancia.json`: el móvil y la Raspberry tienen que vigilar igual.
+Los tests usan `base-app/tests/data/vigilancia.json`: el móvil y la Raspberry tienen que vigilar igual. Los de la conexión (`LinkTest`, `BandServiceTest`) usan [Robolectric](https://robolectric.org), un Android simulado: no hace falta móvil ni emulador. La primera vez descarga unos 300 MB.
 
 ## Usarla
 
