@@ -52,8 +52,6 @@ La recuperación se ha probado con datos inventados, no con una de tus copias.
 
 Gravedad: 🟡 cuando toque · ⚪ detalle.
 
-**D2 ⚪ Borrar la columna `band` de las bases** ([schema.prisma](api-app/prisma/schema.prisma)). El código ya no la pide. Falta la migración que la borra, y solo se puede aplicar **después** de publicar ese código.
-
 **C1 ⚪ Tres versiones grandes que todavía no se pueden poner** (mirado el 26 de diciembre de 2026):
 
 - **TypeScript 7:** `typescript-eslint` solo admite hasta la 6.0.
@@ -80,6 +78,7 @@ El 26 de diciembre de 2026.
 | Al activar las notificaciones se aceptaba cualquier dirección | Solo las de los servicios de los navegadores (Google, Mozilla, Microsoft y Apple) |
 | Las guías de estilo no se habían comparado con el código | Se cumplen, salvo tres botones a todo el ancho, ya corregidos |
 | `api-app/vercel.json` usaba un formato antiguo (`builds`) | El actual: Vercel detecta NestJS. Probado antes en una rama |
+| La columna `band` de las bases ya no se usaba | Borrada (migración `20261226210000_drop_device_band`) |
 | No se comprobaba que una copia se recupera | `npm run check:restore`, también en la CI |
 | La prueba de permisos usaba una lista escrita a mano | La saca de la propia aplicación |
 | Dependabot no miraba la Raspberry ni Android | Los mira cada mes |
