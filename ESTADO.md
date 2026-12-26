@@ -54,8 +54,6 @@ Gravedad: 🟡 cuando toque · ⚪ detalle.
 
 **D2 ⚪ Borrar la columna `band` de las bases** ([schema.prisma](api-app/prisma/schema.prisma)). El código ya no la pide. Falta la migración que la borra, y solo se puede aplicar **después** de publicar ese código.
 
-**C3 ⚪ `api-app/vercel.json` usa un formato antiguo** (`builds`). Funciona, pero Vercel recomienda otro. Hay que probarlo en un *preview*, en una rama aparte.
-
 **C1 ⚪ Tres versiones grandes que todavía no se pueden poner** (mirado el 26 de diciembre de 2026):
 
 - **TypeScript 7:** `typescript-eslint` solo admite hasta la 6.0.
@@ -81,6 +79,7 @@ El 26 de diciembre de 2026.
 | La conexión Bluetooth de Android no tenía pruebas | 19 pruebas con un Android simulado: conectar, emparejarse, cortes, sin internet, pausa y base revocada |
 | Al activar las notificaciones se aceptaba cualquier dirección | Solo las de los servicios de los navegadores (Google, Mozilla, Microsoft y Apple) |
 | Las guías de estilo no se habían comparado con el código | Se cumplen, salvo tres botones a todo el ancho, ya corregidos |
+| `api-app/vercel.json` usaba un formato antiguo (`builds`) | El actual: Vercel detecta NestJS. Probado antes en una rama |
 | No se comprobaba que una copia se recupera | `npm run check:restore`, también en la CI |
 | La prueba de permisos usaba una lista escrita a mano | La saca de la propia aplicación |
 | Dependabot no miraba la Raspberry ni Android | Los mira cada mes |
