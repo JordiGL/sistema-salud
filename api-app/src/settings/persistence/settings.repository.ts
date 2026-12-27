@@ -36,6 +36,23 @@ export class SettingsRepository {
     });
   }
 
+  /**
+   * Añade o cambia entradas de un objeto guardado sin tocar las demás. En una sola orden: dos cambios a
+   * la vez no se pisan, como pasaría leyéndolo y escribiéndolo entero.
+   */
+  async mergeValue(
+    profileId: string,
+    key: string,
+    entries: Record<string, unknown>,
+  ): Promise<void> {
+    const json = JSON.stringify(entries);
+    await this.prisma.$executeRaw`
+      INSERT INTO "Setting" ("profileId", "key", "value", "updatedAt")
+      VALUES (${profileId}, ${key}, ${json}::jsonb, CURRENT_TIMESTAMP)
+      ON CONFLICT ("profileId", "key") DO UPDATE
+      SET "value" = "Setting"."value" || EXCLUDED."value", "updatedAt" = CURRENT_TIMESTAMP`;
+  }
+
   /** La misma clave en todos los perfiles que la tienen guardada. */
   async findAllByKey(
     key: string,

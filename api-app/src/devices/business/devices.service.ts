@@ -36,12 +36,24 @@ import { hashDeviceToken, newDeviceToken } from './device-token.js';
 
 export type { Device };
 
+/** Sin las letras que se confunden (i, l, o): se teclea en el móvil. */
+const WIFI_LETTERS = 'abcdefghjkmnpqrstuvwxyz';
 /**
- * Código para entrar en las opciones de una base: siempre el mismo, para que la base lo sepa también sin
- * internet (base-app, `wifi.py`). Cambia al volver a enlazarla.
+ * Contraseña de la red «Vitalai base», donde se cambian las opciones de una base: siempre la misma, para
+ * que la base la sepa también sin internet (base-app, `wifi.py`). Cambia al volver a enlazarla.
  */
-export const wifiCode = (tokenHash: string) =>
-  tokenHash.slice(0, 6).toUpperCase();
+export const wifiPassword = (tokenHash: string) =>
+  [
+    ...createHash('sha256')
+      .update('wifi:' + tokenHash)
+      .digest(),
+  ]
+    .slice(0, 12)
+    .map((byte) => WIFI_LETTERS[byte % WIFI_LETTERS.length])
+    .join('');
+
+/** Las bases sin actualizar abren una red sin contraseña y su página pide este código. */
+const oldWifiCode = (tokenHash: string) => tokenHash.slice(0, 6).toUpperCase();
 
 /** Sin 0/O ni 1/I/L: el código se copia a mano si hace falta. */
 const PAIRING_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -74,6 +86,8 @@ const LAST_ALERT_KEY = 'device_last_alert';
 /** Más antiguas que esto (la base estuvo sin internet), ya no avisan. */
 const STALE_MS = 2 * 60 * 60_000;
 const LOW_BATTERY = 15;
+/** Lo que admite el nombre de una base (device.dto.ts). */
+const MAX_NAME = 60;
 /** Margen para el reloj de la base. */
 const CLOCK_MARGIN_MS = 5 * 60_000;
 
@@ -105,6 +119,8 @@ export interface Software {
   version: string | null;
   available: string | null;
   last: LastOrder | null;
+  /** Su red «Vitalai base» lleva contraseña. */
+  wifiPassword?: true;
 }
 /** Lo que se ve y lo que se pide desde la web de una base: solo para quien puede editarla. */
 export interface Maintenance {
@@ -128,10 +144,12 @@ const publicDevice = (
   battery: d.battery,
   nearby: d.nearby as Nearby | null,
   peripherals: peripheralsOf(d),
-  // Con él se abre la configuración de la wifi en la base: solo para quien puede editarla.
+  // Con él se entra en las opciones de la base: solo para quien puede editarla.
   ...(withWifiCode
     ? {
-        wifiCode: wifiCode(d.tokenHash),
+        wifiCode: maintenance?.software?.wifiPassword
+          ? wifiPassword(d.tokenHash)
+          : oldWifiCode(d.tokenHash),
         // El de la petición en curso, si hay.
         wifiRequest: request && { at: request.at },
         software: maintenance?.software ?? null,
@@ -240,24 +258,16 @@ export class DevicesService {
   /** Pide a la base que abra su red «Vitalai base» para cambiar sus opciones. */
   async requestWifi(profileId: string, id: string) {
     await this.find(profileId, id);
-    const requests = await this.wifiRequests(profileId);
     const request: WifiRequest = { at: new Date().toISOString() };
-    await this.values.setValue(profileId, WIFI_KEY, {
-      ...requests,
-      [id]: request,
-    });
+    await this.values.mergeValue(profileId, WIFI_KEY, { [id]: request });
     return request;
   }
 
   /** Pide a la base que se actualice o se reinicie: lo hará en su próximo aviso. */
   async requestCommand(profileId: string, id: string, kind: CommandKind) {
     await this.find(profileId, id);
-    const commands = await this.commands(profileId);
     const command: Command = { kind, at: new Date().toISOString() };
-    await this.values.setValue(profileId, COMMAND_KEY, {
-      ...commands,
-      [id]: command,
-    });
+    await this.values.mergeValue(profileId, COMMAND_KEY, { [id]: command });
     return {
       ...command,
       expiresAt: new Date(Date.parse(command.at) + COMMAND_MS).toISOString(),
@@ -267,10 +277,7 @@ export class DevicesService {
   /** Que la base se actualice sola de madrugada, cuando haya una versión nueva. */
   async setAutoUpdate(profileId: string, id: string, enabled: boolean) {
     await this.find(profileId, id);
-    const all = { ...(await this.autoUpdates(profileId)) };
-    if (enabled) all[id] = true;
-    else delete all[id];
-    await this.values.setValue(profileId, AUTO_UPDATE_KEY, all);
+    await this.values.mergeValue(profileId, AUTO_UPDATE_KEY, { [id]: enabled });
   }
 
   private async autoUpdates(profileId: string) {
@@ -311,6 +318,18 @@ export class DevicesService {
     return request && Date.now() - Date.parse(request.at) < WIFI_REQUEST_MS
       ? request
       : null;
+  }
+
+  /** El nombre o, si mientras tanto otra base se ha quedado con él, «Casa 2», «Casa 3»… */
+  private async freeName(profileId: string, name: string) {
+    const taken = (await this.devices.findByProfile(profileId)).map((d) =>
+      d.name.toLowerCase(),
+    );
+    let free = name;
+    for (let n = 2; taken.includes(free.toLowerCase()); n++) {
+      free = `${name.slice(0, MAX_NAME - 4)} ${n}`;
+    }
+    return free;
   }
 
   async rename(profileId: string, id: string, name: string) {
@@ -463,7 +482,7 @@ export class DevicesService {
     }
     await this.devices.create({
       profileId: pairing.profileId,
-      name: pairing.name,
+      name: await this.freeName(pairing.profileId, pairing.name),
       tokenHash: hashDeviceToken(token),
       createdById: pairing.createdById as string,
     });
@@ -501,8 +520,8 @@ export class DevicesService {
       options,
       // Cada petición lleva su fecha: la base solo abre la red una vez por cada una.
       wifiRequest: request?.at ?? null,
-      // El mismo que la base sabe calcular.
-      wifiCode: request ? wifiCode(device.tokenHash) : null,
+      // Solo lo usan las bases sin actualizar; las demás calculan su contraseña.
+      wifiCode: request ? oldWifiCode(device.tokenHash) : null,
       peripherals: peripheralsOf(device).map(({ type, address, name }) => ({
         type,
         address,
@@ -523,6 +542,7 @@ export class DevicesService {
         version?: string;
         available?: string;
         last?: LastOrder;
+        wifiPassword?: boolean;
       };
     },
   ) {
@@ -597,6 +617,7 @@ export class DevicesService {
       version?: string;
       available?: string;
       last?: LastOrder;
+      wifiPassword?: boolean;
     },
   ) {
     const all = await this.softwares(device.profileId);
@@ -605,10 +626,10 @@ export class DevicesService {
       version: reported.version ?? null,
       available: reported.available ?? null,
       last: reported.last ?? null,
+      ...(reported.wifiPassword ? { wifiPassword: true as const } : {}),
     };
     if (JSON.stringify(all[device.id]) === JSON.stringify(next)) return;
-    await this.values.setValue(device.profileId, SOFTWARE_KEY, {
-      ...all,
+    await this.values.mergeValue(device.profileId, SOFTWARE_KEY, {
       [device.id]: next,
     });
   }

@@ -1,19 +1,16 @@
 """Poner la wifi de la base desde el móvil, sin acceso a la Raspberry (MEJORAS-22, punto 4).
 
 Sin wifi (o cuando se pide desde la web), la base crea su propia red «Vitalai base» y sirve una
-página: se escribe el código de la base, que se ve en Ajustes → Bases, se elige la wifi y se
-pone su contraseña. Sin wifi la base no puede preguntar a vitalai.cat quién es quién, por eso
-la llave es ese código, que conocen la web y la base (viene del token).
+página donde se elige la wifi y se pone su contraseña. Sin wifi la base no puede preguntar a
+vitalai.cat quién es quién: la llave es la contraseña de esa red, que se ve en Ajustes → Bases y
+que conocen la web y la base (viene del token). Además cifra lo que se escribe en la página.
 
 Usa NetworkManager (`nmcli`). Probado en una Raspberry real (17 dic 2026).
 """
 
 import asyncio
 import hashlib
-import hmac
-import html
 import logging
-import secrets
 import time
 from urllib.parse import parse_qs
 
@@ -26,19 +23,21 @@ CONNECTION = "vitalai-setup"
 #: La wifi que se pone desde la página: aparte de las que ya hubiera, que no se tocan.
 PROFILE = "vitalai-wifi"
 PORTAL_IP = "10.42.0.1"
-#: Intentos de código antes de bloquear, y cuánto dura el bloqueo.
-MAX_ATTEMPTS = 5
-LOCK_SECONDS = 300
 MAX_BODY = 2000
+#: Letras de la contraseña de la red: minúsculas, y sin las que se confunden (i, l, o). Se teclean en el móvil.
+PASSWORD_LETTERS = "abcdefghjkmnpqrstuvwxyz"
+PASSWORD_LENGTH = 12
 
 
 class WifiError(Exception):
     pass
 
 
-def wifi_code(token: str) -> str:
-    """El código que ve la web (api-app, `wifiCode`): el principio del SHA-256 del token."""
-    return hashlib.sha256(token.encode()).hexdigest()[:6].upper()
+def wifi_password(token: str) -> str:
+    """La contraseña de la red «Vitalai base», que la web calcula igual (api-app, `wifiPassword`)."""
+    token_hash = hashlib.sha256(token.encode()).hexdigest()
+    digest = hashlib.sha256(f"wifi:{token_hash}".encode()).digest()
+    return "".join(PASSWORD_LETTERS[byte % len(PASSWORD_LETTERS)] for byte in digest[:PASSWORD_LENGTH])
 
 
 def split_terse(line: str) -> list[str]:
@@ -108,15 +107,19 @@ class Wifi:
         log.info("Redes wifi vistas: %d", len(found))
         return sorted(found, key=lambda name: -found[name])[:30]
 
-    async def open_network(self) -> None:
-        """Crea la red abierta «Vitalai base» (y la página, con los DNS, la lleva el móvil sola)."""
+    async def open_network(self, password: str) -> None:
+        """Crea la red «Vitalai base», con WPA2 (la página, con los DNS, la abre el móvil solo)."""
         device = await self.device()
         if not device:
             raise WifiError("no hay tarjeta wifi")
         await self.forget(CONNECTION)
         await self.run("connection", "add", "type", "wifi", "ifname", device, "con-name", CONNECTION,
                        "autoconnect", "no", "ssid", SSID, "802-11-wireless.mode", "ap",
-                       "802-11-wireless.band", "bg", "ipv4.method", "shared",
+                       "802-11-wireless.band", "bg",
+                       # Solo WPA2 con AES. Sin PMF, que la Raspberry no hace bien como punto de acceso.
+                       "wifi-sec.key-mgmt", "wpa-psk", "wifi-sec.proto", "rsn", "wifi-sec.pairwise", "ccmp",
+                       "wifi-sec.group", "ccmp", "wifi-sec.pmf", "disable", "wifi-sec.psk", password,
+                       "ipv4.method", "shared",
                        "ipv4.addresses", f"{PORTAL_IP}/24")
         await self.run("connection", "up", CONNECTION)
 
@@ -154,59 +157,31 @@ class Wifi:
 
 class Setup:
     def __init__(self, token: str, wifi: Wifi | None = None):
-        self.code = wifi_code(token)
+        self.password = wifi_password(token)
         self.wifi = wifi or Wifi()
         self.networks: list[str] = []
         self.message: tuple[str, str] | str = ""
-        self.attempts = 0
-        self.locked_until = 0.0
         #: (ssid, contraseña) que se acaban de recibir.
         self.pending: tuple[str, str] | None = None
-        #: La clave que se da al acertar el código: con ella se ven las opciones. Vacía hasta entonces.
-        self.key = ""
         #: Se ha pulsado «Salir»: se cierra la red sin cambiar nada.
         self.leaving = False
         self.server: asyncio.AbstractServer | None = None
 
-    def allowed(self, key: str | None) -> bool:
-        return bool(self.key) and hmac.compare_digest(key or "", self.key)
-
-    def enter(self, form: dict[str, str], now: float | None = None) -> str:
-        """El código de la base, una sola vez para todas las opciones. Si es bueno, se ven las opciones."""
-        now = time.time() if now is None else now
-        lang = pick_lang(form.get("lang"))
-        if now < self.locked_until:
-            return page(self.networks, TEXT["locked"], lang=lang, gate=True)
-        code = form.get("code", "").strip().upper()
-        if not code or not hmac.compare_digest(code, self.code):
-            self.attempts += 1
-            if self.attempts >= MAX_ATTEMPTS:
-                self.attempts, self.locked_until = 0, now + LOCK_SECONDS
-                return page(self.networks, TEXT["locked"], lang=lang, gate=True)
-            return page(self.networks, TEXT["wrong"], lang=lang, gate=True)
-        self.attempts = 0
-        self.key = self.key or secrets.token_urlsafe(9)
-        return self.view(self.key, lang)
-
-    def view(self, key: str | None, lang: str, wifi: bool = False) -> str:
-        """Las opciones (o la wifi, si es lo que se pide o hay un fallo que enseñar) y, sin clave, el código."""
-        if not self.allowed(key):
-            return page(self.networks, lang=lang, gate=True)
-        return page(self.networks, self.message, lang=lang, key=self.key, menu=not (wifi or self.message))
+    def view(self, lang: str, wifi: bool = False) -> str:
+        """Las opciones, o la wifi si es lo que se pide o hay un fallo que enseñar."""
+        return page(self.networks, self.message, lang=lang, menu=not (wifi or self.message))
 
     def submit(self, form: dict[str, str]) -> str:
         """Lo que llega del formulario de la wifi. Devuelve la página que se responde."""
         self.message = ""  # el del intento anterior ya se vio
         lang = pick_lang(form.get("lang"))
-        if not self.allowed(form.get("key")):
-            return page(self.networks, lang=lang, gate=True)
         # Elegida de la lista o, con «otra red» (o sin lista), escrita a mano.
         chosen = form.get("ssid", "").strip()
         ssid = form.get("other", "").strip() if chosen in ("", OTHER) else chosen
         if not ssid:
-            return page(self.networks, TEXT["missing"], lang=lang, key=self.key)
+            return page(self.networks, TEXT["missing"], lang=lang)
         self.pending = (ssid, form.get("password", ""))
-        return page(self.networks, connecting=True, lang=lang, key=self.key)
+        return page(self.networks, connecting=True, lang=lang)
 
     async def handle(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         try:
@@ -222,12 +197,10 @@ class Setup:
                 content = page(self.networks, lang=pick_lang(parse_qs(body.decode(errors="replace")).get("lang", [None])[0]),
                                bye=True)
             elif method == "POST":
-                form = {k: v[0] for k, v in parse_qs(body.decode(errors="replace")).items()}
-                content = self.enter(form) if rest.startswith("/entrar") else self.submit(form)
+                content = self.submit({k: v[0] for k, v in parse_qs(body.decode(errors="replace")).items()})
             else:
                 # Cualquier dirección da una página: así el móvil la abre solo como «iniciar sesión».
-                content = self.view(query.get("key", [None])[0], pick_lang(query.get("lang", [None])[0], accept),
-                                    wifi=rest.startswith("/wifi"))
+                content = self.view(pick_lang(query.get("lang", [None])[0], accept), wifi=rest.startswith("/wifi"))
             data = content.encode()
             writer.write(b"HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n"
                          b"Cache-Control: no-store\r\nConnection: close\r\n"
@@ -238,15 +211,15 @@ class Setup:
         finally:
             writer.close()
 
-    async def session(self, max_seconds: float, host: str = "0.0.0.0", port: int = 80) -> bool:
+    async def session(self, max_seconds: float, host: str = PORTAL_IP, port: int = 80) -> bool:
         """Abre la red y la página hasta que se conecta a una wifi o se acaba el tiempo."""
         self.networks = await self.wifi.networks()  # antes de abrir la red: abierta no puede buscar
         self.pending = None
         self.leaving = False
-        self.key = ""
         joined = False
         try:
-            await self.wifi.open_network()
+            await self.wifi.open_network(self.password)
+            # Solo en la dirección de su red: quien entra ha puesto la contraseña.
             self.server = await asyncio.start_server(self.handle, host, port)
             log.info("Red «%s» abierta para cambiar la wifi", SSID)
             deadline = time.time() + max_seconds
@@ -268,7 +241,7 @@ class Setup:
                     else:
                         self.message = TEXT["failed"]
                         log.info("Abriendo otra vez la red de la base")
-                        await self.wifi.open_network()
+                        await self.wifi.open_network(self.password)
         except (WifiError, OSError) as error:
             log.warning("No se pudo abrir la red de la base: %s", error)
         finally:

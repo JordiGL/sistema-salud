@@ -1,6 +1,11 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { randomUUID } from 'node:crypto';
-import { DevicesService, type Device } from './devices.service.js';
+import {
+  DevicesService,
+  wifiPassword,
+  type Device,
+} from './devices.service.js';
+import { hashDeviceToken } from './device-token.js';
 import { memoryDeviceRepository } from '../persistence/memory-device.repository.js';
 import { memoryHealthRepository } from '../../health/persistence/memory-health.repository.js';
 import { memorySettingsRepository } from '../../settings/persistence/memory-settings.repository.js';
@@ -161,6 +166,49 @@ describe('avisos de una base', () => {
     expect(editor.wifiCode).toBe(code);
     const [viewer] = await service.list('p1', false);
     expect(viewer).not.toHaveProperty('wifiCode');
+  });
+
+  it('la contraseña de su red se enseña cuando la base dice que la lleva, y es la que ella calcula', async () => {
+    // El mismo ejemplo que en base-app, tests/test_wifi.py.
+    expect(wifiPassword(hashDeviceToken('vtl_ejemplo'))).toBe('psfauebtzqcx');
+    const shown = async () =>
+      (await service.list('p1', true))[0] as { wifiCode?: string };
+    expect((await shown()).wifiCode).toMatch(/^[0-9A-F]{6}$/);
+    await service.heartbeat(device, { software: { wifiPassword: true } });
+    expect((await shown()).wifiCode).toBe(wifiPassword(device.tokenHash));
+  });
+
+  it('dos códigos con el mismo nombre no crean dos bases que se llamen igual', async () => {
+    const codes = [
+      await service.createPairing('p1', 'Cocina', 'u1'),
+      await service.createPairing('p1', 'cocina', 'u1'),
+    ];
+    for (const { code } of codes) await service.pair(code);
+    const names = (await service.list('p1', true)).map((d) => d.name);
+    expect(names).toContain('Cocina');
+    expect(names).toContain('cocina 2');
+  });
+
+  it('los cambios de varias bases a la vez no se pisan', async () => {
+    const { device: other } = await service.create('p1', 'Otra', 'u1');
+    await Promise.all([
+      service.requestCommand('p1', device.id, 'restart'),
+      service.requestCommand('p1', other.id, 'update'),
+      service.setAutoUpdate('p1', device.id, true),
+      service.setAutoUpdate('p1', other.id, true),
+    ]);
+    const all = await service.list('p1', true);
+    expect(all.map((d) => 'command' in d && d.command?.kind).sort()).toEqual([
+      'restart',
+      'update',
+    ]);
+    expect(all.every((d) => 'autoUpdate' in d && d.autoUpdate)).toBe(true);
+    await service.setAutoUpdate('p1', other.id, false);
+    expect(
+      (await service.list('p1', true)).filter(
+        (d) => 'autoUpdate' in d && d.autoUpdate,
+      ),
+    ).toHaveLength(1);
   });
 
   it('guarda la batería de cada dispositivo y avisa una vez al bajar del 15 %', async () => {

@@ -65,7 +65,9 @@ class Software:
 
     def status(self) -> dict:
         """Lo que se cuenta a la API en cada aviso."""
-        status = {"version": self.version(), "available": self.available(), "last": self.last()}
+        status = {"version": self.version(), "available": self.available(), "last": self.last(),
+                  # Su red «Vitalai base» lleva contraseña: la web enseña esa, y no el código de las antiguas.
+                  "wifiPassword": True}
         return {key: value for key, value in status.items() if value}
 
     def request_update(self, at: str) -> None:

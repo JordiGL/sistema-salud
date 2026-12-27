@@ -937,23 +937,23 @@ test('base en casa: añadirla muestra el token una vez, se le añaden aparatos, 
   await expect(page.getByRole('dialog', { name: 'Reiniciar Salón' }).getByRole('button', { name: 'Reiniciar', exact: true })).toBeDisabled();
   await page.getByRole('dialog', { name: 'Reiniciar Salón' }).getByRole('button', { name: 'Cancelar' }).click();
 
-  // El engranaje enseña el código de la base y le pide que abra su red, en la misma ventana.
+  // El engranaje enseña la contraseña de la red de la base y le pide que abra su red, en la misma ventana.
   await page.getByRole('button', { name: 'Opciones de Salón' }).click();
   const wifi = page.getByRole('dialog', { name: 'Opciones de Salón' });
-  await expect(wifi.getByTestId('options-code')).toHaveText('A1B2C3');
+  await expect(wifi.getByTestId('options-code')).toHaveText('psfauebtzqcx');
   await expect(wifi.getByRole('link', { name: 'http://10.42.0.1' })).toHaveAttribute('href', 'http://10.42.0.1');
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
-  await wifi.getByRole('button', { name: 'Copiar código' }).click();
+  await wifi.getByRole('button', { name: 'Copiar contraseña' }).click();
   await expect(wifi.getByRole('status').filter({ hasText: 'Copiado' })).toHaveCount(1);
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('A1B2C3');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('psfauebtzqcx');
   // Con la red recién pedida no se pide otra.
   await expect(wifi.getByRole('button', { name: 'Abrir de nuevo' })).toHaveCount(0);
   await wifi.getByRole('button', { name: 'Cerrar' }).last().click();
   // Mientras está abierta, la base lo dice y se puede volver a ver sin pedirla otra vez.
   let repeated = 0;
   page.on('request', (request) => { if (request.method() === 'POST' && request.url().endsWith('/wifi')) repeated++; });
-  await page.getByRole('region', { name: 'Opciones abiertas' }).getByRole('button', { name: 'Ver el código' }).click();
-  await expect(wifi.getByTestId('options-code')).toHaveText('A1B2C3');
+  await page.getByRole('region', { name: 'Opciones abiertas' }).getByRole('button', { name: 'Ver la contraseña' }).click();
+  await expect(wifi.getByTestId('options-code')).toHaveText('psfauebtzqcx');
   await wifi.getByRole('button', { name: 'Cerrar' }).last().click();
   await expect(wifi).toHaveCount(0);
   expect(repeated).toBe(0);

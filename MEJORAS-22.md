@@ -42,14 +42,14 @@ Con la base lejos, en otra casa, ninguna de las dos cosas sirve.
 
 Sin wifi, la base no llega a la API: no se puede cambiar desde vitalai.cat. Y quien la use puede no tener acceso a la Raspberry. Decidido el 17 dic:
 
-- **Cuándo abre su red:** si lleva 90 s sin wifi (otro router, otra contraseña) o cuando se pide con «Cambiar wifi» en Ajustes → Bases (le llega en 5 minutos como mucho). Crea la red abierta **«Vitalai base»** durante 10 minutos; si pasa el tiempo, vuelve a buscar las redes que conoce.
-- **La página:** al conectar el móvil se abre sola (o en `http://10.42.0.1`). Pide el **código de la base**, la wifi (las que ve, o escrita a mano) y su contraseña. Si falla, vuelve a abrir la red y lo dice.
-- **El código:** sin internet, la base no puede comprobar la contraseña de Vitalai. La llave es un código de 6 caracteres, el principio del hash del token, que la web enseña solo a propietarios y editores. No cambia, así que se puede dictar por teléfono. Cinco fallos seguidos bloquean 5 minutos.
+- **Cuándo abre su red:** si lleva 90 s sin wifi (otro router, otra contraseña) o cuando se pide en Ajustes → Bases con el engranaje de la base (le llega en 2 minutos como mucho). Crea la red **«Vitalai base»**, con contraseña, durante 10 minutos; si pasa el tiempo, vuelve a buscar las redes que conoce.
+- **La página:** al conectar el móvil se abre sola (o en `http://10.42.0.1`). Pide la wifi (las que ve, o escrita a mano) y su contraseña. Si falla, vuelve a abrir la red y lo dice.
+- **La contraseña de esa red es la llave:** sin internet, la base no puede comprobar la contraseña de Vitalai. Son 12 letras que salen del token, y la web las enseña solo a propietarios y editores. No cambia hasta que se vuelve a enlazar la base, así que se puede dictar por teléfono. Además cifra (WPA2) lo que se escribe en la página. Hasta el 27 dic 2026 la red era abierta y la página pedía un código de 6 caracteres: la contraseña de la wifi viajaba sin cifrar.
 - **Qué pasa mientras:** la base deja de enviar (la wifi propia y la de la casa no pueden estar a la vez). Las mediciones esperan en la cola.
 - **Sin migración:** la petición se guarda en los ajustes del perfil y llega en la configuración (`wifiRequest`, vale 30 minutos; cada una abre la red una vez).
 - **Probada en una Raspberry real (17 dic):** petición desde la web, red «Vitalai base», página y conexión a la wifi. Depende de NetworkManager, de `dnsmasq-base` y de una regla de polkit, que instala `instalar.sh`. Un fallo al conectar con `nmcli device wifi connect` (perfil de netplan sin seguridad) se resolvió usando un perfil propio, `vitalai-wifi`, que no toca las redes guardadas.
 - **La página** (`wifi_page.py`) tiene el aspecto de la web, selector ES/CA y modo oscuro, y va entera dentro del HTML porque la base la sirve sin internet.
-- **Límites:** la Zero 2 W solo usa wifi de 2,4 GHz; la red abierta solo existe unos minutos y solo sirve para esto.
+- **Límites:** la Zero 2 W solo usa wifi de 2,4 GHz; la red de la base solo existe unos minutos y solo sirve para esto.
 
 ## 5. Varios aparatos por base
 
@@ -77,7 +77,7 @@ En cada base se pueden añadir varios aparatos en la web. La base se conecta sol
 
 1. **Elegir los aparatos desde la web** (puntos 1 a 3; hecha y probada en la Raspberry con la banda, 17 dic): API, migración, base y Ajustes → Bases, con sus tests. Prueba con tu Raspberry y la banda.
 2. **Varios aparatos** (punto 5; hecha. Probada con la banda y con la conexión en paralelo; el tensiómetro, el pulsioxímetro y la báscula, solo con datos de ejemplo): API, migración, base y web, con sus tests.
-3. **Wifi** (punto 4; hecha y probada, 17 dic): botón «Cambiar wifi», código de la base, red propia y página.
+3. **Wifi** (punto 4; hecha y probada, 17 dic): botón en Ajustes → Bases (hoy, el engranaje), red propia y página.
 
 ## 7. Decisiones
 

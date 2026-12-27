@@ -55,7 +55,7 @@ class SoftwareTest(unittest.TestCase):
 
     def test_the_status_leaves_out_what_is_unknown(self):
         with mock.patch("subprocess.run", side_effect=FileNotFoundError):
-            self.assertEqual(self.software.status(), {})
+            self.assertEqual(self.software.status(), {"wifiPassword": True})
 
     def test_the_result_of_the_last_order(self):
         self.assertIsNone(self.software.last())

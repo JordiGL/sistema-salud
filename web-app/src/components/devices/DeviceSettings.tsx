@@ -110,7 +110,8 @@ function CodeRow({ code, note, testId, children }: { code: string; note?: string
   return (
     <div className="flex items-center gap-3 px-4 py-3">
       <div className="min-w-0 flex-1">
-        <p className="font-mono text-3xl font-semibold tracking-wider" data-testid={testId}>{code}</p>
+        {/* La contraseña de la red es más larga que un código: en el móvil, más pequeña para que quepa entera. */}
+        <p className={`font-mono font-semibold tracking-wider ${code.length > 9 ? 'text-xl sm:text-2xl' : 'text-3xl'}`} data-testid={testId}>{code}</p>
         {note && <p className="mt-1 text-xs text-muted-foreground">{note}</p>}
       </div>
       {children}
@@ -525,7 +526,7 @@ export function DeviceSettings() {
           <>
             <SettingsRows>
               <CodeRow code={dialog.device.wifiCode} testId="options-code">
-                <CopyButton label={ts('pairing.copyCode')} done={copied === dialog.device.wifiCode ? t('copied') : null} onClick={() => void copyText(dialog.device.wifiCode!)} />
+                <CopyButton label={t('options.copyPassword')} done={copied === dialog.device.wifiCode ? t('copied') : null} onClick={() => void copyText(dialog.device.wifiCode!)} />
               </CodeRow>
               <ol className="space-y-2.5 px-4 py-3 text-sm">
                 {(['step1', 'step2', 'step3'] as const).map((step, index) => (

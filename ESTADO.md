@@ -1,8 +1,8 @@
 # Estado del proyecto
 
-Revisión completa del 26 de diciembre de 2026, sobre el commit `fd27f51`. Ese mismo día se corrigió casi todo lo encontrado: el punto 3 dice qué queda y el 4, qué se corrigió.
+Segunda revisión completa: 27 de diciembre de 2026, sobre el commit `8fc5f77`. La primera fue el día 26. Lo encontrado se corrigió el mismo día: el punto 3 dice qué queda y el 4, qué se corrigió.
 
-**En resumen:** todo funciona y pasa sus pruebas. Solo quedan detalles.
+**En resumen:** todo funciona, está publicado y pasa sus pruebas. Solo quedan dos cosas por esperar, ninguna urgente.
 
 > El repositorio es público. Los fallos de seguridad que alguien de fuera podría aprovechar no se escriben aquí hasta que están corregidos.
 
@@ -24,48 +24,78 @@ Dispositivos Bluetooth
 | Parte | Carpeta | Versión | Cómo se actualiza |
 |---|---|---|---|
 | Web, [vitalai.cat](https://vitalai.cat) | `web-app` | Next.js 16 | Sola, al subir a `main` |
-| API | `api-app` | NestJS 12, Prisma 7 | Sola, al subir a `main`. Las migraciones, a mano |
-| Base en la Raspberry | `base-app` | Python | Desde la web: Ajustes → Bases |
+| API | `api-app` | NestJS 12, Prisma 7 | Sola, al subir a `main`. Las migraciones, a mano y antes de subir |
+| Base en la Raspberry | `base-app` | Python, al día | Desde la web: Ajustes → Bases |
 | App Android «Vitalai Base» | `movil-app` | 0.6 | Release en GitHub; la app avisa |
 
 ## 2. Qué se ha comprobado
 
+**Pruebas**
+
 | Qué | Resultado |
 |---|---|
-| Pruebas de la web | ✅ 383 de 383 |
-| Pruebas de la web de principio a fin, con accesibilidad | ✅ 53 de 53 |
-| Pruebas de la API | ✅ 738 de 738 |
-| Pruebas de la Raspberry | ✅ 64 de 64 |
-| Pruebas de Android | ✅ 41 de 41 |
+| Web | ✅ 383 de 383 |
+| Web de principio a fin, con accesibilidad | ✅ 53 de 53 |
+| API | ✅ 743 de 743 |
+| Raspberry | ✅ 62 de 62 |
+| Android | ✅ 56 de 56 |
 | Tipos, estilo y reglas entre capas | ✅ Sin errores |
-| Vulnerabilidades en lo publicado | ✅ 0 en la web y 0 en la API |
-| Claves o contraseñas en el historial de git | ✅ Ninguna |
-| Permisos entre perfiles | ✅ Todas las rutas de perfiles y cuentas piden permiso y cada consulta filtra por perfil |
-| Migraciones en la base de datos real | ✅ Todas aplicadas (lo comprueba la CI) |
-| **Recuperar una copia de seguridad** | ✅ Copia y restauración en dos bases de prueba: contenido idéntico en las 12 tablas. Ahora se comprueba sola en la CI |
-| Copia automática | ✅ La última, el 25 de diciembre. La hace un ordenador: en diciembre faltan los días 5, 6, 7, 16 y 17, que estaba apagado |
-| Código repetido | ✅ 1,3 %. Casi todo son reglas que la web y la API comparten a propósito, con una prueba que avisa si se separan |
 
-La recuperación completa se ha probado con datos inventados. Una copia real se ha descifrado y leído bien, sin restaurarla (26 de diciembre de 2026).
+**Seguridad y datos**
+
+| Qué | Resultado |
+|---|---|
+| Vulnerabilidades conocidas en las dependencias | ✅ 0 en la web y 0 en la API. Sin alertas en GitHub |
+| Claves o contraseñas en el historial de git | ✅ Ninguna |
+| Permisos entre perfiles | ✅ Una prueba recorre todas las rutas de la API |
+| Migraciones en la base de datos real | ✅ Todas aplicadas |
+| Recuperar una copia de seguridad | ✅ La CI hace una copia, la restaura y compara el contenido, con datos inventados |
+| Copia automática | ✅ Diaria desde el 18 de diciembre; la última, hoy. En diciembre faltan los días 5, 6, 7, 16 y 17, con el ordenador apagado |
+
+**Código y funcionamiento**
+
+| Qué | Resultado |
+|---|---|
+| Web y API publicadas | ✅ Responden |
+| Raspberry de casa | ✅ En marcha, con el sistema al día y sitio de sobra. Va a 71–76 °C por los pines soldados: es la placa de pruebas y se cambiará por una nueva |
+| Textos en castellano y catalán | ✅ 859 en cada idioma, sin faltar ninguno |
+| Guías de botones, campos, ventanas y contadores | ✅ Se cumplen |
+| Código repetido | ✅ 1,6 %. Casi todo son reglas que la web y la API comparten a propósito, con una prueba que avisa si se separan |
+| Código sin usar o tareas a medias (`TODO`) | ✅ Nada importante |
 
 ## 3. Pendiente
 
-Gravedad: 🟡 cuando toque · ⚪ detalle.
+**C1. Pasar a Prisma 8: de momento no conviene.** Volver a mirarlo a lo largo de 2027.
 
-**C1 ⚪ Pasar a Prisma 8.** Se puede, pero de momento no conviene (mirado el 26 de diciembre de 2026):
-
-- Salió el 22 de diciembre y es una reescritura: cambian las consultas (unas 450 en la API) y el sistema de migraciones.
+- Salió el 22 de diciembre de 2026 y es una reescritura: cambian las consultas (unas 450 en la API) y el sistema de migraciones.
 - Aún no tiene los códigos de error como `P2002`, que la API usa para responder 404, 400 o 409.
-- Prisma 7 recibe arreglos y parches de seguridad **hasta el 22 de junio de 2028**. Volver a mirarlo a lo largo de 2027.
+- Prisma 7 recibe arreglos y parches de seguridad **hasta el 22 de junio de 2028**.
 
-**C2 ⚪ Quitar dos apoyos cuando ya no hagan falta** (volver a mirarlo a finales de marzo de 2027):
+**C2. Quitar dos apoyos de las herramientas cuando sobren.** Volver a mirarlo a finales de marzo de 2027.
 
-- **TypeScript 6**, que sigue instalado junto al 7 para las herramientas que aún lo necesitan (`typescript-eslint`, Next.js y Nest). Sobra cuando los tres funcionen solo con el 7.
+- **TypeScript 6**, que sigue instalado junto al 7 para `typescript-eslint`, Next.js y Nest. Sobra cuando los tres funcionen solo con el 7.
 - **`@eslint/compat` y los `overrides`** de [package.json](web-app/package.json) de la web. Sobran cuando `react`, `jsx-a11y` e `import` admitan ESLint 10.
 
 ## 4. Corregido
 
-El 26 de diciembre de 2026.
+**27 de diciembre de 2026**
+
+| Qué pasaba | Qué se ha hecho |
+|---|---|
+| La app Android avisaba siempre de una versión nueva, aunque ya la tuviera | Desde la 0.6 compara con la versión que dice Android, y se compila siempre desde cero |
+| Al reinstalar la app o cambiar de móvil no se podía volver a enlazar la misma base | «Volver a enlazar» en Ajustes → Bases da un código para esa base. Conserva los dispositivos y el historial |
+| Poner a una base un nombre que ya existía daba «Error interno» | La web dice que ese nombre ya está en uso |
+| Crear una base abría dos ventanas seguidas | Todo está en una |
+| En el móvil, el teclado tapaba las ventanas | Se recolocan encima del teclado |
+| Entrar en las opciones de una base pedía varios pasos y había dos códigos distintos | Se abren tocando el engranaje, con los pasos a la vista y una sola clave, siempre la misma |
+| **La red «Vitalai base» no tenía contraseña:** alguien cercano podía leer la de la wifi mientras se escribía | La red va cifrada y su contraseña, que sale en la web, sustituye al código. Probado en la Raspberry. **Hay que actualizar cada base** (Ajustes → Bases); hasta entonces sigue con el sistema anterior |
+| Dos órdenes a la vez a bases distintas del mismo perfil podían perderse | Cada una se guarda sin tocar las demás. Probado con 40 a la vez |
+| Dos códigos pedidos a la vez con el mismo nombre creaban dos bases iguales | La segunda se llama «Casa 2» |
+| Quedaban actualizaciones pequeñas en la web y en el sistema de la Raspberry | Puestas |
+| MEJORAS-22 y MEJORAS-31 se habían quedado atrás | Al día |
+| Una prueba de Android fallaba de vez en cuando | Era la prueba, no la app. Repetida 240 veces sin fallos |
+
+**26 de diciembre de 2026**
 
 | Qué pasaba | Qué se ha hecho |
 |---|---|
@@ -79,8 +109,6 @@ El 26 de diciembre de 2026.
 | Un error de Prisma podía dejar datos de salud en los registros | Ese mensaje ya no se guarda |
 | Una nota con un carácter nulo daba «Error interno» | Responde que el texto no es válido |
 | La app Android no decía de qué día era la última medición | «ayer 09:30», «24 dic 09:30» |
-| La app Android avisaba siempre de una versión nueva, aunque ya la tuviera (27 de diciembre) | Desde la 0.6 compara con la versión que dice Android, y se compila siempre desde cero |
-| Al reinstalar la app o cambiar de móvil no se podía volver a enlazar la misma base (27 de diciembre) | «Volver a enlazar» en Ajustes → Bases da un código para esa base. Conserva los dispositivos y el historial |
 | La conexión Bluetooth de Android no tenía pruebas | 19 pruebas con un Android simulado: conectar, emparejarse, cortes, sin internet, pausa y base revocada |
 | Al activar las notificaciones se aceptaba cualquier dirección | Solo las de los servicios de los navegadores (Google, Mozilla, Microsoft y Apple) |
 | Las guías de estilo no se habían comparado con el código | Se cumplen, salvo tres botones a todo el ancho, ya corregidos |
@@ -101,6 +129,7 @@ El 26 de diciembre de 2026.
 |---|---|
 | Tensiómetro, pulsioxímetro, báscula, glucómetro y termómetro | Hechos según el estándar Bluetooth y probados con datos de ejemplo. Algunos modelos usan un sistema propio y no funcionarán: mirar que sean compatibles **antes de comprarlos** |
 | Móvil y Raspberry a la vez en la misma casa | Sin probar |
+| Entrar con un móvil en la red «Vitalai base» con contraseña | Sin probar. Sí se ha comprobado en la Raspberry que la red se abre cifrada, que la página responde y que después vuelve a su wifi |
 | Restaurar entera una de tus copias reales | Sin probar. Sí se ha comprobado que se descifra y se lee (punto 7) |
 
 La banda de pulso sí está probada, en la Raspberry y en el móvil, también una noche entera con la pantalla apagada.

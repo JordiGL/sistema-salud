@@ -14,6 +14,18 @@ export function memorySettingsRepository() {
       rows.set(id(profileId, key), { value, updatedAt: new Date() });
       return Promise.resolve();
     },
+    mergeValue: (
+      profileId: string,
+      key: string,
+      entries: Record<string, unknown>,
+    ) => {
+      const before = rows.get(id(profileId, key))?.value as object | undefined;
+      rows.set(id(profileId, key), {
+        value: { ...before, ...entries },
+        updatedAt: new Date(),
+      });
+      return Promise.resolve();
+    },
     listCustomMeasures: (profileId: string) =>
       Promise.resolve([...(measures.get(profileId) ?? [])]),
     createCustomMeasure: (profileId: string, row: CustomMeasureRow) => {

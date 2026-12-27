@@ -151,6 +151,11 @@ export class SoftwareDto {
   @ValidateNested()
   @Type(() => LastOrderDto)
   last?: LastOrderDto;
+
+  /** Su red «Vitalai base» lleva contraseña. */
+  @IsOptional()
+  @IsBoolean()
+  wifiPassword?: boolean;
 }
 
 export class HeartbeatDto {

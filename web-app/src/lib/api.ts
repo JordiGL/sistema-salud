@@ -415,7 +415,7 @@ export interface Device {
   battery: number | null;
   /** Aparatos que ve la base, según su último aviso. */
   nearby: { at: string; devices: SeenDevice[] } | null;
-  /** Código para entrar en las opciones de la base, siempre el mismo; solo lo ven quienes pueden editarla. */
+  /** Contraseña de la red de la base, donde se cambian sus opciones (en una sin actualizar, un código); solo la ven quienes pueden editarla. */
   wifiCode?: string;
   /** Las opciones de la base están abiertas: código de esta petición y hasta cuándo vale. */
   wifiRequest?: WifiRequest | null;

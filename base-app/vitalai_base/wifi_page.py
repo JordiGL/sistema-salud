@@ -10,8 +10,6 @@ import html
 TEXT = {
     "options": ("Opcions de la base", "Opciones de la base"),
     "options_intro": ("Tria què vols canviar.", "Elige qué quieres cambiar."),
-    "gate_intro": ("Escriu el codi de la base per veure què pots canviar.", "Escribe el código de la base para ver qué puedes cambiar."),
-    "enter": ("Entrar", "Entrar"),
     "wifi_option": ("Wifi", "Wifi"),
     "wifi_option_hint": ("Canvia la xarxa a la qual es connecta la base.", "Cambia la red a la que se conecta la base."),
     "exit": ("Sortir", "Salir"),
@@ -23,8 +21,6 @@ TEXT = {
     "back": ("Enrere", "Atrás"),
     "title": ("Wifi de la base", "Wifi de la base"),
     "intro": ("Tria la wifi de la casa on estarà la base.", "Elige la wifi de la casa donde estará la base."),
-    "code": ("Codi de la base", "Código de la base"),
-    "code_hint": ("El veus a Vitalai: Configuració → Bases.", "Lo ves en Vitalai: Ajustes → Bases."),
     "ssid": ("Xarxa wifi", "Red wifi"),
     "choose": ("Tria una xarxa", "Elige una red"),
     "other_option": ("Una altra xarxa…", "Otra red…"),
@@ -32,10 +28,8 @@ TEXT = {
     "none": ("No s'ha trobat cap xarxa: escriu-ne el nom.", "No se ha encontrado ninguna red: escribe su nombre."),
     "password": ("Contrasenya", "Contraseña"),
     "send": ("Connectar", "Conectar"),
-    "wrong": ("Codi incorrecte.", "Código incorrecto."),
-    "locked": ("Massa intents. Espera uns minuts.", "Demasiados intentos. Espera unos minutos."),
     "failed": ("No s'ha pogut connectar. Revisa la contrasenya.", "No se ha podido conectar. Revisa la contraseña."),
-    "missing": ("Falta el codi o la xarxa wifi.", "Falta el código o la red wifi."),
+    "missing": ("Falta la xarxa wifi.", "Falta la red wifi."),
     "connecting": ("Connectant…", "Conectando…"),
     "connecting_hint": (
         "Espera un minut. Si la xarxa «Vitalai base» torna a aparèixer, no s'ha pogut connectar: "
@@ -125,13 +119,8 @@ def pick_lang(chosen: str | None, accept_language: str = "") -> str:
 
 
 def page(networks: list[str], message: tuple[str, str] | str = "", connecting: bool = False,
-         lang: str = "ca", menu: bool = False, bye: bool = False, gate: bool = False,
-         key: str = "") -> str:
-    """`gate`: pide el código; `menu`: la lista de opciones; si no, la de la wifi. `key`: la clave que
-    se da al acertar el código y que llevan los enlaces y formularios."""
-    with_key = f"&key={html.escape(key)}" if key else ""
-    key_field = f'<input type="hidden" name="key" value="{html.escape(key)}">'
-    is_options = menu or gate
+         lang: str = "ca", menu: bool = False, bye: bool = False) -> str:
+    """`menu`: la lista de opciones; si no, la de la wifi."""
     e = html.escape
     n = LANGS.index(lang)
 
@@ -139,21 +128,14 @@ def page(networks: list[str], message: tuple[str, str] | str = "", connecting: b
         return e(TEXT[key][n])
 
     switch = "".join(
-        f'<a href="{"/" if is_options else "/wifi"}?lang={code}{with_key}"{" aria-current=\"true\"" if code == lang else ""}>{code.upper()}</a>'
+        f'<a href="{"/" if menu else "/wifi"}?lang={code}"{" aria-current=\"true\"" if code == lang else ""}>{code.upper()}</a>'
         for code in ("es", "ca"))
     notice = f'<div class="error" role="alert">{ALERT}<div>{e(message[n])}</div></div>' if message else ""
-    if gate:
-        body = f"""<div class="head"><div><h1>{t('options')}</h1><p>{t('gate_intro')}</p></div></div>{notice}
-<form method="post" action="/entrar"><input type="hidden" name="lang" value="{lang}">
-<label>{t('code')}<input name="code" autocomplete="off" autocapitalize="characters" maxlength="12" required autofocus></label>
-<p class="hint">{t('code_hint')}</p>
-<div class="actions end"><button class="short exit" formaction="/salir" formnovalidate style="margin-left:0">{t('exit')}</button>
-<button class="short">{t('enter')}</button></div></form>"""
-    elif bye:
+    if bye:
         body = f"""<div class="wait"><h1>{t('bye')}</h1><p>{t('bye_hint')}</p></div>"""
     elif menu:
         body = f"""<div class="head"><div><h1>{t('options')}</h1><p>{t('options_intro')}</p></div></div>
-<a class="option" href="/wifi?lang={lang}{with_key}"><span class="icon">{WIFI}</span>
+<a class="option" href="/wifi?lang={lang}"><span class="icon">{WIFI}</span>
 <span><strong>{t('wifi_option')}</strong><small>{t('wifi_option_hint')}</small></span>{CHEVRON}</a>
 <form method="post" action="/salir"><input type="hidden" name="lang" value="{lang}"><button class="exit">{t('exit')}</button></form>"""
     elif connecting:
@@ -170,10 +152,10 @@ if(s&&o){{var f=function(){{o.hidden=s.value!=="{OTHER}"}};s.onchange=f;f()}}</s
 <p class="hint">{t('none')}</p>""")
         body = f"""<div class="head"><span class="icon">{WIFI}</span><div><h1>{t('title')}</h1>
 <p>{t('intro')}</p></div></div>{notice}
-<form method="post" action="/conectar"><input type="hidden" name="lang" value="{lang}">{key_field}
+<form method="post" action="/conectar"><input type="hidden" name="lang" value="{lang}">
 {chooser}
 <label>{t('password')}<input name="password" type="password" autocomplete="off" maxlength="63"></label>
-<div class="actions end"><a class="back" href="/?lang={lang}{with_key}">{t('back')}</a><button class="short">{t('send')}</button></div></form>"""
+<div class="actions end"><a class="back" href="/?lang={lang}">{t('back')}</a><button class="short">{t('send')}</button></div></form>"""
     return f"""<!doctype html><html lang="{lang}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark">
 <title>Vitalai · {t('options' if menu else 'title')}</title><style>{STYLE}</style></head>

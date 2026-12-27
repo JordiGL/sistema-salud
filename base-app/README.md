@@ -62,7 +62,7 @@ No toca `/etc/vitalai/base.toml` ni el `.venv`. Se actualiza igual que siempre (
 
 ## Cambiar la wifi
 
-Sin acceso a la Raspberry: en la web, Ajustes → Bases → el engranaje de la base (o, si se ha quedado sin wifi, sola al cabo de 90 s). La base abre la red **«Vitalai base»**; desde un móvil cercano se abre una página (o `http://10.42.0.1`) donde se escribe el código de la base (sale al pulsar el engranaje y es siempre el mismo), la wifi y su contraseña. Solo wifi de 2,4 GHz.
+Sin acceso a la Raspberry: en la web, Ajustes → Bases → el engranaje de la base (o, si se ha quedado sin wifi, sola al cabo de 90 s). La base abre la red **«Vitalai base»**; su contraseña sale al pulsar el engranaje y es siempre la misma. Al conectar un móvil cercano se abre una página (o `http://10.42.0.1`) donde se elige la wifi y se escribe su contraseña. Solo wifi de 2,4 GHz.
 
 Con acceso: `sudo nmcli device wifi connect "RED" password "CLAVE"`.
 

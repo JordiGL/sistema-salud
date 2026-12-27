@@ -254,7 +254,7 @@ createServer(async (req, res) => {
     }
     return json(res, 204);
   }
-  const newDevice = (name) => ({ id: `d${nextId++}`, name, createdAt: new Date().toISOString(), lastSeenAt: null, lastReadingAt: null, battery: 36, peripherals: [], wifiCode: 'A1B2C3', software: { version: 'abc1234', available: 'def5678', last: null }, command: null, autoUpdate: false, nearby: { at: new Date().toISOString(), devices: [{ type: 'heart', address: 'AA:BB', name: 'TICKR 1' }, { type: 'blood_pressure', address: 'CC:DD', name: 'BP 7' }] } });
+  const newDevice = (name) => ({ id: `d${nextId++}`, name, createdAt: new Date().toISOString(), lastSeenAt: null, lastReadingAt: null, battery: 36, peripherals: [], wifiCode: 'psfauebtzqcx', software: { version: 'abc1234', available: 'def5678', last: null }, command: null, autoUpdate: false, nearby: { at: new Date().toISOString(), devices: [{ type: 'heart', address: 'AA:BB', name: 'TICKR 1' }, { type: 'blood_pressure', address: 'CC:DD', name: 'BP 7' }] } });
   if (req.method === 'POST' && pathname === `${P}/devices/pairings`) {
     const { name } = await readBody(req);
     // Como si la base canjeara el código unos segundos después de pegar la orden.
@@ -268,7 +268,7 @@ createServer(async (req, res) => {
   if (req.method === 'POST' && pathname.startsWith(`${P}/devices/`) && pathname.endsWith('/pairings')) {
     const device = devices.find((d) => d.id === pathname.split('/').at(-2));
     // Al canjearlo cambia el token, y con él este código.
-    setTimeout(() => { device.wifiCode = 'D4E5F6'; }, 4000);
+    setTimeout(() => { device.wifiCode = 'kmwqrtyhbnda'; }, 4000);
     return json(res, 200, { code: 'R8NT-5YWE', expiresAt: new Date(Date.now() + 15 * 60_000).toISOString() });
   }
   if (pathname === `${P}/devices`) {
