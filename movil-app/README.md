@@ -17,7 +17,7 @@ Los tests usan `base-app/tests/data/vigilancia.json`: el móvil y la Raspberry t
 
 ## Usarla
 
-1. Instala la app y ábrela: «Dar permisos» y «No ahorrar batería».
+1. Instala la app (se descarga de `https://vitalai.cat/movil/vitalai.apk` o desde la web, en la ventana del código y en cada base de móvil) y ábrela: «Dar permisos» y «No ahorrar batería».
 2. En la web, en el perfil de la persona a la que se mide: Ajustes → Bases → «Nueva base» → «Móvil». Desde el mismo Android, «Abrir la app» pone el código; si no, escríbelo. Toca «Emparejar».
 3. Ponte o enciende el dispositivo (en un tensiómetro o una báscula, mídete). En un par de minutos sale en esa base, en la web: añádelo. Los siguientes aparecen solos en la app.
 4. En el móvil, permite que la app funcione en segundo plano y que se inicie sola (en realme: ajustes de la app → uso de batería), y bloquéala en las apps recientes.

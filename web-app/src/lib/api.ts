@@ -438,7 +438,7 @@ export interface DeviceCommand {
 }
 
 export interface DeviceSoftware {
-  /** Falta en una Raspberry. */
+  /** Falta en una placa. */
   platform?: "android";
   version: string | null;
   /** La última de GitHub, si no es la que lleva. */

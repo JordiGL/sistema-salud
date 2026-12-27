@@ -908,12 +908,13 @@
     "readDone": "Leído de {name}"
   },
   "Devices": {
-    "description": "Una Raspberry en casa o un móvil Android: se conectan por Bluetooth a tus dispositivos (banda, tensiómetro, báscula…) y apuntan las mediciones por ti.",
+    "description": "Una placa en casa o un móvil Android: se conectan por Bluetooth a tus dispositivos (banda, tensiómetro, báscula…) y apuntan las mediciones por ti.",
     "title": "Mis bases",
     "add": "Añadir",
     "addTitle": "Nueva base",
     "name": "Nombre de la base",
     "namePlaceholder": "Casa",
+    "nameInUse": "Ya hay una base con ese nombre.",
     "rename": "Cambiar nombre",
     "revoke": "Revocar",
     "revokeTitle": "¿Revocar {name}?",
@@ -1011,24 +1012,24 @@
       "requested": "Pedido: la base lo hará en unos minutos",
       "relink": {
         "open": "Volver a enlazar {name}",
-        "title": "¿Volver a enlazar {name}?",
-        "warning": "Cuando uses el código nuevo, el móvil o la Raspberry que la lleva ahora dejará de enviar. Se conservan el nombre, los dispositivos y el historial."
+        "warning": "Cuando uses el código nuevo, el móvil o la placa que la lleva ahora dejará de enviar. Se conservan el nombre, los dispositivos y el historial."
       },
       "pairing": {
-        "title": "Instalar la base",
         "copyCode": "Copiar código",
-        "raspberryHint": "Pega esta orden en la Raspberry, por SSH o por Raspberry Pi Connect, con tu usuario normal (sin sudo).",
+        "name": "Nombre",
+        "board": "Placa",
+        "boardHint": "Pega esta orden en la terminal de la placa, con tu usuario normal (sin sudo).",
         "phone": "Móvil",
         "phoneHint": "Instala la app en el Android que leerá el dispositivo. Pon en ella este código.",
         "download": "Descargar la app",
         "openApp": "Abrir la app",
-        "target": "Dónde se instala",
+        "target": "Se instala en",
         "copy": "Copiar orden",
         "validUntil": "El código vale una sola vez, hasta las {time}.",
         "waiting": "Esperando a que la base se empareje…",
-        "expired": "El código ha caducado. Cierra esta ventana y pide otro.",
+        "expired": "El código ha caducado: crea otro.",
         "done": "La base «{name}» ya está emparejada",
-        "next": "Continuar"
+        "create": "Crear código"
       },
       "auto": "Actualizar sola",
       "autoHint": "De madrugada (entre las 3 y las 5 de la mañana), cuando haya una versión nueva. Si no arranca, vuelve a la anterior. Apagado de entrada."

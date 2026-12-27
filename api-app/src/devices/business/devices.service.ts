@@ -1,6 +1,7 @@
 import { createHash, randomBytes, randomInt, randomUUID } from 'node:crypto';
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -189,6 +190,7 @@ export class DevicesService {
 
   /** El token solo se devuelve aquí: después ya no se puede recuperar. */
   async create(profileId: string, name: string, userId: string) {
+    await this.checkName(profileId, name);
     const token = newDeviceToken();
     const device = await this.devices.create({
       profileId,
@@ -203,7 +205,8 @@ export class DevicesService {
    * Un código de un solo uso para dar de alta una base nueva sin copiar su token: se escribe en la
    * orden de instalación y la base lo canjea por el token (`pair`). Solo se ve ahora.
    */
-  createPairing(profileId: string, name: string, userId: string) {
+  async createPairing(profileId: string, name: string, userId: string) {
+    await this.checkName(profileId, name);
     return this.newCode(profileId, name.trim(), userId, null);
   }
 
@@ -332,7 +335,19 @@ export class DevicesService {
   }
 
   async rename(profileId: string, id: string, name: string) {
+    await this.checkName(profileId, name, id);
     await this.change(profileId, id, { name: name.trim() });
+  }
+
+  /** Dos bases activas del perfil no pueden llamarse igual (sin mirar mayúsculas): no se distinguirían. */
+  private async checkName(profileId: string, name: string, ownId?: string) {
+    const wanted = name.trim().toLowerCase();
+    const devices = await this.devices.findByProfile(profileId);
+    if (
+      devices.some((d) => d.id !== ownId && d.name.toLowerCase() === wanted)
+    ) {
+      throw new ConflictException('NAME_IN_USE');
+    }
   }
 
   async revoke(profileId: string, id: string) {

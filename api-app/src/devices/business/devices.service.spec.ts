@@ -52,6 +52,29 @@ describe('avisos de una base', () => {
     ...extra,
   });
 
+  it('dos bases del mismo perfil no se llaman igual', async () => {
+    await expect(service.createPairing('p1', ' casa ', 'u1')).rejects.toThrow(
+      'NAME_IN_USE',
+    );
+    await expect(service.create('p1', 'Casa', 'u1')).rejects.toThrow(
+      'NAME_IN_USE',
+    );
+    // En otro perfil, sí; y volver a enlazar la misma no cuenta como repetir.
+    await service.create('p2', 'Casa', 'u1');
+    await service.relink('p1', device.id, 'u1');
+
+    const { device: other } = await service.create('p1', 'Salón', 'u1');
+    await expect(service.rename('p1', other.id, 'CASA')).rejects.toThrow(
+      'NAME_IN_USE',
+    );
+    await service.rename('p1', device.id, 'casa');
+    expect(device.name).toBe('casa');
+
+    // Al revocarla, su nombre queda libre.
+    await service.revoke('p1', device.id);
+    await service.rename('p1', other.id, 'Casa');
+  });
+
   it('la banda solo avisa con «alert»', async () => {
     await service.receive(device, [reading(130, 0, { alert: false })]);
     expect(sent).toEqual([]);

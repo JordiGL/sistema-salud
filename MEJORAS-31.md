@@ -47,7 +47,7 @@ Para que las dos vigilen igual, los tests de la app leen **el mismo archivo** qu
 
 ## 3. Cómo se usa
 
-1. Ajustes → Bases → «Nueva base». Sale el código y un selector **Raspberry | Móvil** que solo cambia las instrucciones. En un Android viene elegido «Móvil»; en un ordenador o un iPhone, «Raspberry».
+1. Ajustes → Bases → «Nueva base». Sale el código y un selector **Placa | Móvil** que solo cambia las instrucciones. En un Android viene elegido «Móvil»; en un ordenador o un iPhone, «Placa».
 2. «Móvil» → «Descargar la app» si no está instalada, y «Abrir la app» (solo en Android): se abre con el código puesto y se toca «Emparejar». También se puede escribir a mano.
 3. La app pide los permisos: Bluetooth, notificaciones y no ahorrar batería.
 4. El dispositivo se añade en la web, como con la Raspberry. La app lo busca y se conecta.
@@ -88,7 +88,7 @@ Carpeta nueva `movil-app/`. Kotlin, Android 12 o superior: desde esa versión, e
 - Se publica **antes** que la app: la API rechaza los campos que no conoce.
 
 **Web**, en Bases:
-- «Nueva base» enseña el código en grande y el selector Raspberry | Móvil. Las dos opciones salen en todos los dispositivos. El código y la orden se copian con un botón dentro de su recuadro; abajo solo queda «Cerrar».
+- «Nueva base» enseña el código en grande y, antes de crearlo, el selector Placa | Móvil (placa: Raspberry u otra). Las dos opciones salen en todos los dispositivos. El código y la orden se copian con un botón dentro de su recuadro; abajo solo queda «Cerrar».
 - Cada base lleva su icono: chip (Raspberry) o móvil. La de un móvil enseña su versión, sin wifi, «Actualizar» ni «Reiniciar». Quien solo puede mirar no sabe qué es cada base.
 - Hay que leer antes MODALES.md, BOTONES.md y BLOQUES.md.
 
@@ -165,7 +165,7 @@ Si falla, se prueba el plan B del punto 4. Si también falla, se para: ese móvi
 
 ### Fase 3 (25 dic 2026)
 
-- **Web:** «Nueva base» con el código y Raspberry | Móvil; las bases de móvil llevan icono y versión, sin wifi, «Actualizar» ni «Reiniciar».
+- **Web:** «Nueva base» con el código y Placa | Móvil; las bases de móvil llevan icono y versión, sin wifi, «Actualizar» ni «Reiniciar».
 - **App 0.3:** se abre desde la web con el código, mira una vez al día si hay versión nueva y la avisa.
 - **Descarga:** `/movil/vitalai.apk` lleva al APK de la última release de GitHub.
 - **Descarga publicada:** release `movil-v0.3` firmada; instalada desde la web y emparejada.

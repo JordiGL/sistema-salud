@@ -908,12 +908,13 @@
     "readDone": "Llegit de {name}"
   },
   "Devices": {
-    "description": "Una Raspberry a casa o un mòbil Android: es connecten per Bluetooth als teus dispositius (banda, tensiòmetre, bàscula…) i apunten les mesures per tu.",
+    "description": "Una placa a casa o un mòbil Android: es connecten per Bluetooth als teus dispositius (banda, tensiòmetre, bàscula…) i apunten les mesures per tu.",
     "title": "Les meves bases",
     "add": "Afegir",
     "addTitle": "Nova base",
     "name": "Nom de la base",
     "namePlaceholder": "Casa",
+    "nameInUse": "Ja hi ha una base amb aquest nom.",
     "rename": "Canviar el nom",
     "revoke": "Revocar",
     "revokeTitle": "Revocar {name}?",
@@ -1011,24 +1012,24 @@
       "requested": "Demanat: la base ho farà d’aquí a uns minuts",
       "relink": {
         "open": "Tornar a enllaçar {name}",
-        "title": "Tornar a enllaçar {name}?",
-        "warning": "Quan facis servir el codi nou, el mòbil o la Raspberry que la porta ara deixarà d’enviar. Es conserven el nom, els dispositius i l’historial."
+        "warning": "Quan facis servir el codi nou, el mòbil o la placa que la porta ara deixarà d’enviar. Es conserven el nom, els dispositius i l’historial."
       },
       "pairing": {
-        "title": "Instal·lar la base",
         "copyCode": "Copiar el codi",
-        "raspberryHint": "Enganxa aquesta ordre a la Raspberry, per SSH o per Raspberry Pi Connect, amb el teu usuari normal (sense sudo).",
+        "name": "Nom",
+        "board": "Placa",
+        "boardHint": "Enganxa aquesta ordre al terminal de la placa, amb el teu usuari normal (sense sudo).",
         "phone": "Mòbil",
         "phoneHint": "Instal·la l'app a l'Android que llegirà el dispositiu. Posa-hi aquest codi.",
         "download": "Baixa l'app",
         "openApp": "Obre l'app",
-        "target": "On s'instal·la",
+        "target": "S'instal·la en",
         "copy": "Copia l’ordre",
         "validUntil": "El codi val una sola vegada, fins a les {time}.",
         "waiting": "Esperant que la base s’aparelli…",
-        "expired": "El codi ha caducat. Tanca aquesta finestra i demana’n un altre.",
+        "expired": "El codi ha caducat: crea’n un altre.",
         "done": "La base «{name}» ja està aparellada",
-        "next": "Continua"
+        "create": "Crear codi"
       },
       "auto": "Actualitzar sola",
       "autoHint": "De matinada (entre les 3 i les 5 de la matinada), quan hi hagi una versió nova. Si no arrenca, torna a l’anterior. Apagat d’entrada."

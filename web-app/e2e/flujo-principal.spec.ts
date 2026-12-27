@@ -856,24 +856,30 @@ test('base en casa: añadirla muestra el token una vez, se le añaden aparatos, 
   await page.getByRole('button', { name: 'Nueva base' }).click();
   const add = page.getByRole('dialog', { name: 'Nueva base' });
   await add.getByLabel('Nombre de la base').fill('Salón');
-  await add.getByRole('button', { name: 'Continuar' }).click();
-  // La orden de instalación lleva el código (no el token, que no se ve nunca) y la dirección de la API.
-  const orden = page.getByTestId('pairing-command');
+  // En el ordenador sale elegida la placa.
+  await expect(add.getByRole('button', { name: 'Placa' })).toHaveAttribute('aria-pressed', 'true');
+  await add.getByRole('button', { name: 'Crear código' }).click();
+  // En la misma ventana, con lo elegido ya fijo. La orden de instalación lleva el código (no el token, que no se ve nunca) y la dirección de la API.
+  const orden = add.getByTestId('pairing-command');
+  await expect(add.getByLabel('Nombre de la base')).toHaveCount(0);
+  await expect(add).toContainText(/Nombre\s*Salón\s*Se instala en\s*Placa/);
   await expect(orden).toContainText('instalar.sh | sh -s -- K7MQ-3XPD http');
   await expect(page.getByText('Esperando a que la base se empareje')).toBeVisible();
   await expect(page.getByText('vtl_')).toHaveCount(0);
   await expect(page.getByTestId('pairing-code')).toHaveText('K7MQ-3XPD');
   await expect(page.getByRole('dialog').getByRole('button', { name: 'Copiar orden' })).toBeVisible();
   await expect(page.getByRole('dialog').getByRole('button', { name: 'Copiar código' })).toBeVisible();
-  // En el ordenador se puede elegir el móvil, pero ahí no hay app que abrir.
-  const ventana = page.getByRole('dialog');
-  await ventana.getByRole('button', { name: 'Móvil' }).click();
-  await expect(ventana.getByRole('link', { name: 'Descargar la app' })).toHaveAttribute('href', '/movil/vitalai.apk');
-  await expect(ventana.getByRole('button', { name: 'Abrir la app' })).toHaveCount(0);
-  await ventana.getByRole('button', { name: 'Raspberry' }).click();
   // Al emparejarse la base, la ventana se cierra sola y sale en la lista.
   await expect(page.getByRole('list', { name: 'Mis bases' })).toContainText('Salón', { timeout: 15_000 });
   await expect(page.getByTestId('pairing-command')).toHaveCount(0);
+  // Otra con el mismo nombre, no: se avisa al escribirlo.
+  await page.getByRole('button', { name: 'Nueva base' }).click();
+  await add.getByLabel('Nombre de la base').fill('salón');
+  await expect(add.getByRole('alert')).toHaveText('Ya hay una base con ese nombre.');
+  await expect(add.getByRole('button', { name: 'Crear código' })).toBeDisabled();
+  await add.getByRole('button', { name: 'Cancelar' }).click();
+  // La app es solo de las bases de móvil.
+  await expect(page.getByRole('link', { name: 'Descargar la app' })).toHaveCount(0);
 
   const aparatos = page.getByRole('list', { name: 'Dispositivos de Salón' });
   await expect(page.getByText('La base no lee nada: añade un dispositivo.')).toBeVisible();
@@ -952,6 +958,16 @@ test('base en casa: añadirla muestra el token una vez, se le añaden aparatos, 
   await expect(pause).toBeChecked();
   await pause.click();
   await expect(pause).not.toBeChecked();
+  // En el ordenador se puede elegir el móvil, pero ahí no hay app que abrir.
+  await page.getByRole('button', { name: 'Volver a enlazar Salón' }).click();
+  const enlazar = page.getByRole('dialog', { name: 'Volver a enlazar Salón' });
+  await enlazar.getByRole('button', { name: 'Móvil' }).click();
+  await enlazar.getByRole('button', { name: 'Crear código' }).click();
+  await expect(enlazar.getByRole('link', { name: 'Descargar la app' })).toHaveAttribute('href', '/movil/vitalai.apk');
+  await expect(enlazar.getByRole('button', { name: 'Abrir la app' })).toHaveCount(0);
+  await enlazar.getByRole('button', { name: 'Cerrar' }).last().click();
+  await expect(enlazar).toHaveCount(0);
+
   await page.getByRole('button', { name: 'Revocar' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Revocar' }).click();
   await expect(page.getByText('Todavía no hay ninguna base.')).toBeVisible();
@@ -1333,21 +1349,22 @@ test.describe('en un Android', () => {
     await page.getByRole('button', { name: 'Nueva base' }).click();
     const add = page.getByRole('dialog', { name: 'Nueva base' });
     await add.getByLabel('Nombre de la base').fill('Móvil de casa');
-    await add.getByRole('button', { name: 'Continuar' }).click();
+    await expect(add.getByRole('button', { name: 'Móvil', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await add.getByRole('button', { name: 'Crear código' }).click();
     const ventana = page.getByRole('dialog');
-    await expect(ventana.getByRole('button', { name: 'Móvil', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await expect(ventana.getByRole('button', { name: 'Abrir la app' })).toBeVisible();
     await expect(page.getByRole('list', { name: 'Mis bases' })).toContainText('Móvil de casa', { timeout: 15_000 });
     await expect(page.getByRole('img', { name: 'Móvil' })).toBeVisible();
+    await expect(page.getByRole('list', { name: 'Mis bases' }).getByRole('link', { name: 'Descargar la app' })).toHaveAttribute('href', '/movil/vitalai.apk');
     await expect(page.getByRole('button', { name: 'Reiniciar Móvil de casa' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Actualizar Móvil de casa' })).toHaveCount(0);
 
     // Con la app reinstalada, se vuelve a enlazar la misma base: sale otro código y sigue habiendo una.
     await page.getByRole('button', { name: 'Volver a enlazar Móvil de casa' }).click();
-    const aviso = page.getByRole('dialog', { name: '¿Volver a enlazar Móvil de casa?' });
-    await expect(aviso).toContainText('Se conservan el nombre, los dispositivos y el historial.');
-    await aviso.getByRole('button', { name: 'Continuar' }).click();
     const enlazar = page.getByRole('dialog', { name: 'Volver a enlazar Móvil de casa' });
+    await expect(enlazar).toContainText('Se conservan el nombre, los dispositivos y el historial.');
+    await expect(enlazar.getByTestId('pairing-code')).toHaveCount(0);
+    await enlazar.getByRole('button', { name: 'Crear código' }).click();
     await expect(enlazar.getByTestId('pairing-code')).toHaveText('R8NT-5YWE');
     await expect(enlazar.getByRole('button', { name: 'Abrir la app' })).toBeVisible();
     // Al canjearlo, la ventana se cierra sola.

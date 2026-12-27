@@ -1,5 +1,5 @@
 #!/bin/sh
-# Instala la base de Vitalai en una Raspberry, o la empareja otra vez si ya estaba instalada.
+# Instala la base de Vitalai en una placa, o la empareja otra vez si ya estaba instalada.
 # La orden completa, con el código, la da la web: Ajustes → Bases → «Nueva base».
 #
 #   curl -fsSL https://vitalai.cat/base/instalar.sh | sh -s -- CODIGO https://URL-DE-LA-API

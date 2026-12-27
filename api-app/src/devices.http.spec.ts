@@ -75,12 +75,13 @@ describe('bases en casa', () => {
     vi.unstubAllEnvs();
   });
 
-  /** Da de alta una base y devuelve su id y la cabecera con su token. */
-  async function newDevice() {
+  let created = 0;
+  /** Da de alta una base y devuelve su id y la cabecera con su token. Cada una, con otro nombre: no se repiten. */
+  async function newDevice(name = `Salón ${++created}`) {
     const res = await api()
       .post(`${base}/devices`)
       .set(session)
-      .send({ name: ' Salón ' })
+      .send({ name })
       .expect(201);
     const { device, token } = res.body as {
       device: { id: string; name: string };
@@ -99,12 +100,29 @@ describe('bases en casa', () => {
     api().post('/devices/metrics').set(auth).send({ measurements });
 
   it('el token solo se ve al crearla y no se guarda en claro', async () => {
-    const device = await newDevice();
+    const device = await newDevice(' Salón ');
     expect(device.name).toBe('Salón');
     expect(device.token).toMatch(/^vtl_.{43}$/);
     const list = await api().get(`${base}/devices`).set(session).expect(200);
     expect(JSON.stringify(list.body)).not.toContain('token');
     expect(JSON.stringify(devices.rows)).not.toContain(device.token);
+  });
+
+  it('un nombre que ya tiene otra base se rechaza', async () => {
+    const { name, id } = await newDevice();
+    const other = await newDevice();
+    for (const request of [
+      api().post(`${base}/devices/pairings`),
+      api().patch(`${base}/devices/${other.id}`),
+    ]) {
+      const res = await request.set(session).send({ name }).expect(409);
+      expect((res.body as { message: string }).message).toBe('NAME_IN_USE');
+    }
+    await api()
+      .patch(`${base}/devices/${id}`)
+      .set(session)
+      .send({ name })
+      .expect((res) => expect(res.ok).toBe(true));
   });
 
   it('el token de una base solo sirve para las rutas de las bases', async () => {
