@@ -271,7 +271,7 @@
     "eventsAllHint": "Es llisten tots els esdeveniments (quimioteràpia, visites…) entre les dates triades.",
     "eventsLastHint": "L'esdeveniment més recent de cada tipus (última quimioteràpia, última visita…), amb la seva data, encara que sigui anterior al període triat.",
     "template": "Plantilla",
-    "noTemplate": "Cap",
+    "clearTemplate": "Treu la plantilla",
     "templateChanged": "Els canvis només valen per a aquest informe: la plantilla es queda igual.",
     "templateMissing": "La plantilla també demana això, que el perfil ja no porta: {names}.",
     "previous": "Anterior",
@@ -322,8 +322,7 @@
   },
   "Thresholds": {
     "alertType": "Tipus d'avís",
-    "chooseType": "Tria'n un",
-    "noType": "Tria el tipus",
+    "noType": "Sense avisos",
     "types": {
       "range": "Major o menor",
       "trend": "Tendència",

@@ -1284,7 +1284,7 @@ test('medidas propias: se crea el colesterol, se apunta en Análisis y sale en e
   // Sus avisos se cambian en Umbrales, con los de las demás medidas.
   await page.getByRole('tab', { name: 'Umbrales' }).click();
   // Hay que elegir el tipo de aviso para que salgan sus campos.
-  await page.getByRole('button', { name: /^Colesterol.*Elige el tipo/ }).click();
+  await page.getByRole('button', { name: /^Colesterol.*Sin avisos/ }).click();
   await page.getByRole('combobox', { name: 'Colesterol · Tipo de aviso' }).click();
   await page.getByRole('option', { name: 'Mayor o menor' }).click();
   const limit = page.getByLabel('Colesterol · Aviso · Si es mayor que');

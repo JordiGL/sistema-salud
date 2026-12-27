@@ -66,7 +66,12 @@ describe('ReportDialog', () => {
     expect(url).toContain('plantilla=aaaaaaaa');
     expect(url).not.toContain('Coraz');
 
-    await choose('Ninguna');
+    // La × quita la plantilla: todas marcadas, el selector vacío y con el foco.
+    await user.click(screen.getByRole('button', { name: 'Quitar la plantilla' }));
+    const select = screen.getByRole('combobox', { name: 'Plantilla' });
+    expect(select.textContent).toBe('Plantilla');
+    expect(document.activeElement).toBe(select);
+    expect(screen.queryByRole('button', { name: 'Quitar la plantilla' })).toBeNull();
     expect([checked('Tensión'), checked('Pulso'), checked('Peso'), checked('Eventos')]).toEqual([true, true, true, false]);
     await user.click(screen.getByRole('button', { name: 'Generar' }));
     expect(push.mock.calls[1][0]).not.toContain('plantilla');

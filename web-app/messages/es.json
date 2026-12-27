@@ -271,7 +271,7 @@
     "eventsAllHint": "Se listan todos los eventos (quimioterapia, visitas…) entre las fechas elegidas.",
     "eventsLastHint": "El evento más reciente de cada tipo (última quimioterapia, última visita…), con su fecha, aunque sea anterior al periodo elegido.",
     "template": "Plantilla",
-    "noTemplate": "Ninguna",
+    "clearTemplate": "Quitar la plantilla",
     "templateChanged": "Los cambios valen solo para este informe: la plantilla se queda igual.",
     "templateMissing": "La plantilla pide también esto, que el perfil ya no lleva: {names}.",
     "previous": "Anterior",
@@ -322,8 +322,7 @@
   },
   "Thresholds": {
     "alertType": "Tipo de aviso",
-    "chooseType": "Elige uno",
-    "noType": "Elige el tipo",
+    "noType": "Sin avisos",
     "types": {
       "range": "Mayor o menor",
       "trend": "Tendencia",

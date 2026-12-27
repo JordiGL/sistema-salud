@@ -16,11 +16,11 @@ import { useCustomMeasures } from '@/components/custom-measures-provider';
 import { useCurrentProfile } from '@/components/profiles/profile-context';
 import { PROFILE_PARAM } from '@/lib/profile-choice';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { ClearableSelect } from '@/components/ui/clearable-select';
 import { REPORT_CHARTS, REPORT_PRESETS, REPORT_TYPES, TEMPLATE_PARAM, presetPeriod, reportQuery, type ReportChart, type ReportPreset, type ReportEvents, type ReportSection, type ReportType } from '@/lib/report';
 
-/** Valor de «Ninguna» en el selector. */
-const NONE = 'none';
+/** Sin plantilla: el selector sale vacío. */
+const NONE = '';
 const measureOf = (chart: ReportChart): ProfileMeasure => (isCustomKey(chart) ? chart : CHART_MEASURE[chart]);
 
 const LABEL = 'text-xs font-bold text-muted-foreground uppercase tracking-wider';
@@ -76,6 +76,12 @@ export function ReportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
       const others = prev.filter((s) => !(charts as ReportSection[]).includes(s));
       return allSelected ? [...others, ...charts] : others;
     });
+  const toggleAllLabel = t(allSelected ? 'Report.clearAll' : 'Report.selectAll');
+  const toggleAllButton = (className: string) => (
+    <Button type="button" size="icon" variant="outline" className={className} onClick={toggleAll} aria-label={toggleAllLabel} title={toggleAllLabel}>
+      {allSelected ? <ListX aria-hidden /> : <ListChecks aria-hidden />}
+    </Button>
+  );
 
   return (
     // Como las demás ventanas (MODALES.md): en el móvil el cuerpo se desplaza y los botones
@@ -133,28 +139,26 @@ export function ReportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
       </div>
 
       <div role="group" aria-labelledby="report-include" className="space-y-3 rounded-2xl border border-border p-4">
-        <div className="flex flex-wrap items-center justify-end gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <p id="report-include" className={LABEL}>{t('Report.include')}</p>
           {charts.length > 0 && <Badge tone="count">{t('Report.selected', { selected, total: charts.length })}</Badge>}
-          {charts.length > 0 && (
-            <Button type="button" size="icon" variant="outline" className="ml-auto h-9 w-9" onClick={toggleAll}
-              aria-label={t(allSelected ? 'Report.clearAll' : 'Report.selectAll')} title={t(allSelected ? 'Report.clearAll' : 'Report.selectAll')}>
-              {allSelected ? <ListX aria-hidden /> : <ListChecks aria-hidden />}
-            </Button>
-          )}
+          {/* Con plantillas, el botón va en su fila. */}
+          {charts.length > 0 && templates.length === 0 && toggleAllButton('ml-auto h-9 w-9')}
         </div>
         {templates.length > 0 && (
           <div className="space-y-2">
-            <span aria-hidden className="block text-sm font-medium text-foreground">{t('Report.template')}</span>
-            <Select value={template ? templateId : NONE} onValueChange={choose}>
-              <SelectTrigger className="w-64 max-w-full" aria-label={t('Report.template')}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={NONE}>{t('Report.noTemplate')}</SelectItem>
-                {templates.map((item) => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}
-              </SelectContent>
-            </Select>
+            <div className="flex items-center gap-2">
+              {charts.length > 0 && toggleAllButton('shrink-0')}
+              <ClearableSelect
+                className="max-w-64 flex-1"
+                placeholder={t('Report.template')}
+                value={templateId}
+                options={templates.map((item) => ({ value: item.id, label: item.name }))}
+                clearLabel={t('Report.clearTemplate')}
+                onChange={choose}
+                onClear={() => choose(NONE)}
+              />
+            </div>
             {changed && <p role="status" className="text-xs text-muted-foreground">{t('Report.templateChanged')}</p>}
             {missing.length > 0 && <p className="text-xs text-muted-foreground">{t('Report.templateMissing', { names: missing.join(', ') })}</p>}
           </div>

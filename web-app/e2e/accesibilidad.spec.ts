@@ -82,6 +82,8 @@ for (const [theme, viewport] of [
     await page.getByTitle('Informe para el médico (PDF)').click();
     await page.getByRole('combobox', { name: 'Plantilla' }).click();
     await page.getByRole('option', { name: 'Prueba' }).click();
+    await expect(page.getByRole('button', { name: 'Quitar la plantilla' })).toBeVisible();
+    for (const message of await violations(page)) failures.push(`ventana del informe con plantilla: ${message}`);
     await page.getByRole('button', { name: 'Generar', exact: true }).click();
     await expect(page.getByRole('heading', { level: 1, name: /^Prueba/ })).toBeVisible();
     for (const message of await violations(page)) failures.push(`informe de plantilla: ${message}`);

@@ -34,7 +34,8 @@ export interface TrendRule {
 
 /** Los avisos de una medida. Lo que no corresponde a su tipo se guarda, pero no avisa. */
 export interface MeasureAlerts extends LevelRanges {
-  type: AlertType;
+  /** null = sin avisos. */
+  type: AlertType | null;
   trend: TrendRule;
 }
 

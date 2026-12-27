@@ -97,6 +97,16 @@ describe('medidas nuevas', () => {
 });
 
 describe('tipos de aviso', () => {
+  it('sin tipo ni límites no avisa, y se conserva al volver a leerlo', () => {
+    const config = clone();
+    const none = { min: null, max: null };
+    config.pulse = { ...config.pulse, type: null, warning: none, danger: none };
+    const parsed = parseThresholds(JSON.parse(JSON.stringify(config)));
+    expect(parsed.pulse.type).toBeNull();
+    const metrics = [{ id: 'a', createdAt: '2026-12-01', pulse: 200 }];
+    expect(computeStatuses(metrics, parsed).get('a')?.pulse).toBe('normal');
+  });
+
   it('convierte las reglas guardadas antes de CA-125 y peso', () => {
     const none = { min: null, max: null };
     const parsed = parseThresholds({

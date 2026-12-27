@@ -162,8 +162,10 @@ export function parseThresholds(input: unknown): ThresholdConfig {
       );
     }
 
-    const type = levels.type ?? DEFAULT_THRESHOLDS[metric].type;
-    if (!(ALERT_TYPES as readonly unknown[]).includes(type)) {
+    // null = sin avisos; si no viene, el de serie.
+    const type =
+      levels.type === undefined ? DEFAULT_THRESHOLDS[metric].type : levels.type;
+    if (type !== null && !(ALERT_TYPES as readonly unknown[]).includes(type)) {
       fail('invalid', `${metric}.type: tipo de aviso desconocido`, metric);
     }
     const trend =
@@ -172,7 +174,7 @@ export function parseThresholds(input: unknown): ThresholdConfig {
       DEFAULT_THRESHOLDS[metric].trend;
 
     config[metric] = {
-      type: type as AlertType,
+      type: type as AlertType | null,
       warning,
       danger,
       trend: parseTrend(trend, metric),

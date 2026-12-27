@@ -84,10 +84,9 @@ La misma ventana de ahora, con un selector dentro de «Qué incluir», porque es
 Tipo · Periodo                      (como ahora)
 
 Qué incluir   17 de 30
-Plantilla  [ Anemia               ▾ ]
-             Ninguna
-             Anemia
-             Revisión del corazón
+[≡×] [ Anemia              ×  ▾ ]
+       Anemia
+       Revisión del corazón
 ☑ Tensión   ☑ Pulso   ☐ Peso …
 
 Eventos                             (como ahora)
@@ -97,7 +96,8 @@ Eventos                             (como ahora)
 
 - **Elegir una plantilla marca sus medidas** y quita las demás. No toca el tipo, el periodo ni los eventos.
 - Se puede **cambiar algo solo para esa vez**: la plantilla no se modifica.
-- **«Ninguna»** marca todas, como ahora. Si aún no hay plantillas, el selector no sale.
+- **Sin elegir ninguna**, el selector sale vacío, con «Plantilla» en gris. La **×** quita la elegida y marca todas.
+- El botón de marcar o quitar todas va a su izquierda. Si aún no hay plantillas, el selector no sale y el botón está en la cabecera.
 - Si la plantilla tiene medidas que el perfil ya no lleva, la ventana las nombra.
 
 Es un `Select` y no una lista de botones: puede haber hasta 20 y la ventana ya es larga (SELECTORES.md).

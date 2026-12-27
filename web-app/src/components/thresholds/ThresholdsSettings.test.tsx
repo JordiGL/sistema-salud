@@ -18,6 +18,10 @@ vi.mock('@/lib/api', async importOriginal => {
     } };
 });
 
+// Radix usa el puntero y el desplazamiento, que jsdom no trae.
+Element.prototype.hasPointerCapture = () => false;
+Element.prototype.scrollIntoView = () => {};
+
 const update = vi.mocked(thresholdsApi.update);
 
 const renderSettings = (initial: ThresholdConfig = DEFAULT_THRESHOLDS, onDirtyChange?: (dirty: boolean) => void) =>
@@ -88,6 +92,27 @@ describe('ThresholdsSettings', () => {
 
     await user.click(screen.getByRole('button', { name: /Valores por defecto/ }));
     expect(field('Oxígeno (SpO2) · Aviso · Si es menor que')).toHaveValue(95);
+  });
+
+  it('«Sin avisos» apaga los de la medida; elegir un tipo antes de guardar recupera sus límites', async () => {
+    update.mockImplementation(async config => config);
+    const { user } = renderSettings();
+    const choose = async (name: string) => {
+      await user.click(screen.getByLabelText('Pulso · Tipo de aviso'));
+      await user.click(await screen.findByRole('option', { name }));
+    };
+    await choose('Sin avisos');
+    expect(screen.queryByLabelText('Pulso · Aviso · Si es mayor que')).toBeNull();
+    expect(screen.getByRole('button', { name: /^Pulso.*Sin avisos/ })).toBeTruthy();
+
+    await choose('Mayor o menor');
+    expect(field('Pulso · Aviso · Si es mayor que')).toHaveValue(100);
+
+    await choose('Sin avisos');
+    await user.click(screen.getByRole('button', { name: /Guardar/ }));
+    await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
+    const none = { min: null, max: null };
+    expect(update.mock.calls[0][0].pulse).toMatchObject({ type: null, warning: none, danger: none });
   });
 
   it('muestra la fecha de la última modificación', async () => {

@@ -34,9 +34,9 @@ Dispositivos Bluetooth
 
 | Qué | Resultado |
 |---|---|
-| Web | ✅ 411 de 411 |
+| Web | ✅ 412 de 412 |
 | Web de principio a fin, con accesibilidad | ✅ 54 de 54 |
-| API | ✅ 793 de 793 |
+| API | ✅ 794 de 794 |
 | Raspberry | ✅ 62 de 62 |
 | Android | ✅ 56 de 56 |
 | Tipos, estilo y reglas entre capas | ✅ Sin errores |
@@ -58,7 +58,7 @@ Dispositivos Bluetooth
 |---|---|
 | Web y API publicadas | ✅ Responden |
 | Raspberry de casa | ✅ En marcha, con el sistema al día y sitio de sobra. Va a 71–76 °C por los pines soldados: es la placa de pruebas y se cambiará por una nueva |
-| Textos en castellano y catalán | ✅ 897 en cada idioma, sin faltar ninguno |
+| Textos en castellano y catalán | ✅ 896 en cada idioma, sin faltar ninguno |
 | Guías de botones, campos, ventanas y contadores | ✅ Se cumplen |
 | Código repetido | ✅ 1,6 %. Casi todo son reglas que la web y la API comparten a propósito, con una prueba que avisa si se separan |
 | Código sin usar o tareas a medias (`TODO`) | ✅ Nada importante |

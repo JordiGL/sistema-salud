@@ -28,11 +28,18 @@ Siempre con **12 px a su derecha** (como `px-3`): ni pegada al borde ni separada
 - `Select` ya lo trae: no cambiarle el relleno de la derecha.
 - Un `<select>` del navegador lo toma de `globals.css`. No usar su flecha propia.
 
+## Vaciarlo
+
+| Si no elegir… | Usar |
+|---|---|
+| solo deja el campo vacío (la plantilla del informe) | `ClearableSelect` ([clearable-select.tsx](web-app/src/components/ui/clearable-select.tsx)): su nombre en gris y una **×** cuando hay algo elegido. Nada de una opción «Ninguna» |
+| es una decisión con consecuencias (el tipo de aviso) | una opción más de la lista que diga lo que pasa: «Sin avisos». Sin × |
+
 ## Además
 
 - Alto igual que los campos de al lado.
 - Siempre con etiqueta visible o `aria-label`.
-- El texto de la opción elegida no se corta.
+- El texto de la opción elegida no se corta, salvo los nombres largos que escribe cada uno.
 
 ## Antes de darlo por hecho
 

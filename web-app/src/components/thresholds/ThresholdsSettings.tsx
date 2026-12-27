@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { ChevronDown, Loader2, RotateCcw, Ruler, Save } from 'lucide-react';
@@ -74,12 +74,14 @@ function NumberInput({ value, onChange, label, suffix }: {
 
 const levelColor = (level: 'warning' | 'danger') => (level === 'danger' ? 'text-metric-alert' : 'text-metric-warning');
 const DEFAULT_DAYS = 30;
+const NO_LIMITS = { min: null, max: null };
+/** Valor de «Sin avisos» en el desplegable; se guarda como `null`. */
+const NO_ALERTS = 'none';
 
 /** Un desplegable corto, con el ancho de sus opciones (SELECTORES.md). */
-function Choice({ label, value, placeholder, options, onChange, className }: {
+function Choice({ label, value, options, onChange, className }: {
   label: string;
   value: string;
-  placeholder?: string;
   options: { value: string; label: string }[];
   onChange: (value: string) => void;
   className: string;
@@ -87,7 +89,7 @@ function Choice({ label, value, placeholder, options, onChange, className }: {
   return (
     <Select value={value} onValueChange={onChange}>
       <SelectTrigger className={`h-9 max-w-full ${className}`} aria-label={label}>
-        <SelectValue placeholder={placeholder} />
+        <SelectValue />
       </SelectTrigger>
       <SelectContent>
         {options.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
@@ -110,6 +112,17 @@ function AlertBlock({ title, children }: { title: string; children: React.ReactN
 function AlertFields({ row }: { row: AlertRow }) {
   const t = useTranslations('Thresholds');
   const { name, alerts, set } = row;
+  // Lo que había antes de «Sin avisos»: vuelve si se elige otro tipo antes de salir.
+  const before = useRef<Alerts | null>(null);
+  const chooseType = (value: string) => {
+    if (value === NO_ALERTS) {
+      before.current = alerts;
+      // Sin límites, además de sin tipo: con ellos seguiría avisando.
+      set({ ...alerts, type: null, warning: NO_LIMITS, danger: NO_LIMITS });
+      return;
+    }
+    set({ ...(alerts.type ? alerts : before.current ?? alerts), type: value as AlertType });
+  };
   const levels = alerts.type ? rangeLevels(alerts) : null;
   const trend = activeTrend(alerts);
   const setTrend = (change: Partial<TrendRule>) => set({ ...alerts, trend: { ...alerts.trend, ...change } });
@@ -122,10 +135,9 @@ function AlertFields({ row }: { row: AlertRow }) {
         <Choice
           className="w-48"
           label={`${name} · ${t('alertType')}`}
-          placeholder={t('chooseType')}
-          value={alerts.type ?? ''}
-          options={ALERT_TYPES.map((value) => ({ value, label: t(`types.${value}`) }))}
-          onChange={(value) => set({ ...alerts, type: value as AlertType })}
+          value={alerts.type ?? NO_ALERTS}
+          options={[...ALERT_TYPES.map((value) => ({ value, label: t(`types.${value}`) })), { value: NO_ALERTS, label: t('noType') }]}
+          onChange={chooseType}
         />
       </div>
 
@@ -243,7 +255,7 @@ export function ThresholdsSettings({ onDirtyChange }: {
       unit,
       name: metricName(key),
       alerts: draft[key],
-      set: (next: Alerts) => setDraft((prev) => ({ ...prev, [key]: { ...prev[key], ...next, type: next.type ?? prev[key].type } })),
+      set: (next: Alerts) => setDraft((prev) => ({ ...prev, [key]: next })),
     })),
     ...ownMeasures.map((m) => ({
       key: m.key,
@@ -339,7 +351,7 @@ export function ThresholdsSettings({ onDirtyChange }: {
                   </button>
                   <Collapse open={expanded}>
                     {/* El margen deja sitio al contorno de foco, que el plegado recortaría. */}
-                    <div className="px-0.5 pt-4 pb-1">
+                    <div className="px-1 pt-4 pb-1">
                       <AlertFields row={row} />
                     </div>
                   </Collapse>
