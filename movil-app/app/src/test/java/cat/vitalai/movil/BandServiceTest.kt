@@ -213,7 +213,8 @@ class BandServiceTest {
         assertEquals(1, Queue.of(app).size())
         status = 200
         until("se envía") { after(20); Queue.of(app).size() == 0 }
-        until("vuelve la conexión") { !Live.apiDown }
+        // El corte pudo pillar un envío a medias: entonces se nota en el siguiente.
+        until("vuelve la conexión") { after(20); !Live.apiDown }
         assertEquals(1, sent().map { it.getString("clientId") }.distinct().size)
     }
 
