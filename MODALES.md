@@ -18,7 +18,8 @@ Para los botones, además, [BOTONES.md](BOTONES.md).
 | Solo mostrar algo | (una nota, el valor de un aparato) También `ConfirmDialog`, sin `confirmLabel`: el único botón es «Cerrar» |
 | `destructive` | Solo si se borra o se quita algo |
 
-- **Con campos:** `asForm`, y `autoFocus` en el primer campo. Enter confirma.
+- **Con campos:** `asForm`, y `autoFocus` en el primer campo. Enter confirma. Si además del campo hay algo que
+  elegir, sin foco en pantallas táctiles (`useIsTouch` y `noAutoFocus`): el teclado taparía el resto al abrir.
 - **Formularios largos:** `wide` si hay varias columnas y `noAutoFocus` para que no salga el teclado al
   abrir en el móvil. Si no cabe, el contenido y los botones se desplazan juntos; el título queda fijo.
   Ejemplo: [EditMetricModal.tsx](web-app/src/components/modals/EditMetricModal.tsx).

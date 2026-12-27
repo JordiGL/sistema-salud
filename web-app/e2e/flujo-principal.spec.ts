@@ -862,7 +862,7 @@ test('base en casa: añadirla muestra el token una vez, se le añaden aparatos, 
   // En la misma ventana, con lo elegido ya fijo. La orden de instalación lleva el código (no el token, que no se ve nunca) y la dirección de la API.
   const orden = add.getByTestId('pairing-command');
   await expect(add.getByLabel('Nombre de la base')).toHaveCount(0);
-  await expect(add).toContainText(/Nombre\s*Salón\s*Se instala en\s*Placa/);
+  await expect(add).toContainText(/Nombre\s*Salón\s*Tipo\s*Placa/);
   await expect(orden).toContainText('instalar.sh | sh -s -- K7MQ-3XPD http');
   await expect(page.getByText('Esperando a que la base se empareje')).toBeVisible();
   await expect(page.getByText('vtl_')).toHaveCount(0);

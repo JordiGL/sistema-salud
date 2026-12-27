@@ -12,6 +12,7 @@ import { Segmented } from '@/components/ui/segmented';
 import { Switch } from '@/components/ui/switch';
 import { SettingsCard, SettingsColumn, SettingsGrid, SettingsRows, StepperRow } from '@/components/settings/settings-card';
 import { useAbility } from '@/components/profiles/use-ability';
+import { useIsTouch } from '@/hooks/useMediaQuery';
 import { ApiError, deviceApi, type Device, type DeviceCommandKind, type DeviceOptions, type Peripheral } from '@/lib/api';
 import { ago, isOffline } from './last-seen';
 import { AddPeripheralDialog } from './AddPeripheralDialog';
@@ -41,6 +42,8 @@ type Target = 'board' | 'phone';
 
 /** Fila de la ventana de enlazar: el nombre a la izquierda y lo elegido a la derecha. */
 const ROW = 'flex min-h-[52px] items-center justify-between gap-4 px-4 py-2';
+/** Todas igual de anchas: el campo y el selector empiezan en el mismo sitio. */
+const ROW_LABEL = 'w-14 shrink-0 text-sm font-medium';
 
 const isAndroid = () => /android/i.test(navigator.userAgent);
 
@@ -106,6 +109,7 @@ export function DeviceSettings() {
   const lastOrderText = useLastOrderText();
   const locale = useLocale();
   const canEdit = useAbility().can('update', 'Device');
+  const touch = useIsTouch();
   const [copied, setCopied] = useState<string | null>(null);
   const [data, setData] = useState<Data | null>(null);
   const [failed, setFailed] = useState(false);
@@ -611,6 +615,8 @@ export function DeviceSettings() {
         cancelLabel={issued ? t('close') : t('cancel')}
         confirmDisabled={busy || !!issued || (!pairing?.device && (!name.trim() || nameInUse))}
         asForm={!pairing?.device}
+        // Con el dedo, el teclado taparía el selector nada más abrir: sale al tocar el nombre.
+        noAutoFocus={touch && !pairing?.device}
         onConfirm={() => askCode(pairing?.device)}
         onCancel={() => setDialog(null)}
       >
@@ -620,21 +626,22 @@ export function DeviceSettings() {
             <SettingsRows>
               {!pairing.device && (issued ? (
                 <div className={ROW}>
-                  <span className="text-sm font-medium">{ts('pairing.name')}</span>
+                  <span className={ROW_LABEL}>{ts('pairing.name')}</span>
                   <span className="min-w-0 truncate text-sm text-muted-foreground">{issued.name}</span>
                 </div>
               ) : (
                 <label className={ROW}>
-                  <span className="text-sm font-medium">{ts('pairing.name')}</span>
+                  <span className={ROW_LABEL}>{ts('pairing.name')}</span>
                   <Input
                     {...nameProps}
+                    autoFocus={!touch}
                     // Sin borde ni azul de foco, para que sea parte de la fila: basta con el fondo y el cursor.
                     className="-mr-2 min-w-0 flex-1 rounded-lg border-0 bg-muted focus-visible:ring-0 focus-visible:ring-offset-0 dark:bg-background"
                   />
                 </label>
               ))}
               <div className={ROW}>
-                <span className="text-sm font-medium">{ts('pairing.target')}</span>
+                <span className={ROW_LABEL}>{ts('pairing.target')}</span>
                 {issued ? (
                   <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
                     {pairing.target === 'phone' ? <Smartphone size={16} aria-hidden /> : <Cpu size={16} aria-hidden />}
@@ -642,14 +649,14 @@ export function DeviceSettings() {
                   </span>
                 ) : (
                   <Segmented<Target>
-                    className="-mr-2 shrink-0"
+                    className="-mr-2 min-w-0 flex-1"
                     optionClassName="text-sm"
                     label={ts('pairing.target')}
                     value={pairing.target}
                     onChange={(target) => setDialog({ ...pairing, target })}
                     options={[
-                      { value: 'board', label: ts('pairing.board') },
-                      { value: 'phone', label: ts('pairing.phone') },
+                      { value: 'board', label: <><Cpu size={16} aria-hidden /> {ts('pairing.board')}</> },
+                      { value: 'phone', label: <><Smartphone size={16} aria-hidden /> {ts('pairing.phone')}</> },
                     ]}
                   />
                 )}

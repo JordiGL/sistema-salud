@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "../globals.css";
 import "../backgrounds.css";
@@ -55,7 +55,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 }
 
 // La barra del sistema sigue el tema elegido en la app, no el del teléfono.
-export async function generateViewport() {
+export async function generateViewport(): Promise<Viewport> {
   const cookieStore = await cookies();
   const theme = toThemePreference(cookieStore.get("theme")?.value);
   const colors = THEME_COLORS[toTone(cookieStore.get("tone")?.value)];
@@ -69,6 +69,8 @@ export async function generateViewport() {
         : colors[theme],
     width: "device-width",
     initialScale: 1,
+    // Al salir el teclado en Android, la página mide lo que queda a la vista: las ventanas se recolocan encima.
+    interactiveWidget: "resizes-content",
   };
 }
 

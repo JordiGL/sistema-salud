@@ -1023,7 +1023,7 @@
         "phoneHint": "Instala la app en el Android que leerá el dispositivo. Pon en ella este código.",
         "download": "Descargar la app",
         "openApp": "Abrir la app",
-        "target": "Se instala en",
+        "target": "Tipo",
         "copy": "Copiar orden",
         "validUntil": "El código vale una sola vez, hasta las {time}.",
         "waiting": "Esperando a que la base se empareje…",

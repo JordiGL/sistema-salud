@@ -20,3 +20,6 @@ export function useMediaQuery(query: string, serverValue = false): boolean {
 }
 
 export const useIsMobile = () => useMediaQuery(MOBILE_QUERY);
+
+/** Se usa con el dedo: al enfocar un campo sale el teclado en pantalla. */
+export const useIsTouch = () => useMediaQuery('(pointer: coarse)');

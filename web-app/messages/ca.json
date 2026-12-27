@@ -1023,7 +1023,7 @@
         "phoneHint": "Instal·la l'app a l'Android que llegirà el dispositiu. Posa-hi aquest codi.",
         "download": "Baixa l'app",
         "openApp": "Obre l'app",
-        "target": "S'instal·la en",
+        "target": "Tipus",
         "copy": "Copia l’ordre",
         "validUntil": "El codi val una sola vegada, fins a les {time}.",
         "waiting": "Esperant que la base s’aparelli…",
