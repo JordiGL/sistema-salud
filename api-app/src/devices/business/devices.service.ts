@@ -1,4 +1,4 @@
-import { createHash, randomBytes, randomInt, randomUUID } from 'node:crypto';
+import { createHash, randomInt, randomUUID } from 'node:crypto';
 import {
   BadRequestException,
   ConflictException,
@@ -36,7 +36,10 @@ import { hashDeviceToken, newDeviceToken } from './device-token.js';
 
 export type { Device };
 
-/** Código corto para configurar la wifi de una base: lo conocen la web y la base (base-app, `wifi.py`). */
+/**
+ * Código para entrar en las opciones de una base: siempre el mismo, para que la base lo sepa también sin
+ * internet (base-app, `wifi.py`). Cambia al volver a enlazarla.
+ */
 export const wifiCode = (tokenHash: string) =>
   tokenHash.slice(0, 6).toUpperCase();
 
@@ -54,10 +57,7 @@ const hashCode = (code: string) =>
   createHash('sha256').update(normalizeCode(code)).digest('hex');
 
 const OPTIONS_KEY = 'device_options';
-/**
- * Bases a las que se ha pedido abrir su red para cambiar sus opciones: { [id]: { at, code } }.
- * El código es nuevo en cada petición. (Las antiguas guardaban solo la fecha.)
- */
+/** Bases a las que se ha pedido abrir su red para cambiar sus opciones: { [id]: { at } }. */
 const WIFI_KEY = 'device_wifi_request';
 /** Bases que se actualizan solas de madrugada: { [id]: true }. Apagado de entrada. */
 const AUTO_UPDATE_KEY = 'device_auto_update';
@@ -84,7 +84,6 @@ export interface BatchResult {
 
 export interface WifiRequest {
   at: string;
-  code: string | null;
 }
 
 export type CommandKind = 'update' | 'restart';
@@ -130,20 +129,11 @@ const publicDevice = (
   nearby: d.nearby as Nearby | null,
   peripherals: peripheralsOf(d),
   // Con él se abre la configuración de la wifi en la base: solo para quien puede editarla.
-  // Es el de la base cuando se queda sin wifi y abre su red sola (no puede pedir uno nuevo).
   ...(withWifiCode
     ? {
         wifiCode: wifiCode(d.tokenHash),
         // El de la petición en curso, si hay.
-        wifiRequest: request?.code
-          ? {
-              code: request.code,
-              at: request.at,
-              expiresAt: new Date(
-                Date.parse(request.at) + WIFI_REQUEST_MS,
-              ).toISOString(),
-            }
-          : null,
+        wifiRequest: request && { at: request.at },
         software: maintenance?.software ?? null,
         autoUpdate: maintenance?.autoUpdate ?? false,
         // La orden pedida que la base aún no ha atendido.
@@ -247,23 +237,16 @@ export class DevicesService {
     };
   }
 
-  /** Pide a la base que abra su red «Vitalai base» para cambiar sus opciones, con un código nuevo. */
+  /** Pide a la base que abra su red «Vitalai base» para cambiar sus opciones. */
   async requestWifi(profileId: string, id: string) {
     await this.find(profileId, id);
     const requests = await this.wifiRequests(profileId);
-    const request = {
-      at: new Date().toISOString(),
-      code: randomBytes(3).toString('hex').toUpperCase(),
-    };
+    const request: WifiRequest = { at: new Date().toISOString() };
     await this.values.setValue(profileId, WIFI_KEY, {
       ...requests,
       [id]: request,
     });
-    return {
-      code: request.code,
-      at: request.at,
-      expiresAt: new Date(Date.now() + WIFI_REQUEST_MS).toISOString(),
-    };
+    return request;
   }
 
   /** Pide a la base que se actualice o se reinicie: lo hará en su próximo aviso. */
@@ -317,14 +300,10 @@ export class DevicesService {
   }
 
   private async wifiRequests(profileId: string) {
-    const stored = ((await this.values.getValue(profileId, WIFI_KEY)) ??
-      {}) as Record<string, string | WifiRequest>;
-    const requests: Record<string, WifiRequest> = {};
-    for (const [id, value] of Object.entries(stored)) {
-      requests[id] =
-        typeof value === 'string' ? { at: value, code: null } : value;
-    }
-    return requests;
+    return ((await this.values.getValue(profileId, WIFI_KEY)) ?? {}) as Record<
+      string,
+      WifiRequest
+    >;
   }
 
   /** La petición, si aún vale. */
@@ -522,8 +501,8 @@ export class DevicesService {
       options,
       // Cada petición lleva su fecha: la base solo abre la red una vez por cada una.
       wifiRequest: request?.at ?? null,
-      // Solo vale para esa petición; sin él (API antigua) la base usa el suyo.
-      wifiCode: request?.code ?? null,
+      // El mismo que la base sabe calcular.
+      wifiCode: request ? wifiCode(device.tokenHash) : null,
       peripherals: peripheralsOf(device).map(({ type, address, name }) => ({
         type,
         address,

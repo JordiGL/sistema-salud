@@ -931,7 +931,7 @@
     "never": "Aún no se ha conectado",
     "lastSeen": "Conectada {when}",
     "lastReading": "última lectura {when}",
-    "battery": "batería {percent} %",
+    "battery": "batería {percent} %",
     "offline": "La base «{name}» no envía datos desde {when}.",
     "pause": "Pausar avisos",
     "options": {
@@ -943,16 +943,15 @@
       "sustainedMinutes": "Avisar tras estar fuera de rango",
       "alertPauseMinutes": "Tiempo mínimo entre avisos",
       "offlineNotify": "Avisar si la base se desconecta",
-      "open": "Abrir opciones",
-      "intro": "La base se desconectará y abrirá la red «Vitalai base» unos 10 minutos. Puede tardar hasta 2 minutos en hacerlo y, sin internet, no enviará mediciones mientras tanto. El código para entrar aparecerá en la base.",
+      "intro": "La base tarda hasta 2 minutos en abrir su red. La deja abierta unos 10 y, mientras tanto, no envía mediciones.",
       "panelTitle": "Opciones abiertas",
-      "validUntil": "válido hasta las {time}",
-      "fixedCode": "Si la base se queda sin wifi, abrirá sola su red y el código será {code}.",
-      "step1": "Conecta un móvil, junto a la base, a la red «Vitalai base». Es abierta.",
-      "step2": "Si no se abre sola la página, entra en http://10.42.0.1",
-      "step3": "Escribe el código {code} y elige qué quieres cambiar.",
-      "changes": "Qué puedes cambiar",
-      "baseOptions": "Opciones de {name}"
+      "step1": "Conecta un móvil, junto a la base, a la wifi <b>Vitalai base</b>. Es abierta.",
+      "step2": "Si no se abre sola la página, entra en <url>http://10.42.0.1</url>",
+      "step3": "Escribe el código y elige qué quieres cambiar.",
+      "baseOptions": "Opciones de {name}",
+      "showCode": "Ver el código",
+      "reopen": "Abrir de nuevo",
+      "openUntil": "Hasta las {time}"
     },
     "peripherals": {
       "listLabel": "Dispositivos de {name}",
@@ -980,13 +979,6 @@
         "thermometer": "Termómetro"
       },
       "empty": "La base no lee nada: añade un dispositivo."
-    },
-    "wifi": {
-      "code": "Código:",
-      "copy": "Copiar el código {code}",
-      "requested": "Pedido: la base abrirá su red en unos minutos",
-      "section": "Wifi",
-      "hint": "Cambia la red a la que se conecta la base: elige la wifi y pon su contraseña. La base no tendrá internet hasta que alguien ponga la wifi nueva."
     },
     "newBase": "Nueva base",
     "software": {

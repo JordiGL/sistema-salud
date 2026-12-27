@@ -136,19 +136,17 @@ describe('avisos de una base', () => {
     await expect(service.requestWifi('otro', device.id)).rejects.toThrow(
       'Base no encontrada',
     );
-    await service.requestWifi('p1', device.id);
     const first = await service.requestWifi('p1', device.id);
-    expect(first.code).toMatch(/^[0-9A-F]{6}$/);
     const { wifiRequest, wifiCode } = await service.config(device);
-    expect(wifiRequest).toMatch(/^\d{4}-\d\d-\d\dT/);
-    expect(wifiCode).toBe(first.code);
+    expect(wifiRequest).toBe(first.at);
+    // Siempre el de la base: es el que sabe también sin internet.
+    const code = device.tokenHash.slice(0, 6).toUpperCase();
+    expect(wifiCode).toBe(code);
     expect((await service.config(device)).wifiRequest).toBe(wifiRequest);
-    // Cada petición, un código nuevo; el de antes ya no vale.
+    // Pedirlo otra vez no cambia el código.
     const second = await service.requestWifi('p1', device.id);
-    expect((await service.config(device)).wifiCode).toBe(second.code);
-    expect((await service.list('p1', true))[0].wifiRequest?.code).toBe(
-      second.code,
-    );
+    expect((await service.config(device)).wifiCode).toBe(code);
+    expect((await service.list('p1', true))[0].wifiRequest).toEqual(second);
     expect((await service.list('p1', false))[0]).not.toHaveProperty(
       'wifiRequest',
     );
@@ -160,7 +158,7 @@ describe('avisos de una base', () => {
     vi.useRealTimers();
 
     const [editor] = await service.list('p1', true);
-    expect(editor.wifiCode).toBe(device.tokenHash.slice(0, 6).toUpperCase());
+    expect(editor.wifiCode).toBe(code);
     const [viewer] = await service.list('p1', false);
     expect(viewer).not.toHaveProperty('wifiCode');
   });

@@ -226,8 +226,7 @@ createServer(async (req, res) => {
   }
   if (req.method === 'POST' && pathname.startsWith(`${P}/devices/`) && pathname.endsWith('/wifi')) {
     const device = devices.find((d) => d.id === pathname.split('/').at(-2));
-    const at = new Date();
-    device.wifiRequest = { code: 'Q9Z8X7', at: at.toISOString(), expiresAt: new Date(at.getTime() + 30 * 60_000).toISOString() };
+    device.wifiRequest = { at: new Date().toISOString() };
     return json(res, 200, device.wifiRequest);
   }
   if (req.method === 'POST' && pathname.startsWith(`${P}/devices/`) && /\/(update|restart)$/.test(pathname)) {

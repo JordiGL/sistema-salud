@@ -4,7 +4,7 @@ import { DELETE_BUTTON } from '@/components/ui/row-actions';
 import { useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { Activity, Bluetooth, Check, Copy, Cpu, Download, Link2, Wifi, Loader2, Pencil, Plus, Power, RefreshCw, Router, Save, Settings as SettingsIcon, Smartphone, Trash2 } from 'lucide-react';
+import { Activity, Bluetooth, Check, Copy, Cpu, Download, Link2, Loader2, Pencil, Plus, Power, RefreshCw, Router, Save, Settings as SettingsIcon, Smartphone, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Input } from '@/components/ui/input';
@@ -34,6 +34,10 @@ const duration = (minutes: number) =>
 const REFRESH_MS = 10_000;
 /** Con la orden de instalación a la vista, cada cuánto se mira si la base ya se ha emparejado. */
 const PAIRING_POLL_MS = 3_000;
+/** Lo que tarda la base en ver la petición (2 min) más lo que deja su red abierta (10): después ya está cerrada. */
+const NETWORK_OPEN_MS = 12 * 60_000;
+/** La página de opciones de la base, dentro de su propia red. */
+const BASE_PAGE = 'http://10.42.0.1';
 /** La app de Android (MEJORAS-31). */
 const APK_PATH = '/movil/vitalai.apk';
 
@@ -98,6 +102,19 @@ function CopyButton({ label, done, autoFocus, onClick }: { label: string; done: 
       </Button>
       <span role="status" className="sr-only">{done}</span>
     </>
+  );
+}
+
+/** El código en grande, con una nota si hace falta, y su botón de copiar: una fila de `SettingsRows`. */
+function CodeRow({ code, note, testId, children }: { code: string; note?: string; testId: string; children: React.ReactNode }) {
+  return (
+    <div className="flex items-center gap-3 px-4 py-3">
+      <div className="min-w-0 flex-1">
+        <p className="font-mono text-3xl font-semibold tracking-wider" data-testid={testId}>{code}</p>
+        {note && <p className="mt-1 text-xs text-muted-foreground">{note}</p>}
+      </div>
+      {children}
+    </div>
   );
 }
 
@@ -180,6 +197,12 @@ export function DeviceSettings() {
 
   // Las ventanas guardan la base tal como era al abrirlas: lo que cambia después (orden pedida, versión…) se lee de la lista.
   const latest = (device: Device) => data.devices.find((d) => d.id === device.id) ?? device;
+  const time = (iso: string) => new Date(iso).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
+  /** Hasta cuándo tiene la base abierta su red, si se le ha pedido. */
+  const openUntil = ({ wifiRequest }: Device) => {
+    const until = wifiRequest ? Date.parse(wifiRequest.at) + NETWORK_OPEN_MS : 0;
+    return until > now ? new Date(until).toISOString() : null;
+  };
   const options = draft ?? data.options;
   const dirty = JSON.stringify(options) !== JSON.stringify(data.options);
 
@@ -244,11 +267,20 @@ export function DeviceSettings() {
 
   const requestWifi = (id: string) =>
     run(async () => {
-      const wifiRequest = await deviceApi.requestWifi(id);
-      setData((current) => current && { ...current, devices: current.devices.map((d) => (d.id === id ? { ...d, wifiRequest } : d)) });
-      setDialog(null);
-      toast.success(t('wifi.requested'));
+      try {
+        const wifiRequest = await deviceApi.requestWifi(id);
+        setData((current) => current && { ...current, devices: current.devices.map((d) => (d.id === id ? { ...d, wifiRequest } : d)) });
+      } catch (error) {
+        setDialog(null);
+        throw error;
+      }
     });
+
+  /** Enseña el código y, si no lo estaba ya, le pide a la base que abra su red. */
+  const openOptions = (device: Device) => {
+    open({ type: 'options', device });
+    if (!openUntil(device)) void requestWifi(device.id);
+  };
 
   const requestCommand = (id: string, kind: DeviceCommandKind) =>
     run(async () => {
@@ -284,12 +316,6 @@ export function DeviceSettings() {
       await deviceApi.pausePeripheral(id, peripheralId, paused);
       await load();
     });
-
-  const copy = (token: string) =>
-    navigator.clipboard.writeText(token).then(
-      () => toast.success(t('copied')),
-      () => toast.error(t('error')),
-    );
 
   /** El botón enseña una marca unos segundos. */
   const copyText = (text: string) =>
@@ -374,7 +400,7 @@ export function DeviceSettings() {
                   {canEdit && (
                     <div className="-my-1 ml-auto flex shrink-0 gap-1">
                       {device.wifiCode && device.software?.platform !== 'android' && (
-                        <Button size="icon" className="h-8 w-8" aria-label={t('options.baseOptions', { name: device.name })} title={t('options.baseOptions', { name: device.name })} aria-haspopup="dialog" onClick={() => open({ type: 'options', device })}>
+                        <Button size="icon" className="h-8 w-8" aria-label={t('options.baseOptions', { name: device.name })} title={t('options.baseOptions', { name: device.name })} aria-haspopup="dialog" disabled={busy} onClick={() => openOptions(device)}>
                           <SettingsIcon size={16} />
                         </Button>
                       )}
@@ -406,24 +432,14 @@ export function DeviceSettings() {
                     </div>
                   )}
                 </div>
-                {device.wifiRequest && Date.parse(device.wifiRequest.expiresAt) > now && (
-                  <section aria-label={t('options.panelTitle')} className="mx-4 mb-3 space-y-2 rounded-lg border border-primary/40 bg-primary/5 p-3">
-                    <h3 className="flex items-center gap-2 text-sm font-semibold">
-                      <SettingsIcon size={16} aria-hidden className="text-primary" /> {t('options.panelTitle')}
-                    </h3>
-                    <p className="text-sm text-muted-foreground">
-                      {t('wifi.code')}{' '}
-                      <button type="button" onClick={() => void copy(device.wifiRequest!.code)} aria-label={t('wifi.copy', { code: device.wifiRequest.code })} title={t('wifi.copy', { code: device.wifiRequest.code })} className="inline-flex items-center gap-1 rounded font-mono font-semibold text-foreground hover:text-primary">
-                        {device.wifiRequest.code} <Copy size={12} aria-hidden />
-                      </button>
-                      {' · '}
-                      {t('options.validUntil', { time: new Date(device.wifiRequest.expiresAt).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }) })}
-                    </p>
-                    <ol className="list-decimal space-y-1 pl-5 text-sm">
-                      <li>{t('options.step1')}</li>
-                      <li>{t('options.step2')}</li>
-                      <li>{t('options.step3', { code: device.wifiRequest.code })}</li>
-                    </ol>
+                {openUntil(device) && (
+                  <section aria-label={t('options.panelTitle')} className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border px-4 py-3">
+                    <SettingsIcon size={18} aria-hidden className="shrink-0 text-primary" />
+                    <div className="min-w-32 flex-1">
+                      <h3 className="text-sm font-medium">{t('options.panelTitle')}</h3>
+                      <p className="text-xs text-muted-foreground">{t('options.openUntil', { time: time(openUntil(device)!) })}</p>
+                    </div>
+                    <Button size="sm" className="ml-auto" aria-haspopup="dialog" onClick={() => openOptions(device)}>{t('options.showCode')}</Button>
                   </section>
                 )}
                 <PeripheralList
@@ -499,27 +515,39 @@ export function DeviceSettings() {
         open={dialog?.type === 'options'}
         icon={<SettingsIcon size={22} />}
         title={t('options.baseOptions', { name: dialog?.type === 'options' ? dialog.device.name : '' })}
-        confirmLabel={t('options.open')}
-        cancelLabel={t('cancel')}
-        confirmDisabled={busy}
+        // Con la ventana a la vista, la red de la base se ha cerrado: se puede pedir otra vez.
+        confirmLabel={dialog?.type === 'options' && !busy && !openUntil(latest(dialog.device)) ? t('options.reopen') : undefined}
+        cancelLabel={t('close')}
         onConfirm={() => dialog?.type === 'options' && requestWifi(dialog.device.id)}
         onCancel={() => setDialog(null)}
       >
-        <div className="space-y-4">
-          <p className="text-sm text-muted-foreground">{t('options.intro')}</p>
-          <section aria-label={t('options.changes')} className="space-y-2">
-            <h3 className="text-sm font-semibold">{t('options.changes')}</h3>
-            <div className="space-y-1 rounded-lg border border-border p-3">
-              <h4 className="flex items-center gap-2 text-sm font-semibold">
-                <Wifi size={16} aria-hidden className="text-primary" /> {t('wifi.section')}
-              </h4>
-              <p className="text-sm text-muted-foreground">{t('wifi.hint')}</p>
-            </div>
-          </section>
-          {dialog?.type === 'options' && dialog.device.wifiCode && (
-            <p className="text-xs text-muted-foreground">{t('options.fixedCode', { code: dialog.device.wifiCode })}</p>
-          )}
-        </div>
+        {dialog?.type === 'options' && dialog.device.wifiCode && (
+          <>
+            <SettingsRows>
+              <CodeRow code={dialog.device.wifiCode} testId="options-code">
+                <CopyButton label={ts('pairing.copyCode')} done={copied === dialog.device.wifiCode ? t('copied') : null} onClick={() => void copyText(dialog.device.wifiCode!)} />
+              </CodeRow>
+              <ol className="space-y-2.5 px-4 py-3 text-sm">
+                {(['step1', 'step2', 'step3'] as const).map((step, index) => (
+                  <li key={step} className="flex gap-3">
+                    <span aria-hidden className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-muted text-xs font-semibold">{index + 1}</span>
+                    <span className="min-w-0">
+                      {t.rich(`options.${step}`, {
+                        b: (chunks) => <strong className="font-semibold">{chunks}</strong>,
+                        url: (chunks) => (
+                          <a href={BASE_PAGE} target="_blank" rel="noopener noreferrer" className="whitespace-nowrap rounded-sm font-mono font-semibold underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                            {chunks}
+                          </a>
+                        ),
+                      })}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </SettingsRows>
+            <p className="text-sm text-muted-foreground">{t('options.intro')}</p>
+          </>
+        )}
       </ConfirmDialog>
 
       <ConfirmDialog
@@ -662,16 +690,10 @@ export function DeviceSettings() {
                 )}
               </div>
               {issued && (
-                <div className="flex items-center gap-3 px-4 py-3">
-                  <div className="min-w-0 flex-1">
-                    <p className="font-mono text-3xl font-semibold tracking-wider" data-testid="pairing-code">{issued.code}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {ts('pairing.validUntil', { time: new Date(issued.expiresAt).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }) })}
-                    </p>
-                  </div>
+                <CodeRow code={issued.code} testId="pairing-code" note={ts('pairing.validUntil', { time: time(issued.expiresAt) })}>
                   {/* El botón que tenía el foco («Crear código») acaba de desaparecer. */}
                   <CopyButton autoFocus label={ts('pairing.copyCode')} done={copied === issued.code ? t('copied') : null} onClick={() => void copyText(issued.code)} />
-                </div>
+                </CodeRow>
               )}
               {issued && pairing.target === 'board' && (
                 <div className="space-y-2 px-4 py-3">

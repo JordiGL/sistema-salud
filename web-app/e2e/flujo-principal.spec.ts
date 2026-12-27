@@ -937,17 +937,26 @@ test('base en casa: añadirla muestra el token una vez, se le añaden aparatos, 
   await expect(page.getByRole('dialog', { name: 'Reiniciar Salón' }).getByRole('button', { name: 'Reiniciar', exact: true })).toBeDisabled();
   await page.getByRole('dialog', { name: 'Reiniciar Salón' }).getByRole('button', { name: 'Cancelar' }).click();
 
+  // El engranaje enseña el código de la base y le pide que abra su red, en la misma ventana.
   await page.getByRole('button', { name: 'Opciones de Salón' }).click();
   const wifi = page.getByRole('dialog', { name: 'Opciones de Salón' });
-  // El código fijo solo se menciona para cuando la base se queda sin wifi.
-  await expect(wifi).toContainText('el código será A1B2C3');
-  await wifi.getByRole('button', { name: 'Abrir opciones' }).click();
-  await expect(page.getByText('Pedido: la base abrirá su red en unos minutos')).toBeVisible();
-  // El de la petición sale en el panel de la base, con los pasos.
-  const panel = page.getByRole('region', { name: 'Opciones abiertas' });
-  await expect(panel.getByRole('button', { name: 'Copiar el código Q9Z8X7' })).toBeVisible();
-  await expect(panel).toContainText('Escribe el código Q9Z8X7');
-  await expect(panel).toContainText('válido hasta las');
+  await expect(wifi.getByTestId('options-code')).toHaveText('A1B2C3');
+  await expect(wifi.getByRole('link', { name: 'http://10.42.0.1' })).toHaveAttribute('href', 'http://10.42.0.1');
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await wifi.getByRole('button', { name: 'Copiar código' }).click();
+  await expect(wifi.getByRole('status').filter({ hasText: 'Copiado' })).toHaveCount(1);
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('A1B2C3');
+  // Con la red recién pedida no se pide otra.
+  await expect(wifi.getByRole('button', { name: 'Abrir de nuevo' })).toHaveCount(0);
+  await wifi.getByRole('button', { name: 'Cerrar' }).last().click();
+  // Mientras está abierta, la base lo dice y se puede volver a ver sin pedirla otra vez.
+  let repeated = 0;
+  page.on('request', (request) => { if (request.method() === 'POST' && request.url().endsWith('/wifi')) repeated++; });
+  await page.getByRole('region', { name: 'Opciones abiertas' }).getByRole('button', { name: 'Ver el código' }).click();
+  await expect(wifi.getByTestId('options-code')).toHaveText('A1B2C3');
+  await wifi.getByRole('button', { name: 'Cerrar' }).last().click();
+  await expect(wifi).toHaveCount(0);
+  expect(repeated).toBe(0);
 
   await page.getByRole('button', { name: 'Más: Avisar tras estar fuera de rango' }).click();
   await expect(page.getByRole('group', { name: 'Avisar tras estar fuera de rango' })).toContainText('6 min');

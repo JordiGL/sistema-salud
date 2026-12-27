@@ -931,7 +931,7 @@
     "never": "Encara no s'ha connectat",
     "lastSeen": "Connectada {when}",
     "lastReading": "última lectura {when}",
-    "battery": "bateria {percent} %",
+    "battery": "bateria {percent} %",
     "offline": "La base «{name}» no envia dades des de {when}.",
     "pause": "Pausa els avisos",
     "options": {
@@ -943,16 +943,15 @@
       "sustainedMinutes": "Avisar després d'estar fora de rang",
       "alertPauseMinutes": "Temps mínim entre avisos",
       "offlineNotify": "Avisar si la base es desconnecta",
-      "open": "Obrir opcions",
-      "intro": "La base es desconnectarà i obrirà la xarxa «Vitalai base» uns 10 minuts. Pot trigar fins a 2 minuts a fer-ho i, sense internet, no enviarà mesures mentrestant. El codi per entrar apareixerà a la base.",
+      "intro": "La base triga fins a 2 minuts a obrir la seva xarxa. La deixa oberta uns 10 i, mentrestant, no envia mesures.",
       "panelTitle": "Opcions obertes",
-      "validUntil": "vàlid fins a les {time}",
-      "fixedCode": "Si la base es queda sense wifi, obrirà sola la seva xarxa i el codi serà {code}.",
-      "step1": "Connecta un mòbil, a prop de la base, a la xarxa «Vitalai base». És oberta.",
-      "step2": "Si la pàgina no s'obre sola, entra a http://10.42.0.1",
-      "step3": "Escriu el codi {code} i tria què vols canviar.",
-      "changes": "Què pots canviar",
-      "baseOptions": "Opcions de {name}"
+      "step1": "Connecta un mòbil, a prop de la base, a la wifi <b>Vitalai base</b>. És oberta.",
+      "step2": "Si la pàgina no s'obre sola, entra a <url>http://10.42.0.1</url>",
+      "step3": "Escriu el codi i tria què vols canviar.",
+      "baseOptions": "Opcions de {name}",
+      "showCode": "Veure el codi",
+      "reopen": "Obrir de nou",
+      "openUntil": "Fins a les {time}"
     },
     "peripherals": {
       "listLabel": "Dispositius de {name}",
@@ -980,13 +979,6 @@
         "thermometer": "Termòmetre"
       },
       "empty": "La base no llegeix res: afegeix un dispositiu."
-    },
-    "wifi": {
-      "code": "Codi:",
-      "copy": "Copiar el codi {code}",
-      "requested": "Demanat: la base obrirà la seva xarxa en uns minuts",
-      "section": "Wifi",
-      "hint": "Canvia la xarxa a la qual es connecta la base: tria la wifi i posa'n la contrasenya. La base no tindrà internet fins que algú posi la wifi nova."
     },
     "newBase": "Nova base",
     "software": {

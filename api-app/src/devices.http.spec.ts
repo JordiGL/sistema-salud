@@ -264,21 +264,16 @@ describe('bases en casa', () => {
   it('la web pide cambiar la wifi y la base lo recibe en su configuración', async () => {
     const { id, auth } = await newDevice();
     await api().post(`${base}/devices/nueva/wifi`).set(session).expect(404);
-    const asked = await api()
-      .post(`${base}/devices/${id}/wifi`)
-      .set(session)
-      .expect(200);
-    const { code } = asked.body as { code: string };
-    expect(code).toMatch(/^[0-9A-F]{6}$/);
+    await api().post(`${base}/devices/${id}/wifi`).set(session).expect(200);
     const config = await api().get('/devices/config').set(auth).expect(200);
     const received = config.body as { wifiRequest: string; wifiCode: string };
     expect(received.wifiRequest).toBeTruthy();
-    expect(received.wifiCode).toBe(code);
     const list = await api().get(`${base}/devices`).set(session).expect(200);
     const device = (list.body as { id: string; wifiCode: string }[]).find(
       (d) => d.id === id,
     )!;
     expect(device.wifiCode).toMatch(/^[0-9A-F]{6}$/);
+    expect(received.wifiCode).toBe(device.wifiCode);
   });
 
   it('una base nueva se da de alta con un código de un solo uso, sin copiar el token', async () => {

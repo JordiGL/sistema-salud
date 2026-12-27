@@ -415,7 +415,7 @@ export interface Device {
   battery: number | null;
   /** Aparatos que ve la base, según su último aviso. */
   nearby: { at: string; devices: SeenDevice[] } | null;
-  /** Código fijo de la base, para cuando se queda sin wifi y abre su red sola; solo lo ven quienes pueden editarla. */
+  /** Código para entrar en las opciones de la base, siempre el mismo; solo lo ven quienes pueden editarla. */
   wifiCode?: string;
   /** Las opciones de la base están abiertas: código de esta petición y hasta cuándo vale. */
   wifiRequest?: WifiRequest | null;
@@ -455,9 +455,7 @@ export interface SeenDevice {
 }
 
 export interface WifiRequest {
-  code: string;
   at: string;
-  expiresAt: string;
 }
 
 export interface Peripheral {
