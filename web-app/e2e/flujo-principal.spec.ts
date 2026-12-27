@@ -327,6 +327,10 @@ test('plantillas de informe: se crea en Ajustes, se elige en la ventana y se bor
   expect(decodeURIComponent(page.url())).not.toContain('Corazón');
   await expect(page.getByRole('cell', { name: 'Pulso (bpm)' })).toBeVisible();
   await expect(page.getByRole('cell', { name: 'Peso (kg)' })).toHaveCount(0);
+  // Por grupos, con el valor anterior y el aviso de que no es un diagnóstico.
+  for (const name of ['Anterior', 'Cambio', 'Rango']) await expect(page.getByRole('columnheader', { name })).toBeVisible();
+  await expect(page.getByRole('rowheader', { name: 'Constantes' })).toBeVisible();
+  await expect(page.getByText(/No es un diagnóstico/)).toBeVisible();
 
   await page.goto('/es?seccion=ajustes&pestana=informe');
   await page.getByRole('button', { name: 'Borrar Corazón y peso' }).click();

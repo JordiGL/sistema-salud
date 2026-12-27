@@ -2,7 +2,7 @@
 
 Segunda revisión completa: 27 de diciembre de 2026, sobre el commit `8fc5f77`. La primera fue el día 26. Lo encontrado se corrigió el mismo día: el punto 3 dice qué queda y el 4, qué se corrigió.
 
-**En resumen:** todo funciona, está publicado y pasa sus pruebas. Quedan dos cosas por esperar, ninguna urgente, y dos fases de las plantillas de informe.
+**En resumen:** todo funciona, está publicado y pasa sus pruebas. Quedan dos cosas por esperar, ninguna urgente.
 
 > El repositorio es público. Los fallos de seguridad que alguien de fuera podría aprovechar no se escriben aquí hasta que están corregidos.
 
@@ -34,7 +34,7 @@ Dispositivos Bluetooth
 
 | Qué | Resultado |
 |---|---|
-| Web | ✅ 404 de 404 |
+| Web | ✅ 411 de 411 |
 | Web de principio a fin, con accesibilidad | ✅ 54 de 54 |
 | API | ✅ 793 de 793 |
 | Raspberry | ✅ 62 de 62 |
@@ -58,7 +58,7 @@ Dispositivos Bluetooth
 |---|---|
 | Web y API publicadas | ✅ Responden |
 | Raspberry de casa | ✅ En marcha, con el sistema al día y sitio de sobra. Va a 71–76 °C por los pines soldados: es la placa de pruebas y se cambiará por una nueva |
-| Textos en castellano y catalán | ✅ 890 en cada idioma, sin faltar ninguno |
+| Textos en castellano y catalán | ✅ 897 en cada idioma, sin faltar ninguno |
 | Guías de botones, campos, ventanas y contadores | ✅ Se cumplen |
 | Código repetido | ✅ 1,6 %. Casi todo son reglas que la web y la API comparten a propósito, con una prueba que avisa si se separan |
 | Código sin usar o tareas a medias (`TODO`) | ✅ Nada importante |
@@ -75,11 +75,6 @@ Dispositivos Bluetooth
 
 - **TypeScript 6**, que sigue instalado junto al 7 para `typescript-eslint`, Next.js y Nest. Sobra cuando los tres funcionen solo con el 7.
 - **`@eslint/compat` y los `overrides`** de [package.json](web-app/package.json) de la web. Sobran cuando `react`, `jsx-a11y` e `import` admitan ESLint 10.
-
-**C3. Plantillas de informe: fases 2 y 3.** Plan en [MEJORAS-32.md](MEJORAS-32.md).
-
-- La fase 1 está hecha: se crean en Ajustes → Informe y se eligen al generar el informe.
-- Faltan el informe de «primera visión» (apartados, último valor aunque sea anterior al periodo y «Sin datos») y el ejemplo «Anemia», cuya lista conviene que vea antes un médico.
 
 ## 4. Corregido
 
@@ -143,6 +138,7 @@ La banda de pulso sí está probada, en la Raspberry y en el móvil, también un
 - **Cifrar los datos de salud dentro de la base de datos** ([MEJORAS-28.md](MEJORAS-28.md)): aplazado. Hay que hacerlo **antes de que use la app alguien de fuera de la familia**. Hoy, quien entre en Supabase puede leerlos.
 - **Google Play:** no se publica de momento. La app se descarga desde vitalai.cat.
 - **Avisar si el móvil deja de vigilar o se queda sin cobertura:** descartado.
+- **Plantillas de informe con pruebas que el perfil no lleva, y el ejemplo «Anemia»** ([MEJORAS-32.md](MEJORAS-32.md)): descartado. Las plantillas usan solo las medidas del perfil.
 
 ## 7. Mantenimiento
 

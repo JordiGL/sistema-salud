@@ -273,7 +273,14 @@
     "template": "Plantilla",
     "noTemplate": "Ninguna",
     "templateChanged": "Los cambios valen solo para este informe: la plantilla se queda igual.",
-    "templateMissing": "La plantilla pide también esto, que el perfil ya no lleva: {names}."
+    "templateMissing": "La plantilla pide también esto, que el perfil ya no lleva: {names}.",
+    "previous": "Anterior",
+    "change": "Cambio",
+    "range": "Rango",
+    "earlier": "Antes del periodo",
+    "missingTitle": "Sin datos",
+    "notCarried": "La plantilla pide también esto, que el perfil ya no lleva y no se muestra: {names}.",
+    "disclaimer": "Reúne datos apuntados. No es un diagnóstico: coméntalo con tu médico."
   },
   "ReportTemplates": {
     "title": "Plantillas de informe",

@@ -4,7 +4,7 @@ import { fetchWithSession, loadProfileData, profilePath } from '@/lib/server-api
 import { requestedProfile } from '@/lib/profile-choice';
 import type { ReportTemplate } from '@/lib/api';
 import { TEMPLATE_PARAM, parseReportParams, type ReportSection } from '@/lib/report';
-import { CHART_MEASURE, onlyMeasures } from '@/lib/measures';
+import { CHART_MEASURE, isProfileMeasure, onlyMeasures, type ProfileMeasure } from '@/lib/measures';
 import { inLocale, isCustomKey } from '@/lib/custom-measures';
 import { HealthReport } from '@/components/report/HealthReport';
 
@@ -29,7 +29,7 @@ export default async function ReportPage({ params, searchParams }: {
         throw error;
       })
     : [];
-  const title = templates.find((item) => item.id === query[TEMPLATE_PARAM])?.name;
+  const chosen = templates.find((item) => item.id === query[TEMPLATE_PARAM]);
   // Lo que el perfil ya no lleva no sale en el informe.
   const metrics = onlyMeasures(data.metrics, data.measures);
   const custom = inLocale(data.customMeasures.filter((m) => !m.archived && data.measures.includes(m.key)), locale);
@@ -39,5 +39,14 @@ export default async function ReportPage({ params, searchParams }: {
     s === 'events' ? true : isCustomKey(s) ? custom.some((m) => m.key === s) : data.measures.includes(CHART_MEASURE[s as keyof typeof CHART_MEASURE]),
   );
 
-  return <HealthReport title={title} type={type} eventsMode={eventsMode} metrics={metrics} events={events} thresholds={thresholds} profileName={data.profiles.length > 1 ? data.profile.name : undefined} period={period} sections={shownSections} custom={custom} />;
+  const template = chosen && {
+    name: chosen.name,
+    notCarried: chosen.measures
+      .filter((m): m is ProfileMeasure => isProfileMeasure(m) && !data.measures.includes(m))
+      .map((key) => ({ key, name: inLocale(data.customMeasures, locale).find((m) => m.key === key)?.name }))
+      // Una propia que se ha borrado no tiene nombre que dar.
+      .filter((m) => m.name || !isCustomKey(m.key)),
+  };
+
+  return <HealthReport template={template} type={type} eventsMode={eventsMode} metrics={metrics} events={events} thresholds={thresholds} profileName={data.profiles.length > 1 ? data.profile.name : undefined} period={period} sections={shownSections} custom={custom} />;
 }

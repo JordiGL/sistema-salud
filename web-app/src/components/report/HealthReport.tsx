@@ -21,6 +21,8 @@ import { isExtraMeasure } from '@/lib/extra-measures';
 import { useOptions } from '@/components/options-provider';
 import { useMetricManager } from '@/hooks/useMetricManager';
 import { ReportChart } from './ReportChart';
+import { TemplateMissing, TemplateSummary } from './TemplateSummary';
+import type { ProfileMeasure } from '@/lib/measures';
 
 const CHART_TITLES = { bp: 'bpTitle', pulse: 'pulseTitle', spo2: 'spo2Title', ca125: 'ca125Title', weight: 'weightTitle' } as const;
 
@@ -37,9 +39,9 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
  * Informe de un periodo. Sencillo: resumen, eventos y las últimas alertas.
  * Completo: además las gráficas y todas las mediciones fuera de rango.
  */
-export function HealthReport({ title, type, eventsMode = 'all', metrics, events, thresholds, period, sections, profileName, custom = [] }: {
-  /** El nombre de la plantilla elegida; sin ella, «Informe de salud». */
-  title?: string;
+export function HealthReport({ template, type, eventsMode = 'all', metrics, events, thresholds, period, sections, profileName, custom = [] }: {
+  /** La plantilla elegida; `notCarried`, lo que pide y el perfil ya no lleva. */
+  template?: { name: string; notCarried: { key: ProfileMeasure; name?: string }[] };
   /** Medidas propias del perfil (nombre, unidad y límites). */
   custom?: CustomMeasure[];
   /** De quién es (con varios perfiles). */
@@ -70,6 +72,8 @@ export function HealthReport({ title, type, eventsMode = 'all', metrics, events,
   const statuses = useMemo(() => computeStatuses(metrics, thresholds, custom), [metrics, thresholds, custom]);
   const inPeriod = useMemo(() => filterPeriod(metrics, events, period), [metrics, events, period]);
   const summary = useMemo(() => summarize(inPeriod.metrics, statuses, charts, custom), [inPeriod.metrics, statuses, charts, custom]);
+  // Con plantilla, sin gráficas de un solo punto: los análisis suelen traer un valor por periodo.
+  const drawn = charts.filter(c => summary.some(s => s.measure.chart === c && s.count >= (template ? 2 : 1)));
   const measures = reportMeasures(custom).filter(m => charts.includes(m.chart));
 
   const num = (value: number, decimals: number) => value.toLocaleString(locale, { maximumFractionDigits: decimals });
@@ -113,7 +117,7 @@ export function HealthReport({ title, type, eventsMode = 'all', metrics, events,
       <main className="mx-auto max-w-[800px] px-4 py-6 print:p-0 print:max-w-none text-sm">
         <header className="flex flex-wrap items-end justify-between gap-2 border-b-2 border-slate-900 pb-3">
           <div>
-            <h1 className="text-2xl font-bold">{title ?? t('title')}{profileName && ` · ${profileName}`} <span className="text-base font-medium text-muted-foreground">· {t(`types.${type}`)}</span></h1>
+            <h1 className="text-2xl font-bold">{template?.name ?? t('title')}{profileName && ` · ${profileName}`} <span className="text-base font-medium text-muted-foreground">· {t(`types.${type}`)}</span></h1>
             <p className="text-base font-medium">{t('periodValue', { from: day(period.from), to: day(period.to) })}</p>
           </div>
           <p className="text-xs text-muted-foreground">
@@ -121,12 +125,16 @@ export function HealthReport({ title, type, eventsMode = 'all', metrics, events,
           </p>
         </header>
 
-        {summary.length === 0 && shownEvents.length === 0 && (
+        {!template && summary.length === 0 && shownEvents.length === 0 && (
           <p className="mt-8 text-muted-foreground">{t('noData')}</p>
         )}
 
         {/* Solo se muestran los apartados con información. */}
-        {summary.length > 0 && (
+        {template && (
+          <TemplateSummary metrics={metrics} period={period} charts={charts} custom={custom} statuses={statuses} thresholds={thresholds} />
+        )}
+
+        {!template && summary.length > 0 && (
           <Section title={t('summary')}>
               <div className="overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" role="region" tabIndex={0} aria-label={t('summary')}>
                 <table className="w-full text-left border-collapse break-inside-avoid">
@@ -147,7 +155,7 @@ export function HealthReport({ title, type, eventsMode = 'all', metrics, events,
                       <tr key={measure.key} className="border-b border-border/60">
                         <td className="py-1.5 pr-2 font-medium">{measureName(measure.key)} <span className="text-xs text-muted-foreground">({measure.unit})</span></td>
                         <td className="py-1.5 px-2 text-right font-bold tabular-nums align-top">
-                          <StatusValue value={num(last, measure.decimals)} status={statuses.get(inPeriod.metrics.findLast(m => measure.getValue(m))?.id ?? '')?.[measure.key] ?? 'normal'} />
+                          <StatusValue value={num(last, measure.decimals)} status={statuses.get(inPeriod.metrics.findLast(m => measure.getValue(m) !== null)?.id ?? '')?.[measure.key] ?? 'normal'} />
                           {/* Fecha de ese último valor, debajo y en pequeño. */}
                           <span className="block text-[11px] font-normal text-muted-foreground whitespace-nowrap">{shortDate(lastAt)}</span>
                         </td>
@@ -165,10 +173,10 @@ export function HealthReport({ title, type, eventsMode = 'all', metrics, events,
           </Section>
         )}
 
-        {full && summary.length > 0 && (
+        {full && drawn.length > 0 && (
           <Section title={t('charts')}>
             <div className="space-y-6">
-              {charts.map(chart => {
+              {drawn.map(chart => {
                 const config = chartConfigFor(chart, custom);
                 if (!config) return null;
                 const chartMetrics = inPeriod.metrics.filter(m => config.series[0].getValue(m) !== null);
@@ -252,11 +260,15 @@ export function HealthReport({ title, type, eventsMode = 'all', metrics, events,
           </Section>
         )}
 
+        {template && <TemplateMissing charts={charts} notCarried={template.notCarried} metrics={metrics} period={period} custom={custom} />}
+
         {measured.length > 0 && (
           <p className="mt-8 border-t border-border pt-2 text-xs text-muted-foreground break-inside-avoid">
             {t('fromDevice', { count: measured.length, devices: devices || '—' })}
           </p>
         )}
+
+        {template && <p className="mt-4 text-xs text-muted-foreground break-inside-avoid">{t('disclaimer')}</p>}
       </main>
     </div>
   );

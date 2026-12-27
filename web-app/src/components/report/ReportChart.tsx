@@ -6,6 +6,7 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, ReferenceLine } from 'rec
 import type { HealthEvent, Metric } from '@/types/metrics';
 import type { ThresholdConfig } from '@/types/thresholds';
 import { activeTrend, rangeLevels, weightTrendLimits, type MetricStatuses } from '@/lib/thresholds';
+import { NEVER_ZERO } from '@/lib/report';
 import { axisTicks, dateTicks, fitDomain, isDenseChart, movingAverage, TREND_DAYS } from '@/lib/chart-utils';
 import { XAxisTick, levelColor, renderDot, type DotProps } from '@/components/charts/chart-parts';
 import type { ChartPoint, MetricChartConfig } from '@/components/charts/chart-types';
@@ -59,7 +60,8 @@ export function ReportChart({ config, metrics, allMetrics, events, statuses, thr
       for (const v of [danger.min, danger.max]) if (v !== null) lines.set(v, 'danger');
     }
     const refs = [...lines.entries()].map(([y, level]) => ({ y, level }));
-    const values = points.flatMap(p => series.map(s => p[s.key])).filter((v): v is number => typeof v === 'number' && v > 0);
+    const zeroCounts = !series.some(s => s.thresholdKey && NEVER_ZERO.includes(s.thresholdKey));
+    const values = points.flatMap(p => series.map(s => p[s.key])).filter((v): v is number => typeof v === 'number' && (v > 0 || zeroCounts));
     for (const p of points) for (const v of [p.lossWarning, p.lossDanger]) if (typeof v === 'number') values.push(v);
     return { data: points, dense: isDense, referenceLines: refs, yDomain: fitDomain(values, refs.map(r => r.y), config.yScale) };
   }, [metrics, allMetrics, series, statuses, thresholds, isWeight, config.yScale]);

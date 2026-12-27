@@ -273,7 +273,14 @@
     "template": "Plantilla",
     "noTemplate": "Cap",
     "templateChanged": "Els canvis només valen per a aquest informe: la plantilla es queda igual.",
-    "templateMissing": "La plantilla també demana això, que el perfil ja no porta: {names}."
+    "templateMissing": "La plantilla també demana això, que el perfil ja no porta: {names}.",
+    "previous": "Anterior",
+    "change": "Canvi",
+    "range": "Rang",
+    "earlier": "Abans del període",
+    "missingTitle": "Sense dades",
+    "notCarried": "La plantilla també demana això, que el perfil ja no porta i no es mostra: {names}.",
+    "disclaimer": "Recull dades apuntades. No és un diagnòstic: comenta-ho amb el teu metge."
   },
   "ReportTemplates": {
     "title": "Plantilles d'informe",

@@ -106,13 +106,17 @@ export interface ReportMeasure {
   noAvg?: boolean;
 }
 
+/** Aquí un 0 no es un resultado, sino un hueco: no cuenta. En los análisis y las propias, sí. */
+export const NEVER_ZERO: readonly string[] = ['systolic', 'diastolic', 'pulse', 'spo2', 'weight'];
+const positive = (value: unknown) => numeric(value) || null;
+
 export const REPORT_MEASURES: ReportMeasure[] = [
-  { key: 'systolic', chart: 'bp', unit: 'mmHg', decimals: 0, getValue: m => parseBloodPressure(m.bloodPressure)?.sys ?? null },
-  { key: 'diastolic', chart: 'bp', unit: 'mmHg', decimals: 0, getValue: m => parseBloodPressure(m.bloodPressure)?.dia ?? null },
-  { key: 'pulse', chart: 'pulse', unit: 'bpm', decimals: 0, getValue: m => numeric(m.pulse) },
-  { key: 'spo2', chart: 'spo2', unit: '%', decimals: 0, getValue: m => numeric(m.spo2) },
+  { key: 'systolic', chart: 'bp', unit: 'mmHg', decimals: 0, getValue: m => positive(parseBloodPressure(m.bloodPressure)?.sys) },
+  { key: 'diastolic', chart: 'bp', unit: 'mmHg', decimals: 0, getValue: m => positive(parseBloodPressure(m.bloodPressure)?.dia) },
+  { key: 'pulse', chart: 'pulse', unit: 'bpm', decimals: 0, getValue: m => positive(m.pulse) },
+  { key: 'spo2', chart: 'spo2', unit: '%', decimals: 0, getValue: m => positive(m.spo2) },
   { key: 'ca125', chart: 'ca125', unit: 'U/ml', decimals: 1, getValue: m => numeric(m.ca125), noAvg: true },
-  { key: 'weight', chart: 'weight', unit: 'kg', decimals: 1, getValue: m => numeric(m.weight), noAvg: true },
+  { key: 'weight', chart: 'weight', unit: 'kg', decimals: 1, getValue: m => positive(m.weight), noAvg: true },
   ...EXTRA_KEYS.map((key): ReportMeasure => ({
     key,
     chart: key,
@@ -152,7 +156,7 @@ export function summarize(metrics: Metric[], statuses: Map<string, MetricStatuse
   return reportMeasures(custom).filter(m => charts.includes(m.chart)).flatMap(measure => {
     const rows = metrics
       .map(m => ({ value: measure.getValue(m), at: m.createdAt, status: statuses.get(m.id)?.[measure.key] ?? 'normal' }))
-      .filter((r): r is { value: number; at: string; status: MetricStatuses[keyof MetricStatuses] } => r.value !== null && r.value > 0);
+      .filter((r): r is { value: number; at: string; status: MetricStatuses[keyof MetricStatuses] } => r.value !== null);
     const stats = calculateStats(rows.map(r => r.value), measure.decimals);
     if (!stats) return [];
     return [{
@@ -173,3 +177,34 @@ export function changePct(first: number, last: number): number | null {
   return Math.round(((last - first) / first) * 1000) / 10;
 }
 
+export interface LatestValue {
+  measure: ReportMeasure;
+  /** `earlier`: es de antes del periodo. */
+  last: { id: string; value: number; at: string; earlier: boolean };
+  previous: { value: number; at: string } | null;
+}
+
+/**
+ * Para un informe de plantilla: el último valor de cada medida hasta el final del periodo, aunque
+ * sea de antes, y el anterior a él. `missing`, lo pedido de lo que no hay ningún valor.
+ */
+export function latestValues(metrics: Metric[], period: ReportPeriod, charts: ReportChart[], custom: readonly CustomMeasure[] = []) {
+  const past = metrics
+    .filter(m => toAppDateTime(m.createdAt).date <= period.to)
+    .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+  const rows = reportMeasures(custom).filter(m => charts.includes(m.chart)).flatMap((measure): LatestValue[] => {
+    const values = past.flatMap(m => {
+      const value = measure.getValue(m);
+      return value === null ? [] : [{ id: m.id, value, at: m.createdAt }];
+    });
+    const last = values.at(-1);
+    if (!last) return [];
+    const previous = values.at(-2);
+    return [{
+      measure,
+      last: { ...last, earlier: toAppDateTime(last.at).date < period.from },
+      previous: previous ? { value: previous.value, at: previous.at } : null,
+    }];
+  });
+  return { rows, missing: charts.filter(chart => !rows.some(row => row.measure.chart === chart)) };
+}

@@ -74,6 +74,22 @@ for (const [theme, viewport] of [
     for (const group of ['Composición', 'Análisis']) await page.getByRole('button', { name: new RegExp(`^${group}`) }).click();
     for (const message of await violations(page)) failures.push(`plantilla de informe: ${message}`);
 
+    // El informe con plantilla, que tiene su propia tabla. Se borra al acabar.
+    await page.getByLabel('Nombre', { exact: true }).fill('Prueba');
+    for (const name of ['Pulso', 'Peso']) await page.getByRole('checkbox', { name }).check();
+    await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+    await page.goto('/es');
+    await page.getByTitle('Informe para el médico (PDF)').click();
+    await page.getByRole('combobox', { name: 'Plantilla' }).click();
+    await page.getByRole('option', { name: 'Prueba' }).click();
+    await page.getByRole('button', { name: 'Generar', exact: true }).click();
+    await expect(page.getByRole('heading', { level: 1, name: /^Prueba/ })).toBeVisible();
+    for (const message of await violations(page)) failures.push(`informe de plantilla: ${message}`);
+    await page.goto('/es?seccion=ajustes&pestana=informe');
+    await page.getByRole('button', { name: 'Borrar Prueba' }).click();
+    await page.getByRole('button', { name: 'Borrar', exact: true }).click();
+    await expect(page.getByText('Aún no hay ninguna plantilla.')).toBeVisible();
+
     // El repaso de un análisis no tiene dirección propia: se llega eligiendo un PDF.
     await page.goto('/es');
     // El campo del archivo ya viene en la página: si se elige antes de que responda, no pasa nada.

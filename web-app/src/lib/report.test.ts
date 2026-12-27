@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { changePct, filterPeriod, lastEventPerType, parseReportParams, presetPeriod, reportQuery, summarize } from './report';
+import { changePct, filterPeriod, latestValues, lastEventPerType, parseReportParams, presetPeriod, reportQuery, summarize } from './report';
 import { computeStatuses } from './thresholds';
 import { DEFAULT_THRESHOLDS } from '@/types/thresholds';
 import type { HealthEvent, Metric } from '@/types/metrics';
@@ -103,5 +103,34 @@ describe('lastEventPerType', () => {
     expect(lastEventPerType(events, { from: '2026-01-01', to: '2026-02-01' }).map(e => e.id)).toEqual(['q2', 'v1']);
     expect(lastEventPerType(events, { from: '2026-01-01', to: '2026-12-01' }).map(e => e.id)).toEqual(['q3', 'v1']);
     expect(lastEventPerType([], { from: '2026-01-01', to: '2026-02-01' })).toEqual([]);
+  });
+});
+
+describe('latestValues', () => {
+  const period = { from: '2026-10-01', to: '2026-12-01' };
+  const metrics = [
+    metric('c', '2027-01-10T10:00:00Z', { pulse: 99 }), // después del periodo: no cuenta
+    metric('b', '2026-05-10T10:00:00Z', { pulse: 72 }),
+    metric('a', '2026-02-10T10:00:00Z', { pulse: 80 }),
+  ];
+
+  it('da el último hasta el final del periodo, aunque sea de antes, y el anterior a él', () => {
+    const { rows, missing } = latestValues(metrics, period, ['pulse', 'weight']);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].last).toMatchObject({ id: 'b', value: 72, earlier: true });
+    expect(rows[0].previous).toMatchObject({ value: 80 });
+    expect(missing).toEqual(['weight']);
+  });
+
+  it('un 0 es un resultado, también en el resumen de siempre', () => {
+    const zero = [metric('z', '2026-11-01T10:00:00Z', { ca125: 0 })];
+    expect(latestValues(zero, period, ['ca125']).rows[0]).toMatchObject({ last: { value: 0, earlier: false }, previous: null });
+    expect(summarize(zero, new Map(), ['ca125'])[0]).toMatchObject({ last: 0, count: 1 });
+  });
+
+  it('en el pulso, la tensión, el oxígeno y el peso, un 0 es un hueco', () => {
+    const gap = [metric('z', '2026-11-01T10:00:00Z', { pulse: 0, spo2: 0, weight: 0, bloodPressure: '0/0' })];
+    expect(latestValues(gap, period, ['bp', 'pulse', 'spo2', 'weight']).rows).toEqual([]);
+    expect(summarize(gap, new Map(), ['bp', 'pulse', 'spo2', 'weight'])).toEqual([]);
   });
 });
