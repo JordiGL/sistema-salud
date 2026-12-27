@@ -170,6 +170,9 @@ model DevicePairing {
   profile     Profile   @relation(fields: [profileId], references: [id], onDelete: Cascade)
   /// Nombre que tendrá la base.
   name        String
+  /// La base que se vuelve a enlazar; null: una nueva.
+  deviceId    String?
+  device      Device?   @relation(fields: [deviceId], references: [id], onDelete: Cascade)
   /// SHA-256 del código: el código solo se ve al pedirlo.
   codeHash    String    @unique
   createdById String?
@@ -205,7 +208,8 @@ model Device {
   /// Revocada: su token deja de valer. La fila se conserva por sus mediciones.
   revokedAt     DateTime?
 
-  metrics HealthMetric[]
+  metrics  HealthMetric[]
+  pairings DevicePairing[]
 
   @@index([profileId])
   @@map("devices")

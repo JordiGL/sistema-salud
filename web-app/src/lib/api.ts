@@ -485,6 +485,9 @@ export const deviceApi = {
   /** Un código de un solo uso para dar de alta una base nueva con la orden de instalación. */
   createPairing: (name: string) =>
     httpClient<{ code: string; expiresAt: string }>(deviceUrl("/pairings"), { method: "POST", body: JSON.stringify({ name }) }),
+  /** Un código para volver a enlazar una base que ya existe. */
+  relink: (id: string) =>
+    httpClient<{ code: string; expiresAt: string }>(deviceUrl(`/${encodeURIComponent(id)}/pairings`), { method: "POST" }),
   rename: (id: string, name: string) =>
     httpClient<null>(deviceUrl(`/${encodeURIComponent(id)}`), { method: "PATCH", body: JSON.stringify({ name }) }),
   revoke: (id: string) => httpClient<null>(deviceUrl(`/${encodeURIComponent(id)}`), { method: "DELETE" }),

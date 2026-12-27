@@ -126,7 +126,7 @@ class MainActivity : Activity() {
         show(R.id.setupCard, !permitted || !unrestricted)
         text(R.id.setup, getString(R.string.setup_missing))
 
-        val version = Updates.available(prefs)
+        val version = Updates.available(this, prefs)
         text(R.id.updateText, version?.let { getString(R.string.update_available, it) })
         show(R.id.updateCard, version != null)
 

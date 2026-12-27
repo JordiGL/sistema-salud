@@ -1,5 +1,6 @@
 package cat.vitalai.movil
 
+import android.content.Context
 import org.json.JSONException
 import org.json.JSONObject
 import java.io.IOException
@@ -34,6 +35,10 @@ object Updates {
         }
     }
 
+    /** La versión instalada, según Android: la de `BuildConfig` se copia al compilar y puede quedarse vieja. */
+    fun installed(context: Context) = context.packageManager.getPackageInfo(context.packageName, 0)
+
     /** La versión nueva, si la hay. */
-    fun available(prefs: Prefs) = prefs.latestName?.takeIf { prefs.latestCode > BuildConfig.VERSION_CODE }
+    fun available(context: Context, prefs: Prefs) =
+        prefs.latestName?.takeIf { prefs.latestCode > installed(context).longVersionCode }
 }

@@ -266,6 +266,12 @@ createServer(async (req, res) => {
     }, 4000);
     return json(res, 200, { code: 'K7MQ-3XPD', expiresAt: new Date(Date.now() + 15 * 60_000).toISOString() });
   }
+  if (req.method === 'POST' && pathname.startsWith(`${P}/devices/`) && pathname.endsWith('/pairings')) {
+    const device = devices.find((d) => d.id === pathname.split('/').at(-2));
+    // Al canjearlo cambia el token, y con él este código.
+    setTimeout(() => { device.wifiCode = 'D4E5F6'; }, 4000);
+    return json(res, 200, { code: 'R8NT-5YWE', expiresAt: new Date(Date.now() + 15 * 60_000).toISOString() });
+  }
   if (pathname === `${P}/devices`) {
     return json(res, 200, devices);
   }

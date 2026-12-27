@@ -1009,6 +1009,11 @@
       "failedUpdateNoMessage": "No s’ha pogut actualitzar",
       "doneRestart": "Reiniciada",
       "requested": "Demanat: la base ho farà d’aquí a uns minuts",
+      "relink": {
+        "open": "Tornar a enllaçar {name}",
+        "title": "Tornar a enllaçar {name}?",
+        "warning": "Quan facis servir el codi nou, el mòbil o la Raspberry que la porta ara deixarà d’enviar. Es conserven el nom, els dispositius i l’historial."
+      },
       "pairing": {
         "title": "Instal·lar la base",
         "copyCode": "Copiar el codi",

@@ -4,7 +4,7 @@ import { DELETE_BUTTON } from '@/components/ui/row-actions';
 import { useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { Activity, Bluetooth, Check, Copy, Cpu, Download, Wifi, Loader2, Pencil, Plus, Power, RefreshCw, Router, Save, Settings as SettingsIcon, Smartphone, Trash2 } from 'lucide-react';
+import { Activity, Bluetooth, Check, Copy, Cpu, Download, Link2, Wifi, Loader2, Pencil, Plus, Power, RefreshCw, Router, Save, Settings as SettingsIcon, Smartphone, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Input } from '@/components/ui/input';
@@ -53,13 +53,21 @@ type Dialog =
   | { type: 'add' }
   | { type: 'rename'; device: Device }
   | { type: 'revoke'; device: Device }
-  | { type: 'pairing'; code: string; expiresAt: string; command: string; name: string; known: string[]; target: Target; android: boolean }
+  | { type: 'relink'; device: Device }
+  // `device`: la base que se vuelve a enlazar, tal como era al pedir el código.
+  | { type: 'pairing'; code: string; expiresAt: string; command: string; name: string; known: string[]; device?: Device; target: Target; android: boolean }
   | { type: 'typed'; device: Device }
   | { type: 'options'; device: Device }
   | { type: 'software'; device: Device }
   | { type: 'restart'; device: Device }
   | { type: 'remove'; device: Device; peripheral: Peripheral }
   | null;
+
+/** Si ya se ha canjeado el código: hay una base nueva o, al volver a enlazar, la misma con otro token (de él sale `wifiCode`). */
+const isPaired = ({ device, known }: { device?: Device; known: string[] }, devices: Device[]) =>
+  device
+    ? devices.some((d) => d.id === device.id && d.wifiCode !== device.wifiCode)
+    : devices.some((d) => !known.includes(d.id));
 
 async function fetchData(): Promise<Data> {
   const [devices, options] = await Promise.all([deviceApi.list(), deviceApi.getOptions()]);
@@ -137,7 +145,7 @@ export function DeviceSettings() {
     const timer = setInterval(() => {
       void fetchData()
         .then((next) => {
-          if (!next.devices.some((d) => !pairing.known.includes(d.id))) return;
+          if (!isPaired(pairing, next.devices)) return;
           setData(next);
           setDialog(null);
           toast.success(ts('pairing.done', { name: pairing.name }));
@@ -182,16 +190,17 @@ export function DeviceSettings() {
     setDialog(next);
   };
 
-  /** Pide el código y enseña cómo instalar con él; la base nueva sale en la lista al emparejarse. */
-  const add = () =>
+  /** Pide el código, para una base nueva o para una que ya existe, y enseña cómo instalar con él. */
+  const askCode = (device?: Device) =>
     run(async () => {
       const [{ code, expiresAt }, { apiUrl }] = await Promise.all([
-        deviceApi.createPairing(name.trim()),
+        device ? deviceApi.relink(device.id) : deviceApi.createPairing(name.trim()),
         fetch('/api/base-url', { cache: 'no-store' }).then((r) => r.json() as Promise<{ apiUrl: string }>),
       ]);
       const command = `curl -fsSL ${window.location.origin}/base/instalar.sh | sh -s -- ${code} ${apiUrl}`;
       const android = isAndroid();
-      setDialog({ type: 'pairing', code, expiresAt, command, name: name.trim(), known: data.devices.map((d) => d.id), target: android ? 'phone' : 'raspberry', android });
+      const phone = device ? device.software?.platform === 'android' : android;
+      setDialog({ type: 'pairing', code, expiresAt, command, name: device?.name ?? name.trim(), known: data.devices.map((d) => d.id), device: device && latest(device), target: phone ? 'phone' : 'raspberry', android });
     });
 
   const rename = (id: string) =>
@@ -350,6 +359,9 @@ export function DeviceSettings() {
                         </Button>
                         </>
                       )}
+                      <Button size="icon" className="h-8 w-8" aria-label={ts('relink.open', { name: device.name })} title={ts('relink.open', { name: device.name })} aria-haspopup="dialog" onClick={() => open({ type: 'relink', device })}>
+                        <Link2 size={16} />
+                      </Button>
                       <Button size="icon" className="h-8 w-8" aria-label={t('rename')} title={t('rename')} onClick={() => open({ type: 'rename', device })}>
                         <Pencil size={16} />
                       </Button>
@@ -539,7 +551,7 @@ export function DeviceSettings() {
         cancelLabel={t('cancel')}
         confirmDisabled={!name.trim() || busy}
         asForm
-        onConfirm={add}
+        onConfirm={() => askCode()}
         onCancel={() => setDialog(null)}
       >
         {nameField}
@@ -573,9 +585,21 @@ export function DeviceSettings() {
       />
 
       <ConfirmDialog
+        open={dialog?.type === 'relink'}
+        icon={<Link2 size={22} />}
+        title={ts('relink.title', { name: dialog?.type === 'relink' ? dialog.device.name : '' })}
+        description={ts('relink.warning')}
+        confirmLabel={ts('pairing.next')}
+        cancelLabel={t('cancel')}
+        confirmDisabled={busy}
+        onConfirm={() => dialog?.type === 'relink' && askCode(dialog.device)}
+        onCancel={() => setDialog(null)}
+      />
+
+      <ConfirmDialog
         open={dialog?.type === 'pairing'}
-        icon={<Router size={22} />}
-        title={ts('pairing.title')}
+        icon={pairing?.device ? <Link2 size={22} /> : <Router size={22} />}
+        title={pairing?.device ? ts('relink.open', { name: pairing.name }) : ts('pairing.title')}
         cancelLabel={t('close')}
         onCancel={() => setDialog(null)}
       >

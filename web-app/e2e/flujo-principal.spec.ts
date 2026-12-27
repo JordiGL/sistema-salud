@@ -1340,6 +1340,18 @@ test.describe('en un Android', () => {
     await expect(page.getByRole('list', { name: 'Mis bases' })).toContainText('Móvil de casa', { timeout: 15_000 });
     await expect(page.getByRole('img', { name: 'Móvil' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Reiniciar Móvil de casa' })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: /Móvil de casa/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Actualizar Móvil de casa' })).toHaveCount(0);
+
+    // Con la app reinstalada, se vuelve a enlazar la misma base: sale otro código y sigue habiendo una.
+    await page.getByRole('button', { name: 'Volver a enlazar Móvil de casa' }).click();
+    const aviso = page.getByRole('dialog', { name: '¿Volver a enlazar Móvil de casa?' });
+    await expect(aviso).toContainText('Se conservan el nombre, los dispositivos y el historial.');
+    await aviso.getByRole('button', { name: 'Continuar' }).click();
+    const enlazar = page.getByRole('dialog', { name: 'Volver a enlazar Móvil de casa' });
+    await expect(enlazar.getByTestId('pairing-code')).toHaveText('R8NT-5YWE');
+    await expect(enlazar.getByRole('button', { name: 'Abrir la app' })).toBeVisible();
+    // Al canjearlo, la ventana se cierra sola.
+    await expect(enlazar).toHaveCount(0, { timeout: 15_000 });
+    await expect(page.getByRole('img', { name: 'Móvil' })).toHaveCount(1);
   });
 });

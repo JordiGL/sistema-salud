@@ -313,6 +313,66 @@ describe('bases en casa', () => {
       .expect(200);
   });
 
+  it('una base que ya existe se vuelve a enlazar: cambia el token y conserva lo demás', async () => {
+    const { id, auth } = await newDevice();
+    await api()
+      .post(`${base}/devices/${id}/peripherals`)
+      .set(session)
+      .send({ name: 'TICKR 1' })
+      .expect(204);
+    const find = async () =>
+      (
+        (await api().get(`${base}/devices`).set(session).expect(200)).body as {
+          id: string;
+          name: string;
+          peripherals: { name: string }[];
+        }[]
+      ).filter((d) => d.id === id);
+    const [before] = await find();
+    const total = devices.rows.length;
+
+    await api().post(`${base}/devices/${id}/pairings`).expect(401);
+    await api().post(`${base}/devices/otra/pairings`).set(session).expect(404);
+    const { code } = (
+      await api()
+        .post(`${base}/devices/${id}/pairings`)
+        .set(session)
+        .expect(200)
+    ).body as { code: string };
+    // Pedir el código no corta nada: la anterior sigue hasta que se canjea.
+    await api().get('/devices/config').set(auth).expect(200);
+
+    const { token } = (
+      await api().post('/devices/pair').send({ code }).expect(200)
+    ).body as { token: string };
+    await api().get('/devices/config').set(auth).expect(401);
+    await api()
+      .get('/devices/config')
+      .set({ Authorization: `Bearer ${token}` })
+      .expect(200);
+    await api().post('/devices/pair').send({ code }).expect(400);
+
+    expect(devices.rows).toHaveLength(total);
+    const [after] = await find();
+    expect(after.name).toBe(before.name);
+    expect(after.peripherals).toEqual(before.peripherals);
+    expect(after.peripherals[0].name).toBe('TICKR 1');
+  });
+
+  it('el código de una base que se ha quitado mientras tanto no vale', async () => {
+    const { id } = await newDevice();
+    const { code } = (
+      await api()
+        .post(`${base}/devices/${id}/pairings`)
+        .set(session)
+        .expect(200)
+    ).body as { code: string };
+    await api().delete(`${base}/devices/${id}`).set(session).expect(204);
+    const total = devices.rows.length;
+    await api().post('/devices/pair').send({ code }).expect(400);
+    expect(devices.rows).toHaveLength(total);
+  });
+
   it('un código caducado no se puede canjear', async () => {
     const asked = (
       await api()

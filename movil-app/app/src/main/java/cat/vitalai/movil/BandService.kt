@@ -538,7 +538,7 @@ class BandService : Service() {
     private fun heartbeat(): JSONObject {
         val body = JSONObject().put(
             "software",
-            JSONObject().put("platform", "android").put("version", BuildConfig.VERSION_NAME),
+            JSONObject().put("platform", "android").put("version", Updates.installed(this).versionName),
         )
         lastReading?.let { body.put("lastReadingAt", Instant.ofEpochMilli(it).toString()) }
         if (batteries.isNotEmpty()) {
@@ -601,7 +601,7 @@ class BandService : Service() {
 
     /** Un aviso por cada versión nueva; al tocarlo se descarga. */
     private fun announceUpdate() {
-        val version = Updates.available(prefs) ?: return
+        val version = Updates.available(this, prefs) ?: return
         if (prefs.notifiedCode == prefs.latestCode) return
         prefs.notifiedCode = prefs.latestCode
         val text = Appearance.localized(this)

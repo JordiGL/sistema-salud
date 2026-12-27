@@ -23,7 +23,7 @@ Desde la web: Ajustes → Bases → **«Nueva base»**. Se pone el nombre y sale
 curl -fsSL https://vitalai.cat/base/instalar.sh | sh -s -- K7MQ-3XPD https://URL-DE-LA-API
 ```
 
-Con el usuario normal, sin `sudo` (él lo pide cuando lo necesita). Instala lo que falta, baja solo `base-app`, la instala y la empareja: en la web aparece la base sola. Se puede repetir: sirve también para **emparejar otra vez** una base cuyo token ya no vale (revocada, o con el perfil borrado). Antes, en una Raspberry nueva:
+Con el usuario normal, sin `sudo` (él lo pide cuando lo necesita). Instala lo que falta, baja solo `base-app`, la instala y la empareja: en la web aparece la base sola. Se puede repetir: sirve también para **emparejar otra vez** una base cuyo token ya no vale (revocada, o con el perfil borrado). Si la tarjeta SD es nueva y la base sigue en la web, usa su botón «Volver a enlazar»: conserva el nombre, los dispositivos y el historial. Antes, en una Raspberry nueva:
 
 ```sh
 sudo apt update && sudo apt full-upgrade -y

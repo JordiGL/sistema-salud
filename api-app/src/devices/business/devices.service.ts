@@ -203,7 +203,25 @@ export class DevicesService {
    * Un código de un solo uso para dar de alta una base nueva sin copiar su token: se escribe en la
    * orden de instalación y la base lo canjea por el token (`pair`). Solo se ve ahora.
    */
-  async createPairing(profileId: string, name: string, userId: string) {
+  createPairing(profileId: string, name: string, userId: string) {
+    return this.newCode(profileId, name.trim(), userId, null);
+  }
+
+  /**
+   * Un código para una base que ya existe (app reinstalada, otro móvil, otra tarjeta SD): quien lo canjee
+   * pasa a ser esa base, con su nombre, sus dispositivos y su historial. La anterior sigue hasta entonces.
+   */
+  async relink(profileId: string, id: string, userId: string) {
+    const device = await this.find(profileId, id);
+    return this.newCode(profileId, device.name, userId, device.id);
+  }
+
+  private async newCode(
+    profileId: string,
+    name: string,
+    userId: string,
+    deviceId: string | null,
+  ) {
     const raw = Array.from({ length: PAIRING_LENGTH }, () =>
       PAIRING_ALPHABET.charAt(randomInt(PAIRING_ALPHABET.length)),
     ).join('');
@@ -212,7 +230,8 @@ export class DevicesService {
     await this.devices.createPairing(
       {
         profileId,
-        name: name.trim(),
+        name,
+        deviceId,
         codeHash: hashCode(raw),
         createdById: userId,
         expiresAt,
@@ -430,7 +449,7 @@ export class DevicesService {
 
   // --- DESDE LA BASE ---
 
-  /** Canjea el código de una base nueva por su token, que solo se devuelve aquí. */
+  /** Canjea el código por el token de la base, nueva o ya existente. Solo se devuelve aquí. */
   async pair(code: string) {
     const pairing =
       normalizeCode(code).length === PAIRING_LENGTH
@@ -439,6 +458,15 @@ export class DevicesService {
     // Caducado, usado o inventado: la misma respuesta.
     if (!pairing) throw new BadRequestException('INVALID_PAIRING');
     const token = newDeviceToken();
+    if (pairing.deviceId) {
+      const replaced = await this.devices.replaceToken(
+        pairing.deviceId,
+        hashDeviceToken(token),
+      );
+      // La han quitado mientras tanto.
+      if (!replaced) throw new BadRequestException('INVALID_PAIRING');
+      return { token };
+    }
     await this.devices.create({
       profileId: pairing.profileId,
       name: pairing.name,

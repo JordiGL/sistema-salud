@@ -26,7 +26,7 @@ Dispositivos Bluetooth
 | Web, [vitalai.cat](https://vitalai.cat) | `web-app` | Next.js 16 | Sola, al subir a `main` |
 | API | `api-app` | NestJS 12, Prisma 7 | Sola, al subir a `main`. Las migraciones, a mano |
 | Base en la Raspberry | `base-app` | Python | Desde la web: Ajustes → Bases |
-| App Android «Vitalai Base» | `movil-app` | 0.5 | Release en GitHub; la app avisa |
+| App Android «Vitalai Base» | `movil-app` | 0.6 | Release en GitHub; la app avisa |
 
 ## 2. Qué se ha comprobado
 
@@ -34,9 +34,9 @@ Dispositivos Bluetooth
 |---|---|
 | Pruebas de la web | ✅ 383 de 383 |
 | Pruebas de la web de principio a fin, con accesibilidad | ✅ 53 de 53 |
-| Pruebas de la API | ✅ 735 de 735 |
+| Pruebas de la API | ✅ 738 de 738 |
 | Pruebas de la Raspberry | ✅ 64 de 64 |
-| Pruebas de Android | ✅ 39 de 39 |
+| Pruebas de Android | ✅ 41 de 41 |
 | Tipos, estilo y reglas entre capas | ✅ Sin errores |
 | Vulnerabilidades en lo publicado | ✅ 0 en la web y 0 en la API |
 | Claves o contraseñas en el historial de git | ✅ Ninguna |
@@ -79,6 +79,8 @@ El 26 de diciembre de 2026.
 | Un error de Prisma podía dejar datos de salud en los registros | Ese mensaje ya no se guarda |
 | Una nota con un carácter nulo daba «Error interno» | Responde que el texto no es válido |
 | La app Android no decía de qué día era la última medición | «ayer 09:30», «24 dic 09:30» |
+| La app Android avisaba siempre de una versión nueva, aunque ya la tuviera (27 de diciembre) | Desde la 0.6 compara con la versión que dice Android, y se compila siempre desde cero |
+| Al reinstalar la app o cambiar de móvil no se podía volver a enlazar la misma base (27 de diciembre) | «Volver a enlazar» en Ajustes → Bases da un código para esa base. Conserva los dispositivos y el historial |
 | La conexión Bluetooth de Android no tenía pruebas | 19 pruebas con un Android simulado: conectar, emparejarse, cortes, sin internet, pausa y base revocada |
 | Al activar las notificaciones se aceptaba cualquier dirección | Solo las de los servicios de los navegadores (Google, Mozilla, Microsoft y Apple) |
 | Las guías de estilo no se habían comparado con el código | Se cumplen, salvo tres botones a todo el ancho, ya corregidos |

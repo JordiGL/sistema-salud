@@ -26,6 +26,8 @@ Los tests usan `base-app/tests/data/vigilancia.json`: el móvil y la Raspberry t
 
 «Pausar» suelta el dispositivo, para usarlo con otra app. «Desvincular» olvida el código de este móvil; quita además la base en la web.
 
+**Si reinstalas la app o cambias de móvil:** en la web, el botón «Volver a enlazar» de esa base da un código nuevo. Se conservan el nombre, los dispositivos y el historial, y el móvil anterior deja de enviar.
+
 ## Publicar una versión
 
 La app se descarga de `https://vitalai.cat/movil/vitalai.apk`, que lleva al `vitalai.apk` de la **última release** de GitHub: toda release tiene que llevarlo.
@@ -48,8 +50,8 @@ keyPassword=…
 **Cada versión:**
 
 1. Sube `versionCode` y `versionName` en `app/build.gradle.kts`.
-2. `./gradlew testDebugUnitTest assembleRelease`
-3. `cp app/build/outputs/apk/release/app-release.apk vitalai.apk` y `gh release create movil-v0.5 vitalai.apk --title "Móvil 0.5" --latest`
+2. `./gradlew clean testDebugUnitTest assembleRelease`
+3. `cp app/build/outputs/apk/release/app-release.apk vitalai.apk` y `gh release create movil-v0.6 vitalai.apk --title "Móvil 0.6" --latest`
 4. Pon la misma versión en `web-app/public/movil/version.json` y publica la web: la app avisa en un día.
 
 Quien tenga instalada la versión de desarrollo (firmada de otra forma) tiene que desinstalarla y volver a emparejar.

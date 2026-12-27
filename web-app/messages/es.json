@@ -1009,6 +1009,11 @@
       "failedUpdateNoMessage": "No se pudo actualizar",
       "doneRestart": "Reiniciada",
       "requested": "Pedido: la base lo hará en unos minutos",
+      "relink": {
+        "open": "Volver a enlazar {name}",
+        "title": "¿Volver a enlazar {name}?",
+        "warning": "Cuando uses el código nuevo, el móvil o la Raspberry que la lleva ahora dejará de enviar. Se conservan el nombre, los dispositivos y el historial."
+      },
       "pairing": {
         "title": "Instalar la base",
         "copyCode": "Copiar código",

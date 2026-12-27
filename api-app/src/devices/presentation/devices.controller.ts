@@ -76,6 +76,18 @@ export class DevicesController {
     return this.devices.updateOptions(profileId, body);
   }
 
+  /** El código para volver a enlazar una base que ya existe. */
+  @CheckAbility('update', 'Device')
+  @Post(':id/pairings')
+  @HttpCode(200)
+  relink(
+    @Param('profileId') profileId: string,
+    @Param('id') id: string,
+    @Req() request: ProfileRequest,
+  ) {
+    return this.devices.relink(profileId, id, request.user!.sub);
+  }
+
   /** Que la base abra su red para cambiar la wifi. */
   @CheckAbility('update', 'Device')
   @Post(':id/wifi')

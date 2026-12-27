@@ -61,6 +61,11 @@ export function memoryDeviceRepository() {
       if (row) Object.assign(row, data);
       return Promise.resolve(!!row);
     },
+    replaceToken: (id: string, tokenHash: string) => {
+      const row = active().find((d) => d.id === id);
+      if (row) row.tokenHash = tokenHash;
+      return Promise.resolve(!!row);
+    },
     setPeripherals: (id: string, list: Peripheral[]) => {
       rows.find((d) => d.id === id)!.peripherals = list.map((p) => ({ ...p }));
       return Promise.resolve();

@@ -18,6 +18,8 @@ export interface NewDevice {
 export interface NewPairing {
   profileId: string;
   name: string;
+  /** La base que se vuelve a enlazar; null: una nueva. */
+  deviceId: string | null;
   codeHash: string;
   createdById: string;
   expiresAt: Date;
@@ -121,6 +123,15 @@ export class DeviceRepository {
     const { count } = await this.prisma.device.updateMany({
       where: { id, profileId, revokedAt: null },
       data,
+    });
+    return count > 0;
+  }
+
+  /** Cambia el token de una base: el anterior deja de valer. false si ya no está activa. */
+  async replaceToken(id: string, tokenHash: string): Promise<boolean> {
+    const { count } = await this.prisma.device.updateMany({
+      where: { id, revokedAt: null },
+      data: { tokenHash },
     });
     return count > 0;
   }
