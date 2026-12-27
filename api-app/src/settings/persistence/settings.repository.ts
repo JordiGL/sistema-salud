@@ -53,6 +53,17 @@ export class SettingsRepository {
       SET "value" = "Setting"."value" || EXCLUDED."value", "updatedAt" = CURRENT_TIMESTAMP`;
   }
 
+  /** Quita una entrada de un objeto guardado sin tocar las demás, también en una sola orden. */
+  async removeEntry(
+    profileId: string,
+    key: string,
+    entry: string,
+  ): Promise<void> {
+    await this.prisma.$executeRaw`
+      UPDATE "Setting" SET "value" = "value" - ${entry}::text, "updatedAt" = CURRENT_TIMESTAMP
+      WHERE "profileId" = ${profileId} AND "key" = ${key}`;
+  }
+
   /** La misma clave en todos los perfiles que la tienen guardada. */
   async findAllByKey(
     key: string,

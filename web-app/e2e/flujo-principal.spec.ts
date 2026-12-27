@@ -295,6 +295,45 @@ test('el informe para el médico se genera con sus secciones', async ({ page }) 
   expect(errors).toEqual([]);
 });
 
+test('plantillas de informe: se crea en Ajustes, se elige en la ventana y se borra', async ({ page }) => {
+  await login(page);
+  await page.getByRole('button', { name: 'Ajustes' }).click();
+  await page.getByRole('tab', { name: 'Informe' }).click();
+  await page.getByRole('button', { name: 'Nueva plantilla' }).click();
+  await page.getByLabel('Nombre', { exact: true }).fill('Corazón');
+  await page.getByRole('checkbox', { name: 'Pulso' }).check();
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+  await expect(page.getByText('1 medida · Constantes')).toBeVisible();
+
+  // Con cambios a medias, salir pregunta antes.
+  await page.getByRole('button', { name: 'Editar Corazón' }).click();
+  await page.getByLabel('Nombre', { exact: true }).fill('Corazón y peso');
+  await page.goBack();
+  await page.getByRole('button', { name: 'Seguir' }).click();
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Editar Corazón y peso' })).toBeVisible();
+
+  await page.goto('/es');
+  await page.getByTitle('Informe para el médico (PDF)').click();
+  await page.getByRole('combobox', { name: 'Plantilla' }).click();
+  await page.getByRole('option', { name: 'Corazón y peso' }).click();
+  await expect(page.getByRole('checkbox', { name: 'Pulso' })).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: 'Peso' })).not.toBeChecked();
+  await page.getByRole('button', { name: 'Último año' }).click();
+  await page.getByRole('button', { name: 'Generar', exact: true }).click();
+  // El nombre es el título, pero no va en la dirección.
+  await expect(page.getByRole('heading', { level: 1, name: /^Corazón y peso/ })).toBeVisible();
+  expect(page.url()).toContain('plantilla=');
+  expect(decodeURIComponent(page.url())).not.toContain('Corazón');
+  await expect(page.getByRole('cell', { name: 'Pulso (bpm)' })).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'Peso (kg)' })).toHaveCount(0);
+
+  await page.goto('/es?seccion=ajustes&pestana=informe');
+  await page.getByRole('button', { name: 'Borrar Corazón y peso' }).click();
+  await page.getByRole('button', { name: 'Borrar', exact: true }).click();
+  await expect(page.getByText('Aún no hay ninguna plantilla.')).toBeVisible();
+});
+
 test('en un móvil pequeño, la ventana del informe cabe y sus botones quedan al final, a la derecha', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await login(page);

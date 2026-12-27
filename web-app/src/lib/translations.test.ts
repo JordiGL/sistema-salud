@@ -47,6 +47,7 @@ const DYNAMIC_PREFIXES = [
   'LabImport.rowErrors.',
   'LabImport.skipped.',
   'LabImport.errors.',
+  'ReportTemplates.errors.',
 ];
 
 const sourceCode = (() => {

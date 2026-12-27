@@ -135,8 +135,14 @@ describe('permisos por ruta', () => {
       .set(as('propietaria'))
       .send({ type: 'CHEMOTHERAPY' })
       .expect(201);
+    const template = await api()
+      .post(`${base}/settings/reports`)
+      .set(as('propietaria'))
+      .send({ name: 'Tensión', measures: ['bloodPressure'] })
+      .expect(201);
     return {
       base,
+      template: (template.body as { id: string }).id,
       metric: (metric.body as { id: string }).id,
       event: (event.body as { id: string }).id,
     };
@@ -225,6 +231,36 @@ describe('permisos por ruta', () => {
         'put',
         (c) => `${c.base}/settings/measures`,
         { measures: ['pulse'] },
+      ],
+    ],
+    [
+      MEMBERS,
+      ['ver plantillas de informe', 'get', (c) => `${c.base}/settings/reports`],
+    ],
+    [
+      WRITERS,
+      [
+        'crear plantilla de informe',
+        'post',
+        (c) => `${c.base}/settings/reports`,
+        { name: 'Corazón', measures: ['pulse'] },
+      ],
+    ],
+    [
+      WRITERS,
+      [
+        'cambiar plantilla de informe',
+        'put',
+        (c) => `${c.base}/settings/reports/${c.template}`,
+        { name: 'Pulso', measures: ['pulse'] },
+      ],
+    ],
+    [
+      WRITERS,
+      [
+        'borrar plantilla de informe',
+        'delete',
+        (c) => `${c.base}/settings/reports/${c.template}`,
       ],
     ],
     [OWNER, ['renombrar perfil', 'patch', (c) => c.base, { name: 'Otro' }]],

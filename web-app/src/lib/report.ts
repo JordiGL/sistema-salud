@@ -34,6 +34,9 @@ export function lastEventPerType(events: HealthEvent[], period: ReportPeriod): H
   return [...latest.values()].sort((a, b) => time(b) - time(a));
 }
 
+/** Parámetro con el `id` de la plantilla elegida. El nombre no va en la dirección: puede decir algo de la salud. */
+export const TEMPLATE_PARAM = 'plantilla';
+
 export const REPORT_PRESETS = ['1m', '3m', '6m', '1y'] as const;
 export type ReportPreset = (typeof REPORT_PRESETS)[number];
 const PRESET_MONTHS: Record<ReportPreset, number> = { '1m': 1, '3m': 3, '6m': 6, '1y': 12 };

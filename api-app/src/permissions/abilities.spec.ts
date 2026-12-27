@@ -34,6 +34,12 @@ const TABLE: Record<Subject, Partial<Record<Action, readonly Role[]>>> = {
     update: ['owner', 'editor'],
     delete: ['owner', 'editor'],
   },
+  ReportTemplate: {
+    read: ROLES,
+    create: ['owner', 'editor'],
+    update: ['owner', 'editor'],
+    delete: ['owner', 'editor'],
+  },
   Profile: {
     read: ROLES,
     create: ROLES,

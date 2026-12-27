@@ -22,7 +22,7 @@ Dispositivos Bluetooth ──► base-app (Raspberry Pi) o movil-app (Android) �
   - **Sin conexión**: el service worker (`public/sw.js`) guarda las páginas visitadas; los registros creados sin conexión quedan en una cola y se envían al volver la conexión.
   - **Umbrales**: se guardan en la API y se aplican en la web para colorear cada valor.
 - **api-app**: NestJS 12 (módulos ES), Prisma 7 con el adaptador `pg`, en capas `presentation` → `business` → `persistence`. Las reglas entre capas se comprueban con dependency-cruiser (`npm run arch:check`).
-  - Módulos: `auth` (sesión, contraseña y huellas), `health` (mediciones, eventos y análisis), `settings` (umbrales, medidas y listas propias), `profiles` (perfiles y accesos), `devices` (bases en casa), `notifications` (avisos y recordatorios), `admin` (cuentas). Los permisos están en `permissions`.
+  - Módulos: `auth` (sesión, contraseña y huellas), `health` (mediciones, eventos y análisis), `settings` (umbrales, medidas y listas propias, y plantillas de informe), `profiles` (perfiles y accesos), `devices` (bases en casa), `notifications` (avisos y recordatorios), `admin` (cuentas). Los permisos están en `permissions`.
   - Al guardar una medición nueva fuera de rango, avisa a los dispositivos suscritos con web-push.
 - **base-app**: Python, para una Raspberry Pi. Lee los dispositivos Bluetooth de casa y envía las mediciones a un perfil con su propio token. Ver [base-app/README.md](base-app/README.md).
 - **movil-app**: «Vitalai Base», en Kotlin: un móvil Android que hace lo mismo que la Raspberry. Se descarga desde la web. Ver [movil-app/README.md](movil-app/README.md).

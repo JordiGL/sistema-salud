@@ -605,6 +605,22 @@ export const optionsApi = {
     httpClient<CustomOptions>(profilePath(`/settings/options/event-colors/${type}`), { method: "DELETE" }),
 };
 
+/** Plantilla de informe: qué medidas marca la ventana «Informe» al elegirla. */
+export interface ReportTemplate {
+  id: string;
+  name: string;
+  measures: string[];
+}
+
+export const reportTemplatesApi = {
+  list: () => httpClient<ReportTemplate[]>(profilePath("/settings/reports"), { cache: "no-store" }),
+  add: (data: Omit<ReportTemplate, "id">) =>
+    httpClient<ReportTemplate>(profilePath("/settings/reports"), { method: "POST", body: JSON.stringify(data) }),
+  update: (id: string, data: Omit<ReportTemplate, "id">) =>
+    httpClient<ReportTemplate>(profilePath(`/settings/reports/${id}`), { method: "PUT", body: JSON.stringify(data) }),
+  remove: (id: string) => httpClient<void>(profilePath(`/settings/reports/${id}`), { method: "DELETE" }),
+};
+
 export const customMeasuresApi = {
   /** Sin profileId, en el perfil actual. */
   list: (profileId?: string) =>

@@ -26,6 +26,18 @@ export function memorySettingsRepository() {
       });
       return Promise.resolve();
     },
+    removeEntry: (profileId: string, key: string, entry: string) => {
+      const row = rows.get(id(profileId, key));
+      if (row) {
+        const { [entry]: _removed, ...rest } = row.value as Record<
+          string,
+          unknown
+        >;
+        void _removed;
+        rows.set(id(profileId, key), { value: rest, updatedAt: new Date() });
+      }
+      return Promise.resolve();
+    },
     listCustomMeasures: (profileId: string) =>
       Promise.resolve([...(measures.get(profileId) ?? [])]),
     createCustomMeasure: (profileId: string, row: CustomMeasureRow) => {

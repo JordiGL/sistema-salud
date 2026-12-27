@@ -5,8 +5,15 @@ import { renderWithIntl } from '@/test/render';
 import { ReportDialog } from './ReportDialog';
 import { MeasuresProvider } from '@/components/measures-provider';
 import type { Measure } from '@/lib/measures';
+import type { ReportTemplate } from '@/lib/api';
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+const push = vi.fn();
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
+const useReportTemplates = vi.fn(() => ({ templates: [] as ReportTemplate[] }));
+vi.mock('./report-templates-provider', () => ({ useReportTemplates: () => useReportTemplates() }));
+// Radix usa el puntero y el desplazamiento, que jsdom no trae.
+Element.prototype.hasPointerCapture = () => false;
+Element.prototype.scrollIntoView = () => {};
 
 const renderWith = (measures: readonly Measure[]) =>
   renderWithIntl(
@@ -31,6 +38,38 @@ describe('ReportDialog', () => {
     expect((screen.getByRole('checkbox', { name: 'Eventos' }) as HTMLInputElement).checked).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Seleccionar todas' }));
     expect(screen.getByText('2 de 2')).toBeTruthy();
+  });
+
+  it('sin plantillas no sale el selector', () => {
+    renderWith(['pulse', 'weight']);
+    expect(screen.queryByRole('combobox', { name: 'Plantilla' })).toBeNull();
+  });
+
+  it('una plantilla marca solo sus medidas, sin tocar los eventos; cambiar algo avisa, y va en la dirección', async () => {
+    useReportTemplates.mockReturnValue({ templates: [{ id: 'aaaaaaaa', name: 'Corazón', measures: ['bloodPressure', 'pulse', 'glucose'] }] });
+    const { user } = renderWith(['bloodPressure', 'pulse', 'weight']);
+    const checked = (name: string) => (screen.getByRole('checkbox', { name }) as HTMLInputElement).checked;
+    const choose = async (name: string) => {
+      await user.click(screen.getByRole('combobox', { name: 'Plantilla' }));
+      await user.click(await screen.findByRole('option', { name }));
+    };
+    await user.click(screen.getByRole('checkbox', { name: 'Eventos' }));
+    await choose('Corazón');
+    expect([checked('Tensión'), checked('Pulso'), checked('Peso'), checked('Eventos')]).toEqual([true, true, false, false]);
+    expect(screen.getByText(/que el perfil ya no lleva: Glucosa/)).toBeTruthy();
+    expect(screen.queryByText(/valen solo para este informe/)).toBeNull();
+
+    await user.click(screen.getByRole('checkbox', { name: 'Peso' }));
+    expect(screen.getByText(/valen solo para este informe/)).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Generar' }));
+    const url = push.mock.calls[0][0] as string;
+    expect(url).toContain('plantilla=aaaaaaaa');
+    expect(url).not.toContain('Coraz');
+
+    await choose('Ninguna');
+    expect([checked('Tensión'), checked('Pulso'), checked('Peso'), checked('Eventos')]).toEqual([true, true, true, false]);
+    await user.click(screen.getByRole('button', { name: 'Generar' }));
+    expect(push.mock.calls[1][0]).not.toContain('plantilla');
   });
 
   it('no ofrece las gráficas de las medidas desactivadas', () => {

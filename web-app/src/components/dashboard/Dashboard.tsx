@@ -16,6 +16,7 @@ import { ModulesProvider, type AppModule } from '@/components/modules-provider';
 import { MeasuresProvider } from '@/components/measures-provider';
 import { OptionsProvider } from '@/components/options-provider';
 import { CustomMeasuresProvider } from '@/components/custom-measures-provider';
+import { ReportTemplatesProvider } from '@/components/report/report-templates-provider';
 import type { CustomMeasure } from '@/lib/custom-measures';
 import { ProfileProvider } from '@/components/profiles/profile-context';
 import { abilityFor } from '@/components/profiles/use-ability';
@@ -457,6 +458,7 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
     <ProfileProvider profile={profile} profiles={profiles}>
     <OptionsProvider>
     <CustomMeasuresProvider onChange={setOwnMeasures}>
+    <ReportTemplatesProvider>
     <AuthorsProvider>
     <ThresholdsProvider initialThresholds={initialThresholds} metrics={metrics}>
     <OlderMetricsProvider value={olderMetrics}>
@@ -660,6 +662,7 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
     </OlderMetricsProvider>
     </ThresholdsProvider>
     </AuthorsProvider>
+    </ReportTemplatesProvider>
     </CustomMeasuresProvider>
     </OptionsProvider>
     </ProfileProvider>

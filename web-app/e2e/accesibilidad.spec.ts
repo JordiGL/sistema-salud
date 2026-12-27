@@ -37,6 +37,7 @@ const SCREENS = [
   ['gráfica de peso', '/es?seccion=peso'],
   ['gráfica de CA-125', '/es?seccion=ca125'],
   ['ajustes: umbrales', '/es?seccion=ajustes&pestana=umbrales'],
+  ['ajustes: informe', '/es?seccion=ajustes&pestana=informe'],
   ['ajustes: notificaciones', '/es?seccion=ajustes&pestana=notificaciones'],
   ['ajustes: perfiles', '/es?seccion=ajustes&pestana=perfiles'],
   ['ajustes: bases', '/es?seccion=ajustes&pestana=base'],
@@ -66,6 +67,12 @@ for (const [theme, viewport] of [
       // La página de error es accesible: sin esto, una pantalla rota pasaría por buena.
       if (await page.getByRole('heading', { name: 'Algo ha fallado' }).count()) failures.push(`${name}: no se ha podido mostrar`);
     }
+
+    // El formulario de una plantilla, con todos sus grupos abiertos.
+    await page.goto('/es?seccion=ajustes&pestana=informe');
+    await page.getByRole('button', { name: 'Nueva plantilla' }).click();
+    for (const group of ['Composición', 'Análisis']) await page.getByRole('button', { name: new RegExp(`^${group}`) }).click();
+    for (const message of await violations(page)) failures.push(`plantilla de informe: ${message}`);
 
     // El repaso de un análisis no tiene dirección propia: se llega eligiendo un PDF.
     await page.goto('/es');

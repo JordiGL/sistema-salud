@@ -26,6 +26,7 @@ const ALL_MEASURES = [...DEFAULT_MEASURES, 'glucose', 'hba1c', 'temperature', 'b
 const measures = {};
 const customOptions = {};
 const customMeasures = {};
+const reportTemplates = {};
 const ALL_MODULES = ['alerts', 'exports', 'report', 'thresholds', 'charts', 'devices'];
 const accounts = [
   { id: 'test', email: USER.email, name: null, isAdmin: true, disabled: false, mustChangePassword: false, lastLoginAt: new Date().toISOString(), createdAt: new Date().toISOString(), modules: ALL_MODULES, passkeys: 0 },
@@ -156,6 +157,26 @@ createServer(async (req, res) => {
       return json(res, 200, found);
     }
     return json(res, 200, list);
+  }
+  // Plantillas de informe de cada perfil.
+  const reportsMatch = pathname.match(/^\/profiles\/([^/]+)\/settings\/reports(?:\/([^/]+))?$/);
+  if (reportsMatch) {
+    const [, id, templateId] = reportsMatch;
+    const list = (reportTemplates[id] ??= []);
+    if (req.method === 'POST') {
+      const created = { ...(await readBody(req)), id: String(nextId++).padStart(8, '0') };
+      list.push(created);
+      return json(res, 201, created);
+    }
+    if (!templateId) return json(res, 200, list);
+    const index = list.findIndex((item) => item.id === templateId);
+    if (index < 0) return json(res, 404, { message: 'REPORT_NOT_FOUND' });
+    if (req.method === 'DELETE') {
+      list.splice(index, 1);
+      res.writeHead(204);
+      return res.end();
+    }
+    return json(res, 200, Object.assign(list[index], await readBody(req)));
   }
   // Tipos de evento, contextos y lugares propios de cada perfil.
   const optionsMatch = pathname.match(/^\/profiles\/([^/]+)\/settings\/options(?:\/(event|context|location|event-colors)(?:\/([^/]+))?)?$/);

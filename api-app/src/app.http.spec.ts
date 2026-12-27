@@ -768,6 +768,14 @@ describe('API por HTTP', () => {
           .expect(200);
       });
 
+      it('sin el módulo del informe no hay plantillas (403)', async () => {
+        const url = '/profiles/p3/settings/reports';
+        await setModule('report', false).expect(200);
+        await api().get(url).set(otherAuth()).expect(403);
+        await setModule('report', true).expect(200);
+        await api().get(url).set(otherAuth()).expect(200);
+      });
+
       it('sin el módulo de alertas no se puede suscribir, ni tocar avisos ni recordatorio', async () => {
         await setModule('alerts', false).expect(200);
         await subscribe().expect(403);
@@ -1175,6 +1183,128 @@ describe('API por HTTP', () => {
         .set(auth())
         .send({ light: '#000000', dark: '#ffffff' })
         .expect(403);
+    });
+  });
+
+  describe('plantillas de informe', () => {
+    const R = '/profiles/p1/settings/reports';
+    type Template = { id: string; name: string; measures: string[] };
+    const add = (body: object) => api().post(R).set(auth()).send(body);
+    const list = async () =>
+      (await api().get(R).set(auth()).expect(200)).body as Template[];
+
+    it('se crean, se cambian y se borran una a una, en el orden en que se crearon', async () => {
+      expect(await list()).toEqual([]);
+
+      const first = await add({
+        name: '  Mi   corazón ',
+        measures: ['pulse', 'bloodPressure', 'pulse'],
+      }).expect(201);
+      const heart = first.body as Template;
+      expect(heart).toEqual({
+        id: expect.stringMatching(/^[0-9a-f]{8}$/) as string,
+        name: 'Mi corazón',
+        measures: ['bloodPressure', 'pulse'],
+      });
+      const second = await add({ name: 'Azúcar', measures: ['glucose'] });
+      const sugar = second.body as Template;
+      expect((await list()).map((t) => t.name)).toEqual([
+        'Mi corazón',
+        'Azúcar',
+      ]);
+
+      await api()
+        .put(`${R}/${heart.id}`)
+        .set(auth())
+        .send({ name: 'Pulso', measures: ['pulse'] })
+        .expect(200);
+      expect(await list()).toEqual([
+        { id: heart.id, name: 'Pulso', measures: ['pulse'] },
+        sugar,
+      ]);
+
+      await api().delete(`${R}/${heart.id}`).set(auth()).expect(204);
+      await api().delete(`${R}/${heart.id}`).set(auth()).expect(404);
+      await api()
+        .put(`${R}/${heart.id}`)
+        .set(auth())
+        .send({ name: 'Otra vez', measures: ['pulse'] })
+        .expect(404);
+      expect(await list()).toEqual([sugar]);
+      await api().delete(`${R}/${sugar.id}`).set(auth()).expect(204);
+    });
+
+    it('sin nombre, sin medidas, con una que no existe o con el nombre repetido, no', async () => {
+      const { id } = (
+        await add({ name: 'Peso', measures: ['weight'] }).expect(201)
+      ).body as Template;
+      for (const body of [
+        {},
+        { name: '', measures: ['pulse'] },
+        { name: 'x'.repeat(41), measures: ['pulse'] },
+        { name: 'Vacía', measures: [] },
+        { name: 'Mala', measures: 'pulse' },
+        { name: 'Mala', measures: ['pulse', 'custom:ffffffff'] },
+        { name: 'PESO', measures: ['pulse'] },
+      ]) {
+        await add(body).expect(400);
+      }
+      // Guardarla con su mismo nombre sí vale.
+      await api()
+        .put(`${R}/${id}`)
+        .set(auth())
+        .send({ name: 'Peso', measures: ['weight', 'bodyFat'] })
+        .expect(200);
+      await api().delete(`${R}/${id}`).set(auth()).expect(204);
+    });
+
+    it('conserva una medida propia aunque se archive', async () => {
+      // En otro perfil: los tests que siguen cuentan las medidas propias de este.
+      const C = '/profiles/p3/settings/custom-measures';
+      const R3 = '/profiles/p3/settings/reports';
+      const own = await api()
+        .post(C)
+        .set(otherAuth())
+        .send({
+          name: 'Ferritina de prueba',
+          unit: 'ng/mL',
+          decimals: 0,
+          min: 0,
+          max: 1000,
+          warning: { min: null, max: null },
+          danger: { min: null, max: null },
+          group: 'lab',
+        })
+        .expect(201);
+      const { key } = own.body as { key: string };
+      const body = { name: 'Hierro', measures: [key] };
+      const { id } = (
+        await api().post(R3).set(otherAuth()).send(body).expect(201)
+      ).body as Template;
+      await api()
+        .patch(`${C}/${key}`)
+        .set(otherAuth())
+        .send({ archived: true })
+        .expect(200);
+      const saved = await api().get(R3).set(otherAuth()).expect(200);
+      expect(saved.body).toEqual([{ id, ...body }]);
+      await api().put(`${R3}/${id}`).set(otherAuth()).send(body).expect(200);
+      await api().delete(`${R3}/${id}`).set(otherAuth()).expect(204);
+    });
+
+    it('no pasa del máximo y dos creadas a la vez se guardan las dos', async () => {
+      const both = await Promise.all(
+        ['A', 'B'].map((name) => add({ name, measures: ['pulse'] })),
+      );
+      expect(both.map((r) => r.status)).toEqual([201, 201]);
+      expect(await list()).toHaveLength(2);
+      for (let i = 2; i < 20; i++) {
+        await add({ name: `N${i}`, measures: ['pulse'] }).expect(201);
+      }
+      await add({ name: 'Una más', measures: ['pulse'] }).expect(400);
+      for (const { id } of await list()) {
+        await api().delete(`${R}/${id}`).set(auth()).expect(204);
+      }
     });
   });
 

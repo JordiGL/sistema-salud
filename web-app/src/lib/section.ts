@@ -55,6 +55,7 @@ export const SETTINGS_TAB_PARAM = 'pestana';
 
 const SETTINGS_TAB_VALUE = {
   thresholds: 'umbrales',
+  report: 'informe',
   notifications: 'notificaciones',
   family: 'perfiles',
   devices: 'base',

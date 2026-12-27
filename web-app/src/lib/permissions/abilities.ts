@@ -32,6 +32,8 @@ export type Subject =
   | 'Measures'
   /** Tipos de evento, contextos y lugares propios del perfil. */
   | 'Options'
+  /** Plantillas de informe del perfil. */
+  | 'ReportTemplate'
   | 'Profile'
   /** Accesos al perfil. */
   | 'Member'
@@ -75,6 +77,7 @@ export function defineAbility(who: Who, role: Role | null): AppAbility {
       'Thresholds',
       'Measures',
       'Options',
+      'ReportTemplate',
       'Profile',
       'Member',
       'ProfileAlerts',
@@ -89,7 +92,7 @@ export function defineAbility(who: Who, role: Role | null): AppAbility {
     if (role === 'owner' || role === 'editor') {
       can(
         ['create', 'update', 'delete'],
-        ['Metric', 'Event', 'Device', 'Options'],
+        ['Metric', 'Event', 'Device', 'Options', 'ReportTemplate'],
       );
       can('update', ['Thresholds', 'Reminder']);
     }

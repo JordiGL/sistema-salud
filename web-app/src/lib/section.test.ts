@@ -30,7 +30,7 @@ describe('pantalla en la dirección', () => {
 
 describe('pestaña de Ajustes en la dirección', () => {
   it('cada pestaña vuelve a sí misma, con su nombre en español', () => {
-    for (const tab of ['thresholds', 'notifications', 'family', 'appearance', 'account'] as const) {
+    for (const tab of ['thresholds', 'report', 'notifications', 'family', 'appearance', 'account'] as const) {
       expect(parseSettingsTab(settingsTabValue(tab))).toBe(tab);
     }
     expect(settingsTabValue('family')).toBe('perfiles');

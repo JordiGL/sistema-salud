@@ -31,6 +31,7 @@ La app separa **cuentas** (quién entra, con correo y contraseña) y **perfiles*
 | Añadir, cambiar y borrar mediciones y eventos | ❌ | ✅ | ✅ |
 | Cambiar umbrales ¹ y recordatorio ¹ | ❌ | ✅ | ✅ |
 | Añadir, ajustar y revocar bases en casa ¹ | ❌ | ✅ | ✅ |
+| Crear, cambiar y borrar plantillas de informe ¹ | ❌ | ✅ | ✅ |
 | Elegir las medidas que se llevan | ❌ | ❌ | ✅ |
 | Cambiar el nombre o borrar el perfil | ❌ | ❌ | ✅ |
 | Dar, cambiar y quitar accesos | ❌ | ❌ | ✅ |
@@ -62,6 +63,8 @@ Todo lo anterior lo garantizan la web y la API. **Quien tenga acceso directo a l
 ## Qué datos se guardan de un perfil
 
 Mediciones (tensión, pulso, oxígeno, CA-125, peso y, si se activan, glucosa, HbA1c, temperatura y composición corporal: grasa, músculo, agua y metabolismo basal), eventos y notas. Cada perfil puede además **crear medidas propias** (colesterol, dolor…) y sus propios tipos de evento, contextos y lugares: sus nombres, rangos y valores son datos del perfil, con los mismos permisos que el resto y dentro de las copias de seguridad. Conviene no poner en esos nombres más de lo necesario, porque salen en los informes, las exportaciones y los avisos.
+
+El nombre de una **plantilla de informe** también puede decir algo de la salud: se guarda con el perfil, sale como título del informe y no aparece en la dirección de la página.
 
 ## Aparatos de medida
 
