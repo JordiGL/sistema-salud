@@ -529,7 +529,7 @@ export function DeviceSettings() {
                 <CopyButton label={t('options.copyPassword')} done={copied === dialog.device.wifiCode ? t('copied') : null} onClick={() => void copyText(dialog.device.wifiCode!)} />
               </CodeRow>
               <ol className="space-y-2.5 px-4 py-3 text-sm">
-                {(['step1', 'step2', 'step3'] as const).map((step, index) => (
+                {(['step1', 'step2'] as const).map((step, index) => (
                   <li key={step} className="flex gap-3">
                     <span aria-hidden className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-muted text-xs font-semibold">{index + 1}</span>
                     <span className="min-w-0">

@@ -58,7 +58,7 @@ Dispositivos Bluetooth
 |---|---|
 | Web y API publicadas | ✅ Responden |
 | Raspberry de casa | ✅ En marcha, con el sistema al día y sitio de sobra. Va a 71–76 °C por los pines soldados: es la placa de pruebas y se cambiará por una nueva |
-| Textos en castellano y catalán | ✅ 859 en cada idioma, sin faltar ninguno |
+| Textos en castellano y catalán | ✅ 858 en cada idioma, sin faltar ninguno |
 | Guías de botones, campos, ventanas y contadores | ✅ Se cumplen |
 | Código repetido | ✅ 1,6 %. Casi todo son reglas que la web y la API comparten a propósito, con una prueba que avisa si se separan |
 | Código sin usar o tareas a medias (`TODO`) | ✅ Nada importante |
@@ -88,7 +88,7 @@ Dispositivos Bluetooth
 | Crear una base abría dos ventanas seguidas | Todo está en una |
 | En el móvil, el teclado tapaba las ventanas | Se recolocan encima del teclado |
 | Entrar en las opciones de una base pedía varios pasos y había dos códigos distintos | Se abren tocando el engranaje, con los pasos a la vista y una sola clave, siempre la misma |
-| **La red «Vitalai base» no tenía contraseña:** alguien cercano podía leer la de la wifi mientras se escribía | La red va cifrada y su contraseña, que sale en la web, sustituye al código. Probado en la Raspberry. **Hay que actualizar cada base** (Ajustes → Bases); hasta entonces sigue con el sistema anterior |
+| **La red «Vitalai base» no tenía contraseña:** alguien cercano podía leer la de la wifi mientras se escribía | La red va cifrada y su contraseña, que sale en la web, sustituye al código. Probado con la Raspberry y un móvil. **Hay que actualizar cada base** (Ajustes → Bases); hasta entonces sigue con el sistema anterior |
 | Dos órdenes a la vez a bases distintas del mismo perfil podían perderse | Cada una se guarda sin tocar las demás. Probado con 40 a la vez |
 | Dos códigos pedidos a la vez con el mismo nombre creaban dos bases iguales | La segunda se llama «Casa 2» |
 | Quedaban actualizaciones pequeñas en la web y en el sistema de la Raspberry | Puestas |
@@ -129,7 +129,6 @@ Dispositivos Bluetooth
 |---|---|
 | Tensiómetro, pulsioxímetro, báscula, glucómetro y termómetro | Hechos según el estándar Bluetooth y probados con datos de ejemplo. Algunos modelos usan un sistema propio y no funcionarán: mirar que sean compatibles **antes de comprarlos** |
 | Móvil y Raspberry a la vez en la misma casa | Sin probar |
-| Entrar con un móvil en la red «Vitalai base» con contraseña | Sin probar. Sí se ha comprobado en la Raspberry que la red se abre cifrada, que la página responde y que después vuelve a su wifi |
 | Restaurar entera una de tus copias reales | Sin probar. Sí se ha comprobado que se descifra y se lee (punto 7) |
 
 La banda de pulso sí está probada, en la Raspberry y en el móvil, también una noche entera con la pantalla apagada.

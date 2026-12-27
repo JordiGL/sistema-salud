@@ -947,7 +947,6 @@
       "panelTitle": "Opcions obertes",
       "step1": "Connecta un mòbil, a prop de la base, a la wifi <b>Vitalai base</b> amb aquesta contrasenya.",
       "step2": "Si la pàgina no s'obre sola, entra a <url>http://10.42.0.1</url>",
-      "step3": "Tria què vols canviar.",
       "baseOptions": "Opcions de {name}",
       "copyPassword": "Copiar la contrasenya",
       "showCode": "Veure la contrasenya",
