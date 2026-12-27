@@ -25,8 +25,10 @@ const config = {
                 ring: "var(--ring)",
                 background: "var(--background)",
                 foreground: "var(--foreground)",
+                // `hover`: más oscuro, porque aclarado el texto blanco no llega al contraste.
                 primary: {
                     DEFAULT: "var(--primary)",
+                    hover: "color-mix(in srgb, var(--primary) 88%, black)",
                     foreground: "var(--primary-foreground)",
                 },
                 secondary: {
@@ -35,6 +37,7 @@ const config = {
                 },
                 destructive: {
                     DEFAULT: "var(--destructive)",
+                    hover: "color-mix(in srgb, var(--destructive) 88%, black)",
                     foreground: "var(--destructive-foreground)",
                 },
                 muted: {
@@ -80,6 +83,7 @@ const config = {
                 // Botón Guardar
                 save: {
                     DEFAULT: "var(--btn-save)",
+                    hover: "color-mix(in srgb, var(--btn-save) 88%, black)",
                     foreground: "var(--btn-save-foreground)",
                 },
                 segment: "var(--segment)",

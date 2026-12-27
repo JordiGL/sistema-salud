@@ -40,7 +40,8 @@ export function StatusChip({ status }: { status: HealthStatus }) {
   const color = STATUS_STRIPE[status];
   const Icon = status === 'danger' ? AlertOctagon : AlertTriangle;
   return (
-    <Badge style={{ color, backgroundColor: `color-mix(in srgb, ${color}, transparent 85%)`, borderColor: `color-mix(in srgb, ${color}, transparent 70%)` }}>
+    // El texto, un poco hacia el del tema: solo con su color no se lee bien sobre su propio fondo.
+    <Badge style={{ color: `color-mix(in srgb, ${color} 80%, var(--foreground))`, backgroundColor: `color-mix(in srgb, ${color}, transparent 85%)`, borderColor: `color-mix(in srgb, ${color}, transparent 70%)` }}>
       <Icon size={11} aria-hidden /> {t(`Status.${status}`)}
     </Badge>
   );

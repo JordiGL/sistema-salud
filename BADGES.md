@@ -11,7 +11,7 @@ Usar siempre `Badge` (`web-app/src/components/ui/badge.tsx`):
 
 | Caso | Tono |
 |---|---|
-| Contador | `tone="primary"` |
+| Contador | `tone="count"` |
 | Contexto, lugar, tipo de evento, resumen | `neutral` (de serie) |
 | Aviso o alerta | `Badge` con el color del estado en texto, fondo y borde (ver `StatusChip`) |
 

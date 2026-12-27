@@ -8,7 +8,7 @@ export function SaveButton({ isSubmitting, saved = false, label }: { isSubmittin
       disabled={isSubmitting}
       aria-label={label}
       title={label}
-      className="h-auto px-6 py-4 rounded-xl font-bold text-lg shadow-lg hover:shadow-xl bg-save text-save-foreground border border-border hover:bg-save/90 transition-all"
+      className="h-auto px-6 py-4 rounded-xl font-bold text-lg shadow-lg hover:shadow-xl bg-save text-save-foreground border border-border hover:bg-save-hover transition-all"
     >
       {isSubmitting ? (
         <Loader2 size={20} className="animate-spin" />

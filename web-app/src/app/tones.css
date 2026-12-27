@@ -12,6 +12,7 @@
    --border: #bdbdc5;
    --hover: #ebebee;
    --muted: #e8e8ec;
+   --muted-strong: #dadae0;
    --muted-foreground: #52525b;
    --foreground: #18181b;
    --segment: #ffffff;
@@ -33,6 +34,7 @@
    --border: #34343a;
    --hover: #212126;
    --muted: #2a2a2f;
+   --muted-strong: #38383f;
    --muted-foreground: #a1a1aa;
    --foreground: #fafafa;
    --segment: #45454d;
@@ -54,6 +56,7 @@
    --border: #a8c9b6;
    --hover: #e5f2ea;
    --muted: #e0efe6;
+   --muted-strong: #cfe3d7;
    --muted-foreground: #46594f;
    --foreground: #0f241a;
    --segment: #ffffff;
@@ -75,6 +78,7 @@
    --border: #2a3a33;
    --hover: #19251f;
    --muted: #222f2a;
+   --muted-strong: #2e3e37;
    --muted-foreground: #96a8a0;
    --foreground: #f2faf6;
    --segment: #374a42;

@@ -352,7 +352,7 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
         <div className="overflow-clip rounded-xl border border-border bg-card shadow-sm animate-in fade-in duration-200 [content-visibility:auto] [contain-intrinsic-size:auto_600px]">
           {/* Como en Registros: cuántos hay y descargar lo que se ve. */}
           <div className="flex flex-wrap items-center gap-3 border-b border-border bg-muted/30 p-4">
-            <Badge tone="primary">{finalData.length}</Badge>
+            <Badge tone="count">{finalData.length}</Badge>
             <span className="text-xs text-muted-foreground">{config.unit}</span>
             <ExportButtons metrics={exportData} events={[]} fileName={config.exportName} backupName={config.exportName} className="w-full sm:ml-auto sm:w-auto" />
           </div>

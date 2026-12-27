@@ -128,7 +128,7 @@ export function HistoryFiltersBar({
         onClick={() => set({ onlyOutOfRange: !filters.onlyOutOfRange })}
         className={`inline-flex grow xl:grow-0 justify-center shrink-0 whitespace-nowrap items-center h-9 px-3 rounded-md border text-xs font-medium transition-colors ${
           filters.onlyOutOfRange
-            ? 'border-primary bg-primary text-primary-foreground hover:bg-primary/90'
+            ? 'border-primary bg-primary text-primary-foreground hover:bg-primary-hover'
             : 'border-border bg-muted/40 hover:bg-muted'
         }`}
       >

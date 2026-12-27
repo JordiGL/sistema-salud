@@ -5,7 +5,7 @@ const SHAPE = 'inline-flex w-fit items-center gap-1 rounded-md border px-2.5 py-
 
 const TONES = {
   /** Contadores. */
-  primary: 'border-primary/20 bg-primary/10',
+  count: 'border-border bg-card text-muted-foreground',
   /** Datos que acompañan: contexto, lugar, tipo de evento. */
   neutral: 'border-border bg-muted text-muted-foreground',
 };

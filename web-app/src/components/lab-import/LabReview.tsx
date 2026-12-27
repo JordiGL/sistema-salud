@@ -235,7 +235,7 @@ export function LabReview({ report, onClose, onSaved, onDirtyChange }: {
 
         {carried.length > 0 && (
           <div className="space-y-2">
-            <h3 className="flex items-center gap-2 text-sm font-semibold">{t('carried')} <Badge tone="primary">{carried.length}</Badge></h3>
+            <h3 className="flex items-center gap-2 text-sm font-semibold">{t('carried')} <Badge tone="count">{carried.length}</Badge></h3>
             <div className={BOX}>{list(carried)}</div>
           </div>
         )}
@@ -243,7 +243,7 @@ export function LabReview({ report, onClose, onSaved, onDirtyChange }: {
         {fresh.length > 0 && (
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <h3 className="flex items-center gap-2 text-sm font-semibold">{t('fresh')} <Badge tone="primary">{fresh.length}</Badge></h3>
+              <h3 className="flex items-center gap-2 text-sm font-semibold">{t('fresh')} <Badge tone="count">{fresh.length}</Badge></h3>
               <p className="text-sm text-muted-foreground">{t('freshHint')}</p>
             </div>
             {/* Entre apartados, la misma separación que entre los demás bloques. */}
@@ -273,7 +273,7 @@ export function LabReview({ report, onClose, onSaved, onDirtyChange }: {
           <p role="alert" className="text-right text-sm font-medium text-metric-alert">{t(`errors.${error}`)}</p>
         )}
         <div className="flex flex-wrap items-center justify-end gap-2">
-          {all.length > 0 && <Badge tone="primary" className="mr-auto max-sm:hidden">{t('marked', { marked: marked.length, total: all.length })}</Badge>}
+          {all.length > 0 && <Badge tone="count" className="mr-auto max-sm:hidden">{t('marked', { marked: marked.length, total: all.length })}</Badge>}
           <Button type="button" variant="outline" disabled={saving} onClick={() => (dirty ? setLeaving(true) : onClose())}>{t('cancel')}</Button>
           <Button type="button" disabled={saving || failed || !matched || !marked.length || room < 0} onClick={() => void save()}>
             {saving && <Loader2 className="animate-spin" />}
@@ -315,7 +315,7 @@ function Skipped({ results, startOpen }: { results: SkippedResult[]; startOpen: 
           className="flex min-h-11 w-full items-center gap-3 px-3 py-2 text-left text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:px-4"
         >
           <span className="min-w-0 flex-1">{t('skippedTitle')}</span>
-          <Badge tone="primary">{results.length}</Badge>
+          <Badge tone="count">{results.length}</Badge>
           <ChevronDown size={18} aria-hidden className={`shrink-0 text-muted-foreground transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
         </button>
       </h3>

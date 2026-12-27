@@ -25,8 +25,9 @@ export function EventCard({ event, onRefresh }: { event: HealthEvent; onRefresh:
         <div className="p-4 flex items-start justify-between gap-2">
           <div className="flex flex-col gap-1.5 min-w-0">
             <CardDate date={new Date(event.date || event.createdAt)} authorId={event.createdById} color={color} />
-            <span className="inline-flex w-fit items-center gap-1.5 rounded-md px-2.5 py-1 text-sm font-semibold" style={{ color, backgroundColor: `color-mix(in srgb, ${color}, transparent 88%)` }}>
-              <CalendarClock size={14} aria-hidden /> {options.label('event', event.type)}
+            {/* El texto, casi el del tema: el perfil puede elegir cualquier color y siempre se ha de leer. */}
+            <span className="inline-flex w-fit items-center gap-1.5 rounded-md px-2.5 py-1 text-sm font-semibold" style={{ color: `color-mix(in srgb, ${color} 30%, var(--foreground))`, backgroundColor: `color-mix(in srgb, ${color}, transparent 88%)` }}>
+              <CalendarClock size={14} aria-hidden style={{ color }} /> {options.label('event', event.type)}
             </span>
             {event.notes && <span className="text-[13px] italic text-muted-foreground">{event.notes}</span>}
           </div>

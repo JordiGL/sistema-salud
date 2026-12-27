@@ -562,7 +562,7 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
                   <div className="rounded-t-xl p-4 border-b border-border bg-muted/30 flex flex-wrap items-center justify-between gap-3">
                     {/* Total de registros; con filtros, cuántos se ven de ese total ("12 de 291"). */}
                     {/* En la tabla del móvil, el contador sale en la celda de la fecha. */}
-                    <Badge tone="primary" className={`order-1 ${justAdded ? 'count-pop' : ''} ${viewMode === 'table' ? 'max-sm:hidden' : ''}`}>
+                    <Badge tone="count" className={`order-1 ${justAdded ? 'count-pop' : ''} ${viewMode === 'table' ? 'max-sm:hidden' : ''}`}>
                       {countText}
                     </Badge>
 
@@ -584,7 +584,7 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
                       aria-pressed={showFilters}
                       aria-label={t('History.filters')}
                       title={t('History.filters')}
-                      className={`h-10 w-10 rounded-lg border border-border transition-all ${showFilters ? 'bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground' : 'bg-muted text-muted-foreground hover:text-foreground'}`}
+                      className={`h-10 w-10 rounded-lg border border-border transition-all ${showFilters ? 'bg-primary text-primary-foreground hover:bg-primary-hover hover:text-primary-foreground' : 'bg-muted text-muted-foreground hover:text-foreground'}`}
                     >
                       <Search size={16} />
                     </Button>
@@ -625,7 +625,7 @@ export function Dashboard({ profile, profiles, settingsTab, openNewEntry, initia
                       viewMode={viewMode}
                       showFilters={showFilters}
                       onCountChange={setShownCount}
-                      count={<Badge tone="primary" className={justAdded ? 'count-pop' : ''}>{countText}</Badge>}
+                      count={<Badge tone="count" className={justAdded ? 'count-pop' : ''}>{countText}</Badge>}
                       onRefresh={refreshData}
                     />
                   </div>

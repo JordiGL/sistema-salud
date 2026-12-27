@@ -190,7 +190,7 @@ export function ChartFilters({
         aria-expanded={open}
         aria-label={t('options')}
         title={t('options')}
-        className={`h-10 w-10 rounded-lg border border-border transition-all ${open ? 'bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground' : 'bg-muted text-muted-foreground hover:text-foreground'}`}
+        className={`h-10 w-10 rounded-lg border border-border transition-all ${open ? 'bg-primary text-primary-foreground hover:bg-primary-hover hover:text-primary-foreground' : 'bg-muted text-muted-foreground hover:text-foreground'}`}
       >
         <SlidersHorizontal size={16} />
       </Button>

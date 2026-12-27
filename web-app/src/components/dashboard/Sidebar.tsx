@@ -175,7 +175,7 @@ export function SidebarContent({ activeTab, setActiveTab, onLogout, onClose, cha
                                     <GroupIcon size={18} aria-hidden />
                                     <span className="flex-1 text-left">{groupName(section.id)}</span>
                                     {/* Fuera del nombre accesible: es cuántas pantallas hay dentro. */}
-                                    <span aria-hidden><Badge className="bg-card">{section.tabs.length}</Badge></span>
+                                    <span aria-hidden><Badge tone="count">{section.tabs.length}</Badge></span>
                                     <ChevronDown size={16} aria-hidden className={`transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
                                 </button>
                                 <Collapse open={open}>
@@ -208,7 +208,7 @@ export function SidebarContent({ activeTab, setActiveTab, onLogout, onClose, cha
                             size="icon"
                             aria-current={activeTab === 'settings' ? 'page' : undefined}
                             className={`w-9 h-9 rounded-md border shadow-sm transition-all ${activeTab === 'settings'
-                                ? 'bg-primary text-primary-foreground border-primary hover:bg-primary/90 hover:text-primary-foreground'
+                                ? 'bg-primary text-primary-foreground border-primary hover:bg-primary-hover hover:text-primary-foreground'
                                 : 'border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground'
                                 }`}
                             onClick={() => handleTabClick('settings')}

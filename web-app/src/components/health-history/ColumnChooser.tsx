@@ -110,7 +110,7 @@ export function ColumnChooser({ metrics }: { metrics: Metric[] }) {
           aria-haspopup={isMobile ? 'dialog' : undefined}
           aria-label={t('columns')}
           title={t('columns')}
-          className={`h-10 w-10 rounded-lg border border-border transition-all ${open ? 'bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground' : 'bg-muted text-muted-foreground hover:text-foreground'}`}
+          className={`h-10 w-10 rounded-lg border border-border transition-all ${open ? 'bg-primary text-primary-foreground hover:bg-primary-hover hover:text-primary-foreground' : 'bg-muted text-muted-foreground hover:text-foreground'}`}
         >
           <Columns3 size={16} aria-hidden />
         </Button>

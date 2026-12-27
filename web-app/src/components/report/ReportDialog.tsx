@@ -113,7 +113,7 @@ export function ReportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
       <div role="group" aria-labelledby="report-include" className="space-y-3 rounded-2xl border border-border p-4">
         <div className="flex flex-wrap items-center justify-end gap-2">
           <p id="report-include" className={LABEL}>{t('Report.include')}</p>
-          {charts.length > 0 && <Badge tone="primary">{t('Report.selected', { selected, total: charts.length })}</Badge>}
+          {charts.length > 0 && <Badge tone="count">{t('Report.selected', { selected, total: charts.length })}</Badge>}
           {charts.length > 0 && (
             <Button type="button" size="icon" variant="outline" className="ml-auto h-9 w-9" onClick={toggleAll}
               aria-label={t(allSelected ? 'Report.clearAll' : 'Report.selectAll')} title={t(allSelected ? 'Report.clearAll' : 'Report.selectAll')}>
