@@ -1,0 +1,194 @@
+// Base de Vitalai para ESP32-S3 (MEJORAS-33): hace lo mismo que la de la Raspberry (base-app).
+// Aquí, el arranque, la conversación con la API y las órdenes por el cable USB.
+#include <Arduino.h>
+#include <LittleFS.h>
+#include <esp_heap_caps.h>
+#include <esp_random.h>
+#include <esp_task_wdt.h>
+
+#include "api.h"
+#include "bluetooth.h"
+#include "board.h"
+#include "wifi_link.h"
+#include "text.h"
+#include "updater.h"
+#include "version.h"
+
+using board::say;
+
+namespace {
+
+constexpr double SEND_SECONDS = 20;
+constexpr double HEARTBEAT_SECONDS = 2 * 60;
+/** Mientras falte algo por conectar se informa más a menudo: al añadirlo en la web, llega enseguida. */
+constexpr double SEARCHING_SECONDS = 60;
+constexpr double STATUS_SECONDS = 10 * 60;
+constexpr uint32_t WATCHDOG_MILLISECONDS = 120'000;
+
+void showStatus() {
+  const auto [queue, size] = board::with(
+      [](vital::Base& base) { return std::pair(base.store.size(), base.synced); });
+  say("Versión %s · enlazada: %s · wifi: %s · hora: %s", VERSION, board::token().empty() ? "no" : "sí",
+      network::connected() ? "sí" : "no", size ? "sí" : "no");
+  say("Cola: %u · lecturas de pulso: %u · memoria interna libre: %u (mínima %u) · reinicios por fallo: %u",
+      static_cast<unsigned>(queue), static_cast<unsigned>(bluetooth::readings()),
+      static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)),
+      static_cast<unsigned>(heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL)),
+      static_cast<unsigned>(board::crashes()));
+}
+
+/** Atiende lo pedido desde la web. Se cuenta antes de reiniciar: al volver, ya consta. */
+void obeyOrders() {
+  const auto [update, restart] = board::with([](vital::Base& base) {
+    return std::pair(std::exchange(base.updateRequested, {}), std::exchange(base.restartRequested, {}));
+  });
+  if (update) updater::update(*update);
+  if (restart) {
+    say("Reinicio pedido desde la web");
+    board::with([&](vital::Base& base) { base.record("restart", *restart, true, VERSION); });
+    delay(200);
+    esp_restart();
+  }
+}
+
+void talkToApi(void*) {
+  board::watchThisTask();
+  bool configured = false;
+  double nextHeartbeat = 0, nextStatus = 0;
+  std::string reported;
+  while (true) {
+    const double now = board::uptime();
+    if (now >= nextStatus) {
+      showStatus();
+      nextStatus = now + STATUS_SECONDS;
+    }
+    if (board::clockIsSynced()) {
+      board::with([](vital::Base& base) {
+        if (!base.synced) say("Hora sincronizada");
+        base.synced = true;
+      });
+    }
+    updater::watch();
+    const std::string token = board::token();
+    if (network::connected() && !token.empty()) {
+      const auto apply = [](const std::optional<std::string>& answer) {
+        if (!answer) return false;
+        updater::confirm();
+        return board::with([&](vital::Base& base) { return base.apply(*answer, board::now()); });
+      };
+      updater::check();
+      if (board::clockIsSynced()) {
+        const time_t time = static_cast<time_t>(board::now());
+        tm local{};
+        localtime_r(&time, &local);
+        board::with([&](vital::Base& base) { base.autoUpdate(updater::available(), local.tm_hour, board::now()); });
+      }
+      // Al arrancar; después llega con cada aviso de «sigo viva».
+      if (!configured) configured = apply(api::config(token));
+      // También en cuanto se sabe cómo salió una orden, sin esperar al siguiente aviso.
+      const std::string order = board::with([](vital::Base& base) { return base.store.read("orden.json"); });
+      if (now >= nextHeartbeat || order != reported) {
+        reported = order;
+        const auto nearby = bluetooth::nearby();
+        apply(api::heartbeat(token, board::with([&](vital::Base& base) {
+          return base.heartbeat({VERSION, updater::available()}, nearby);
+        })));
+        const bool searching = board::with([](vital::Base& base) { return base.searching(); });
+        nextHeartbeat = now + (searching ? SEARCHING_SECONDS : HEARTBEAT_SECONDS);
+      }
+      api::flush(token);
+      obeyOrders();
+    }
+    board::rest(SEND_SECONDS * 1000);
+  }
+}
+
+// --- Órdenes por el cable: solo hacen falta para prepararla ---
+
+std::string ask(const char* question, bool secret = false) {
+  static bool afterReturn = false;  // el «\n» de un «\r\n» no es otra línea
+  Serial.print(question);
+  std::string line;
+  while (true) {
+    const int c = Serial.read();
+    if (c < 0) {
+      board::rest(20);
+    } else if (c == '\n' && std::exchange(afterReturn, false)) {
+      continue;
+    } else if (c == '\n' || c == '\r') {
+      afterReturn = c == '\r';
+      Serial.println();
+      return line;
+    } else if (c == 8 || c == 127) {
+      if (!line.empty()) line.pop_back();
+    } else {
+      afterReturn = false;
+      line += static_cast<char>(c);
+      if (!secret) Serial.write(c);
+    }
+  }
+}
+
+void obeyCable(const std::string& line) {
+  const size_t space = line.find(' ');
+  const std::string order = vital::lower(line.substr(0, space));
+  const std::string value = space == std::string::npos ? "" : vital::trim(line.substr(space + 1));
+  if (order == "wifi") {
+    const std::string ssid = vital::trim(ask("Nombre de la wifi: "));
+    const std::string password = ask("Contraseña (no se ve al escribir): ", true);
+    if (!ssid.empty()) network::requestJoin({ssid, password});
+  } else if (order == "enlazar" && !value.empty()) {
+    std::string error;
+    const std::string token = api::pair(value, error);
+    if (token.empty()) return say("%s", error.c_str());
+    board::saveToken(token);
+    say("Enlazada. En la web aparece en Ajustes → Bases.");
+  } else if (order == "estado") {
+    showStatus();
+  } else if (order == "borrar") {
+    if (ask("Se borran la wifi, el enlace y lo que falte por enviar. Escribe SI: ") != "SI") return;
+    board::forgetEverything();
+    LittleFS.format();
+    esp_restart();
+  } else if (order == "reiniciar") {
+    esp_restart();
+  } else {
+    Serial.println("Órdenes: wifi · enlazar CODIGO · estado · reiniciar · borrar");
+  }
+}
+
+}  // namespace
+
+// Al enlazar se abre una conexión cifrada desde aquí: la pila normal se queda corta.
+SET_LOOP_TASK_STACK_SIZE(16 * 1024);
+
+void setup() {
+  Serial.begin(115200);
+  delay(300);
+  say("Base de Vitalai %s", VERSION);
+
+  const esp_reset_reason_t reason = esp_reset_reason();
+  if (reason == ESP_RST_PANIC || reason == ESP_RST_INT_WDT || reason == ESP_RST_TASK_WDT || reason == ESP_RST_WDT) {
+    board::countCrash();
+    say("La placa se ha reiniciado por un fallo (%d)", reason);
+  }
+  if (!psramFound()) say("No se encuentra la PSRAM: ¿es una placa N16R8?");
+  // La primera vez prepara la memoria: tarda unos segundos.
+  if (!LittleFS.begin(true)) say("No se puede usar la memoria de la placa");
+
+  static vital::Store store("/littlefs", esp_random);
+  static vital::Base base(store);
+  board::base = &base;
+
+  const esp_task_wdt_config_t watchdog{WATCHDOG_MILLISECONDS, 0, true};
+  esp_task_wdt_reconfigure(&watchdog);
+  updater::begin();
+  network::begin();
+  board::startClock();
+  bluetooth::begin();
+  xTaskCreatePinnedToCore(talkToApi, "api", 16 * 1024, nullptr, 1, nullptr, 1);
+  board::watchThisTask();
+  if (board::token().empty()) say("Sin enlazar: escribe «wifi» y después «enlazar CODIGO» (Ajustes → Bases → Nueva base)");
+}
+
+void loop() { obeyCable(vital::trim(ask(""))); }
