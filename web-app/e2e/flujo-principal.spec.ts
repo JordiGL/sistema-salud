@@ -299,8 +299,8 @@ test('plantillas de informe: se crea en Ajustes, se elige en la ventana y se bor
   await login(page);
   await page.getByRole('button', { name: 'Ajustes' }).click();
   await page.getByRole('tab', { name: 'Informe' }).click();
-  await page.getByRole('button', { name: 'Nueva plantilla' }).click();
   await page.getByLabel('Nombre', { exact: true }).fill('Corazón');
+  await page.getByRole('button', { name: /^Constantes \d/ }).click();
   await page.getByRole('checkbox', { name: 'Pulso' }).check();
   await page.getByRole('button', { name: 'Guardar', exact: true }).click();
   await expect(page.getByText('1 medida · Constantes')).toBeVisible();
@@ -1274,7 +1274,7 @@ test('medidas propias: se crea el colesterol, se apunta en Análisis y sale en e
   await page.getByRole('button', { name: 'Ajustes' }).click();
   await page.getByRole('tab', { name: 'Tipos y medidas' }).click();
   await page.getByRole('button', { name: 'Nueva medida' }).click();
-  await page.getByLabel('Nombre', { exact: true }).fill('Colesterol');
+  await page.getByRole('textbox', { name: 'Nombre', exact: true }).fill('Colesterol');
   await page.getByLabel('Unidad', { exact: true }).fill('mg/dL');
   await page.getByLabel('Mínimo posible').fill('50');
   await page.getByLabel('Máximo posible').fill('500');

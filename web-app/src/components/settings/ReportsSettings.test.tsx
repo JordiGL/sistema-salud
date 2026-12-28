@@ -19,6 +19,7 @@ vi.mock('@/lib/api', async (importOriginal) => {
 const api = vi.mocked(reportTemplatesApi);
 
 const HEART: ReportTemplate = { id: 'aaaaaaaa', name: 'Corazón', measures: ['pulse', 'spo2'] };
+const SUGAR: ReportTemplate = { id: 'dddddddd', name: 'Azúcar', measures: ['weight'] };
 const rosa: Profile = { id: 'p1', name: 'Rosa', role: 'owner', alerts: false, reminders: false };
 
 const open = async (list: ReportTemplate[] = [HEART], measures: readonly ProfileMeasure[] = ['pulse', 'spo2', 'weight', 'ca125'], onDirtyChange?: (dirty: boolean) => void) => {
@@ -30,7 +31,7 @@ const open = async (list: ReportTemplate[] = [HEART], measures: readonly Profile
       </MeasuresProvider>
     </ProfileProvider>,
   );
-  await screen.findByRole('button', { name: 'Nueva plantilla' });
+  await screen.findByRole('heading', { name: 'Nueva plantilla' });
   return user;
 };
 const save = () => screen.getByRole('button', { name: 'Guardar' });
@@ -42,7 +43,6 @@ describe('plantillas de informe', () => {
   it('se crea con un nombre y sus medidas; sin alguno de los dos no se puede guardar', async () => {
     const user = await open([]);
     expect(screen.getByText('Aún no hay ninguna plantilla.')).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: 'Nueva plantilla' }));
     await user.type(screen.getByLabelText('Nombre'), ' Revisión ');
     expect(save()).toBeDisabled();
     await user.click(checkbox(/Pulso/));
@@ -51,6 +51,46 @@ describe('plantillas de informe', () => {
     expect(api.add).toHaveBeenCalledWith({ name: 'Revisión', measures: ['pulse'] });
     expect(await screen.findByRole('button', { name: 'Editar Revisión' })).toBeTruthy();
     expect(screen.getByText('1 medida · Constantes')).toBeTruthy();
+    // El formulario se queda abierto y vacío, para crear otra.
+    expect(screen.getByLabelText('Nombre')).toHaveValue('');
+    expect(screen.getByText('0 de 4')).toBeTruthy();
+  });
+
+  it('«Cancelar» sale al escribir o al editar, y deja el formulario vacío', async () => {
+    const user = await open();
+    const cancel = () => screen.queryByRole('button', { name: 'Cancelar' });
+    expect(cancel()).toBeNull();
+    await user.type(screen.getByLabelText('Nombre'), 'Revisión');
+    await user.click(cancel()!);
+    expect(screen.getByLabelText('Nombre')).toHaveValue('');
+    expect(cancel()).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Editar Corazón' }));
+    expect(screen.getByRole('heading', { name: 'Editar «Corazón»' })).toBeTruthy();
+    await user.click(cancel()!);
+    expect(screen.getByRole('heading', { name: 'Nueva plantilla' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Editar Corazón' })).toHaveFocus();
+  });
+
+  it('al borrar la que se está editando, el formulario queda vacío', async () => {
+    const user = await open();
+    await user.click(screen.getByRole('button', { name: 'Editar Corazón' }));
+    api.remove.mockResolvedValue(undefined);
+    await user.click(screen.getByRole('button', { name: 'Borrar Corazón' }));
+    await user.click(screen.getByRole('button', { name: 'Borrar' }));
+    expect(await screen.findByRole('heading', { name: 'Nueva plantilla' })).toBeTruthy();
+    expect(screen.getByLabelText('Nombre')).toHaveValue('');
+  });
+
+  it('con el máximo de plantillas no hay formulario nuevo, pero se pueden editar', async () => {
+    api.list.mockResolvedValue(Array.from({ length: 20 }, (_, i) => ({ ...HEART, id: `id${i}`, name: `Plantilla ${i}` })));
+    const { user } = renderWithIntl(
+      <ProfileProvider profile={rosa} profiles={[rosa]}>
+        <ReportTemplatesProvider><ReportsSettings /></ReportTemplatesProvider>
+      </ProfileProvider>,
+    );
+    await user.click(await screen.findByRole('button', { name: 'Editar Plantilla 3' }));
+    expect(screen.getByLabelText('Nombre')).toHaveValue('Plantilla 3');
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }));
     expect(screen.queryByLabelText('Nombre')).toBeNull();
   });
 
@@ -66,7 +106,7 @@ describe('plantillas de informe', () => {
 
   it('un grupo se marca y se quita entero; al buscar, solo lo encontrado', async () => {
     const user = await open();
-    await user.click(screen.getByRole('button', { name: 'Nueva plantilla' }));
+    await user.click(screen.getByRole('button', { name: /^Constantes/ }));
     const vitals = screen.getByRole('group', { name: 'Constantes' });
     await user.click(within(vitals).getByRole('button', { name: 'Seleccionar todas: Constantes' }));
     expect(within(vitals).getByText('2 de 2')).toBeTruthy();
@@ -83,24 +123,23 @@ describe('plantillas de informe', () => {
 
   it('las de análisis van por apartados', async () => {
     const user = await open();
-    await user.click(screen.getByRole('button', { name: 'Nueva plantilla' }));
     await user.click(screen.getByRole('button', { name: /^Análisis/ }));
     expect(within(screen.getByRole('group', { name: 'Hormonas y marcadores' })).getByRole('checkbox', { name: /CA/ })).toBeTruthy();
   });
 
   it('avisa de los cambios sin guardar, y pregunta antes de abrir otra', async () => {
     const onDirtyChange = vi.fn();
-    const user = await open([HEART], undefined, onDirtyChange);
+    const user = await open([HEART, SUGAR], undefined, onDirtyChange);
     await user.click(screen.getByRole('button', { name: 'Editar Corazón' }));
     expect(onDirtyChange).toHaveBeenLastCalledWith(false);
     await user.type(screen.getByLabelText('Nombre'), ' 2');
     expect(onDirtyChange).toHaveBeenLastCalledWith(true);
-    await user.click(screen.getByRole('button', { name: 'Nueva plantilla' }));
+    await user.click(screen.getByRole('button', { name: 'Editar Azúcar' }));
     await user.click(await screen.findByRole('button', { name: 'Seguir' }));
     expect(screen.getByLabelText('Nombre')).toHaveValue('Corazón 2');
-    await user.click(screen.getByRole('button', { name: 'Nueva plantilla' }));
+    await user.click(screen.getByRole('button', { name: 'Editar Azúcar' }));
     await user.click(await screen.findByRole('button', { name: 'Salir' }));
-    expect(screen.getByLabelText('Nombre')).toHaveValue('');
+    expect(screen.getByLabelText('Nombre')).toHaveValue('Azúcar');
     expect(onDirtyChange).toHaveBeenLastCalledWith(false);
   });
 
@@ -137,6 +176,6 @@ describe('plantillas de informe', () => {
       </ProfileProvider>,
     );
     expect(await screen.findByRole('alert')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Nueva plantilla' })).toBeNull();
+    expect(screen.queryByLabelText('Nombre')).toBeNull();
   });
 });

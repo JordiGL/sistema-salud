@@ -1,1 +1,2 @@
-*.sh text eol=lf
+# Siempre con LF: con CRLF, la página de la wifi dejaría de ser idéntica a la de la Raspberry.
+* text=auto eol=lf

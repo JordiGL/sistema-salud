@@ -5,8 +5,12 @@ import { Minus, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 /** Bloques de una pestaña de Ajustes: en pantallas anchas, dos columnas. */
-export function SettingsGrid({ children }: { children: React.ReactNode }) {
-  return <div className="grid items-start gap-4 p-4 sm:p-5 xl:grid-cols-2">{children}</div>;
+export function SettingsGrid({ narrowFirst, children }: {
+  /** La primera columna es una lista corta: 2/5 del ancho. */
+  narrowFirst?: boolean;
+  children: React.ReactNode;
+}) {
+  return <div className={`grid items-start gap-4 p-4 sm:p-5 ${narrowFirst ? 'xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]' : 'xl:grid-cols-2'}`}>{children}</div>;
 }
 
 export function SettingsColumn({ children }: { children: React.ReactNode }) {

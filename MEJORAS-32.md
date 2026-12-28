@@ -46,7 +46,7 @@ Las plantillas se crean en **Ajustes**. El informe se genera **donde ahora**: co
 Una pestaña nueva, junto a las demás:
 
 ```
-Plantillas                             [ + Nueva plantilla ]
+Plantillas
 ┌─────────────────────────────────────────────────────────┐
 │ Anemia                                          ✎   🗑  │
 │ 20 medidas · Constantes, Análisis                       │
@@ -56,12 +56,12 @@ Plantillas                             [ + Nueva plantilla ]
 └─────────────────────────────────────────────────────────┘
 ```
 
-«Nueva plantilla» y el lápiz abren el formulario en la misma pestaña, con sitio para todo:
+El formulario está siempre abierto al lado (en el móvil, debajo), vacío para crear otra. El lápiz carga en él una plantilla; al guardar o cancelar, vuelve a quedar vacío:
 
 ```
-Nombre    [ Anemia                    ]
+Nombre                      Medidas  20 de 42
+[ Anemia               ]    [ Buscar…              ]
 
-Medidas                                    [ Buscar… ]
   Constantes    ☑ Tensión      ☑ Pulso       ☑ Oxígeno
   Composición   ☐ Peso         ☐ Grasa corporal
   Análisis      ☑ Hemoglobina  ☑ Ferritina   ☑ B12  …
