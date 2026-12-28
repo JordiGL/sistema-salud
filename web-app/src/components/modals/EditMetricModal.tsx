@@ -19,7 +19,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { LABEL_CLASS, MetricFields, NoValuesError } from '@/components/health-entry/MetricFields';
+import { MetricFields, NoValuesError } from '@/components/health-entry/MetricFields';
 import { metricApi, ApiError } from '@/lib/api';
 import { Metric } from '@/types/metrics';
 import { fromAppDateTime, toAppDateTime } from '@/lib/app-time';
@@ -132,7 +132,7 @@ export function EditMetricModal({ isOpen, onClose, metric, onSuccess }: EditMetr
                 name="editDate"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className={LABEL_CLASS}>{t('HealthEvents.date')}</FormLabel>
+                    <FormLabel>{t('HealthEvents.date')}</FormLabel>
                     <FormControl>
                       <Input type="date" className="bg-background border-input text-foreground" {...field} value={field.value || ''} />
                     </FormControl>
@@ -145,7 +145,7 @@ export function EditMetricModal({ isOpen, onClose, metric, onSuccess }: EditMetr
                 name="editTime"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className={LABEL_CLASS}>{t('HealthEvents.time')}</FormLabel>
+                    <FormLabel>{t('HealthEvents.time')}</FormLabel>
                     <FormControl>
                       <Input type="time" className="bg-background border-input text-foreground" {...field} value={field.value || ''} />
                     </FormControl>

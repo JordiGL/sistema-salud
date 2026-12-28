@@ -1,4 +1,3 @@
-import { keepCase } from '@/lib/keep-case';
 import { useLocale, useTranslations } from 'next-intl';
 import { calculateStats, lastChange } from '@/lib/stats';
 import { ArrowDown, ArrowUp, Activity, Clock } from 'lucide-react';
@@ -43,8 +42,8 @@ export function StatsSummary({ data, colorClass, unit = '', label, legendDotColo
               style={legendDotColor ? { backgroundColor: legendDotColor } : undefined}
             />
           )}
-          <span className="text-xs font-bold uppercase text-muted-foreground tracking-wider">
-            {keepCase(label)}
+          <span className="text-sm font-medium">
+            {label}
           </span>
         </div>
       )}
@@ -54,7 +53,7 @@ export function StatsSummary({ data, colorClass, unit = '', label, legendDotColo
         {/* Lo último, primero: es lo que más se mira. Sin la media, ocupa toda la fila en móvil. */}
         <Card className={`min-w-0 border-border shadow-sm rounded-xl ${showAvg ? '' : 'col-span-2 sm:col-span-1'}`}>
           <CardContent className="p-2 sm:p-3 flex flex-col items-center justify-center">
-            <span className="text-[10px] font-bold text-muted-foreground uppercase flex items-center gap-1">
+            <span className="text-xs font-medium text-muted-foreground flex items-center gap-1">
               <Clock size={12} className={colorClass} /> {t('last')}
             </span>
             <span className="text-xl font-bold">
@@ -67,7 +66,7 @@ export function StatsSummary({ data, colorClass, unit = '', label, legendDotColo
         {/* Targeta MIN */}
         <Card className="flex-1 min-w-0 border-border shadow-sm rounded-xl">
           <CardContent className="p-2 sm:p-3 flex flex-col items-center justify-center">
-            <span className="text-[10px] font-bold text-muted-foreground uppercase flex items-center gap-1">
+            <span className="text-xs font-medium text-muted-foreground flex items-center gap-1">
               <ArrowDown size={12} className={colorClass} /> {t('min')}
             </span>
             <span className={`text-xl font-bold`}>
@@ -79,7 +78,7 @@ export function StatsSummary({ data, colorClass, unit = '', label, legendDotColo
         {/* Targeta MAX */}
         <Card className="flex-1 min-w-0 border-border shadow-sm rounded-xl">
           <CardContent className="p-2 sm:p-3 flex flex-col items-center justify-center">
-            <span className="text-[10px] font-bold text-muted-foreground uppercase flex items-center gap-1">
+            <span className="text-xs font-medium text-muted-foreground flex items-center gap-1">
               <ArrowUp size={12} className={colorClass} /> {t('max')}
             </span>
             <span className={`text-xl font-bold`}>
@@ -92,7 +91,7 @@ export function StatsSummary({ data, colorClass, unit = '', label, legendDotColo
         {showAvg && (
           <Card className="flex-1 min-w-0 border-border shadow-sm rounded-xl">
             <CardContent className="p-2 sm:p-3 flex flex-col items-center justify-center">
-              <span className="text-[10px] font-bold text-muted-foreground uppercase flex items-center gap-1">
+              <span className="text-xs font-medium text-muted-foreground flex items-center gap-1">
                 <Activity size={12} className={colorClass} /> {t('avg')}
               </span>
               <span className={`text-xl font-bold`}>

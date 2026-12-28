@@ -59,18 +59,20 @@ Plantillas
 El formulario está siempre abierto al lado (en el móvil, debajo), vacío para crear otra. El lápiz carga en él una plantilla; al guardar o cancelar, vuelve a quedar vacío:
 
 ```
-Nombre                      Medidas  20 de 42
+Nombre
 [ Anemia               ]    [ Buscar…              ]
-
-  Constantes    ☑ Tensión      ☑ Pulso       ☑ Oxígeno
-  Composición   ☐ Peso         ☐ Grasa corporal
-  Análisis      ☑ Hemoglobina  ☑ Ferritina   ☑ B12  …
-
+[ Constantes  3  ⌃ ] [ Composición   ⌄ ] [ Análisis  7  ⌃ ]
+┌ Constantes ────────────────────────────── [marcar] ┐
+│ ☑ Tensión        ☑ Pulso         ☑ Oxígeno         │
+└────────────────────────────────────────────────────┘
+┌ Análisis ──────────────────────────────── [marcar] ┐
+│ ☑ Hemoglobina    ☑ Ferritina     ☑ B12  …          │
+└────────────────────────────────────────────────────┘
                                 [ Cancelar ] [ Guardar ]
 ```
 
 - Los **tres grupos del menú**, con los mismos nombres. Dentro de «Análisis», las pruebas van por apartados: hemograma, hierro y vitaminas, bioquímica, y hormonas y marcadores.
-- Cada grupo se pliega, y se marca o se quita entero con un botón.
+- Cada grupo se pliega por su cuenta, lleva cuántas tiene marcadas y se marca o se quita entero con un botón. En el móvil van uno debajo del otro.
 - Salen también las medidas propias del perfil.
 - Si se sale sin guardar, avisa, como en Umbrales.
 - Borrar pide confirmación.

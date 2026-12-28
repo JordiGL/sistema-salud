@@ -30,7 +30,7 @@ export function ChartTooltipBody({
   return (
     <div className="w-[200px] rounded-2xl border border-border/10 shadow-xl bg-card/95 backdrop-blur-md p-3 text-foreground">
       <div className="flex flex-col border-b border-border pb-2 mb-2">
-        <span className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider">{t('History.cols.date')}</span>
+        <span className="text-xs font-medium text-muted-foreground">{t('History.cols.date')}</span>
         <span className="text-xs font-bold text-foreground">
           {date.toLocaleDateString(locale, { timeZone: APP_TIME_ZONE, day: 'numeric', month: 'numeric', year: 'numeric' })}
           <span className="mx-1 text-muted">|</span>
@@ -50,7 +50,7 @@ export function ChartTooltipBody({
           ))}
           {filterLabel && (
             <div className="flex items-center justify-between w-full pt-1.5 border-t border-border">
-              <span className="text-muted-foreground text-[10px] uppercase font-bold tracking-tight">
+              <span className="text-xs font-medium text-muted-foreground">
                 {byContext ? t('History.cols.context') : tFilter('location')}
               </span>
               <span className="text-muted-foreground text-[11px] font-semibold italic">{renderFilterValue(filterLabel)}</span>

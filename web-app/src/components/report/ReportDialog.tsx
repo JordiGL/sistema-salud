@@ -16,6 +16,7 @@ import { useCustomMeasures } from '@/components/custom-measures-provider';
 import { useCurrentProfile } from '@/components/profiles/profile-context';
 import { PROFILE_PARAM } from '@/lib/profile-choice';
 import { Input } from '@/components/ui/input';
+import { LABEL_TEXT } from '@/components/ui/label';
 import { ClearableSelect } from '@/components/ui/clearable-select';
 import { REPORT_CHARTS, REPORT_PRESETS, REPORT_TYPES, TEMPLATE_PARAM, presetPeriod, reportQuery, type ReportChart, type ReportPreset, type ReportEvents, type ReportSection, type ReportType } from '@/lib/report';
 
@@ -23,7 +24,6 @@ import { REPORT_CHARTS, REPORT_PRESETS, REPORT_TYPES, TEMPLATE_PARAM, presetPeri
 const NONE = '';
 const measureOf = (chart: ReportChart): ProfileMeasure => (isCustomKey(chart) ? chart : CHART_MEASURE[chart]);
 
-const LABEL = 'text-xs font-bold text-muted-foreground uppercase tracking-wider';
 
 /** Diálogo para elegir el periodo y las secciones del informe; abre la página del informe. */
 export function ReportDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
@@ -98,7 +98,7 @@ export function ReportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
       onCancel={() => onOpenChange(false)}
     >
       <div className="space-y-2">
-        <p className={LABEL}>{t('Report.type')}</p>
+        <p className={LABEL_TEXT}>{t('Report.type')}</p>
         <div className="grid grid-cols-2 gap-2">
           {REPORT_TYPES.map(r => (
             <button
@@ -116,7 +116,7 @@ export function ReportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
       </div>
 
       <div className="space-y-2">
-        <p className={LABEL}>{t('Report.period')}</p>
+        <p className={LABEL_TEXT}>{t('Report.period')}</p>
         <div className="flex flex-wrap gap-2">
           {[...REPORT_PRESETS, 'custom' as const].map(p => (
             <Button key={p} type="button" size="sm" variant={preset === p ? 'default' : 'outline'} aria-pressed={preset === p} onClick={() => setPreset(p)}>
@@ -126,12 +126,12 @@ export function ReportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
         </div>
         {preset === 'custom' && (
           <div className="grid grid-cols-2 gap-3 pt-1">
-            <label className="space-y-1">
-              <span className={LABEL}>{t('Report.from')}</span>
+            <label className="space-y-2">
+              <span className={LABEL_TEXT}>{t('Report.from')}</span>
               <Input type="date" value={custom.from} max={custom.to} onChange={e => setCustom(c => ({ ...c, from: e.target.value }))} />
             </label>
-            <label className="space-y-1">
-              <span className={LABEL}>{t('Report.to')}</span>
+            <label className="space-y-2">
+              <span className={LABEL_TEXT}>{t('Report.to')}</span>
               <Input type="date" value={custom.to} min={custom.from} onChange={e => setCustom(c => ({ ...c, to: e.target.value }))} />
             </label>
           </div>
@@ -140,7 +140,7 @@ export function ReportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
 
       <div role="group" aria-labelledby="report-include" className="space-y-3 rounded-2xl border border-border p-4">
         <div className="flex flex-wrap items-center gap-2">
-          <p id="report-include" className={LABEL}>{t('Report.include')}</p>
+          <p id="report-include" className={LABEL_TEXT}>{t('Report.include')}</p>
           {charts.length > 0 && <Badge tone="count">{t('Report.selected', { selected, total: charts.length })}</Badge>}
           {/* Con plantillas, el botón va en su fila. */}
           {charts.length > 0 && templates.length === 0 && toggleAllButton('ml-auto h-9 w-9')}

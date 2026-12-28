@@ -129,7 +129,7 @@ export function LabResultRow({ reviewed, onChange }: { reviewed: ReviewedRow; on
             {editingWarning && (
               <div className="flex flex-wrap gap-3 pt-1 animate-in fade-in duration-200">
                 {(['min', 'max'] as const).map((side) => (
-                  <label key={side} className="space-y-1 text-xs font-medium">
+                  <label key={side} className="space-y-1 text-sm font-medium">
                     <span className="block">{t(side === 'min' ? 'warnBelow' : 'warnAbove')}</span>
                     <NumberInput
                       aria-label={`${row.name} · ${t(side === 'min' ? 'warnBelow' : 'warnAbove')}`}

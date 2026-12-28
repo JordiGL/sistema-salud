@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Collapse } from '@/components/ui/collapse';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ApiError, labResultsApi, measuresApi } from '@/lib/api';
 import { fromAppDateTime, toAppDateTime } from '@/lib/app-time';
@@ -28,7 +29,6 @@ import { LabResultRow } from './LabResultRow';
 import { useProfileData } from './use-profile-data';
 
 const ERRORS = ['MEASURE_LIMIT', 'MEASURE_DUPLICATED', 'OWNER_ONLY', 'DATE_IN_FUTURE'] as const;
-const LABEL = 'text-xs font-medium text-muted-foreground';
 /** Caja de filas, la del segundo nivel de BLOQUES.md. */
 const BOX = 'overflow-hidden rounded-lg border border-border bg-muted/30';
 
@@ -169,8 +169,8 @@ export function LabReview({ report, onClose, onSaved, onDirtyChange }: {
       <div className="space-y-2.5 rounded-t-2xl border-b border-border bg-muted/30 px-4 py-3">
         <div className="flex flex-wrap items-end gap-3">
           {profiles.length > 1 && (
-            <div className="space-y-1">
-              <label htmlFor={`${id}-profile`} className={LABEL}>{t('profile')}</label>
+            <div className="space-y-2">
+              <Label htmlFor={`${id}-profile`}>{t('profile')}</Label>
               <Select value={profileId} onValueChange={changeProfile} disabled={saving}>
                 <SelectTrigger id={`${id}-profile`} className="w-48 max-w-full"><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -179,8 +179,8 @@ export function LabReview({ report, onClose, onSaved, onDirtyChange }: {
               </Select>
             </div>
           )}
-          <div className="space-y-1">
-            <label htmlFor={`${id}-date`} className={LABEL}>{t('date')}</label>
+          <div className="space-y-2">
+            <Label htmlFor={`${id}-date`}>{t('date')}</Label>
             <Input
               id={`${id}-date`}
               type="date"
@@ -192,8 +192,8 @@ export function LabReview({ report, onClose, onSaved, onDirtyChange }: {
               className="w-38 bg-background sm:w-42"
             />
           </div>
-          <div className="space-y-1">
-            <label htmlFor={`${id}-time`} className={LABEL}>{t('time')}</label>
+          <div className="space-y-2">
+            <Label htmlFor={`${id}-time`}>{t('time')}</Label>
             <Input id={`${id}-time`} type="time" value={time} onChange={(e) => { touch(); setTime(e.target.value); }} className="w-32 bg-background sm:w-34" />
           </div>
           {hasEvent ? (
@@ -252,7 +252,7 @@ export function LabReview({ report, onClose, onSaved, onDirtyChange }: {
                 const rows = fresh.filter((r) => r.row.section === section);
                 return rows.length > 0 && (
                   <div key={section} className={BOX}>
-                    <h4 className="border-b border-border px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground sm:px-4">{t(`sections.${section}`)}</h4>
+                    <h4 className="border-b border-border px-3 py-2 text-sm font-medium sm:px-4">{t(`sections.${section}`)}</h4>
                     {list(rows)}
                   </div>
                 );

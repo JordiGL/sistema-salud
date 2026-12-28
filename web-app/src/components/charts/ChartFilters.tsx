@@ -35,7 +35,7 @@ export interface PanelFilters {
   filterOptions: string[];
 }
 
-const GROUP_TITLE = 'text-[10px] font-bold uppercase tracking-wider text-muted-foreground';
+const GROUP_TITLE = 'text-xs font-medium text-muted-foreground';
 
 /*
  * Según el ancho de la cabecera (contenedor `chart`), cada filtro está a la vista junto al
@@ -52,7 +52,7 @@ export function TimeOfDayTabs({ filters, className = '' }: { filters: PanelFilte
       value={filters.timeOfDay}
       onChange={filters.setTimeOfDay}
       className={`rounded-xl ${className}`}
-      optionClassName="px-1 text-[11px] uppercase"
+      optionClassName="px-1 text-[11px]"
       options={(['24h', 'am', 'pm'] as const).map(value => ({ value, label: tFilter(value) }))}
     />
   );

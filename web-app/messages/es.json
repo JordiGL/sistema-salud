@@ -39,7 +39,7 @@
   "Charts": {
     "chartLabel": "Gráfica: {name}",
     "bpTitle": "Tensión Arterial",
-    "pulseTitle": "Pulso (BPM)",
+    "pulseTitle": "Pulso (bpm)",
     "weightTitle": "Control de Peso (kg)",
     "spo2Title": "Oxígeno (SpO2)",
     "ca125Title": "Marcador CA125",
@@ -131,11 +131,11 @@
   },
   "Filters": {
     "period": "Periodo",
-    "7days": "7 DÍAS",
-    "15days": "15 DÍAS",
-    "30days": "30 DÍAS",
-    "all": "TODO",
-    "24h": "24H",
+    "7days": "7 días",
+    "15days": "15 días",
+    "30days": "30 días",
+    "all": "Todo",
+    "24h": "24 h",
     "am": "AM",
     "pm": "PM",
     "allContexts": "Todos los contextos",
@@ -158,7 +158,7 @@
     "loginTempExpired": "La contraseña temporal ha caducado. Pide otra a quien te creó la cuenta."
   },
   "Sidebar": {
-    "menu": "MENÚ",
+    "menu": "Menú",
     "lang": "Idioma",
     "theme": "Tema",
     "toDark": "Cambiar a tema oscuro",

@@ -300,7 +300,7 @@ test('plantillas de informe: se crea en Ajustes, se elige en la ventana y se bor
   await page.getByRole('button', { name: 'Ajustes' }).click();
   await page.getByRole('tab', { name: 'Informe' }).click();
   await page.getByLabel('Nombre', { exact: true }).fill('Corazón');
-  await page.getByRole('button', { name: /^Constantes \d/ }).click();
+  await page.getByRole('tabpanel', { name: 'Informe' }).getByRole('button', { name: 'Constantes' }).click();
   await page.getByRole('checkbox', { name: 'Pulso' }).check();
   await page.getByRole('button', { name: 'Guardar', exact: true }).click();
   await expect(page.getByText('1 medida · Constantes')).toBeVisible();
@@ -566,7 +566,7 @@ test('el título de la pestaña dice la pantalla y cambiar de perfil la mantiene
 
   // Con varios perfiles el título lleva el nombre del abierto.
   await page.goto('/es?perfil=p1&seccion=pulso');
-  await expect(page).toHaveTitle('Pulso (BPM) · Principal · Vitalai');
+  await expect(page).toHaveTitle('Pulso (bpm) · Principal · Vitalai');
 
   // Cambiar de perfil mantiene la gráfica.
   await page.getByRole('combobox', { name: 'Perfil abierto' }).click();
@@ -1104,7 +1104,7 @@ test('gráficas: se quitan tipos de evento desde «Filtros y opciones» y desapa
     await fetch('/api/backend/profiles/p1/metrics', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ createdAt: new Date(Date.now() - 0.2 * day).toISOString(), pulse: 80 }) });
   });
   await page.goto('/es?seccion=pulso');
-  const legend = (name: string) => page.locator('span.uppercase').filter({ hasText: new RegExp(`^${name}$`) });
+  const legend = (name: string) => page.locator('[data-legend]').filter({ hasText: new RegExp(`^${name}$`) });
   await expect(legend('Quimioterapia')).toBeVisible();
   await expect(legend('Visita Médica')).toBeVisible();
 
@@ -1140,7 +1140,7 @@ test('gráficas: en el móvil «Filtros y opciones» abre una hoja y se cierra c
   await sheet.getByRole('switch', { name: 'Quimioterapia', checked: true }).click();
   await sheet.getByRole('button', { name: 'Hecho' }).click();
   await expect(sheet).toHaveCount(0);
-  await expect(page.locator('span.uppercase').filter({ hasText: /^Quimioterapia$/ })).toHaveCount(0);
+  await expect(page.locator('[data-legend]').filter({ hasText: /^Quimioterapia$/ })).toHaveCount(0);
   // Se deja como estaba para las demás pruebas.
   await page.evaluate(() => localStorage.removeItem('vitalai-hidden-event-types'));
 });

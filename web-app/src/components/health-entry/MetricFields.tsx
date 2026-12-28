@@ -1,6 +1,5 @@
 'use client';
 
-import { keepCase } from '@/lib/keep-case';
 import { useTranslations } from 'next-intl';
 import { useFormState, useWatch, type Control } from 'react-hook-form';
 import { useState, useSyncExternalStore } from 'react';
@@ -34,7 +33,6 @@ function exampleValue(key: ExtraMeasure): string {
 
 const subscribe = () => () => {};
 
-export const LABEL_CLASS = 'text-xs font-bold text-muted-foreground uppercase tracking-wider';
 const NUMBER_INPUT_CLASS =
   `text-center font-mono bg-background border-input text-foreground ${INPUT_PLACEHOLDER}`;
 
@@ -103,7 +101,7 @@ function ValueField({ control, name, label, placeholder, type = 'number', readWi
       name={name}
       render={({ field }) => (
         <FormItem>
-          <FormLabel className={LABEL_CLASS}>{keepCase(label)}</FormLabel>
+          <FormLabel>{label}</FormLabel>
           <FormControl>
             <Input
               type={type}
@@ -134,7 +132,7 @@ function CustomField({ control, measure, example }: { control: MetricControl; me
       name={`custom.${id}`}
       render={({ field }) => (
         <FormItem>
-          <FormLabel className={LABEL_CLASS}>{keepCase(`${measure.name}${measure.unit ? ` (${measure.unit})` : ''}`)}</FormLabel>
+          <FormLabel>{`${measure.name}${measure.unit ? ` (${measure.unit})` : ''}`}</FormLabel>
           <FormControl>
             <Input
               type="number"
@@ -171,7 +169,7 @@ function OptionField({ control, name, label, placeholder, noneLabel, options, re
       name={name}
       render={({ field }) => (
         <FormItem>
-          <FormLabel className={LABEL_CLASS}>{keepCase(label)}</FormLabel>
+          <FormLabel>{label}</FormLabel>
           <Select onValueChange={field.onChange} value={field.value || ''}>
             <FormControl>
               <SelectTrigger className={`bg-background border-input ${SELECT_PLACEHOLDER}`}>
@@ -336,7 +334,7 @@ export function MetricFields({ control, examples = true, selected }: {
             name="notes"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-sm font-medium text-foreground">{t('Form.notes')}</FormLabel>
+                <FormLabel>{t('Form.notes')}</FormLabel>
                 <FormControl>
                   <Textarea
                     placeholder={t('Form.notesPlaceholder')}

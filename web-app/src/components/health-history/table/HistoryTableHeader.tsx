@@ -75,7 +75,7 @@ export function HistoryTableHeader({
     const title = (
       <span className="flex flex-col">
         <span>{label ? t(label) : measureName(measure!)}</span>
-        {unit && <span className="text-[11px] font-normal normal-case text-muted-foreground">{unit}</span>}
+        {unit && <span className="text-[11px] font-normal text-muted-foreground">{unit}</span>}
       </span>
     );
     if (!sortable) {

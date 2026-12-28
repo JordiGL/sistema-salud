@@ -94,7 +94,7 @@ export function EventStrip({ events, start, end, activeDays, onActiveChange, get
         >
           {active.flatMap(group => group.events).map(event => (
             <div key={event.id} className="space-y-0.5">
-              <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase text-foreground">
+              <span className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
                 <span className="h-2 w-2 shrink-0 rounded-[2px]" style={{ backgroundColor: eventColor(event.type) }} />
                 {getEventLabel(event.type)}
               </span>

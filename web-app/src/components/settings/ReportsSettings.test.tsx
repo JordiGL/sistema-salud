@@ -53,7 +53,7 @@ describe('plantillas de informe', () => {
     expect(screen.getByText('1 medida · Constantes')).toBeTruthy();
     // El formulario se queda abierto y vacío, para crear otra.
     expect(screen.getByLabelText('Nombre')).toHaveValue('');
-    expect(screen.getByText('0 de 4')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Constantes' })).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('«Cancelar» sale al escribir o al editar, y deja el formulario vacío', async () => {
@@ -109,14 +109,15 @@ describe('plantillas de informe', () => {
     await user.click(screen.getByRole('button', { name: /^Constantes/ }));
     const vitals = screen.getByRole('group', { name: 'Constantes' });
     await user.click(within(vitals).getByRole('button', { name: 'Seleccionar todas: Constantes' }));
-    expect(within(vitals).getByText('2 de 2')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Constantes ?2 de 2$/ })).toBeTruthy();
     await user.click(within(vitals).getByRole('button', { name: 'Quitar todas: Constantes' }));
-    expect(within(vitals).getByText('0 de 2')).toBeTruthy();
+    // Sin ninguna marcada, no hay contador.
+    expect(screen.getByRole('button', { name: 'Constantes' })).toBeTruthy();
 
     await user.type(screen.getByLabelText('Buscar una medida'), 'PULSO');
     expect(screen.getAllByRole('checkbox')).toHaveLength(1);
     await user.click(screen.getByRole('button', { name: 'Seleccionar todas: Constantes' }));
-    expect(within(screen.getByRole('group', { name: 'Constantes' })).getByText('1 de 2')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Constantes ?1 de 2$/ })).toBeTruthy();
     await user.type(screen.getByLabelText('Buscar una medida'), 'zzz');
     expect(screen.getByText('Ninguna medida se llama así.')).toBeTruthy();
   });

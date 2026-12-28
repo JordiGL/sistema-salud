@@ -94,7 +94,7 @@ export function DeleteMetricModal({ isOpen, onClose, record, onSuccess, type = '
             <dl className="flex flex-wrap gap-px border-t border-border bg-border">
               {values.map(([key, Icon, value, unit]) => (
                 <div key={key} className="flex min-w-[33%] flex-1 flex-col items-center gap-1 bg-card px-2 py-3">
-                  <dt className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                  <dt className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
                     <Icon size={12} /> {t(`History.cols.${key}`)}
                   </dt>
                   <dd className="flex flex-col items-center whitespace-nowrap text-xl font-bold leading-tight text-foreground">

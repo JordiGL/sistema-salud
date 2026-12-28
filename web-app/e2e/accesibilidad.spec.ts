@@ -70,7 +70,7 @@ for (const [theme, viewport] of [
 
     // El formulario de una plantilla, con todos sus grupos abiertos.
     await page.goto('/es?seccion=ajustes&pestana=informe');
-    for (const group of ['Constantes', 'Composición', 'Análisis']) await page.getByRole('button', { name: new RegExp(`^${group} \\d`) }).click();
+    for (const group of ['Constantes', 'Composición', 'Análisis']) await page.getByRole('tabpanel', { name: 'Informe' }).getByRole('button', { name: group }).click();
     for (const message of await violations(page)) failures.push(`plantilla de informe: ${message}`);
 
     // El informe con plantilla, que tiene su propia tabla. Se borra al acabar.

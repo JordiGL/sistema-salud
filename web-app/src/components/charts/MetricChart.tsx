@@ -174,7 +174,7 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
                   {eventTypes.map(type => (
                     <div key={type} className="flex items-center gap-1.5">
                       <span className="w-2 h-2 rounded-[2px]" style={{ backgroundColor: eventColor(type) }} />
-                      <span className="text-[10px] uppercase font-bold text-muted-foreground">{getEventLabel(type)}</span>
+                      <span data-legend className="text-xs font-medium text-muted-foreground">{getEventLabel(type)}</span>
                     </div>
                   ))}
                 </div>

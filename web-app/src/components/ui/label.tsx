@@ -6,8 +6,11 @@ import { cva, type VariantProps } from "class-variance-authority"
 
 import { cn } from "@/lib/utils"
 
+/** Letra de la etiqueta de un campo o del título de un apartado (INPUTS.md), para lo que no es un `<Label>`. */
+export const LABEL_TEXT = "text-sm font-medium leading-none"
+
 const labelVariants = cva(
-  "text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+  `${LABEL_TEXT} peer-disabled:cursor-not-allowed peer-disabled:opacity-70`
 )
 
 const Label = React.forwardRef<

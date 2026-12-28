@@ -12,7 +12,7 @@ import { newClientId } from '@/lib/client-id';
 import { enqueue } from '@/lib/offline-queue';
 import { HoldToClearButton } from './HoldToClearButton';
 import { SaveButton } from './SaveButton';
-import { MetricFields, NoValuesError, LABEL_CLASS } from './MetricFields';
+import { MetricFields, NoValuesError } from './MetricFields';
 import { Form, FormControl, FormField, FormItem, FormLabel } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { fromAppDateTime } from '@/lib/app-time';
@@ -119,13 +119,13 @@ export function MetricEntryForm({ onSuccess, selected }: {
           <div className="grid grid-cols-2 gap-3 sm:w-80">
             <FormField control={form.control} name="editDate" render={({ field }) => (
               <FormItem>
-                <FormLabel className={LABEL_CLASS}>{t('HealthEvents.date')}</FormLabel>
+                <FormLabel>{t('HealthEvents.date')}</FormLabel>
                 <FormControl><Input type="date" className="bg-background border-input text-foreground" {...field} value={field.value || ''} /></FormControl>
               </FormItem>
             )} />
             <FormField control={form.control} name="editTime" render={({ field }) => (
               <FormItem>
-                <FormLabel className={LABEL_CLASS}>{t('HealthEvents.time')}</FormLabel>
+                <FormLabel>{t('HealthEvents.time')}</FormLabel>
                 <FormControl><Input type="time" className="bg-background border-input text-foreground" {...field} value={field.value || ''} /></FormControl>
               </FormItem>
             )} />

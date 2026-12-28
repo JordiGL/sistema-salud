@@ -1,14 +1,15 @@
 'use client';
 
-import { useEffect, useId, useRef, useState } from 'react';
+import { Fragment, useEffect, useId, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { ChevronDown, FileText, Pencil, Plus, Search, Trash, TriangleAlert } from 'lucide-react';
+import { ChevronDown, FileText, ListChecks, ListX, Pencil, Plus, Search, Trash, TriangleAlert } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Collapse } from '@/components/ui/collapse';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { useCustomMeasures } from '@/components/custom-measures-provider';
 import { useMeasures } from '@/components/measures-provider';
 import { useReportTemplates } from '@/components/report/report-templates-provider';
@@ -24,7 +25,6 @@ import { SettingsCard, SettingsColumn, SettingsGrid, SettingsRows } from './sett
 const MAX_TEMPLATES = 20;
 const MAX_NAME = 40;
 const ERRORS = ['REPORT_LIMIT', 'REPORT_DUPLICATED', 'REPORT_NOT_FOUND'];
-const LABEL = 'text-xs font-bold text-muted-foreground uppercase tracking-wider';
 
 /** Lo que se está escribiendo; sin `id`, una nueva. */
 interface Draft {
@@ -34,7 +34,7 @@ interface Draft {
 }
 const BLANK: Draft = { id: null, name: '', measures: [] };
 
-/** Una casilla por medida, en dos columnas si caben los nombres. */
+/** Una casilla por medida, en dos o tres columnas si caben los nombres. */
 function MeasureChecks({ measures, chosen, nameOf, onToggle }: {
   measures: readonly ProfileMeasure[];
   chosen: readonly string[];
@@ -43,7 +43,7 @@ function MeasureChecks({ measures, chosen, nameOf, onToggle }: {
 }) {
   return (
     <div className="@container">
-    <div className="grid gap-x-2 gap-y-1 @[14rem]:grid-cols-2 sm:gap-x-3">
+    <div className="grid gap-x-2 gap-y-1 @[14rem]:grid-cols-2 @[28rem]:grid-cols-3 sm:gap-x-3">
       {measures.map((measure) => (
         <label key={measure} className="flex min-h-7 min-w-0 cursor-pointer items-center gap-2 text-sm">
           <input type="checkbox" className="h-4 w-4 shrink-0 accent-primary" checked={chosen.includes(measure)} onChange={() => onToggle(measure)} />
@@ -100,86 +100,96 @@ function TemplateForm({ draft, title, busy, canCancel, onChange, onSave, onCance
         }}
       >
         <div className="space-y-2">
-          <div className="grid gap-4 @[28rem]:grid-cols-2">
+          <div className="grid items-end gap-x-4 gap-y-2 @[28rem]:grid-cols-2">
             <div className="min-w-0 space-y-2">
-              {/* La altura del contador de al lado, para que los dos campos queden a la par. */}
-              <div className="flex items-center @[28rem]:min-h-6.5"><label htmlFor={`${id}-name`} className={LABEL}>{t('name')}</label></div>
+              <Label htmlFor={`${id}-name`}>{t('name')}</Label>
               <Input id={`${id}-name`} value={draft.name} maxLength={MAX_NAME} placeholder={t('namePlaceholder')} onChange={(e) => onChange({ ...draft, name: e.target.value })} />
             </div>
-            <div className="min-w-0 space-y-2">
-              <div className="flex items-center gap-2">
-                <p id={`${id}-measures`} className={LABEL}>{t('measures')}</p>
-                <Badge tone="count">{tReport('selected', { selected: carried.filter((m) => draft.measures.includes(m)).length, total: carried.length })}</Badge>
-              </div>
-              <div className="relative">
-                <Search size={16} aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  type="search"
-                  aria-label={t('search')}
-                  placeholder={t('search')}
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  // Enter busca: no guarda la plantilla a medias.
-                  onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}
-                  className="pl-9"
-                />
-              </div>
+            <div className="relative min-w-0">
+              <Search size={16} aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                type="search"
+                aria-label={t('search')}
+                placeholder={t('search')}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                // Enter busca: no guarda la plantilla a medias.
+                onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}
+                className="pl-9"
+              />
             </div>
           </div>
-          <div role="group" aria-labelledby={`${id}-measures`} className="space-y-2">
-            {groups.map(({ group, all, shown }) => {
-              // Al buscar se ve todo lo encontrado, esté plegado o no.
-              const expanded = wanted !== '' || open.includes(group);
-              const complete = shown.every((m) => draft.measures.includes(m));
-              const allLabel = tReport(complete ? 'clearAll' : 'selectAll');
-              const checks = (measures: readonly ProfileMeasure[]) => <MeasureChecks measures={measures} chosen={draft.measures} nameOf={nameOf} onToggle={toggle} />;
-              return (
-                <div key={group} role="group" aria-label={tGroups(group)} className="overflow-hidden rounded-lg border border-border bg-muted/30">
-                  <button
-                    type="button"
-                    aria-expanded={expanded}
-                    disabled={wanted !== ''}
-                    onClick={() => setOpen((list) => (list.includes(group) ? list.filter((g) => g !== group) : [...list, group]))}
-                    className="flex min-h-11 w-full items-center gap-2 px-3 text-left sm:px-4 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                  >
-                    <span className="min-w-0 flex-1">{tGroups(group)}</span>
-                    <Badge tone="count">{tReport('selected', { selected: all.filter((m) => draft.measures.includes(m)).length, total: all.length })}</Badge>
-                    <ChevronDown size={16} aria-hidden className={`shrink-0 text-muted-foreground transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`} />
-                  </button>
-                  <Collapse open={expanded}>
-                    <div className="space-y-3 border-t border-border px-3 py-3 sm:px-4">
-                      {group === 'lab'
-                        ? SECTION_ORDER.map((section) => {
-                            const measures = shown.filter((m) => sectionOf(m, nameOf(m)) === section);
-                            if (!measures.length) return null;
-                            const label = section === 'other' ? t('otherTests') : section === 'blood' ? t('blood') : tSections(section);
-                            return (
-                              <div key={section} role="group" aria-label={label} className="space-y-1">
-                                <p className="text-xs font-semibold text-muted-foreground">{label}</p>
-                                {checks(measures)}
-                              </div>
-                            );
-                          })
-                        : checks(shown)}
-                      <div className="flex justify-end">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          aria-label={`${allLabel}: ${tGroups(group)}`}
-                          onClick={() => {
-                            const rest = draft.measures.filter((m) => !(shown as readonly string[]).includes(m));
-                            setMeasures(complete ? rest : [...rest, ...shown]);
-                          }}
-                        >
-                          {allLabel}
-                        </Button>
-                      </div>
+          <div role="group" aria-label={t('measures')} className="space-y-2">
+            {/* Con sitio, los tres botones en una fila y lo abierto debajo, a todo el ancho; si no, cada uno con lo suyo. */}
+            <div className="grid @[30rem]:grid-cols-3 @[30rem]:gap-x-2">
+              {groups.map(({ group, all, shown }) => {
+                // Al buscar se ve todo lo encontrado, esté plegado o no.
+                const expanded = wanted !== '' || open.includes(group);
+                const complete = shown.every((m) => draft.measures.includes(m));
+                const allLabel = tReport(complete ? 'clearAll' : 'selectAll');
+                const selected = all.filter((m) => draft.measures.includes(m)).length;
+                const checks = (measures: readonly ProfileMeasure[]) => <MeasureChecks measures={measures} chosen={draft.measures} nameOf={nameOf} onToggle={toggle} />;
+                return (
+                  <Fragment key={group}>
+                    <button
+                      type="button"
+                      aria-expanded={expanded}
+                      aria-controls={`${id}-${group}`}
+                      disabled={wanted !== ''}
+                      onClick={() => setOpen((list) => (list.includes(group) ? list.filter((g) => g !== group) : [...list, group]))}
+                      className="flex min-h-11 min-w-0 items-center gap-1 rounded-lg border border-border bg-muted/30 px-2.5 text-left text-sm font-semibold transition-colors not-first:mt-2 aria-expanded:rounded-b-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring @[30rem]:not-first:mt-0 @[30rem]:aria-expanded:rounded-b-lg @[30rem]:aria-expanded:bg-muted @[36rem]:gap-2 @[36rem]:px-3"
+                    >
+                      <span className="min-w-0 flex-1">{tGroups(group)}</span>
+                      {selected > 0 && (
+                        <Badge tone="count">
+                          <span aria-hidden>{selected}</span>
+                          <span className="sr-only">{tReport('selected', { selected, total: all.length })}</span>
+                        </Badge>
+                      )}
+                      <ChevronDown size={16} aria-hidden className={`shrink-0 text-muted-foreground transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`} />
+                    </button>
+                    <div id={`${id}-${group}`} role="group" aria-label={tGroups(group)} className="min-w-0 @[30rem]:order-1 @[30rem]:col-span-3">
+                      <Collapse open={expanded}>
+                        <div className="@[30rem]:pt-2">
+                          <div className="flex flex-col gap-3 rounded-b-lg border border-t-0 border-border bg-muted/30 px-3 py-3 sm:px-4 @[30rem]:rounded-lg @[30rem]:border-t">
+                            <div className="order-last flex items-center justify-end gap-2 @[30rem]:order-none">
+                              <p className="hidden min-w-0 flex-1 text-sm font-semibold @[30rem]:block">{tGroups(group)}</p>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="icon"
+                                className="h-9 w-9"
+                                aria-label={`${allLabel}: ${tGroups(group)}`}
+                                title={allLabel}
+                                onClick={() => {
+                                  const rest = draft.measures.filter((m) => !(shown as readonly string[]).includes(m));
+                                  setMeasures(complete ? rest : [...rest, ...shown]);
+                                }}
+                              >
+                                {complete ? <ListX aria-hidden /> : <ListChecks aria-hidden />}
+                              </Button>
+                            </div>
+                            {group === 'lab'
+                              ? SECTION_ORDER.map((section) => {
+                                  const measures = shown.filter((m) => sectionOf(m, nameOf(m)) === section);
+                                  if (!measures.length) return null;
+                                  const label = section === 'other' ? t('otherTests') : section === 'blood' ? t('blood') : tSections(section);
+                                  return (
+                                    <div key={section} role="group" aria-label={label} className="space-y-1">
+                                      <p className="text-xs font-semibold text-muted-foreground">{label}</p>
+                                      {checks(measures)}
+                                    </div>
+                                  );
+                                })
+                              : checks(shown)}
+                          </div>
+                        </div>
+                      </Collapse>
                     </div>
-                  </Collapse>
-                </div>
-              );
-            })}
+                  </Fragment>
+                );
+              })}
+            </div>
             {groups.length === 0 && <p className="text-sm text-muted-foreground">{t('noResults')}</p>}
             {missing.length > 0 && <p className="text-xs text-muted-foreground">{t('notCarried', { names: missing.join(', ') })}</p>}
           </div>

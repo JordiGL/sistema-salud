@@ -1,6 +1,5 @@
 'use client';
 
-import { keepCase } from '@/lib/keep-case';
 import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { Metric } from '@/types/metrics';
@@ -64,7 +63,7 @@ export function MetricCard({ data, onRefresh }: MetricCardProps) {
     value: <BloodPressureValue sys={bp?.sys ?? 0} dia={bp?.dia ?? 0} sysStatus={statuses?.systolic ?? 'normal'} diaStatus={statuses?.diastolic ?? 'normal'} separatorClassName="text-muted-foreground font-light mx-0.5" />,
   });
   if (data.pulse) values.push({ key: 'pulse', icon: Heart, label: t('Form.pulseLabel'), unit: 'bpm', value: <StatusValue value={data.pulse} status={statuses?.pulse ?? 'normal'} />, mark: <SourceMark metric={data} value="pulse" /> });
-  if (data.spo2) values.push({ key: 'spo2', icon: Droplets, label: keepCase(t('Form.spo2Label')), unit: '%', value: <StatusValue value={data.spo2} status={statuses?.spo2 ?? 'normal'} /> });
+  if (data.spo2) values.push({ key: 'spo2', icon: Droplets, label: t('Form.spo2Label'), unit: '%', value: <StatusValue value={data.spo2} status={statuses?.spo2 ?? 'normal'} /> });
   if (data.ca125) values.push({ key: 'ca125', icon: TestTube, label: t('Form.ca125Label'), unit: 'U/mL', value: <StatusValue value={data.ca125} status={statuses?.ca125 ?? 'normal'} /> });
   if (data.weight) values.push({
     key: 'weight', icon: Scale, label: t('Form.weightLabel'), unit: 'kg',

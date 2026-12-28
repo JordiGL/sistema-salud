@@ -146,7 +146,7 @@ function AlertFields({ row }: { row: AlertRow }) {
           <div className="grid max-w-64 sm:max-w-80 grid-cols-[3.25rem_minmax(0,1fr)_minmax(0,1fr)] items-center gap-x-2 gap-y-2">
             <span />
             {SIDES.map((side) => (
-              <span key={side} className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">{sideLabel(side)}</span>
+              <span key={side} className="text-xs font-medium text-muted-foreground">{sideLabel(side)}</span>
             ))}
             {LEVELS.map((level) => [
               <span key={`${level}-label`} className={`text-sm font-semibold ${levelColor(level)}`}>{t(level)}</span>,

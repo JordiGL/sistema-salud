@@ -105,7 +105,7 @@ export function EditEventModal({ isOpen, onClose, event, onSuccess }: EditEventM
                             name="type"
                             render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel className="text-xs font-bold text-muted-foreground uppercase">{t('HealthEvents.label')}</FormLabel>
+                                    <FormLabel>{t('HealthEvents.label')}</FormLabel>
                                     <Select onValueChange={field.onChange} defaultValue={field.value} value={field.value}>
                                         <FormControl>
                                             <SelectTrigger className={`bg-background border-input ${SELECT_PLACEHOLDER}`}>
@@ -131,7 +131,7 @@ export function EditEventModal({ isOpen, onClose, event, onSuccess }: EditEventM
                                 name="date"
                                 render={({ field }) => (
                                     <FormItem>
-                                        <FormLabel className="text-xs font-bold text-muted-foreground uppercase">{t('History.cols.date')}</FormLabel>
+                                        <FormLabel>{t('History.cols.date')}</FormLabel>
                                         <FormControl>
                                             <Input type="date" className="bg-background border-input text-foreground" {...field} />
                                         </FormControl>
@@ -144,7 +144,7 @@ export function EditEventModal({ isOpen, onClose, event, onSuccess }: EditEventM
                                 name="time"
                                 render={({ field }) => (
                                     <FormItem>
-                                        <FormLabel className="text-xs font-bold text-muted-foreground uppercase">{t('HealthEvents.time')}</FormLabel>
+                                        <FormLabel>{t('HealthEvents.time')}</FormLabel>
                                         <FormControl>
                                             <Input type="time" className="bg-background border-input text-foreground" {...field} value={field.value || ''} />
                                         </FormControl>
@@ -159,7 +159,7 @@ export function EditEventModal({ isOpen, onClose, event, onSuccess }: EditEventM
                             name="notes"
                             render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel className="text-xs font-bold text-muted-foreground uppercase">{t('Form.notes')}</FormLabel>
+                                    <FormLabel>{t('Form.notes')}</FormLabel>
                                     <FormControl>
                                         <Textarea className="bg-background border-input h-20 resize-none" {...field} value={field.value || ''} />
                                     </FormControl>

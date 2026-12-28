@@ -21,8 +21,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import type { DataChange } from '@/types/metrics';
 import { useSavedFlash } from '@/hooks/useSavedFlash';
 
-const LABEL_CLASS = 'text-xs font-bold text-muted-foreground uppercase tracking-wider';
-
 /** Formulario vacío con la fecha y hora actuales. */
 const emptyEvent = (): EventFormValues => ({
   type: '',
@@ -77,7 +75,7 @@ export function EventEntryForm({ onSuccess }: { onSuccess: (change?: DataChange)
             name="type"
             render={({ field }) => (
               <FormItem className="md:w-72">
-                <FormLabel className={LABEL_CLASS}>{t('HealthEvents.type')}</FormLabel>
+                <FormLabel>{t('HealthEvents.type')}</FormLabel>
                 <Select onValueChange={field.onChange} value={field.value || ''}>
                   <FormControl>
                     <SelectTrigger className={`bg-background border-input ${SELECT_PLACEHOLDER}`}>
@@ -101,7 +99,7 @@ export function EventEntryForm({ onSuccess }: { onSuccess: (change?: DataChange)
               name="date"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className={LABEL_CLASS}>{t('HealthEvents.date')}</FormLabel>
+                  <FormLabel>{t('HealthEvents.date')}</FormLabel>
                   <FormControl>
                     <Input type="date" className="bg-background border-input text-foreground" {...field} />
                   </FormControl>
@@ -114,7 +112,7 @@ export function EventEntryForm({ onSuccess }: { onSuccess: (change?: DataChange)
               name="time"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className={LABEL_CLASS}>{t('HealthEvents.time')}</FormLabel>
+                  <FormLabel>{t('HealthEvents.time')}</FormLabel>
                   <FormControl>
                     <Input type="time" className="bg-background border-input text-foreground" {...field} value={field.value || ''} />
                   </FormControl>
@@ -130,7 +128,7 @@ export function EventEntryForm({ onSuccess }: { onSuccess: (change?: DataChange)
           name="notes"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className="text-sm font-medium text-foreground">{t('HealthEvents.notes')}</FormLabel>
+              <FormLabel>{t('HealthEvents.notes')}</FormLabel>
               <FormControl>
                 <Textarea
                   placeholder={t('HealthEvents.notesPlaceholder')}

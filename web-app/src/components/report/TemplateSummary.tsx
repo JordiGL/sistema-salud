@@ -92,7 +92,7 @@ export function TemplateSummary({ metrics, period, charts, custom, statuses, thr
           {groups.map(group => (
             <tbody key={group.label} className="break-inside-avoid">
               <tr className="border-b border-border">
-                <th scope="rowgroup" colSpan={5} className="pt-3 pb-1 text-left text-xs font-bold uppercase tracking-wider">{group.label}</th>
+                <th scope="rowgroup" colSpan={5} className="pt-3 pb-1 text-left text-sm font-bold">{group.label}</th>
               </tr>
               {group.rows.map(row => {
                 const { measure, last, previous } = row;

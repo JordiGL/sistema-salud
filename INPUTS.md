@@ -14,6 +14,17 @@ El ancho lo marca **lo que se va a escribir**, no el hueco que queda. Un número
 | Fecha y hora | la mitad de una columna del formulario, no más |
 | Nombre, correo, búsqueda, nota | el ancho de su columna |
 
+## Etiquetas y textos
+
+Nada en mayúsculas (`uppercase`), salvo las siglas: cuestan más de leer y estropean las unidades («mg/dL», «SpO₂»).
+
+| Qué | Cómo |
+|---|---|
+| Etiqueta de un campo | `FormLabel` o `Label`, sin clases: 14 px y del color del texto |
+| Título de un apartado, si no es una etiqueta | `LABEL_TEXT` ([label.tsx](web-app/src/components/ui/label.tsx)) |
+| Rótulo pequeño junto a un dato (mínimo y máximo, gráficas) | `text-xs font-medium text-muted-foreground` |
+| Texto de dentro de un campo vacío | El gris de serie, nunca más tenue: no se leería. Si es un valor de ejemplo que parece un dato («120/80»), además en cursiva: `INPUT_PLACEHOLDER` |
+
 ## Además
 
 - En un formulario de filas («Ejemplos», «Nombre»…), el nombre va a la izquierda y el campo a la derecha; en estrecho, encima. Como en [CustomMeasuresSettings.tsx](web-app/src/components/settings/CustomMeasuresSettings.tsx).

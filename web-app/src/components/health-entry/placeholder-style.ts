@@ -1,3 +1,3 @@
-// Texto de ejemplo o sin elegir: tenue y en cursiva para que no se confunda con un dato.
-export const INPUT_PLACEHOLDER = 'placeholder:italic placeholder:text-muted-foreground/50';
+// Texto de ejemplo o sin elegir: en cursiva para que no se confunda con un dato, y con el gris de serie, que se lee.
+export const INPUT_PLACEHOLDER = 'placeholder:italic';
 export const SELECT_PLACEHOLDER = 'data-[placeholder]:italic data-[placeholder]:text-muted-foreground';

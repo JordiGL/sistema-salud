@@ -144,7 +144,7 @@ export function SidebarContent({ activeTab, setActiveTab, onLogout, onClose, cha
 
                 {/* Main Nav */}
                 <div className="space-y-2">
-                    <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-widest pl-1 mb-4">
+                    <h4 className="text-xs font-medium text-muted-foreground pl-1 mb-4">
                         {t('Sidebar.menu')}
                     </h4>
 

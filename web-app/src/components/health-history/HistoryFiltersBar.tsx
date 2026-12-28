@@ -88,7 +88,7 @@ export function HistoryFiltersBar({
             return (
               inGroup.length > 0 && (
                 <SelectGroup key={group}>
-                  <SelectLabel className="pl-2 pt-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{tGroup(group)}</SelectLabel>
+                  <SelectLabel className="pl-2 pt-2 text-xs font-medium text-muted-foreground">{tGroup(group)}</SelectLabel>
                   {inGroup.map((k) => (
                     <SelectItem key={k} value={k}>{kindLabel(k)}</SelectItem>
                   ))}
@@ -98,7 +98,7 @@ export function HistoryFiltersBar({
           })}
           <SelectSeparator />
           <SelectGroup>
-            <SelectLabel className="pl-2 pt-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{kindLabel('events')}</SelectLabel>
+            <SelectLabel className="pl-2 pt-2 text-xs font-medium text-muted-foreground">{kindLabel('events')}</SelectLabel>
             <SelectItem value="events">{t('allEventTypes')}</SelectItem>
             {options.choices('event', 'all').filter((o) => !RETIRED_EVENT_TYPES.includes(o.key)).map((o) => (
               <SelectItem key={o.key} value={`events:${o.key}`}>{o.label}</SelectItem>
