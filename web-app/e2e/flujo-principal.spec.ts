@@ -1014,13 +1014,13 @@ test('base en casa: añadirla muestra el token una vez, se le añaden aparatos, 
   await expect(pause).toBeChecked();
   await pause.click();
   await expect(pause).not.toBeChecked();
-  // En el ordenador se puede elegir el móvil, pero ahí no hay app que abrir.
+  // Al volver a enlazarla ya se sabe qué es: ni se pregunta ni salen los pasos de otra.
   await page.getByRole('button', { name: 'Volver a enlazar Salón' }).click();
   const enlazar = page.getByRole('dialog', { name: 'Volver a enlazar Salón' });
-  await enlazar.getByRole('button', { name: 'Móvil' }).click();
+  await expect(enlazar.getByRole('button', { name: 'Placa' })).toHaveCount(0);
   await enlazar.getByRole('button', { name: 'Crear código' }).click();
-  await expect(enlazar.getByRole('link', { name: 'Descargar la app' })).toHaveAttribute('href', '/movil/vitalai.apk');
-  await expect(enlazar.getByRole('button', { name: 'Abrir la app' })).toHaveCount(0);
+  await expect(enlazar.getByRole('region', { name: 'Raspberry' })).toBeVisible();
+  await expect(enlazar.getByRole('region', { name: 'ESP32' })).toHaveCount(0);
   await enlazar.getByRole('button', { name: 'Cerrar' }).last().click();
   await expect(enlazar).toHaveCount(0);
 
@@ -1037,9 +1037,35 @@ test('una base ESP32 dice qué es, sin asegurar que está al día', async ({ pag
   await page.getByRole('button', { name: 'Crear código' }).click();
   const base = page.getByRole('list', { name: 'Mis bases' }).getByRole('listitem').filter({ hasText: 'ESP32 de prueba' });
   await expect(base.getByText('ESP32 · Versión 0.1.0', { exact: true })).toBeVisible({ timeout: 15_000 });
+  await page.getByRole('button', { name: 'Volver a enlazar ESP32 de prueba' }).click();
+  const enlazar = page.getByRole('dialog');
+  await enlazar.getByRole('button', { name: 'Crear código' }).click();
+  await expect(enlazar.getByTestId('pairing-esp32')).toHaveText('enlazar R8NT-5YWE');
+  await expect(enlazar.getByRole('region', { name: 'Raspberry' })).toHaveCount(0);
+  await expect(enlazar).toHaveCount(0, { timeout: 15_000 });
   await page.getByRole('button', { name: 'Revocar' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Revocar' }).click();
   await expect(base).toHaveCount(0);
+});
+
+test('volver a enlazar una base que aún no ha dicho qué es sí pregunta el tipo', async ({ page }) => {
+  await login(page);
+  await page.goto('/es?seccion=ajustes&pestana=base');
+  await page.getByRole('button', { name: 'Nueva base' }).click();
+  await page.getByLabel('Nombre de la base').fill('Sin conectar');
+  await page.getByRole('button', { name: 'Crear código' }).click();
+  await page.getByRole('button', { name: 'Volver a enlazar Sin conectar' }).click({ timeout: 15_000 });
+  const enlazar = page.getByRole('dialog', { name: 'Volver a enlazar Sin conectar' });
+  // En el ordenador se puede elegir el móvil, pero ahí no hay app que abrir.
+  await enlazar.getByRole('button', { name: 'Móvil' }).click();
+  await enlazar.getByRole('button', { name: 'Crear código' }).click();
+  await expect(enlazar.getByRole('link', { name: 'Descargar la app' })).toHaveAttribute('href', '/movil/vitalai.apk');
+  await expect(enlazar.getByRole('button', { name: 'Abrir la app' })).toHaveCount(0);
+  await enlazar.getByRole('button', { name: 'Cerrar' }).last().click();
+  await expect(enlazar).toHaveCount(0);
+  await page.getByRole('button', { name: 'Revocar' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Revocar' }).click();
+  await expect(page.getByText('Todavía no hay ninguna base.')).toBeVisible();
 });
 
 test('las mediciones antiguas de la base se cargan al pedirlas', async ({ page }) => {
@@ -1433,6 +1459,7 @@ test.describe('en un Android', () => {
     const enlazar = page.getByRole('dialog', { name: 'Volver a enlazar Móvil de casa' });
     await expect(enlazar).toContainText('Se conservan el nombre, los dispositivos y el historial.');
     await expect(enlazar.getByTestId('pairing-code')).toHaveCount(0);
+    await expect(enlazar.getByRole('button', { name: 'Móvil', exact: true })).toHaveCount(0);
     await enlazar.getByRole('button', { name: 'Crear código' }).click();
     await expect(enlazar.getByTestId('pairing-code')).toHaveText('R8NT-5YWE');
     await expect(enlazar.getByRole('button', { name: 'Abrir la app' })).toBeVisible();

@@ -2,8 +2,14 @@ import { useTranslations } from 'next-intl';
 import { BASE_ICONS } from './SoftwareStatus';
 import { CopyBox, CopyButton } from './CopyBox';
 
-/** Cómo se enlaza cada placa: el código vale para las dos. */
-export function BoardSteps({ code, command, copied, onCopy }: { code: string; command: string; copied: string | null; onCopy: (text: string) => void }) {
+/** Cómo se enlaza cada placa (o solo `only`, si ya se sabe cuál es): el código vale para las dos. */
+export function BoardSteps({ code, command, only, copied, onCopy }: {
+  code: string;
+  command: string;
+  only?: 'raspberry' | 'esp32';
+  copied: string | null;
+  onCopy: (text: string) => void;
+}) {
   const t = useTranslations('Devices');
   const ts = useTranslations('Devices.software.pairing');
 
@@ -29,8 +35,8 @@ export function BoardSteps({ code, command, copied, onCopy }: { code: string; co
 
   return (
     <>
-      {block('raspberry', ts('raspberryHint'), order(command, ts('copyRaspberry'), 'pairing-command'))}
-      {block(
+      {only !== 'esp32' && block('raspberry', ts('raspberryHint'), order(command, ts('copyRaspberry'), 'pairing-command'))}
+      {only !== 'raspberry' && block(
         'esp32',
         ts('esp32Hint'),
         <ol className="list-inside list-decimal space-y-2 text-sm">

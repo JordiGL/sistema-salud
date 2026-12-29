@@ -136,6 +136,9 @@ export function DeviceSettings() {
 
   // Con el código a la vista se espera a la base: en cuanto se empareja, sale en la lista y se cierra.
   const pairing = dialog?.type === 'pairing' ? dialog : null;
+  const pairingKind = pairing?.device ? baseKind(pairing.device) : 'unknown';
+  /** Al volver a enlazar una base que ya ha dicho qué es, no hace falta preguntarlo. */
+  const asksType = pairingKind === 'unknown';
   const issued = pairing?.issued && Date.parse(pairing.issued.expiresAt) > now ? pairing.issued : null;
   useEffect(() => {
     if (!issued) return;
@@ -195,7 +198,8 @@ export function DeviceSettings() {
 
   const openPairing = (device?: Device) => {
     const android = isAndroid();
-    const phone = device ? device.software?.platform === 'android' : android;
+    const kind = device ? baseKind(device) : 'unknown';
+    const phone = kind === 'unknown' ? android : kind === 'phone';
     open({ type: 'pairing', device, target: phone ? 'phone' : 'board', android });
   };
 
@@ -619,55 +623,67 @@ export function DeviceSettings() {
         onConfirm={() => askCode(pairing?.device)}
         onCancel={() => setDialog(null)}
       >
-        {pairing && (
+        {pairing && (asksType || pairing.issued) && (
           <>
             {/* Todo en un bloque, como las filas de Opciones: lo elegido y, después, el código. */}
-            <SettingsRows>
-              {!pairing.device && (issued ? (
-                <div className={ROW}>
-                  <span className={ROW_LABEL}>{ts('pairing.name')}</span>
-                  <span className="min-w-0 truncate text-sm text-muted-foreground">{issued.name}</span>
-                </div>
-              ) : (
-                <label className={ROW}>
-                  <span className={ROW_LABEL}>{ts('pairing.name')}</span>
-                  <Input
-                    {...nameProps}
-                    autoFocus={!touch}
-                    // Sin borde ni azul de foco, para que sea parte de la fila: basta con el fondo y el cursor.
-                    className="-mr-2 min-w-0 flex-1 rounded-lg border-0 bg-muted focus-visible:ring-0 focus-visible:ring-offset-0 dark:bg-background"
-                  />
-                </label>
-              ))}
-              <div className={ROW}>
-                <span className={ROW_LABEL}>{ts('pairing.target')}</span>
-                {issued ? (
-                  <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                    {pairing.target === 'phone' ? <Smartphone size={16} aria-hidden /> : <CircuitBoard size={16} aria-hidden />}
-                    {ts(`pairing.${pairing.target}`)}
-                  </span>
+            {(asksType || issued) && (
+              <SettingsRows>
+                {!pairing.device && (issued ? (
+                  <div className={ROW}>
+                    <span className={ROW_LABEL}>{ts('pairing.name')}</span>
+                    <span className="min-w-0 truncate text-sm text-muted-foreground">{issued.name}</span>
+                  </div>
                 ) : (
-                  <Segmented<Target>
-                    className="-mr-2 min-w-0 flex-1"
-                    optionClassName="text-sm"
-                    label={ts('pairing.target')}
-                    value={pairing.target}
-                    onChange={(target) => setDialog({ ...pairing, target })}
-                    options={[
-                      { value: 'board', label: <><CircuitBoard size={16} aria-hidden /> {ts('pairing.board')}</> },
-                      { value: 'phone', label: <><Smartphone size={16} aria-hidden /> {ts('pairing.phone')}</> },
-                    ]}
-                  />
+                  <label className={ROW}>
+                    <span className={ROW_LABEL}>{ts('pairing.name')}</span>
+                    <Input
+                      {...nameProps}
+                      autoFocus={!touch}
+                      // Sin borde ni azul de foco, para que sea parte de la fila: basta con el fondo y el cursor.
+                      className="-mr-2 min-w-0 flex-1 rounded-lg border-0 bg-muted focus-visible:ring-0 focus-visible:ring-offset-0 dark:bg-background"
+                    />
+                  </label>
+                ))}
+                {asksType && (
+                  <div className={ROW}>
+                    <span className={ROW_LABEL}>{ts('pairing.target')}</span>
+                    {issued ? (
+                      <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                        {pairing.target === 'phone' ? <Smartphone size={16} aria-hidden /> : <CircuitBoard size={16} aria-hidden />}
+                        {ts(`pairing.${pairing.target}`)}
+                      </span>
+                    ) : (
+                      <Segmented<Target>
+                        className="-mr-2 min-w-0 flex-1"
+                        optionClassName="text-sm"
+                        label={ts('pairing.target')}
+                        value={pairing.target}
+                        onChange={(target) => setDialog({ ...pairing, target })}
+                        options={[
+                          { value: 'board', label: <><CircuitBoard size={16} aria-hidden /> {ts('pairing.board')}</> },
+                          { value: 'phone', label: <><Smartphone size={16} aria-hidden /> {ts('pairing.phone')}</> },
+                        ]}
+                      />
+                    )}
+                  </div>
                 )}
-              </div>
-              {issued && (
-                <CodeRow code={issued.code} testId="pairing-code" note={ts('pairing.validUntil', { time: time(issued.expiresAt) })}>
-                  {/* El botón que tenía el foco («Crear código») acaba de desaparecer. */}
-                  <CopyButton autoFocus label={ts('pairing.copyCode')} done={copied === issued.code ? t('copied') : null} onClick={() => void copyText(issued.code)} />
-                </CodeRow>
-              )}
-            </SettingsRows>
-            {issued && pairing.target === 'board' && <BoardSteps code={issued.code} command={issued.command} copied={copied} onCopy={(text) => void copyText(text)} />}
+                {issued && (
+                  <CodeRow code={issued.code} testId="pairing-code" note={ts('pairing.validUntil', { time: time(issued.expiresAt) })}>
+                    {/* El botón que tenía el foco («Crear código») acaba de desaparecer. */}
+                    <CopyButton autoFocus label={ts('pairing.copyCode')} done={copied === issued.code ? t('copied') : null} onClick={() => void copyText(issued.code)} />
+                  </CodeRow>
+                )}
+              </SettingsRows>
+            )}
+            {issued && pairing.target === 'board' && (
+              <BoardSteps
+                code={issued.code}
+                command={issued.command}
+                only={pairingKind === 'raspberry' || pairingKind === 'esp32' ? pairingKind : undefined}
+                copied={copied}
+                onCopy={(text) => void copyText(text)}
+              />
+            )}
             {!pairing.device && !issued && nameProblem}
             {pairing.issued && !issued && (
               <p role="alert" className="text-sm font-medium text-metric-alert">{ts('pairing.expired')}</p>
