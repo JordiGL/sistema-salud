@@ -140,6 +140,7 @@ export function DeviceSettings() {
   /** Al volver a enlazar una base que ya ha dicho qué es, no hace falta preguntarlo. */
   const asksType = pairingKind === 'unknown';
   const issued = pairing?.issued && Date.parse(pairing.issued.expiresAt) > now ? pairing.issued : null;
+  const creating = !asksType && busy && !issued;
   useEffect(() => {
     if (!issued) return;
     const timer = setInterval(() => {
@@ -201,6 +202,8 @@ export function DeviceSettings() {
     const kind = device ? baseKind(device) : 'unknown';
     const phone = kind === 'unknown' ? android : kind === 'phone';
     open({ type: 'pairing', device, target: phone ? 'phone' : 'board', android });
+    // Sin nada que elegir, el código sale ya: la base sigue con su enlace hasta que alguien lo use.
+    if (kind !== 'unknown') void askCode(device);
   };
 
   /** Pide el código, para una base nueva o para una que ya existe, y lo enseña en la misma ventana. */
@@ -212,7 +215,7 @@ export function DeviceSettings() {
       ]);
       const command = `curl -fsSL ${window.location.origin}/base/instalar.sh | sh -s -- ${code} ${apiUrl}`;
       const next: Issued = { code, expiresAt, command, name: device?.name ?? name.trim(), known: data.devices.map((d) => d.id), before: device && latest(device) };
-      setDialog((current) => (current?.type === 'pairing' ? { ...current, issued: next } : current));
+      setDialog((current) => (current?.type === 'pairing' && current.device?.id === device?.id ? { ...current, issued: next } : current));
     });
 
   const rename = (id: string) =>
@@ -614,8 +617,8 @@ export function DeviceSettings() {
         icon={pairing?.device ? <Link2 size={22} /> : <Router size={22} />}
         title={pairing?.device ? ts('relink.open', { name: pairing.device.name }) : t('addTitle')}
         description={pairing?.device && ts('relink.warning')}
-        confirmLabel={issued ? undefined : ts('pairing.create')}
-        cancelLabel={issued ? t('close') : t('cancel')}
+        confirmLabel={issued || creating ? undefined : ts('pairing.create')}
+        cancelLabel={issued || creating ? t('close') : t('cancel')}
         confirmDisabled={busy || !!issued || (!pairing?.device && (!name.trim() || nameInUse))}
         asForm={!pairing?.device}
         // Con el dedo, el teclado taparía el selector nada más abrir: sale al tocar el nombre.
@@ -623,7 +626,7 @@ export function DeviceSettings() {
         onConfirm={() => askCode(pairing?.device)}
         onCancel={() => setDialog(null)}
       >
-        {pairing && (asksType || pairing.issued) && (
+        {pairing && (asksType || creating || pairing.issued) && (
           <>
             {/* Todo en un bloque, como las filas de Opciones: lo elegido y, después, el código. */}
             {(asksType || issued) && (
@@ -685,7 +688,12 @@ export function DeviceSettings() {
               />
             )}
             {!pairing.device && !issued && nameProblem}
-            {pairing.issued && !issued && (
+            {creating && (
+              <p role="status" className="flex items-center gap-2 text-sm">
+                <Loader2 size={16} className="animate-spin text-muted-foreground" aria-hidden /> {ts('pairing.creating')}
+              </p>
+            )}
+            {pairing.issued && !issued && !creating && (
               <p role="alert" className="text-sm font-medium text-metric-alert">{ts('pairing.expired')}</p>
             )}
             {issued && (

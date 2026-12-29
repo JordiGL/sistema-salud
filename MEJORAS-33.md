@@ -94,9 +94,9 @@ Con su cargador, donde iría la base. La banda, cuando apetezca llevarla: al men
 
 ## 7. Si se queda
 
-- ✅ **Hecho:** «Nueva base» lleva un bloque por placa, **Raspberry** y **ESP32**, con el mismo código. «Volver a enlazar» ya sabe qué es la base: no pregunta el tipo y enseña solo sus pasos. «Placa» tiene un icono propio, distinto del de cada una. Cada base dice qué es, con el suyo: la placa lo manda en `software.platform: "esp32"`, y **la API se publica antes**, porque rechaza lo que no conoce.
+- ✅ **Hecho:** «Nueva base» lleva un bloque por placa, **Raspberry** y **ESP32**, con el mismo código. «Volver a enlazar» ya sabe qué es la base: enseña directamente el código y solo sus pasos. «Placa» tiene un icono propio, distinto del de cada una. Cada base dice qué es, con el suyo: la placa lo manda en `software.platform: "esp32"`, y **la API se publica antes**, porque rechaza lo que no conoce.
 - Un trabajo en la CI que la compile y la compare con la Raspberry.
-- ✅ **Hecho:** la primera versión, 0.1.0, está publicada en GitHub (*release* `esp32`). Falta probar una actualización de verdad con la siguiente. La web no dice «Al día» de una ESP32: la placa no cuenta si ha podido mirar si hay otra.
+- ✅ **Hecho:** las versiones se publican en GitHub (*release* `esp32`). Con la 0.1.1, igual que la 0.1.0, se prueba el botón «Actualizar». La web no dice «Al día» de una ESP32: la placa no cuenta si ha podido mirar si hay otra.
 - PRIVACIDAD.md, y una caja de plástico.
 
 **El coste de fondo:** es un tercer programa de base que mantener, además del de Python y el de Android. Con una sola base en casa no compensa; con varias, puede que sí.

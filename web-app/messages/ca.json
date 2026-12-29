@@ -1066,6 +1066,7 @@
         "copyRaspberry": "Copia l’ordre de la Raspberry",
         "copyEsp32": "Copia l’ordre de l’ESP32",
         "validUntil": "El codi val una sola vegada, fins a les {time}.",
+        "creating": "Creant el codi…",
         "waiting": "Esperant que la base s’aparelli…",
         "expired": "El codi ha caducat: crea’n un altre.",
         "done": "La base «{name}» ja està aparellada",

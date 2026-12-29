@@ -1014,12 +1014,12 @@ test('base en casa: añadirla muestra el token una vez, se le añaden aparatos, 
   await expect(pause).toBeChecked();
   await pause.click();
   await expect(pause).not.toBeChecked();
-  // Al volver a enlazarla ya se sabe qué es: ni se pregunta ni salen los pasos de otra.
+  // Al volver a enlazarla ya se sabe qué es: el código sale sin preguntar nada y solo con sus pasos.
   await page.getByRole('button', { name: 'Volver a enlazar Salón' }).click();
   const enlazar = page.getByRole('dialog', { name: 'Volver a enlazar Salón' });
-  await expect(enlazar.getByRole('button', { name: 'Placa' })).toHaveCount(0);
-  await enlazar.getByRole('button', { name: 'Crear código' }).click();
   await expect(enlazar.getByRole('region', { name: 'Raspberry' })).toBeVisible();
+  await expect(enlazar.getByRole('button', { name: 'Placa' })).toHaveCount(0);
+  await expect(enlazar.getByRole('button', { name: 'Crear código' })).toHaveCount(0);
   await expect(enlazar.getByRole('region', { name: 'ESP32' })).toHaveCount(0);
   await enlazar.getByRole('button', { name: 'Cerrar' }).last().click();
   await expect(enlazar).toHaveCount(0);
@@ -1037,8 +1037,12 @@ test('una base ESP32 dice qué es, sin asegurar que está al día', async ({ pag
   await page.getByRole('button', { name: 'Crear código' }).click();
   const base = page.getByRole('list', { name: 'Mis bases' }).getByRole('listitem').filter({ hasText: 'ESP32 de prueba' });
   await expect(base.getByText('ESP32 · Versión 0.1.0', { exact: true })).toBeVisible({ timeout: 15_000 });
+  await page.route('**/devices/*/pairings', (route) => route.fulfill({ status: 500, json: {} }));
   await page.getByRole('button', { name: 'Volver a enlazar ESP32 de prueba' }).click();
   const enlazar = page.getByRole('dialog');
+  // Si falla, se puede volver a pedir desde la misma ventana.
+  await expect(enlazar.getByTestId('pairing-code')).toHaveCount(0);
+  await page.unroute('**/devices/*/pairings');
   await enlazar.getByRole('button', { name: 'Crear código' }).click();
   await expect(enlazar.getByTestId('pairing-esp32')).toHaveText('enlazar R8NT-5YWE');
   await expect(enlazar.getByRole('region', { name: 'Raspberry' })).toHaveCount(0);
@@ -1458,10 +1462,8 @@ test.describe('en un Android', () => {
     await page.getByRole('button', { name: 'Volver a enlazar Móvil de casa' }).click();
     const enlazar = page.getByRole('dialog', { name: 'Volver a enlazar Móvil de casa' });
     await expect(enlazar).toContainText('Se conservan el nombre, los dispositivos y el historial.');
-    await expect(enlazar.getByTestId('pairing-code')).toHaveCount(0);
-    await expect(enlazar.getByRole('button', { name: 'Móvil', exact: true })).toHaveCount(0);
-    await enlazar.getByRole('button', { name: 'Crear código' }).click();
     await expect(enlazar.getByTestId('pairing-code')).toHaveText('R8NT-5YWE');
+    await expect(enlazar.getByRole('button', { name: 'Móvil', exact: true })).toHaveCount(0);
     await expect(enlazar.getByRole('button', { name: 'Abrir la app' })).toBeVisible();
     // Al canjearlo, la ventana se cierra sola.
     await expect(enlazar).toHaveCount(0, { timeout: 15_000 });
