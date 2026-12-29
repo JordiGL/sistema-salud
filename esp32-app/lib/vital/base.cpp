@@ -131,6 +131,7 @@ void Base::autoUpdate(const std::string& available, int hour, double now) {
 
 std::string Base::heartbeat(const Software& software, const std::optional<std::vector<Seen>>& nearby) const {
   JsonDocument doc;
+  doc["software"]["platform"] = "esp32";
   if (!software.version.empty()) doc["software"]["version"] = software.version;
   if (!software.available.empty()) doc["software"]["available"] = software.available;
   JsonDocument last;

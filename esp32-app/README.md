@@ -24,7 +24,7 @@ Hace falta un cable USB-C **de datos**, conectado al puerto marcado «COM» o «
    Si no encuentra la placa, mantén pulsado **BOOT**, pulsa **RST** y suelta los dos.
 
 3. **Poner la wifi:** escribe `wifi`. Pide el nombre y la contraseña, que no se ve al escribirla. Solo 2,4 GHz. Si te equivocas, borra con ⌫ o pulsa **RST** y empieza otra vez: Ctrl + C solo cierra la consola.
-4. **Enlazarla:** en la web, Ajustes → Bases → **«Nueva base»**. De la orden que sale, copia solo el código y escribe `enlazar K7MQ-3XPD`.
+4. **Enlazarla:** en la web, Ajustes → Bases → **«Nueva base»**. Copia la orden del bloque **ESP32** y pégala: `enlazar K7MQ-3XPD`.
 5. **Añadir los dispositivos** en la web, como con la Raspberry.
 
 Después ya no hace falta el cable: basta un cargador de móvil.

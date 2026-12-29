@@ -56,9 +56,9 @@ Lo último es lo que más dudas da, y solo se aclara con la placa delante.
 
 ### El primer día
 
-- [ ] Las dos placas son ESP32-S3 con 16 MB y 8 MB de PSRAM, y ven la wifi de casa desde donde iría la base. Si no, se devuelven. *La primera, comprobada junto al ordenador; falta la segunda y el sitio definitivo.*
+- [ ] Las dos placas son ESP32-S3 con 16 MB y 8 MB de PSRAM, y ven la wifi de casa desde donde iría la base. Si no, se devuelven. *Las dos comprobadas junto al ordenador; falta verla desde el sitio definitivo.*
 - [x] Se graba el programa, se pone la wifi y se enlaza.
-- [x] El pulso de la banda sale en «Pruebas». En 5 minutos, 320 lecturas de 320. *Falta confirmar la hora.*
+- [x] El pulso de la banda sale en «Pruebas» con su hora correcta. En 5 minutos, 320 lecturas de 320.
 - [ ] Con un servidor de certificado falso, no envía nada.
 
 ### Que no pierda nada
@@ -94,9 +94,9 @@ Con su cargador, donde iría la base. La banda, cuando apetezca llevarla: al men
 
 ## 7. Si se queda
 
-- En la web, que «Nueva base» ofrezca la placa ESP32 y explique cómo prepararla.
+- ✅ **Hecho:** «Nueva base» y «Volver a enlazar» llevan un bloque por placa, **Raspberry** y **ESP32**, con el mismo código. «Placa» tiene un icono propio, distinto del de cada una. Cada base dice qué es, con el suyo: la placa lo manda en `software.platform: "esp32"`, y **la API se publica antes**, porque rechaza lo que no conoce.
 - Un trabajo en la CI que la compile y la compare con la Raspberry.
-- Publicar la primera versión, para que se pueda actualizar desde la web.
+- Publicar la primera versión, para que se pueda actualizar desde la web. La web no dice «Al día» de una ESP32: la placa no cuenta si ha podido mirar si hay otra.
 - PRIVACIDAD.md, y una caja de plástico.
 
 **El coste de fondo:** es un tercer programa de base que mantener, además del de Python y el de Android. Con una sola base en casa no compensa; con varias, puede que sí.

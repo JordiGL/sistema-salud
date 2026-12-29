@@ -282,6 +282,7 @@ createServer(async (req, res) => {
     setTimeout(() => {
       const device = newDevice(name);
       if (name.startsWith('Móvil')) Object.assign(device, { software: { platform: 'android', version: '0.3', available: null, last: null } });
+      if (name.startsWith('ESP32')) Object.assign(device, { software: { platform: 'esp32', version: '0.1.0', available: null, last: null } });
       devices.push(device);
     }, 4000);
     return json(res, 200, { code: 'K7MQ-3XPD', expiresAt: new Date(Date.now() + 15 * 60_000).toISOString() });

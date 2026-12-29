@@ -132,10 +132,10 @@ export class LastOrderDto {
 
 /** El programa de la base: qué versión lleva y si hay otra. */
 export class SoftwareDto {
-  /** Solo la app del móvil (MEJORAS-31). */
+  /** La app del móvil (MEJORAS-31) o una placa ESP32 (MEJORAS-33). */
   @IsOptional()
-  @IsIn(['android'])
-  platform?: 'android';
+  @IsIn(['android', 'esp32'])
+  platform?: 'android' | 'esp32';
 
   @IsOptional()
   @IsString()

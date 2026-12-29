@@ -447,13 +447,15 @@ describe('bases en casa', () => {
       last: { ok: true },
     });
 
-    // El móvil dice que lo es, y solo se admite esa plataforma.
-    await api()
-      .post('/devices/heartbeat')
-      .set(auth)
-      .send({ software: { platform: 'android', version: '0.2' } })
-      .expect(200);
-    expect((await listed()).software).toMatchObject({ platform: 'android' });
+    // El móvil y la ESP32 dicen qué son, y no se admite otra plataforma.
+    for (const platform of ['android', 'esp32']) {
+      await api()
+        .post('/devices/heartbeat')
+        .set(auth)
+        .send({ software: { platform, version: '0.2' } })
+        .expect(200);
+      expect((await listed()).software).toMatchObject({ platform });
+    }
     await api()
       .post('/devices/heartbeat')
       .set(auth)

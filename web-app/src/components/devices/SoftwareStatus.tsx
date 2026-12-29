@@ -1,7 +1,17 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { Cpu, Microchip, Router, Smartphone } from 'lucide-react';
 import type { Device } from '@/lib/api';
+
+/** Qué es cada base. «unknown»: aún no lo ha dicho. */
+export const BASE_ICONS = { raspberry: Cpu, esp32: Microchip, phone: Smartphone, unknown: Router } as const;
+
+export function baseKind({ software }: Device): keyof typeof BASE_ICONS {
+  if (!software) return 'unknown';
+  if (software.platform === 'android') return 'phone';
+  return software.platform ?? 'raspberry';
+}
 
 /**
  * Lo que se sabe del programa de una base, en una frase: la orden pedida que aún no ha atendido,
@@ -20,6 +30,8 @@ export function useSoftwareText() {
     const version = t('version', { version: software.version });
     // En un móvil la versión nueva la avisa la propia app.
     if (software.platform === 'android') return { text: version, problem: false };
+    // Una ESP32 no dice si ha podido mirar si hay otra: «Al día» sería suponerlo.
+    if (software.platform === 'esp32' && !software.available) return { text: version, problem: false };
     return { text: software.available ? `${version} · ${t('newer', { version: software.available })}` : `${version} · ${t('upToDate')}`, problem: false };
   };
 }

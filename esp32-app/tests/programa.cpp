@@ -226,6 +226,7 @@ static void ownTests() {
     deserializeJson(body, base.heartbeat({"0.1.0", ""}, std::vector<Seen>{{Kind::Scale, "CC", "Báscula"}}));
     check(body["software"]["last"]["ok"] == false && body["software"]["last"]["message"] == "No \"arranca\"",
           "el aviso cuenta cómo salió la última orden");
+    check(body["software"]["platform"] == "esp32", "dice qué placa es");
     check(body["software"]["available"].isNull() && body["software"]["wifiPassword"] == true, "y la versión");
     check(body["nearby"].size() == 2 && body["batteries"][0]["level"] == 80, "lo cercano, lo conectado y la batería");
   }

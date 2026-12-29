@@ -83,13 +83,13 @@ Carpeta nueva `movil-app/`. Kotlin, Android 12 o superior: desde esa versión, e
 ## 5. Cambios en la API y en la web
 
 **API** (sin migración):
-- El aviso admite `software.platform: "android"`. Se guarda en `device_software`, donde ya va la versión. Sin él, es una Raspberry.
+- El aviso admite `software.platform: "android"`. Se guarda en `device_software`, donde ya va la versión. Sin él, es una Raspberry (y `"esp32"`, esa placa: MEJORAS-33).
 - **Repetidas:** si dos bases del mismo perfil leen el mismo dispositivo, las del historial saldrían dobles. La segunda se da por recibida, pero no se guarda, si otra base ya guardó una de ese dispositivo en ese intervalo. Las que llevan `alert` se guardan siempre.
 - Se publica **antes** que la app: la API rechaza los campos que no conoce.
 
 **Web**, en Bases:
 - «Nueva base» enseña el código en grande y, antes de crearlo, el selector Placa | Móvil (placa: Raspberry u otra). Las dos opciones salen en todos los dispositivos. El código y la orden se copian con un botón dentro de su recuadro; abajo solo queda «Cerrar».
-- Cada base lleva su icono: chip (Raspberry) o móvil. La de un móvil enseña su versión, sin wifi, «Actualizar» ni «Reiniciar». Quien solo puede mirar no sabe qué es cada base.
+- Cada base lleva su icono y dice qué es: Raspberry, ESP32 o móvil. La de un móvil enseña su versión, sin wifi, «Actualizar» ni «Reiniciar». Quien solo puede mirar no sabe qué es cada base.
 - Hay que leer antes MODALES.md, BOTONES.md y BLOQUES.md.
 
 ## 6. Móvil y Raspberry a la vez

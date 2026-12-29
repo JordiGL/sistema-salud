@@ -10,7 +10,9 @@ bloques, nunca en filas seguidas separadas solo por líneas: se ve emborronado.
 | Bloque | `rounded-2xl border border-border p-4`, **sin fondo propio** (el de la pantalla) | Una cosa: una medida, un ajuste |
 | Bloque interior | `rounded-lg border border-border bg-muted/30 px-4 py-3` | Cada parte de esa cosa: cada tipo de aviso |
 
-No hay un tercer nivel.
+No hay un tercer nivel. Lo único que puede ir en un recuadro dentro de un bloque interior es **algo que
+se copia** (un código, una orden) con su botón: `CopyBox`
+([CopyBox.tsx](web-app/src/components/devices/CopyBox.tsx)), con la explicación encima.
 
 ## Cabecera del bloque
 

@@ -4,7 +4,7 @@ import { DELETE_BUTTON } from '@/components/ui/row-actions';
 import { useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { Activity, Bluetooth, Check, Copy, Cpu, Download, Link2, Loader2, Pencil, Plus, Power, RefreshCw, Router, Save, Settings as SettingsIcon, Smartphone, Trash2 } from 'lucide-react';
+import { Activity, Bluetooth, CircuitBoard, Download, Link2, Loader2, Pencil, Plus, Power, RefreshCw, Router, Save, Settings as SettingsIcon, Smartphone, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Input } from '@/components/ui/input';
@@ -16,8 +16,10 @@ import { useIsTouch } from '@/hooks/useMediaQuery';
 import { ApiError, deviceApi, type Device, type DeviceCommandKind, type DeviceOptions, type Peripheral } from '@/lib/api';
 import { ago, isOffline } from './last-seen';
 import { AddPeripheralDialog } from './AddPeripheralDialog';
+import { BoardSteps } from './BoardSteps';
+import { CodeRow, CopyButton } from './CopyBox';
 import { PeripheralList } from './PeripheralList';
-import { useLastOrderText, useSoftwareText } from './SoftwareStatus';
+import { BASE_ICONS, baseKind, useLastOrderText, useSoftwareText } from './SoftwareStatus';
 
 /** Minutos: mínimo, máximo (los de la API) y salto de los botones − y +. */
 const STEPS = {
@@ -83,40 +85,6 @@ const isPaired = ({ before, known }: Issued, devices: Device[]) =>
 async function fetchData(): Promise<Data> {
   const [devices, options] = await Promise.all([deviceApi.list(), deviceApi.getOptions()]);
   return { devices, options };
-}
-
-/** Copiar, dentro de la ventana de instalar: con `done`, ya copiado (lo dice y enseña una marca). */
-function CopyButton({ label, done, autoFocus, onClick }: { label: string; done: string | null; autoFocus?: boolean; onClick: () => void }) {
-  return (
-    <>
-      <Button
-        size="icon"
-        className="shrink-0"
-        type="button"
-        autoFocus={autoFocus}
-        aria-label={label}
-        title={label}
-        onClick={onClick}
-      >
-        {done ? <Check size={18} aria-hidden /> : <Copy size={18} aria-hidden />}
-      </Button>
-      <span role="status" className="sr-only">{done}</span>
-    </>
-  );
-}
-
-/** El código en grande, con una nota si hace falta, y su botón de copiar: una fila de `SettingsRows`. */
-function CodeRow({ code, note, testId, children }: { code: string; note?: string; testId: string; children: React.ReactNode }) {
-  return (
-    <div className="flex items-center gap-3 px-4 py-3">
-      <div className="min-w-0 flex-1">
-        {/* La contraseña de la red es más larga que un código: en el móvil, más pequeña para que quepa entera. */}
-        <p className={`font-mono font-semibold tracking-wider ${code.length > 9 ? 'text-xl sm:text-2xl' : 'text-3xl'}`} data-testid={testId}>{code}</p>
-        {note && <p className="mt-1 text-xs text-muted-foreground">{note}</p>}
-      </div>
-      {children}
-    </div>
-  );
 }
 
 /** Bases en casa del perfil abierto: cuáles hay, cómo vigilan y la pausa de avisos. */
@@ -375,28 +343,29 @@ export function DeviceSettings() {
           <p className="text-sm text-muted-foreground">{t('empty')}</p>
         ) : (
           <ul aria-label={t('title')} className="space-y-3">
-            {data.devices.map((device) => (
+            {data.devices.map((device) => {
+              const kind = baseKind(device);
+              const KindIcon = BASE_ICONS[kind];
+              const status = softwareText(device);
+              return (
               <li key={device.id} className="rounded-xl border border-border bg-muted/30">
                 <div className="flex flex-wrap items-start gap-3 p-4">
                   {/* En el móvil, los botones bajan a su fila antes de dejar el texto en una columna estrecha. */}
                   <div className="min-w-0 flex-1 basis-44">
                     <p className="flex items-center gap-1.5 font-medium">
-                      {device.software?.platform === 'android' ? (
-                        <Smartphone size={16} role="img" aria-label={ts('pairing.phone')} className="shrink-0 text-muted-foreground" />
-                      ) : (
-                        // Quien solo mira no sabe qué es cada base: sin icono antes que uno equivocado.
-                        canEdit && <Cpu size={16} role="img" aria-label={ts('pairing.board')} className="shrink-0 text-muted-foreground" />
-                      )}
+                      {/* Quien solo mira no sabe qué es cada base: sin icono antes que uno equivocado. */}
+                      {canEdit && <KindIcon size={16} aria-hidden className="shrink-0 text-muted-foreground" />}
                       <span className="truncate">{device.name}</span>
                     </p>
                     <p className={`text-xs ${isOffline(device.lastSeenAt) ? 'text-metric-alert' : 'text-muted-foreground'}`}>
                       {device.lastSeenAt ? t('lastSeen', { when: ago(device.lastSeenAt, locale) }) : t('never')}
                       {device.lastReadingAt && ` · ${t('lastReading', { when: ago(device.lastReadingAt, locale) })}`}
                     </p>
-                    {(() => {
-                      const status = softwareText(device);
-                      return status && <p className={`text-xs ${status.problem ? 'font-medium text-metric-alert' : 'text-muted-foreground'}`}>{status.text}</p>;
-                    })()}
+                    {canEdit && kind !== 'unknown' && (
+                      <p className={`text-xs ${status?.problem ? 'font-medium text-metric-alert' : 'text-muted-foreground'}`}>
+                        {[ts(`pairing.${kind}`), status?.text].filter(Boolean).join(' · ')}
+                      </p>
+                    )}
                   </div>
                   {canEdit && (
                     <div className="-my-1 ml-auto flex shrink-0 gap-1">
@@ -452,7 +421,8 @@ export function DeviceSettings() {
                   onAdd={() => setAddingTo(device.id)}
                 />
               </li>
-            ))}
+              );
+            })}
           </ul>
         )}
         </SettingsCard>
@@ -673,7 +643,7 @@ export function DeviceSettings() {
                 <span className={ROW_LABEL}>{ts('pairing.target')}</span>
                 {issued ? (
                   <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                    {pairing.target === 'phone' ? <Smartphone size={16} aria-hidden /> : <Cpu size={16} aria-hidden />}
+                    {pairing.target === 'phone' ? <Smartphone size={16} aria-hidden /> : <CircuitBoard size={16} aria-hidden />}
                     {ts(`pairing.${pairing.target}`)}
                   </span>
                 ) : (
@@ -684,7 +654,7 @@ export function DeviceSettings() {
                     value={pairing.target}
                     onChange={(target) => setDialog({ ...pairing, target })}
                     options={[
-                      { value: 'board', label: <><Cpu size={16} aria-hidden /> {ts('pairing.board')}</> },
+                      { value: 'board', label: <><CircuitBoard size={16} aria-hidden /> {ts('pairing.board')}</> },
                       { value: 'phone', label: <><Smartphone size={16} aria-hidden /> {ts('pairing.phone')}</> },
                     ]}
                   />
@@ -696,16 +666,8 @@ export function DeviceSettings() {
                   <CopyButton autoFocus label={ts('pairing.copyCode')} done={copied === issued.code ? t('copied') : null} onClick={() => void copyText(issued.code)} />
                 </CodeRow>
               )}
-              {issued && pairing.target === 'board' && (
-                <div className="space-y-2 px-4 py-3">
-                  <p className="text-sm text-muted-foreground">{ts('pairing.boardHint')}</p>
-                  <div className="flex items-start gap-3">
-                    <code className="min-w-0 flex-1 break-all text-sm" data-testid="pairing-command">{issued.command}</code>
-                    <CopyButton label={ts('pairing.copy')} done={copied === issued.command ? t('copied') : null} onClick={() => void copyText(issued.command)} />
-                  </div>
-                </div>
-              )}
             </SettingsRows>
+            {issued && pairing.target === 'board' && <BoardSteps code={issued.code} command={issued.command} copied={copied} onCopy={(text) => void copyText(text)} />}
             {!pairing.device && !issued && nameProblem}
             {pairing.issued && !issued && (
               <p role="alert" className="text-sm font-medium text-metric-alert">{ts('pairing.expired')}</p>

@@ -113,9 +113,10 @@ export interface LastOrder {
   version?: string;
   message?: string;
 }
+/** Lo que dice ser la base; si no dice nada, es una Raspberry. */
+export type Platform = 'android' | 'esp32';
 export interface Software {
-  /** 'android' si la base es un móvil; sin él, es una Raspberry. */
-  platform?: 'android';
+  platform?: Platform;
   version: string | null;
   available: string | null;
   last: LastOrder | null;
@@ -538,7 +539,7 @@ export class DevicesService {
       batteries?: { address: string; name: string; level: number }[];
       nearby?: (Omit<Seen, 'type'> & Partial<Pick<Seen, 'type'>>)[];
       software?: {
-        platform?: 'android';
+        platform?: Platform;
         version?: string;
         available?: string;
         last?: LastOrder;
@@ -613,7 +614,7 @@ export class DevicesService {
   private async saveSoftware(
     device: Device,
     reported: {
-      platform?: 'android';
+      platform?: Platform;
       version?: string;
       available?: string;
       last?: LastOrder;

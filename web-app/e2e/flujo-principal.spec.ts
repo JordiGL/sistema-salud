@@ -910,7 +910,11 @@ test('base en casa: añadirla muestra el token una vez, se le añaden aparatos, 
   await expect(page.getByText('Esperando a que la base se empareje')).toBeVisible();
   await expect(page.getByText('vtl_')).toHaveCount(0);
   await expect(page.getByTestId('pairing-code')).toHaveText('K7MQ-3XPD');
-  await expect(page.getByRole('dialog').getByRole('button', { name: 'Copiar orden' })).toBeVisible();
+  await expect(add.getByRole('region', { name: 'Raspberry' }).getByRole('button', { name: 'Copiar orden de la Raspberry' })).toBeVisible();
+  // El mismo código vale para una ESP32, con su propia orden.
+  const esp32 = add.getByRole('region', { name: 'ESP32' });
+  await expect(esp32.getByTestId('pairing-esp32')).toHaveText('enlazar K7MQ-3XPD');
+  await expect(esp32.getByRole('button', { name: 'Copiar orden de la ESP32' })).toBeVisible();
   await expect(page.getByRole('dialog').getByRole('button', { name: 'Copiar código' })).toBeVisible();
   // Al emparejarse la base, la ventana se cierra sola y sale en la lista.
   await expect(page.getByRole('list', { name: 'Mis bases' })).toContainText('Salón', { timeout: 15_000 });
@@ -962,7 +966,7 @@ test('base en casa: añadirla muestra el token una vez, se le añaden aparatos, 
 
   // El programa de la base: qué versión lleva, y actualizarla o reiniciarla se pide desde aquí.
   const fila = page.getByRole('list', { name: 'Mis bases' }).getByRole('listitem').first();
-  await expect(fila).toContainText('Versión abc1234 · Hay una versión nueva (def5678)');
+  await expect(fila).toContainText('Raspberry · Versión abc1234 · Hay una versión nueva (def5678)');
   await page.getByRole('button', { name: 'Actualizar Salón' }).click();
   const programa = page.getByRole('dialog', { name: 'Actualizar Salón' });
   // Actualizar sola: apagado de entrada, y se enciende desde aquí.
@@ -1023,6 +1027,19 @@ test('base en casa: añadirla muestra el token una vez, se le añaden aparatos, 
   await page.getByRole('button', { name: 'Revocar' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Revocar' }).click();
   await expect(page.getByText('Todavía no hay ninguna base.')).toBeVisible();
+});
+
+test('una base ESP32 dice qué es, sin asegurar que está al día', async ({ page }) => {
+  await login(page);
+  await page.goto('/es?seccion=ajustes&pestana=base');
+  await page.getByRole('button', { name: 'Nueva base' }).click();
+  await page.getByLabel('Nombre de la base').fill('ESP32 de prueba');
+  await page.getByRole('button', { name: 'Crear código' }).click();
+  const base = page.getByRole('list', { name: 'Mis bases' }).getByRole('listitem').filter({ hasText: 'ESP32 de prueba' });
+  await expect(base.getByText('ESP32 · Versión 0.1.0', { exact: true })).toBeVisible({ timeout: 15_000 });
+  await page.getByRole('button', { name: 'Revocar' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Revocar' }).click();
+  await expect(base).toHaveCount(0);
 });
 
 test('las mediciones antiguas de la base se cargan al pedirlas', async ({ page }) => {
@@ -1406,7 +1423,7 @@ test.describe('en un Android', () => {
     const ventana = page.getByRole('dialog');
     await expect(ventana.getByRole('button', { name: 'Abrir la app' })).toBeVisible();
     await expect(page.getByRole('list', { name: 'Mis bases' })).toContainText('Móvil de casa', { timeout: 15_000 });
-    await expect(page.getByRole('img', { name: 'Móvil' })).toBeVisible();
+    await expect(page.getByText('Móvil · Versión 0.3')).toBeVisible();
     await expect(page.getByRole('list', { name: 'Mis bases' }).getByRole('link', { name: 'Descargar la app' })).toHaveAttribute('href', '/movil/vitalai.apk');
     await expect(page.getByRole('button', { name: 'Reiniciar Móvil de casa' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Actualizar Móvil de casa' })).toHaveCount(0);
@@ -1421,6 +1438,6 @@ test.describe('en un Android', () => {
     await expect(enlazar.getByRole('button', { name: 'Abrir la app' })).toBeVisible();
     // Al canjearlo, la ventana se cierra sola.
     await expect(enlazar).toHaveCount(0, { timeout: 15_000 });
-    await expect(page.getByRole('img', { name: 'Móvil' })).toHaveCount(1);
+    await expect(page.getByText('Móvil · Versión 0.3')).toHaveCount(1);
   });
 });
