@@ -66,11 +66,14 @@ void rest(uint32_t milliseconds) {
   alive();
 }
 
-std::string token() {
+/** Un ajuste guardado, o vacío. No se abre en «solo leer»: en una placa nueva los ajustes aún no existen y fallaría. */
+static std::string saved(const char* key) {
   Preferences store;
-  if (!store.begin(SPACE, true)) return "";
-  return store.getString("token", "").c_str();
+  if (!store.begin(SPACE) || !store.isKey(key)) return "";
+  return store.getString(key).c_str();
 }
+
+std::string token() { return saved("token"); }
 
 void saveToken(const std::string& token) {
   Preferences store;
@@ -80,10 +83,8 @@ void saveToken(const std::string& token) {
 
 std::vector<Wifi> networks() {
   std::vector<Wifi> found;
-  Preferences store;
-  if (!store.begin(SPACE, true)) return found;
   JsonDocument doc;
-  if (deserializeJson(doc, store.getString("wifi", "[]"))) return found;
+  if (deserializeJson(doc, saved("wifi"))) return found;
   for (const JsonVariantConst item : doc.as<JsonArrayConst>()) found.push_back({item[0] | "", item[1] | ""});
   return found;
 }
@@ -114,7 +115,7 @@ void forgetEverything() {
 
 uint32_t crashes() {
   Preferences store;
-  return store.begin(SPACE, true) ? store.getUInt("crashes", 0) : 0;
+  return store.begin(SPACE) ? store.getUInt("crashes", 0) : 0;
 }
 
 void countCrash() {

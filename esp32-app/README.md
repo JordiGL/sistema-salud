@@ -2,7 +2,7 @@
 
 El programa de la base para una placa **ESP32-S3-DevKitC-1 N16R8**. Hace lo mismo que el de la Raspberry ([base-app](../base-app/README.md)): lee los dispositivos añadidos en la web, vigila el pulso y envía las mediciones (MEJORAS-33).
 
-**Sin probar todavía en una placa.** Compila, y su lógica da los mismos resultados que la de la Raspberry.
+**En pruebas** (MEJORAS-33): en una placa de verdad ya lee el pulso y lo envía. Su lógica da los mismos resultados que la de la Raspberry.
 
 ## Preparar la placa
 
@@ -23,7 +23,7 @@ Hace falta un cable USB-C **de datos**, conectado al puerto marcado «COM» o «
 
    Si no encuentra la placa, mantén pulsado **BOOT**, pulsa **RST** y suelta los dos.
 
-3. **Poner la wifi:** escribe `wifi`. Pide el nombre y la contraseña, que no se ve al escribirla. Solo 2,4 GHz.
+3. **Poner la wifi:** escribe `wifi`. Pide el nombre y la contraseña, que no se ve al escribirla. Solo 2,4 GHz. Si te equivocas, borra con ⌫ o pulsa **RST** y empieza otra vez: Ctrl + C solo cierra la consola.
 4. **Enlazarla:** en la web, Ajustes → Bases → **«Nueva base»**. De la orden que sale, copia solo el código y escribe `enlazar K7MQ-3XPD`.
 5. **Añadir los dispositivos** en la web, como con la Raspberry.
 

@@ -109,6 +109,7 @@ std::string ask(const char* question, bool secret = false) {
   static bool afterReturn = false;  // el «\n» de un «\r\n» no es otra línea
   Serial.print(question);
   std::string line;
+  bool arrow = false;
   while (true) {
     const int c = Serial.read();
     if (c < 0) {
@@ -121,7 +122,11 @@ std::string ask(const char* question, bool secret = false) {
       return line;
     } else if (c == 8 || c == 127) {
       if (!line.empty()) line.pop_back();
-    } else {
+    } else if (c == 27) {
+      arrow = true;
+    } else if (arrow) {  // una flecha llega como «ESC [ D»: se descarta hasta su letra
+      arrow = c == '[' || c == 'O' || c < '@';
+    } else if (c >= ' ') {  // al encender puede colarse algún carácter que no se ve
       afterReturn = false;
       line += static_cast<char>(c);
       if (!secret) Serial.write(c);
@@ -174,7 +179,7 @@ void setup() {
   }
   if (!psramFound()) say("No se encuentra la PSRAM: ¿es una placa N16R8?");
   // La primera vez prepara la memoria: tarda unos segundos.
-  if (!LittleFS.begin(true)) say("No se puede usar la memoria de la placa");
+  if (!LittleFS.begin(true, "/littlefs", 10, "littlefs")) say("No se puede usar la memoria de la placa");
 
   static vital::Store store("/littlefs", esp_random);
   static vital::Base base(store);

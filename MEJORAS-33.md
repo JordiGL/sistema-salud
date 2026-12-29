@@ -2,7 +2,7 @@
 
 Objetivo: que una placa ESP32-S3 de unos 7,50 € haga **lo mismo que la Raspberry**: leer los dispositivos, vigilar el pulso y enviar las mediciones. Y saber si aguanta semanas sin fallar.
 
-**Estado (29 dic 2026):** programa escrito en [esp32-app](esp32-app/README.md). Compila y su lógica da los mismos resultados que la de la Raspberry en 52 157 casos. **Falta probarlo en una placa**: las dos compradas llegan hoy.
+**Estado (29 dic 2026):** programa escrito en [esp32-app](esp32-app/README.md). Compila y su lógica da los mismos resultados que la de la Raspberry en 52 157 casos. **Probado en una placa:** lee el pulso, una lectura por segundo, y lo envía a la web. Faltan las pruebas de que no pierde nada y los siete días.
 
 ```
 Dispositivos ──Bluetooth──► Placa ESP32 ──wifi──► API ──► perfil ──► web
@@ -56,9 +56,9 @@ Lo último es lo que más dudas da, y solo se aclara con la placa delante.
 
 ### El primer día
 
-- [ ] Las dos placas son ESP32-S3 con 16 MB y 8 MB de PSRAM, y ven la wifi de casa desde donde iría la base. Si no, se devuelven.
-- [ ] Se graba el programa, se pone la wifi y se enlaza.
-- [ ] El pulso de la banda sale en «Pruebas» con su hora correcta.
+- [ ] Las dos placas son ESP32-S3 con 16 MB y 8 MB de PSRAM, y ven la wifi de casa desde donde iría la base. Si no, se devuelven. *La primera, comprobada junto al ordenador; falta la segunda y el sitio definitivo.*
+- [x] Se graba el programa, se pone la wifi y se enlaza.
+- [x] El pulso de la banda sale en «Pruebas». En 5 minutos, 320 lecturas de 320. *Falta confirmar la hora.*
 - [ ] Con un servidor de certificado falso, no envía nada.
 
 ### Que no pierda nada
