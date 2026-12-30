@@ -911,10 +911,8 @@ test('base en casa: añadirla muestra el token una vez, se le añaden aparatos, 
   await expect(page.getByText('vtl_')).toHaveCount(0);
   await expect(page.getByTestId('pairing-code')).toHaveText('K7MQ-3XPD');
   await expect(add.getByRole('region', { name: 'Raspberry' }).getByRole('button', { name: 'Copiar orden de la Raspberry' })).toBeVisible();
-  // El mismo código vale para una ESP32, con su propia orden.
-  const esp32 = add.getByRole('region', { name: 'ESP32' });
-  await expect(esp32.getByTestId('pairing-esp32')).toHaveText('enlazar K7MQ-3XPD');
-  await expect(esp32.getByRole('button', { name: 'Copiar orden de la ESP32' })).toBeVisible();
+  // Una ESP32 se prepara desde aquí, por el cable: sin órdenes que copiar.
+  await expect(add.getByRole('region', { name: 'ESP32' }).getByRole('button', { name: 'Instalar' })).toBeVisible();
   await expect(page.getByRole('dialog').getByRole('button', { name: 'Copiar código' })).toBeVisible();
   // Al emparejarse la base, la ventana se cierra sola y sale en la lista.
   await expect(page.getByRole('list', { name: 'Mis bases' })).toContainText('Salón', { timeout: 15_000 });
@@ -1029,27 +1027,108 @@ test('base en casa: añadirla muestra el token una vez, se le añaden aparatos, 
   await expect(page.getByText('Todavía no hay ninguna base.')).toBeVisible();
 });
 
-test('una base ESP32 dice qué es, sin asegurar que está al día', async ({ page }) => {
+/** Una ESP32 de mentira en el USB. `null`: aún no lleva el programa. La wifi solo va con la clave «buena». */
+const conPlaca = (page: Page, placa: { online: boolean } | null) =>
+  page.addInitScript((status) => {
+    let out: ReadableStreamDefaultController<Uint8Array>;
+    const answer = (line: string) => {
+      if (!status) return;
+      if (line === '@estado') return { version: '0.1.2', known: status.online, ...status };
+      if (line.startsWith('@wifi ')) return { joined: JSON.parse(line.slice(6)).password === 'buena' };
+      if (line.startsWith('@enlazar ')) return { paired: true };
+    };
+    const port = {
+      readable: null as unknown,
+      writable: null as unknown,
+      open: async () => {
+        port.readable = new ReadableStream<Uint8Array>({ start: (controller) => void (out = controller) });
+        port.writable = new WritableStream<Uint8Array>({
+          write: (chunk) => {
+            const text = answer(new TextDecoder().decode(chunk).trim());
+            if (text) out.enqueue(new TextEncoder().encode(`[  1.0] Hola\n@${JSON.stringify(text)}\n`));
+          },
+        });
+      },
+      close: async () => {},
+      setSignals: async () => {},
+      getInfo: () => ({}),
+    };
+    Object.defineProperty(navigator, 'serial', { configurable: true, value: { requestPort: async () => port } });
+  }, placa);
+
+test('una ESP32 se prepara por el cable: la wifi, corregirla si no va, y se enlaza sola', async ({ page }) => {
+  await conPlaca(page, { online: false });
   await login(page);
   await page.goto('/es?seccion=ajustes&pestana=base');
   await page.getByRole('button', { name: 'Nueva base' }).click();
   await page.getByLabel('Nombre de la base').fill('ESP32 de prueba');
+  let enlazada = false;
+  // La placa de verdad tarda: que no se enlace sola la del servidor de pruebas mientras se escribe la wifi.
+  await page.route('**/api/backend/**/devices', async (route) => {
+    if (!enlazada) return route.fulfill({ json: [] });
+    return route.continue();
+  });
   await page.getByRole('button', { name: 'Crear código' }).click();
+  const ventana = page.getByRole('dialog');
+  const placa = ventana.getByRole('region', { name: 'ESP32' });
+  await placa.getByRole('button', { name: 'Instalar' }).click();
+  // Ya lleva el programa: va directa a la wifi, y lo que no es de la ESP32 desaparece.
+  await expect(placa.getByText('Programa instalado')).toBeVisible();
+  await expect(ventana.getByTestId('pairing-code')).toHaveCount(0);
+  await expect(ventana.getByRole('region', { name: 'Raspberry' })).toHaveCount(0);
+  await expect(ventana).toContainText(/Nombre\s*ESP32 de prueba\s*Tipo\s*ESP32/);
+  await placa.getByLabel('Nombre de la red').fill('Casa');
+  await placa.getByLabel('Contraseña').fill('mala');
+  await placa.getByLabel('Contraseña').press('Enter');
+  await expect(placa.getByRole('alert')).toHaveText('No se ha podido conectar. Revisa el nombre y la contraseña.');
+  await placa.getByLabel('Contraseña').fill('buena');
+  await placa.getByRole('button', { name: 'Conectar' }).click();
+  await expect(placa.getByText('Wifi conectada')).toBeVisible();
+  await expect(placa.getByText('Esperando a que la base se empareje…')).toBeVisible();
+  enlazada = true;
+  await expect(ventana).toHaveCount(0, { timeout: 15_000 });
   const base = page.getByRole('list', { name: 'Mis bases' }).getByRole('listitem').filter({ hasText: 'ESP32 de prueba' });
-  await expect(base.getByText('ESP32 · Versión 0.1.0', { exact: true })).toBeVisible({ timeout: 15_000 });
+  // Dice qué es, sin asegurar que está al día.
+  await expect(base.getByText('ESP32 · Versión 0.1.0', { exact: true })).toBeVisible();
+
+  // Volver a enlazarla: un botón y, si ya tiene la wifi, nada más. Si falla el código, se puede repetir.
+  await conPlaca(page, { online: true });
+  await page.reload();
   await page.route('**/devices/*/pairings', (route) => route.fulfill({ status: 500, json: {} }));
   await page.getByRole('button', { name: 'Volver a enlazar ESP32 de prueba' }).click();
-  const enlazar = page.getByRole('dialog');
-  // Si falla, se puede volver a pedir desde la misma ventana.
-  await expect(enlazar.getByTestId('pairing-code')).toHaveCount(0);
+  await expect(ventana.getByTestId('pairing-code')).toHaveCount(0);
+  await expect(ventana.getByRole('button', { name: 'Crear código' })).toHaveCount(0);
+  await ventana.getByRole('button', { name: 'Enlazar' }).click();
+  await expect(ventana.getByRole('alert')).toHaveText('No se ha podido enlazar. Vuelve a intentarlo.');
   await page.unroute('**/devices/*/pairings');
-  await enlazar.getByRole('button', { name: 'Crear código' }).click();
-  await expect(enlazar.getByTestId('pairing-esp32')).toHaveText('enlazar R8NT-5YWE');
-  await expect(enlazar.getByRole('region', { name: 'Raspberry' })).toHaveCount(0);
-  await expect(enlazar).toHaveCount(0, { timeout: 15_000 });
+  await ventana.getByRole('button', { name: 'Volver a intentarlo' }).click();
+  await expect(ventana).toHaveCount(0, { timeout: 15_000 });
   await page.getByRole('button', { name: 'Revocar' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Revocar' }).click();
   await expect(base).toHaveCount(0);
+});
+
+test('una ESP32 sin programa: si no se puede descargar, lo dice; y sin Chrome o Edge, pide un ordenador', async ({ page }) => {
+  await conPlaca(page, null);
+  await page.route('**/api/esp32', (route) => route.fulfill({ status: 502, json: {} }));
+  await login(page);
+  await page.goto('/es?seccion=ajustes&pestana=base');
+  await page.route('**/api/backend/**/pairings', (route) =>
+    route.fulfill({ json: { code: 'K7MQ-3XPD', expiresAt: new Date(Date.now() + 15 * 60_000).toISOString() } }));
+  const abrir = async () => {
+    await page.getByRole('button', { name: 'Nueva base' }).click();
+    await page.getByLabel('Nombre de la base').fill('Pasillo');
+    await page.getByRole('button', { name: 'Crear código' }).click();
+    return page.getByRole('dialog').getByRole('region', { name: 'ESP32' });
+  };
+  let placa = await abrir();
+  await placa.getByRole('button', { name: 'Instalar' }).click();
+  await expect(placa.getByRole('alert')).toContainText('No se ha podido descargar el programa.', { timeout: 15_000 });
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancelar' }).click();
+  await page.evaluate(() => Object.defineProperty(navigator, 'serial', { configurable: true, value: undefined }));
+  placa = await abrir();
+  await expect(placa).toContainText('abre esta página en un ordenador, con Chrome o Edge');
+  await expect(placa.getByRole('button')).toHaveCount(0);
 });
 
 test('volver a enlazar una base que aún no ha dicho qué es sí pregunta el tipo', async ({ page }) => {

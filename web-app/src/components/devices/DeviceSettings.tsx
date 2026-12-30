@@ -16,9 +16,10 @@ import { useIsTouch } from '@/hooks/useMediaQuery';
 import { ApiError, deviceApi, type Device, type DeviceCommandKind, type DeviceOptions, type Peripheral } from '@/lib/api';
 import { ago, isOffline } from './last-seen';
 import { AddPeripheralDialog } from './AddPeripheralDialog';
-import { BoardSteps } from './BoardSteps';
 import { CodeRow, CopyButton } from './CopyBox';
+import { Esp32Setup } from './Esp32Setup';
 import { PeripheralList } from './PeripheralList';
+import { RaspberrySteps } from './RaspberrySteps';
 import { BASE_ICONS, baseKind, useLastOrderText, useSoftwareText } from './SoftwareStatus';
 
 /** Minutos: mínimo, máximo (los de la API) y salto de los botones − y +. */
@@ -36,6 +37,8 @@ const duration = (minutes: number) =>
 const REFRESH_MS = 10_000;
 /** Con la orden de instalación a la vista, cada cuánto se mira si la base ya se ha emparejado. */
 const PAIRING_POLL_MS = 3_000;
+/** Lo que le tiene que quedar a un código para dárselo a una placa. */
+const CODE_MARGIN_MS = 60_000;
 /** Lo que tarda la base en ver la petición (2 min) más lo que deja su red abierta (10): después ya está cerrada. */
 const NETWORK_OPEN_MS = 12 * 60_000;
 /** La página de opciones de la base, dentro de su propia red. */
@@ -68,7 +71,8 @@ type Dialog =
   | { type: 'rename'; device: Device }
   | { type: 'revoke'; device: Device }
   // Una base nueva o, con `device`, volver a enlazar esa. El código sale en la misma ventana.
-  | { type: 'pairing'; device?: Device; target: Target; android: boolean; issued?: Issued }
+  // `esp32`: se está preparando una por el cable y no hace falta nada más.
+  | { type: 'pairing'; device?: Device; target: Target; android: boolean; issued?: Issued; esp32?: boolean }
   | { type: 'typed'; device: Device }
   | { type: 'options'; device: Device }
   | { type: 'software'; device: Device }
@@ -140,7 +144,11 @@ export function DeviceSettings() {
   /** Al volver a enlazar una base que ya ha dicho qué es, no hace falta preguntarlo. */
   const asksType = pairingKind === 'unknown';
   const issued = pairing?.issued && Date.parse(pairing.issued.expiresAt) > now ? pairing.issued : null;
-  const creating = !asksType && busy && !issued;
+  /** Una ESP32 se prepara y se enlaza por el cable: el código ni se enseña. */
+  const esp32 = pairingKind === 'esp32' || !!pairing?.esp32;
+  const creating = !asksType && !esp32 && busy && !issued;
+  /** El nombre ya elegido de una base nueva: con el código creado no se cambia. */
+  const chosenName = (esp32 ? pairing?.issued : issued)?.name;
   useEffect(() => {
     if (!issued) return;
     const timer = setInterval(() => {
@@ -203,12 +211,14 @@ export function DeviceSettings() {
     const phone = kind === 'unknown' ? android : kind === 'phone';
     open({ type: 'pairing', device, target: phone ? 'phone' : 'board', android });
     // Sin nada que elegir, el código sale ya: la base sigue con su enlace hasta que alguien lo use.
-    if (kind !== 'unknown') void askCode(device);
+    // El de una ESP32 se pide al enlazarla, que es cuando se usa.
+    if (kind !== 'unknown' && kind !== 'esp32') void askCode(device);
   };
 
   /** Pide el código, para una base nueva o para una que ya existe, y lo enseña en la misma ventana. */
-  const askCode = (device?: Device) =>
-    run(async () => {
+  const askCode = async (device?: Device) => {
+    let created: Issued | null = null;
+    await run(async () => {
       const [{ code, expiresAt }, { apiUrl }] = await Promise.all([
         device ? deviceApi.relink(device.id) : deviceApi.createPairing(name.trim()),
         fetch('/api/base-url', { cache: 'no-store' }).then((r) => r.json() as Promise<{ apiUrl: string }>),
@@ -216,7 +226,17 @@ export function DeviceSettings() {
       const command = `curl -fsSL ${window.location.origin}/base/instalar.sh | sh -s -- ${code} ${apiUrl}`;
       const next: Issued = { code, expiresAt, command, name: device?.name ?? name.trim(), known: data.devices.map((d) => d.id), before: device && latest(device) };
       setDialog((current) => (current?.type === 'pairing' && current.device?.id === device?.id ? { ...current, issued: next } : current));
+      created = next;
     });
+    return created as Issued | null;
+  };
+
+  /** El código a la vista, si aún le queda un rato, o uno nuevo (con `fresh`, siempre). */
+  const codeForBoard = async (fresh: boolean) => {
+    const shown = pairing?.issued;
+    if (!fresh && shown && Date.parse(shown.expiresAt) - Date.now() > CODE_MARGIN_MS) return shown.code;
+    return (await askCode(pairing?.device))?.code ?? null;
+  };
 
   const rename = (id: string) =>
     run(async () => {
@@ -617,24 +637,24 @@ export function DeviceSettings() {
         icon={pairing?.device ? <Link2 size={22} /> : <Router size={22} />}
         title={pairing?.device ? ts('relink.open', { name: pairing.device.name }) : t('addTitle')}
         description={pairing?.device && ts('relink.warning')}
-        confirmLabel={issued || creating ? undefined : ts('pairing.create')}
-        cancelLabel={issued || creating ? t('close') : t('cancel')}
-        confirmDisabled={busy || !!issued || (!pairing?.device && (!name.trim() || nameInUse))}
+        confirmLabel={issued || creating || esp32 ? undefined : ts('pairing.create')}
+        cancelLabel={pairing?.esp32 ? t('cancel') : issued || creating || esp32 ? t('close') : t('cancel')}
+        confirmDisabled={busy || !!issued || esp32 || (!pairing?.device && (!name.trim() || nameInUse))}
         asForm={!pairing?.device}
         // Con el dedo, el teclado taparía el selector nada más abrir: sale al tocar el nombre.
         noAutoFocus={touch && !pairing?.device}
         onConfirm={() => askCode(pairing?.device)}
         onCancel={() => setDialog(null)}
       >
-        {pairing && (asksType || creating || pairing.issued) && (
+        {pairing && (asksType || creating || esp32 || pairing.issued) && (
           <>
             {/* Todo en un bloque, como las filas de Opciones: lo elegido y, después, el código. */}
-            {(asksType || issued) && (
+            {(asksType || (issued && !esp32)) && (
               <SettingsRows>
-                {!pairing.device && (issued ? (
+                {!pairing.device && (chosenName ? (
                   <div className={ROW}>
                     <span className={ROW_LABEL}>{ts('pairing.name')}</span>
-                    <span className="min-w-0 truncate text-sm text-muted-foreground">{issued.name}</span>
+                    <span className="min-w-0 truncate text-sm text-muted-foreground">{chosenName}</span>
                   </div>
                 ) : (
                   <label className={ROW}>
@@ -650,7 +670,11 @@ export function DeviceSettings() {
                 {asksType && (
                   <div className={ROW}>
                     <span className={ROW_LABEL}>{ts('pairing.target')}</span>
-                    {issued ? (
+                    {esp32 ? (
+                      <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                        <BASE_ICONS.esp32 size={16} aria-hidden /> {ts('pairing.esp32')}
+                      </span>
+                    ) : issued ? (
                       <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
                         {pairing.target === 'phone' ? <Smartphone size={16} aria-hidden /> : <CircuitBoard size={16} aria-hidden />}
                         {ts(`pairing.${pairing.target}`)}
@@ -670,7 +694,7 @@ export function DeviceSettings() {
                     )}
                   </div>
                 )}
-                {issued && (
+                {issued && !esp32 && (
                   <CodeRow code={issued.code} testId="pairing-code" note={ts('pairing.validUntil', { time: time(issued.expiresAt) })}>
                     {/* El botón que tenía el foco («Crear código») acaba de desaparecer. */}
                     <CopyButton autoFocus label={ts('pairing.copyCode')} done={copied === issued.code ? t('copied') : null} onClick={() => void copyText(issued.code)} />
@@ -678,25 +702,26 @@ export function DeviceSettings() {
                 )}
               </SettingsRows>
             )}
-            {issued && pairing.target === 'board' && (
-              <BoardSteps
-                code={issued.code}
-                command={issued.command}
-                only={pairingKind === 'raspberry' || pairingKind === 'esp32' ? pairingKind : undefined}
-                copied={copied}
-                onCopy={(text) => void copyText(text)}
+            {!esp32 && issued && pairing.target === 'board' && (
+              <RaspberrySteps command={issued.command} copied={copied} onCopy={(text) => void copyText(text)} />
+            )}
+            {(esp32 || (issued && pairing.target === 'board' && pairingKind !== 'raspberry')) && (
+              <Esp32Setup
+                relink={pairingKind === 'esp32'}
+                onStart={() => setDialog((current) => (current?.type === 'pairing' ? { ...current, esp32: true } : current))}
+                getCode={codeForBoard}
               />
             )}
-            {!pairing.device && !issued && nameProblem}
+            {!pairing.device && !issued && !esp32 && nameProblem}
             {creating && (
               <p role="status" className="flex items-center gap-2 text-sm">
                 <Loader2 size={16} className="animate-spin text-muted-foreground" aria-hidden /> {ts('pairing.creating')}
               </p>
             )}
-            {pairing.issued && !issued && !creating && (
+            {pairing.issued && !issued && !creating && !esp32 && (
               <p role="alert" className="text-sm font-medium text-metric-alert">{ts('pairing.expired')}</p>
             )}
-            {issued && (
+            {issued && !esp32 && (
               <>
                 {pairing.target === 'phone' && (
                   <>

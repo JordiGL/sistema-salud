@@ -106,8 +106,12 @@ std::string Portal::page(View view, const std::string& lang) const {
            (notice.empty() ? "" : "<div class=\"error\" role=\"alert\">" + std::string(ALERT) + "<div>" + notice +
                                       "</div></div>") +
            "\n<form method=\"post\" action=\"/conectar\"><input type=\"hidden\" name=\"lang\" value=\"" + lang +
-           "\">\n" + chooser + "\n<label>" + t("password") +
-           "<input name=\"password\" type=\"password\" autocomplete=\"off\" maxlength=\"63\"></label>\n"
+           "\">\n" + chooser + "\n<label for=\"password\">" + t("password") + "</label>\n"
+           "<div class=\"pass\"><input id=\"password\" name=\"password\" type=\"password\" autocomplete=\"off\" "
+           "autocapitalize=\"off\" spellcheck=\"false\" maxlength=\"63\">\n"
+           "<button type=\"button\" class=\"eye\" hidden aria-pressed=\"false\" aria-label=\"" + t("show") +
+           "\" data-show=\"" + t("show") + "\" data-hide=\"" + t("hide") + "\">" + std::string(EYE) + "</button></div>\n" +
+           std::string(EYE_SCRIPT) + "\n"
            "<div class=\"actions end\"><a class=\"back\" href=\"/?lang=" + lang + "\">" + t("back") +
            "</a><button class=\"short\">" + t("send") + "</button></div></form>";
   }

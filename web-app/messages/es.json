@@ -1,4 +1,8 @@
 {
+  "Password": {
+    "show": "Ver lo escrito",
+    "hide": "Ocultar lo escrito"
+  },
   "HomePage": {
     "title": "Vitalai",
     "sessionExpired": "Tu sesión ha caducado."
@@ -1048,6 +1052,37 @@
         "open": "Volver a enlazar {name}",
         "warning": "Cuando uses el código nuevo, el móvil o la placa que la lleva ahora dejará de enviar. Se conservan el nombre, los dispositivos y el historial."
       },
+      "esp32": {
+        "title": "ESP32",
+        "connect": "Conecta la placa a este ordenador con un cable USB de datos, por el puerto «COM» o «UART».",
+        "relinkHint": "Conecta la placa a este ordenador con un cable USB de datos, por el puerto «COM» o «UART». Si ya tiene la wifi puesta, no te la volverá a pedir.",
+        "computerOnly": "Para prepararla, abre esta página en un ordenador, con Chrome o Edge.",
+        "install": "Instalar",
+        "link": "Enlazar",
+        "keepOpen": "No desconectes la placa ni cierres esta ventana.",
+        "keepPlugged": "No desconectes la placa todavía.",
+        "steps": { "program": "Instalar el programa", "wifi": "Poner la wifi", "pair": "Enlazarla" },
+        "done": { "program": "Programa instalado", "wifi": "Wifi conectada", "pair": "Enlazada" },
+        "looking": "Mirando qué lleva la placa…",
+        "starting": "Arrancando la placa…",
+        "wifiHint": "Solo redes de 2,4 GHz. La contraseña va directa a la placa, por el cable.",
+        "ssid": "Nombre de la red",
+        "password": "Contraseña",
+        "join": "Conectar",
+        "joining": "Conectando a la wifi…",
+        "refused": "No se ha podido conectar. Revisa el nombre y la contraseña.",
+        "pairing": "Esperando a que la base se empareje…",
+        "retry": "Volver a intentarlo",
+        "problems": {
+          "boot": "No se ha podido instalar. Mantén pulsado BOOT, pulsa RST y suelta los dos botones. Después, vuelve a intentarlo.",
+          "chip": "Esta placa no sirve: tiene que ser una ESP32-S3 con 16 MB de memoria.",
+          "download": "No se ha podido descargar el programa. Vuelve a intentarlo dentro de un momento.",
+          "port": "No se ha podido abrir la conexión con la placa. Cierra cualquier otro programa que la esté usando.",
+          "silent": "El programa está instalado, pero la placa no contesta. Desconéctala, vuelve a conectarla e inténtalo otra vez.",
+          "lost": "Se ha perdido la conexión con la placa. Comprueba el cable.",
+          "pair": "No se ha podido enlazar. Vuelve a intentarlo."
+        }
+      },
       "pairing": {
         "copyCode": "Copiar código",
         "name": "Nombre",
@@ -1055,16 +1090,12 @@
         "raspberry": "Raspberry",
         "raspberryHint": "Pega esta orden en su terminal, con tu usuario normal (sin sudo).",
         "esp32": "ESP32",
-        "esp32Hint": "Con la placa conectada por USB, en su consola:",
-        "esp32Wifi": "Escribe <c>wifi</c> y pon tu red (solo 2,4 GHz).",
-        "esp32Pair": "Enlázala con esta orden:",
         "phone": "Móvil",
         "phoneHint": "Instala la app en el Android que leerá el dispositivo. Pon en ella este código.",
         "download": "Descargar la app",
         "openApp": "Abrir la app",
         "target": "Tipo",
         "copyRaspberry": "Copiar orden de la Raspberry",
-        "copyEsp32": "Copiar orden de la ESP32",
         "validUntil": "El código vale una sola vez, hasta las {time}.",
         "creating": "Creando el código…",
         "waiting": "Esperando a que la base se empareje…",

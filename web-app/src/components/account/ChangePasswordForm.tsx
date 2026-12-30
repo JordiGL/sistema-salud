@@ -1,12 +1,12 @@
 'use client';
 
+import { PasswordInput } from '@/components/ui/password-input';
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { ApiError, authApi } from '@/lib/api';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
 const MIN_LENGTH = 8;
@@ -52,7 +52,7 @@ export function ChangePasswordForm({ onDone, temporary = false }: { onDone?: () 
   const field = (id: string, label: string, value: string, set: (v: string) => void, autoComplete: string) => (
     <div className="space-y-1.5">
       <Label htmlFor={id}>{label}</Label>
-      <Input id={id} type="password" autoComplete={autoComplete} value={value} onChange={(e) => set(e.target.value)} required />
+      <PasswordInput id={id} autoComplete={autoComplete} value={value} onChange={(e) => set(e.target.value)} required />
     </div>
   );
 

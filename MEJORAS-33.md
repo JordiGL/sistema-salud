@@ -66,11 +66,12 @@ Lo último es lo que más dudas da, y solo se aclara con la placa delante.
 | Prueba | Tiene que |
 |---|---|
 | Una hora sin wifi | Seguir leyendo y enviarlo todo al volver |
-| Desenchufarla con mediciones en la cola | Enviarlas al arrancar |
+| Desenchufarla con mediciones en la cola | ✅ Arrancar y seguir sola al volver la corriente. Falta: con mediciones en la cola, enviarlas al arrancar |
 | Quitarse la banda 10 minutos | Reconectarse sola |
 | Bajar el umbral de «Pruebas» por debajo del pulso en reposo, 5 minutos | Un aviso, como la Raspberry |
-| Cambiar la wifi desde el móvil | Conectarse a la nueva; con la contraseña mal, decirlo y conservar la de antes |
-| Actualizarla desde la web | Quedarse con la nueva; si no arranca, volver a la anterior y contarlo |
+| Reiniciarla desde la web | ✅ Volver sola |
+| Cambiar la wifi desde el móvil | ✅ Abrir su red y su página. Falta: conectarse a la nueva; con la contraseña mal, decirlo y conservar la de antes |
+| Actualizarla desde la web | ✅ Quedarse con la nueva (de la 0.1.0 a la 0.1.1, sin cable). Falta: si no arranca, volver a la anterior y contarlo |
 | Borrar la base en la web | Dejar de enviar, sin reiniciarse en bucle |
 
 ### Siete días seguidos
@@ -96,8 +97,9 @@ Con su cargador, donde iría la base. La banda, cuando apetezca llevarla: al men
 
 - ✅ **Hecho:** «Nueva base» lleva un bloque por placa, **Raspberry** y **ESP32**, con el mismo código. «Volver a enlazar» ya sabe qué es la base: enseña directamente el código y solo sus pasos. «Placa» tiene un icono propio, distinto del de cada una. Cada base dice qué es, con el suyo: la placa lo manda en `software.platform: "esp32"`, y **la API se publica antes**, porque rechaza lo que no conoce.
 - Un trabajo en la CI que la compile y la compare con la Raspberry.
-- ✅ **Hecho:** las versiones se publican en GitHub (*release* `esp32`). Con la 0.1.1, igual que la 0.1.0, se prueba el botón «Actualizar». La web no dice «Al día» de una ESP32: la placa no cuenta si ha podido mirar si hay otra.
-- PRIVACIDAD.md, y una caja de plástico.
+- ✅ **Hecho:** las versiones se publican en GitHub (*release* `esp32`). El botón «Actualizar» funciona: probado de la 0.1.0 a la 0.1.1. La web no dice «Al día» de una ESP32: la placa no cuenta si ha podido mirar si hay otra.
+- **Hecho:** una ESP32 se prepara **desde la web**, con la placa en el USB de un ordenador con Chrome o Edge: «Instalar» le graba el programa, pide la wifi y la enlaza, sin consola ni órdenes. Probado con la placa de repuesto, vacía: instalar, wifi y enlazar. **La 0.1.2 se publica antes que la web**, con un archivo más: `esp32-completo.bin`.
+- PRIVACIDAD.md. La caja ya está: de plástico, redonda, con tiras de nylon.
 
 **El coste de fondo:** es un tercer programa de base que mantener, además del de Python y el de Android. Con una sola base en casa no compensa; con varias, puede que sí.
 

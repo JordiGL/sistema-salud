@@ -21,12 +21,19 @@ const IPAddress PORTAL_IP(10, 42, 0, 1);
 constexpr double NO_WIFI_SECONDS = 90;
 constexpr double SETUP_SECONDS = 10 * 60;
 constexpr double JOIN_SECONDS = 45;
+constexpr double JOIN_WAIT_SECONDS = 90;
 constexpr double KNOWN_SECONDS = 15;
 constexpr size_t MAX_BODY = 2000, MAX_HEAD = 8000, MAX_NETWORKS = 30;
 constexpr uint32_t REQUEST_MILLISECONDS = 5000;
 
 std::mutex lock;
 std::optional<board::Wifi> joinRequested;
+std::optional<bool> joinResult;
+
+bool joinPending() {
+  std::lock_guard<std::mutex> guard(lock);
+  return joinRequested.has_value();
+}
 
 bool tryNetwork(const board::Wifi& wifi, double seconds) {
   WiFi.disconnect();
@@ -136,7 +143,7 @@ bool session() {
 
   bool joined = false;
   const double limit = board::uptime() + SETUP_SECONDS;
-  while (board::uptime() < limit && !joined && !portal.leaving) {
+  while (board::uptime() < limit && !joined && !portal.leaving && !joinPending()) {
     board::alive();
     dns.processNextRequest();
     if (WiFiClient client = server.accept()) {
@@ -176,7 +183,11 @@ void run(void*) {
       std::lock_guard<std::mutex> guard(lock);
       std::swap(wanted, joinRequested);
     }
-    if (wanted) join(*wanted);
+    if (wanted) {
+      const bool joined = join(*wanted);
+      std::lock_guard<std::mutex> guard(lock);
+      joinResult = joined;
+    }
 
     if (!WiFi.isConnected()) {
       if (offlineSince < 0) offlineSince = board::uptime();
@@ -218,6 +229,21 @@ bool connected() { return WiFi.isConnected(); }
 void requestJoin(const board::Wifi& wifi) {
   std::lock_guard<std::mutex> guard(lock);
   joinRequested = wifi;
+}
+
+bool joinAndWait(const board::Wifi& wifi) {
+  {
+    std::lock_guard<std::mutex> guard(lock);
+    joinResult.reset();
+    joinRequested = wifi;
+  }
+  const double limit = board::uptime() + JOIN_WAIT_SECONDS;
+  while (board::uptime() < limit) {
+    board::rest(200);
+    std::lock_guard<std::mutex> guard(lock);
+    if (joinResult) return *joinResult;
+  }
+  return false;
 }
 
 }  // namespace network

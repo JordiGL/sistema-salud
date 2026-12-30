@@ -1,12 +1,12 @@
 'use client';
 
+import { PasswordInput } from '@/components/ui/password-input';
 import { useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { Loader2, LockKeyhole } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { Input } from '@/components/ui/input';
 import type { LabReport } from '@/lib/lab/parse';
 import type { LabPdfProblem } from '@/lib/lab/pdf-text';
 
@@ -104,9 +104,8 @@ export function PickLabPdf({ onRead }: { onRead: (report: LabReport) => void }) 
         onCancel={closePassword}
       >
         <label className="sr-only" htmlFor="lab-pdf-password">{t('password')}</label>
-        <Input
+        <PasswordInput
           id="lab-pdf-password"
-          type="password"
           autoFocus
           autoComplete="off"
           placeholder={t('password')}

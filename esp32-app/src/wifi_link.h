@@ -13,5 +13,7 @@ bool connected();
 
 /** Prueba una wifi y, si funciona, la guarda. Las que ya había se conservan. */
 void requestJoin(const board::Wifi& wifi);
+/** Lo mismo, esperando a saber si ha podido (un minuto y medio como mucho). */
+bool joinAndWait(const board::Wifi& wifi);
 
 }  // namespace network

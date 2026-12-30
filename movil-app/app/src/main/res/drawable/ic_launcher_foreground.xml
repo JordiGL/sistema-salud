@@ -1,20 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- El logo de la web (web-app/public/icons). -->
+<!-- Un móvil que hace de base, con los colores de la web: el de la web instalada es solo el pulso. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-<group android:scaleX="2.25" android:scaleY="2.25" android:translateX="27" android:translateY="27">
-<path
-    android:pathData="M2,12h3l2,-3 3,10 4,-14 3,7h5"
-    android:strokeWidth="2.5"
-    android:strokeLineCap="round"
-    android:strokeLineJoin="round">
-    <aapt:attr name="android:strokeColor">
-        <gradient android:startX="2" android:startY="0" android:endX="22" android:endY="0" android:startColor="#2563EB" android:endColor="#0E7490" />
-    </aapt:attr>
-</path>
-</group>
+    <path android:pathData="M44,42h20a7,7 0,0 1,7 7v26a7,7 0,0 1,-7 7h-20a7,7 0,0 1,-7 -7v-26a7,7 0,0 1,7 -7z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:startX="36" android:startY="0" android:endX="72" android:endY="0" android:startColor="#2563EB" android:endColor="#0E7490" />
+        </aapt:attr>
+    </path>
+    <path android:pathData="M41.50,62.00L45.25,62.00L47.75,58.25L51.50,70.75L56.50,53.25L60.25,62.00L66.50,62.00" android:strokeColor="#020617" android:strokeWidth="3.4" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M46.93,36.93A10,10 0,0 1,61.07 36.93" android:strokeWidth="4.2" android:strokeLineCap="round" android:strokeLineJoin="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient android:startX="36" android:startY="0" android:endX="72" android:endY="0" android:startColor="#2563EB" android:endColor="#0E7490" />
+        </aapt:attr>
+    </path>
+    <path android:pathData="M40.92,30.92A18.5,18.5 0,0 1,67.08 30.92" android:strokeWidth="4.2" android:strokeLineCap="round" android:strokeLineJoin="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient android:startX="36" android:startY="0" android:endX="72" android:endY="0" android:startColor="#2563EB" android:endColor="#0E7490" />
+        </aapt:attr>
+    </path>
 </vector>

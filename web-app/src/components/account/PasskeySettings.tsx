@@ -1,5 +1,6 @@
 'use client';
 
+import { PasswordInput } from '@/components/ui/password-input';
 import { useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Fingerprint, Loader2, Trash2 } from 'lucide-react';
@@ -19,7 +20,6 @@ import { DEFAULT_LOCK, LOCK_SETTINGS, getLockSetting, markUnlocked, setLockSetti
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { IconAction } from '@/components/ui/icon-action';
-import { Input } from '@/components/ui/input';
 import { SettingsCard } from '@/components/settings/settings-card';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -220,10 +220,9 @@ export function PasskeySettings({ userId }: { userId: string }) {
           <Label htmlFor="passkey-password" className="sr-only">
             {t('password')}
           </Label>
-          <Input
+          <PasswordInput
             id="passkey-password"
             placeholder={t('password')}
-            type="password"
             autoComplete="current-password"
             autoFocus
             required

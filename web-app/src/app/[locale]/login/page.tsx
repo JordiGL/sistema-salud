@@ -1,5 +1,6 @@
 'use client';
 
+import { Reveal } from '@/components/ui/password-input';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Lock, ArrowRight, Fingerprint, Loader2, Mail } from 'lucide-react';
@@ -156,20 +157,24 @@ export default function LoginPage() {
           {/* CAMPO PASSWORD */}
           <div className="space-y-2">
             <div className="relative group">
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-muted-foreground group-focus-within:text-primary transition-colors">
+              <div className="absolute inset-y-0 left-0 pl-3 z-10 flex items-center pointer-events-none text-muted-foreground group-focus-within:text-primary transition-colors">
                 <Lock size={18} />
               </div>
-              <input
-                type="password"
-                name="password"
-                autoComplete="current-password"
-                aria-label={t('Login.passwordPlaceholder')}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder={t('Login.passwordPlaceholder')}
-                className={`w-full p-3 pl-10 bg-background border rounded-xl outline-none transition-all text-sm ${error ? 'border-destructive ring-1 ring-destructive' : 'border-input focus:border-ring focus:ring-1 focus:ring-ring hover:border-accent-foreground/50'}`}
-                required
-              />
+              <Reveal>
+                {(type) => (
+                  <input
+                    type={type}
+                    name="password"
+                    autoComplete="current-password"
+                    aria-label={t('Login.passwordPlaceholder')}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder={t('Login.passwordPlaceholder')}
+                    className={`w-full p-3 pl-10 pr-11 bg-background border rounded-xl outline-none transition-all text-sm ${error ? 'border-destructive ring-1 ring-destructive' : 'border-input focus:border-ring focus:ring-1 focus:ring-ring hover:border-accent-foreground/50'}`}
+                    required
+                  />
+                )}
+              </Reveal>
             </div>
           </div>
 

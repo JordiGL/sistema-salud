@@ -27,6 +27,7 @@ Nada en mayúsculas (`uppercase`), salvo las siglas: cuestan más de leer y estr
 
 ## Además
 
+- Contraseña: siempre con el ojo para ver lo escrito: `PasswordInput` ([password-input.tsx](web-app/src/components/ui/password-input.tsx)); con un campo propio, `Reveal`.
 - En un formulario de filas («Ejemplos», «Nombre»…), el nombre va a la izquierda y el campo a la derecha; en estrecho, encima. Como en [CustomMeasuresSettings.tsx](web-app/src/components/settings/CustomMeasuresSettings.tsx).
 - Alto: `h-9` en filtros y formularios compactos; el de serie (40 px) en el resto. En la misma fila, todos igual.
 - Texto de 16 px en el móvil (`text-base md:text-sm`): con menos, el iPhone hace zoom al tocar.

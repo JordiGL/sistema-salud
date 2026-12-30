@@ -1,6 +1,7 @@
 // Base de Vitalai para ESP32-S3 (MEJORAS-33): hace lo mismo que la de la Raspberry (base-app).
 // Aquí, el arranque, la conversación con la API y las órdenes por el cable USB.
 #include <Arduino.h>
+#include <ArduinoJson.h>
 #include <LittleFS.h>
 #include <esp_heap_caps.h>
 #include <esp_random.h>
@@ -129,16 +130,51 @@ std::string ask(const char* question, bool secret = false) {
     } else if (c >= ' ') {  // al encender puede colarse algún carácter que no se ve
       afterReturn = false;
       line += static_cast<char>(c);
-      if (!secret) Serial.write(c);
+      // Lo que manda la web («@…») tampoco se repite: puede llevar la contraseña de la wifi.
+      if (!secret && line[0] != '@') Serial.write(c);
     }
   }
+}
+
+/** Una línea «@{…}», que es lo que busca la web entre lo demás que sale por el cable. */
+void reply(const JsonDocument& doc) {
+  std::string text;
+  serializeJson(doc, text);
+  Serial.printf("\n@%s\n", text.c_str());
+}
+
+/** Lo que pide la web cuando la prepara por el cable (web-app/src/lib/esp32/board.ts). */
+void obeyWeb(const std::string& order, const std::string& value) {
+  JsonDocument doc;
+  if (order == "@wifi") {
+    JsonDocument wifi;
+    if (deserializeJson(wifi, value)) return;
+    const std::string ssid = wifi["ssid"] | "", password = wifi["password"] | "";
+    doc["joined"] = !ssid.empty() && network::joinAndWait({ssid, password});
+  } else if (order == "@enlazar") {
+    std::string error;
+    const std::string token = api::pair(value, error);
+    if (token.empty()) {
+      say("%s", error.c_str());
+    } else {
+      board::saveToken(token);
+    }
+    doc["paired"] = !token.empty();
+  } else {
+    doc["version"] = VERSION;
+    doc["online"] = network::connected();
+    doc["known"] = !board::networks().empty();
+  }
+  reply(doc);
 }
 
 void obeyCable(const std::string& line) {
   const size_t space = line.find(' ');
   const std::string order = vital::lower(line.substr(0, space));
   const std::string value = space == std::string::npos ? "" : vital::trim(line.substr(space + 1));
-  if (order == "wifi") {
+  if (order.starts_with('@')) {
+    obeyWeb(order, value);
+  } else if (order == "wifi") {
     const std::string ssid = vital::trim(ask("Nombre de la wifi: "));
     const std::string password = ask("Contraseña (no se ve al escribir): ", true);
     if (!ssid.empty()) network::requestJoin({ssid, password});
@@ -193,7 +229,7 @@ void setup() {
   bluetooth::begin();
   xTaskCreatePinnedToCore(talkToApi, "api", 16 * 1024, nullptr, 1, nullptr, 1);
   board::watchThisTask();
-  if (board::token().empty()) say("Sin enlazar: escribe «wifi» y después «enlazar CODIGO» (Ajustes → Bases → Nueva base)");
+  if (board::token().empty()) say("Sin enlazar: en la web, Ajustes → Bases → Nueva base");
 }
 
 void loop() { obeyCable(vital::trim(ask(""))); }

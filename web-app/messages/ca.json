@@ -1,4 +1,8 @@
 {
+  "Password": {
+    "show": "Veure el que has escrit",
+    "hide": "Amagar el que has escrit"
+  },
   "HomePage": {
     "title": "Vitalai",
     "sessionExpired": "La teva sessió ha caducat."
@@ -1048,6 +1052,37 @@
         "open": "Tornar a enllaçar {name}",
         "warning": "Quan facis servir el codi nou, el mòbil o la placa que la porta ara deixarà d’enviar. Es conserven el nom, els dispositius i l’historial."
       },
+      "esp32": {
+        "title": "ESP32",
+        "connect": "Connecta la placa a aquest ordinador amb un cable USB de dades, pel port «COM» o «UART».",
+        "relinkHint": "Connecta la placa a aquest ordinador amb un cable USB de dades, pel port «COM» o «UART». Si ja té la wifi posada, no te la tornarà a demanar.",
+        "computerOnly": "Per preparar-la, obre aquesta pàgina en un ordinador, amb Chrome o Edge.",
+        "install": "Instal·lar",
+        "link": "Enllaçar",
+        "keepOpen": "No desconnectis la placa ni tanquis aquesta finestra.",
+        "keepPlugged": "No desconnectis la placa encara.",
+        "steps": { "program": "Instal·lar el programa", "wifi": "Posar la wifi", "pair": "Enllaçar-la" },
+        "done": { "program": "Programa instal·lat", "wifi": "Wifi connectada", "pair": "Enllaçada" },
+        "looking": "Mirant què porta la placa…",
+        "starting": "Engegant la placa…",
+        "wifiHint": "Només xarxes de 2,4 GHz. La contrasenya va directa a la placa, pel cable.",
+        "ssid": "Nom de la xarxa",
+        "password": "Contrasenya",
+        "join": "Connectar",
+        "joining": "Connectant a la wifi…",
+        "refused": "No s’ha pogut connectar. Revisa el nom i la contrasenya.",
+        "pairing": "Esperant que la base s’aparelli…",
+        "retry": "Tornar-ho a provar",
+        "problems": {
+          "boot": "No s’ha pogut instal·lar. Mantén premut BOOT, prem RST i deixa anar els dos botons. Després, torna-ho a provar.",
+          "chip": "Aquesta placa no serveix: ha de ser una ESP32-S3 amb 16 MB de memòria.",
+          "download": "No s’ha pogut baixar el programa. Torna-ho a provar d’aquí a un moment.",
+          "port": "No s’ha pogut obrir la connexió amb la placa. Tanca qualsevol altre programa que l’estigui fent servir.",
+          "silent": "El programa està instal·lat, però la placa no contesta. Desconnecta-la, torna-la a connectar i prova-ho una altra vegada.",
+          "lost": "S’ha perdut la connexió amb la placa. Comprova el cable.",
+          "pair": "No s’ha pogut enllaçar. Torna-ho a provar."
+        }
+      },
       "pairing": {
         "copyCode": "Copiar el codi",
         "name": "Nom",
@@ -1055,16 +1090,12 @@
         "raspberry": "Raspberry",
         "raspberryHint": "Enganxa aquesta ordre al seu terminal, amb el teu usuari normal (sense sudo).",
         "esp32": "ESP32",
-        "esp32Hint": "Amb la placa connectada per USB, a la seva consola:",
-        "esp32Wifi": "Escriu <c>wifi</c> i posa la teva xarxa (només 2,4 GHz).",
-        "esp32Pair": "Enllaça-la amb aquesta ordre:",
         "phone": "Mòbil",
         "phoneHint": "Instal·la l'app a l'Android que llegirà el dispositiu. Posa-hi aquest codi.",
         "download": "Baixa l'app",
         "openApp": "Obre l'app",
         "target": "Tipus",
         "copyRaspberry": "Copia l’ordre de la Raspberry",
-        "copyEsp32": "Copia l’ordre de l’ESP32",
         "validUntil": "El codi val una sola vegada, fins a les {time}.",
         "creating": "Creant el codi…",
         "waiting": "Esperant que la base s’aparelli…",
