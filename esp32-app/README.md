@@ -13,7 +13,16 @@ En un ordenador con **Chrome o Edge** y un cable USB-C **de datos**, conectado a
 
 La web le graba el programa, pide la wifi (solo 2,4 GHz) y la enlaza. Se salta lo que la placa ya tenga, y volver a grabarla no borra ni la wifi ni las mediciones pendientes. Si no se deja grabar: mantener pulsado **BOOT**, pulsar **RST** y soltar los dos.
 
-Después se añaden los dispositivos en la web, como con la Raspberry, y ya no hace falta el cable: basta un cargador de móvil.
+Al terminar sale la **contraseña de la placa**: conviene apuntarla en una etiqueta en la caja. Después se añaden los dispositivos en la web, como con la Raspberry, y ya no hace falta el cable: basta un cargador de móvil.
+
+## Volver a enlazarla
+
+En la web, «Volver a enlazar» da un código y las dos maneras de usarlo:
+
+- **Con el cable**, en un ordenador con Chrome o Edge.
+- **Con un móvil**, sin ordenador. Una placa sin enlazar, o que la API ya no acepta, abre su red **«Vitalai base»** al cabo de un minuto o dos. Se entra con la contraseña de la placa (la de la etiqueta, que es siempre la misma) y en la página que se abre se escribe el código. Si no tiene wifi, también la pide.
+
+Mientras se usa el cable no abre su red: con ella abierta no tiene internet.
 
 ## Compilarla y grabarla a mano
 
@@ -42,13 +51,13 @@ Solo para cambiar el programa.
 | `wifi` | Pone otra wifi; las anteriores se conservan |
 | `enlazar CODIGO` | La enlaza con la web |
 | `reiniciar` | La reinicia |
-| `borrar` | Borra la wifi, el enlace y lo que falte por enviar |
+| `borrar` | Borra la wifi, el enlace y lo que falte por enviar. La contraseña de su red se queda, porque está en la etiqueta |
 
 Las que empiezan por `@` (`@estado`, `@wifi {…}`, `@enlazar CODIGO`) son las de la web: responden con una línea `@{…}` ([board.ts](../web-app/src/lib/esp32/board.ts)).
 
 ## Día a día
 
-Todo desde la web, igual que la Raspberry: dispositivos, cambiar la wifi (abre la red «Vitalai base»), reiniciar y actualizar.
+Todo desde la web, igual que la Raspberry: dispositivos, cambiar la wifi o enlazarla con otro código (abre la red «Vitalai base»), reiniciar y actualizar.
 
 La banda solo admite **una conexión a la vez**: quítala de la otra base antes de añadirla a esta.
 
@@ -59,7 +68,7 @@ La banda solo admite **una conexión a la vez**: quítala de la otra base antes 
 | Dispositivos conectados a la vez | 3 como mucho |
 | Sin internet | Guarda 10 000 mediciones: con una banda, más de tres meses. Después se pierden las más antiguas |
 | Entrar desde fuera | No se puede: no tiene SSH ni Pi Connect |
-| Primera vez | Por el cable, porque su red «Vitalai base» no tiene contraseña hasta que se enlaza |
+| Primera vez | Por el cable, para grabarle el programa |
 | Certificados | Comprueba quién es el servidor, pero no si el certificado ha caducado |
 
 La clave de la wifi y el token se guardan en la placa **sin cifrar**: quien la tenga en la mano podría leerlos. El token solo sirve para enviar mediciones a un perfil y leer su configuración; si se pierde la placa, se borra la base en la web y se cambia la clave de la wifi.
@@ -85,6 +94,6 @@ Las placas la ven en un día como mucho, y se instala desde la web. Si la versi�
 python tests/comparar.py
 ```
 
-Mete los mismos datos en este programa y en el de la Raspberry y exige el mismo resultado: 52 157 casos entre paquetes Bluetooth, vigilancia, cola y la página de la wifi. Usa `g++` o, si no hay, Docker. **Si se cambia algo en `base-app`, hay que cambiarlo aquí**: esta prueba lo avisa.
+Mete los mismos datos en este programa y en el de la Raspberry y exige el mismo resultado: 63 833 casos entre paquetes Bluetooth, vigilancia, cola y la página de la base. Usa `g++` o, si no hay, Docker. **Si se cambia algo en `base-app`, hay que cambiarlo aquí**: esta prueba lo avisa.
 
 La lógica está en `lib/vital`, sin nada de la placa; el Bluetooth, la wifi y la API, en `src`.

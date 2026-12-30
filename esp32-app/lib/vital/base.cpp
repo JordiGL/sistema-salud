@@ -136,8 +136,7 @@ std::string Base::heartbeat(const Software& software, const std::optional<std::v
   if (!software.available.empty()) doc["software"]["available"] = software.available;
   JsonDocument last;
   if (!deserializeJson(last, store.read(ORDER)) && last["at"].is<const char*>()) doc["software"]["last"] = last;
-  // Su red «Vitalai base» lleva contraseña: la web enseña esa.
-  doc["software"]["wifiPassword"] = true;
+  doc["software"]["networkPassword"] = software.networkPassword;
 
   if (lastReading_) doc["lastReadingAt"] = iso(*lastReading_);
   size_t count = 0;

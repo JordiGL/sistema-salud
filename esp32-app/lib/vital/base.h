@@ -23,6 +23,8 @@ struct Seen {
 /** Lo que se cuenta del programa en cada aviso. */
 struct Software {
   std::string version, available;
+  /** La de su red «Vitalai base»: la web la enseña. */
+  std::string networkPassword;
 };
 
 class Base {

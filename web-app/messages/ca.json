@@ -1052,11 +1052,24 @@
         "open": "Tornar a enllaçar {name}",
         "warning": "Quan facis servir el codi nou, el mòbil o la placa que la porta ara deixarà d’enviar. Es conserven el nom, els dispositius i l’historial."
       },
+      "phone": {
+        "title": "Amb un mòbil, a prop de la placa",
+        "hint": "Si no està enllaçada, la placa obre la seva pròpia wifi en un parell de minuts.",
+        "join": "Connecta el mòbil a la wifi <b>Vitalai base</b> amb aquesta contrasenya:",
+        "joinLabel": "Connecta el mòbil a la wifi <b>Vitalai base</b> amb la contrasenya de l’etiqueta de la placa.",
+        "open": "Si la pàgina no s’obre sola, entra a:",
+        "write": "Escriu-hi el codi i prem <b>Enllaçar</b>.",
+        "copyPassword": "Copiar la contrasenya",
+        "copyAddress": "Copiar l’adreça",
+        "labelTitle": "Contrasenya de la placa",
+        "labelHint": "Apunta-la en una etiqueta a la caixa. Fa falta per canviar-li la wifi o tornar-la a enllaçar amb un mòbil."
+      },
       "esp32": {
         "title": "ESP32",
         "connect": "Connecta la placa a aquest ordinador amb un cable USB de dades, pel port «COM» o «UART».",
-        "relinkHint": "Connecta la placa a aquest ordinador amb un cable USB de dades, pel port «COM» o «UART». Si ja té la wifi posada, no te la tornarà a demanar.",
-        "computerOnly": "Per preparar-la, obre aquesta pàgina en un ordinador, amb Chrome o Edge.",
+        "cableTitle": "Amb el cable, en aquest ordinador",
+        "unplug": "Ja la pots desconnectar i portar on hagi d’anar.",
+        "computerOnly": "Per instal·lar-la o enllaçar-la amb el cable, obre aquesta pàgina en un ordinador, amb Chrome o Edge.",
         "install": "Instal·lar",
         "link": "Enllaçar",
         "keepOpen": "No desconnectis la placa ni tanquis aquesta finestra.",

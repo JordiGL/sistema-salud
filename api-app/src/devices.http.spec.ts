@@ -261,6 +261,22 @@ describe('bases en casa', () => {
     expect(row.lastReadingAt).not.toBeNull();
   });
 
+  it('la base dice la contraseña de su red, y solo vale con su forma', async () => {
+    const { id, auth } = await newDevice();
+    const say = (networkPassword: string) =>
+      api()
+        .post('/devices/heartbeat')
+        .set(auth)
+        .send({ software: { version: '0.1.3', networkPassword } });
+    await say('corta').expect(400);
+    await say('abcdefghjkmi').expect(400);
+    await say('abcdefghjkmn').expect(200);
+    const list = await api().get(`${base}/devices`).set(session).expect(200);
+    expect(
+      (list.body as { id: string }[]).find((d) => d.id === id),
+    ).toMatchObject({ wifiCode: 'abcdefghjkmn' });
+  });
+
   it('la web pide cambiar la wifi y la base lo recibe en su configuración', async () => {
     const { id, auth } = await newDevice();
     await api().post(`${base}/devices/nueva/wifi`).set(session).expect(404);
@@ -339,6 +355,7 @@ describe('bases en casa', () => {
           id: string;
           name: string;
           peripherals: { name: string }[];
+          linkId: string;
         }[]
       ).filter((d) => d.id === id);
     const [before] = await find();

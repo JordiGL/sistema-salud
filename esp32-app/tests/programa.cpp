@@ -121,7 +121,11 @@ static void run(JsonObjectConst in, JsonObject out) {
   } else if (op == "page") {
     Portal portal;
     for (const JsonVariantConst name : in["networks"].as<JsonArrayConst>()) portal.networks.push_back(name);
-    portal.failed = in["failed"];
+    portal.current = in["current"] | "";
+    portal.linked = in["linked"] | true;
+    portal.notice = in["notice"] | "";
+    portal.linking = in["linking"] | false;
+    portal.code = in["code"] | "";
     out["html"] = portal.handle(in["method"], in["path"], in["accept"], in["body"]);
     out["leaving"] = portal.leaving;
     if (portal.pending) {
@@ -130,6 +134,8 @@ static void run(JsonObjectConst in, JsonObject out) {
     } else {
       out["pending"] = nullptr;
     }
+    out["code"] = portal.pendingCode;
+    out["notice"] = portal.notice;
   } else if (op == "base") {
     runBase(in, out);
   } else if (op == "text") {
@@ -223,13 +229,17 @@ static void ownTests() {
     base.onBattery("AA:BB", 80);
     base.onBattery("AA:BB", 200);
     JsonDocument body;
-    deserializeJson(body, base.heartbeat({"0.1.0", ""}, std::vector<Seen>{{Kind::Scale, "CC", "Báscula"}}));
+    deserializeJson(body, base.heartbeat({"0.1.0", "", "abcdefghjkmn"}, std::vector<Seen>{{Kind::Scale, "CC", "Báscula"}}));
     check(body["software"]["last"]["ok"] == false && body["software"]["last"]["message"] == "No \"arranca\"",
           "el aviso cuenta cómo salió la última orden");
     check(body["software"]["platform"] == "esp32", "dice qué placa es");
-    check(body["software"]["available"].isNull() && body["software"]["wifiPassword"] == true, "y la versión");
+    check(body["software"]["available"].isNull() && body["software"]["networkPassword"] == "abcdefghjkmn",
+          "la versión y la contraseña de su red");
     check(body["nearby"].size() == 2 && body["batteries"][0]["level"] == 80, "lo cercano, lo conectado y la batería");
   }
+  const std::string password = randomPassword(randomNumber);
+  check(password.size() == 12 && password.find_first_not_of("abcdefghjkmnpqrstuvwxyz") == std::string::npos &&
+            password != randomPassword(randomNumber), "la contraseña de su red, al azar y con las letras de siempre");
   check(cleanName("Tensi\xC3\xB3metro\x01\n") == "Tensiómetro", "sin caracteres de control");
   check(cleanName("Ban\xFF\xC3") == "Ban", "sin UTF-8 roto");
   check(cleanName(std::string(80, 'a')).size() == 60, "60 letras como mucho");

@@ -10,6 +10,7 @@ import {
   IsObject,
   IsOptional,
   IsString,
+  Matches,
   Max,
   MaxLength,
   Min,
@@ -156,6 +157,11 @@ export class SoftwareDto {
   @IsOptional()
   @IsBoolean()
   wifiPassword?: boolean;
+
+  /** La contraseña de esa red, si es suya y no sale del token. */
+  @IsOptional()
+  @Matches(/^[a-hjkmnp-z]{12}$/)
+  networkPassword?: string;
 }
 
 export class HeartbeatDto {

@@ -4,9 +4,11 @@
 #include <WiFi.h>
 
 #include <algorithm>
+#include <atomic>
 #include <map>
 #include <optional>
 
+#include "api.h"
 #include "portal.h"
 #include "text.h"
 
@@ -20,6 +22,9 @@ const IPAddress PORTAL_IP(10, 42, 0, 1);
 /** Sin wifi durante este tiempo, la base abre su red. */
 constexpr double NO_WIFI_SECONDS = 90;
 constexpr double SETUP_SECONDS = 10 * 60;
+/** Sin enlazar, lo que espera a que la preparen por el cable (al encenderse, o desde la última orden). */
+constexpr double UNLINKED_SECONDS = 60, CABLE_SECONDS = 2 * 60;
+constexpr double RETURN_SECONDS = 40;
 constexpr double JOIN_SECONDS = 45;
 constexpr double JOIN_WAIT_SECONDS = 90;
 constexpr double KNOWN_SECONDS = 15;
@@ -29,6 +34,10 @@ constexpr uint32_t REQUEST_MILLISECONDS = 5000;
 std::mutex lock;
 std::optional<board::Wifi> joinRequested;
 std::optional<bool> joinResult;
+/** Hasta cuándo no abre su red por estar sin enlazar. */
+std::atomic<double> quietUntil{UNLINKED_SECONDS};
+/** Ha llegado una orden por el cable: se cierra su red. */
+std::atomic<bool> cableUsed{false};
 
 bool joinPending() {
   std::lock_guard<std::mutex> guard(lock);
@@ -79,8 +88,8 @@ std::vector<std::string> visible() {
 bool openNetwork() {
   WiFi.mode(WIFI_AP);
   WiFi.softAPConfig(PORTAL_IP, PORTAL_IP, IPAddress(255, 255, 255, 0));
-  // Con WPA2: la contraseña es la que enseña la web en Ajustes → Bases.
-  return WiFi.softAP(SSID_BASE, vital::wifiPassword(board::token()).c_str());
+  // Con WPA2: la contraseña es la de la etiqueta, que también enseña la web en Ajustes → Bases.
+  return WiFi.softAP(SSID_BASE, board::networkPassword().c_str());
 }
 
 std::string headerOf(const std::string& head, const std::string& name) {
@@ -125,52 +134,78 @@ void answer(WiFiClient& client, vital::Portal& portal) {
   client.write(reinterpret_cast<const uint8_t*>(page.data()), page.size());
 }
 
-/** Abre la red y la página hasta que se conecta a una wifi o se acaba el tiempo. */
-bool session() {
+/** Vuelve a la última wifi conocida que funcione. */
+bool rejoin() {
+  WiFi.mode(WIFI_STA);
+  for (const auto& wifi : board::networks()) {
+    if (tryNetwork(wifi, KNOWN_SECONDS)) return true;
+  }
+  return false;
+}
+
+/** Con su red cerrada: pone la wifi elegida (o vuelve a la de siempre) y, si se pidió, se enlaza. */
+bool attempt(vital::Portal& portal) {
+  const auto wifi = std::exchange(portal.pending, std::nullopt);
+  const std::string code = std::exchange(portal.pendingCode, "");
+  if (!(wifi ? join({wifi->ssid, wifi->password}) : rejoin())) {
+    portal.current.clear();
+    portal.notice = "failed";
+    return false;
+  }
+  portal.current = WiFi.SSID().c_str();
+  if (!code.empty()) {
+    portal.notice = api::pair(code);
+    if (portal.notice == "bad_code") portal.code.clear();
+    say(portal.notice.empty() ? "Enlazada desde el móvil" : "No se ha podido enlazar desde el móvil");
+  }
+  return portal.notice.empty();
+}
+
+/** Abre la red y la página hasta que se hace lo pedido o se acaba el tiempo. */
+void session(bool linked) {
   vital::Portal portal;
+  portal.linked = linked;
+  if (WiFi.isConnected()) portal.current = WiFi.SSID().c_str();
   WiFi.mode(WIFI_STA);
   portal.networks = visible();  // antes de abrir la red: abierta no puede buscar bien
   if (!openNetwork()) {
-    say("No se ha podido abrir la red de la base");
-    return false;
+    WiFi.mode(WIFI_STA);
+    return say("No se ha podido abrir la red de la base");
   }
-  say("Red «%s» abierta para cambiar la wifi", SSID_BASE);
+  say("Red «%s» abierta para cambiar sus opciones", SSID_BASE);
   // Cualquier nombre lleva a la base: así el móvil abre la página solo.
   DNSServer dns;
   dns.start(53, "*", PORTAL_IP);
   WiFiServer server(PORTAL_IP, 80);
   server.begin();
 
-  bool joined = false;
+  bool done = false;
   const double limit = board::uptime() + SETUP_SECONDS;
-  while (board::uptime() < limit && !joined && !portal.leaving && !joinPending()) {
+  while (board::uptime() < limit && !done && !portal.leaving && !joinPending() && !cableUsed) {
     board::alive();
     dns.processNextRequest();
     if (WiFiClient client = server.accept()) {
       answer(client, portal);
       client.stop();
     }
-    if (portal.pending) {
-      const board::Wifi chosen{portal.pending->ssid, portal.pending->password};
-      portal.pending.reset();
+    if (portal.pending || !portal.pendingCode.empty()) {
       board::rest(2000);  // que le llegue la respuesta al móvil
-      say("Cerrando la red de la base para conectar a «%s»", chosen.ssid.c_str());
+      say("Cerrando la red de la base para conectarse");
       WiFi.softAPdisconnect(true);
-      joined = join(chosen);
-      if (!joined) {
-        portal.failed = true;
-        openNetwork();
-      }
+      done = attempt(portal);
+      if (!done) openNetwork();
     }
     delay(10);
   }
-  if (portal.leaving) board::rest(2000);
+  if (portal.leaving) {
+    quietUntil = board::uptime() + CABLE_SECONDS;
+    board::rest(2000);
+  }
   server.end();
   dns.stop();
   WiFi.softAPdisconnect(true);
   WiFi.mode(WIFI_STA);
   say("Red de la base cerrada");
-  return joined;
 }
 
 void run(void*) {
@@ -204,11 +239,16 @@ void run(void*) {
 
     const bool requested = board::with([](vital::Base& base) { return std::exchange(base.wifiRequested, false); });
     const bool lost = offlineSince >= 0 && board::uptime() - offlineSince > NO_WIFI_SECONDS;
-    // Sin enlazar no tiene contraseña para su red: la wifi se pone por el cable.
-    if ((requested || lost) && !board::token().empty()) {
-      say(lost ? "Sin wifi" : "Cambio de wifi pedido desde la web");
-      session();
+    const bool linked = !board::token().empty() && !api::rejected();
+    // Con el cable, primero se deja que la preparen por ahí. Se borra antes de mirar: así no se pierde una orden.
+    cableUsed = false;
+    const bool waiting = !linked && board::uptime() > quietUntil;
+    if (requested || waiting || (lost && linked)) {
+      say(!linked ? "Sin enlazar: se puede enlazar desde un móvil"
+                  : lost ? "Sin wifi" : "Opciones pedidas desde la web");
+      session(linked);
       offlineSince = -1;
+      api::askAgain();
     }
     board::rest(WiFi.isConnected() ? 5000 : 1000);
   }
@@ -221,10 +261,22 @@ void begin() {
   WiFi.setHostname("vitalai-base");
   WiFi.mode(WIFI_STA);
   WiFi.setAutoReconnect(true);
+  board::networkPassword();  // con la radio encendida, el azar de la placa es de verdad
   xTaskCreatePinnedToCore(run, "wifi", 10 * 1024, nullptr, 1, nullptr, 0);
 }
 
 bool connected() { return WiFi.isConnected(); }
+
+void useCable() {
+  quietUntil = board::uptime() + CABLE_SECONDS;
+  cableUsed = true;
+}
+
+bool waitConnected() {
+  const double limit = board::uptime() + RETURN_SECONDS;
+  while (!WiFi.isConnected() && board::uptime() < limit) board::rest(250);
+  return WiFi.isConnected();
+}
 
 void requestJoin(const board::Wifi& wifi) {
   std::lock_guard<std::mutex> guard(lock);

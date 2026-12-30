@@ -60,9 +60,11 @@ git config remote.origin.partialclonefilter blob:none
 
 No toca `/etc/vitalai/base.toml` ni el `.venv`. Se actualiza igual que siempre (ver «Día a día»).
 
-## Cambiar la wifi
+## Cambiar la wifi o volver a enlazarla
 
 Sin acceso a la Raspberry: en la web, Ajustes → Bases → el engranaje de la base (o, si se ha quedado sin wifi, sola al cabo de 90 s). La base abre la red **«Vitalai base»**; su contraseña sale al pulsar el engranaje y es siempre la misma. Al conectar un móvil cercano se abre una página (o `http://10.42.0.1`) donde se elige la wifi y se escribe su contraseña. Solo wifi de 2,4 GHz.
+
+En la misma página, **«Enlazar»** la enlaza con un código de la web («Volver a enlazar»), sin terminal. Si la API ya no la acepta (revocada, o enlazada otra en su lugar), abre la red ella sola y solo ofrece eso.
 
 Con acceso: `sudo nmcli device wifi connect "RED" password "CLAVE"`.
 

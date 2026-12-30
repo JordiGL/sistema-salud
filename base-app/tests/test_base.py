@@ -1,3 +1,4 @@
+import asyncio
 import tempfile
 import unittest
 from pathlib import Path
@@ -136,6 +137,70 @@ class BaseTest(unittest.TestCase):
         self.assertEqual([m["bloodPressure"] for m in self.base.store.pending()], ["120/80"])
         self.assertTrue(Client.released)
         self.assertEqual(self.base.connected, {})
+
+    def watch(self, linked_from_the_phone=False):
+        """Mira la wifi unas vueltas y devuelve con qué se ha abierto su red cada vez."""
+        from vitalai_base import __main__ as program
+
+        opened = []
+
+        class Enough(BaseException):
+            pass
+
+        async def session(_, linked):
+            opened.append(linked)
+            self.base.relinked = linked_from_the_phone
+
+        async def connected():
+            return True
+
+        rounds = iter(range(4))
+
+        async def sleep(_):
+            if next(rounds, None) is None:
+                raise Enough
+
+        self.base.setup.session = session
+        self.base.setup.wifi.connected = connected
+        with mock.patch.object(program.asyncio, "sleep", sleep):
+            try:
+                asyncio.run(self.base.watch_wifi())
+            except Enough:
+                pass
+        return opened
+
+    def test_a_base_the_api_rejects_offers_to_link_it_from_a_phone(self):
+        from vitalai_base.__main__ import Restart
+
+        self.assertEqual(self.watch(), [])
+        self.base.api.rejections = 2
+        # Una vez: después vuelve a preguntar a la API.
+        self.assertEqual(self.watch(), [False])
+        self.assertEqual(self.base.api.rejections, 1)
+        self.base.wifi_requested = True
+        self.assertEqual(self.watch(), [True])
+        # Enlazada: se reinicia para usar el token nuevo.
+        self.base.api.rejections = 2
+        with self.assertRaises(Restart):
+            self.watch(linked_from_the_phone=True)
+
+    def test_linking_retries_without_connection_but_not_a_wrong_code(self):
+        from vitalai_base import __main__ as program
+
+        async def sleep(_):
+            pass
+
+        def link(*results):
+            with mock.patch.object(program, "pair", side_effect=results) as pair, \
+                    mock.patch.object(program.asyncio, "sleep", sleep):
+                return asyncio.run(self.base.link("K7MQ-3XPD")), pair.call_count
+
+        offline = program.PairingError("sin red")
+        self.assertEqual(link(offline, offline, offline), ("no_api", 3))
+        self.assertEqual(link(program.PairingError("no vale", "bad_code")), ("bad_code", 1))
+        self.assertFalse(self.base.relinked)
+        self.assertEqual(link(offline, "token"), ("", 2))
+        self.assertTrue(self.base.relinked)
 
     def test_each_wifi_request_opens_the_network_once(self):
         self.base.apply({**REMOTE, "wifiRequest": "2026-12-17T10:00:00.000Z"})

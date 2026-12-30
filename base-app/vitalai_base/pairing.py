@@ -13,7 +13,11 @@ from .config import load_local, token_path
 
 
 class PairingError(Exception):
-    """Lo que se le dice a quien instala; nunca incluye el token."""
+    """Lo que se le dice a quien instala; nunca incluye el token. `notice`: lo que dice la página de la base."""
+
+    def __init__(self, message: str, notice: str = "no_api"):
+        super().__init__(message)
+        self.notice = notice
 
 
 def pair(config_path: str, code: str, transport: httpx.BaseTransport | None = None) -> str:
@@ -24,7 +28,8 @@ def pair(config_path: str, code: str, transport: httpx.BaseTransport | None = No
     except httpx.HTTPError as error:
         raise PairingError(f"No se ha podido hablar con la API ({type(error).__name__}).") from error
     if response.status_code == 400:
-        raise PairingError("El código no vale: puede haber caducado (15 minutos) o ya estar usado. Pide otro en la web.")
+        raise PairingError("El código no vale: puede haber caducado (15 minutos) o ya estar usado. Pide otro en la web.",
+                           "bad_code")
     if response.status_code == 429:
         raise PairingError("Demasiados intentos: espera un minuto.")
     if response.status_code != 200:

@@ -176,6 +176,11 @@ describe('avisos de una base', () => {
     expect((await shown()).wifiCode).toMatch(/^[0-9A-F]{6}$/);
     await service.heartbeat(device, { software: { wifiPassword: true } });
     expect((await shown()).wifiCode).toBe(wifiPassword(device.tokenHash));
+    // Las que tienen una fija dicen cuál es, y esa manda.
+    await service.heartbeat(device, {
+      software: { networkPassword: 'abcdefghjkmn' },
+    });
+    expect((await shown()).wifiCode).toBe('abcdefghjkmn');
   });
 
   it('dos códigos con el mismo nombre no crean dos bases que se llamen igual', async () => {

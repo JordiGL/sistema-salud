@@ -14,6 +14,7 @@
 #include "text.h"
 #include "updater.h"
 #include "version.h"
+#include "wifi_page_text.h"
 
 using board::say;
 
@@ -56,7 +57,7 @@ void talkToApi(void*) {
   board::watchThisTask();
   bool configured = false;
   double nextHeartbeat = 0, nextStatus = 0;
-  std::string reported;
+  std::string reported, lastToken;
   while (true) {
     const double now = board::uptime();
     if (now >= nextStatus) {
@@ -71,6 +72,11 @@ void talkToApi(void*) {
     }
     updater::watch();
     const std::string token = board::token();
+    if (token != lastToken) {  // recién enlazada: se presenta sin esperar al siguiente aviso
+      lastToken = token;
+      configured = false;
+      nextHeartbeat = 0;
+    }
     if (network::connected() && !token.empty()) {
       const auto apply = [](const std::optional<std::string>& answer) {
         if (!answer) return false;
@@ -92,7 +98,7 @@ void talkToApi(void*) {
         reported = order;
         const auto nearby = bluetooth::nearby();
         apply(api::heartbeat(token, board::with([&](vital::Base& base) {
-          return base.heartbeat({VERSION, updater::available()}, nearby);
+          return base.heartbeat({VERSION, updater::available(), board::networkPassword()}, nearby);
         })));
         const bool searching = board::with([](vital::Base& base) { return base.searching(); });
         nextHeartbeat = now + (searching ? SEARCHING_SECONDS : HEARTBEAT_SECONDS);
@@ -143,8 +149,17 @@ void reply(const JsonDocument& doc) {
   Serial.printf("\n@%s\n", text.c_str());
 }
 
+/** Enlazarla por el cable: si tenía su red abierta, antes tiene que volver a la wifi. */
+bool pair(const std::string& code) {
+  network::waitConnected();
+  const std::string notice = api::pair(code);
+  if (!notice.empty()) say("%s", std::string(vital::page_text::TEXTS.at(notice).es).c_str());
+  return notice.empty();
+}
+
 /** Lo que pide la web cuando la prepara por el cable (web-app/src/lib/esp32/board.ts). */
 void obeyWeb(const std::string& order, const std::string& value) {
+  network::useCable();
   JsonDocument doc;
   if (order == "@wifi") {
     JsonDocument wifi;
@@ -152,14 +167,9 @@ void obeyWeb(const std::string& order, const std::string& value) {
     const std::string ssid = wifi["ssid"] | "", password = wifi["password"] | "";
     doc["joined"] = !ssid.empty() && network::joinAndWait({ssid, password});
   } else if (order == "@enlazar") {
-    std::string error;
-    const std::string token = api::pair(value, error);
-    if (token.empty()) {
-      say("%s", error.c_str());
-    } else {
-      board::saveToken(token);
-    }
-    doc["paired"] = !token.empty();
+    doc["paired"] = pair(value);
+    // Para la etiqueta de la caja: la web la enseña al terminar.
+    doc["password"] = board::networkPassword();
   } else {
     doc["version"] = VERSION;
     doc["online"] = network::connected();
@@ -179,11 +189,8 @@ void obeyCable(const std::string& line) {
     const std::string password = ask("Contraseña (no se ve al escribir): ", true);
     if (!ssid.empty()) network::requestJoin({ssid, password});
   } else if (order == "enlazar" && !value.empty()) {
-    std::string error;
-    const std::string token = api::pair(value, error);
-    if (token.empty()) return say("%s", error.c_str());
-    board::saveToken(token);
-    say("Enlazada. En la web aparece en Ajustes → Bases.");
+    network::useCable();
+    if (pair(value)) say("Enlazada. En la web aparece en Ajustes → Bases.");
   } else if (order == "estado") {
     showStatus();
   } else if (order == "borrar") {

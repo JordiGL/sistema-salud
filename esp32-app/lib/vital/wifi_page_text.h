@@ -1,4 +1,4 @@
-// Textos, estilos e iconos de la página de la wifi. Copiados de base-app/vitalai_base/wifi_page.py:
+// Textos, estilos e iconos de la página de la base. Copiados de base-app/vitalai_base/wifi_page.py:
 // tests/comparar.py comprueba que las dos páginas son idénticas.
 #pragma once
 #include <map>
@@ -17,6 +17,8 @@ inline const std::map<std::string_view, Text> TEXTS = {
     {"wifi_option_hint",
      {"Canvia la xarxa a la qual es connecta la base.",
       "Cambia la red a la que se conecta la base."}},
+    {"link_option", {"Enllaçar", "Enlazar"}},
+    {"link_option_hint", {"Torna-la a enllaçar amb un codi de la web.", "Vuelve a enlazarla con un código de la web."}},
     {"exit", {"Sortir", "Salir"}},
     {"bye", {"Xarxa tancada", "Red cerrada"}},
     {"bye_hint",
@@ -40,6 +42,24 @@ inline const std::map<std::string_view, Text> TEXTS = {
     {"connecting_hint",
      {"Espera un minut. Si la xarxa «Vitalai base» torna a aparèixer, no s'ha pogut connectar: connecta-t'hi un altre cop i veuràs el motiu. Si no apareix, ja està.",
       "Espera un minuto. Si la red «Vitalai base» vuelve a aparecer, no se ha podido conectar: conéctate otra vez y verás el motivo. Si no aparece, ya está."}},
+    {"link_title", {"Enllaçar la base", "Enlazar la base"}},
+    {"link_intro", {"Escriu el codi que surt a la web, a Bases.", "Escribe el código que sale en la web, en Bases."}},
+    {"link_wifi_intro",
+     {"Tria la wifi de la casa i escriu el codi que surt a la web, a Bases.",
+      "Elige la wifi de la casa y escribe el código que sale en la web, en Bases."}},
+    {"link_same", {"Farà servir la wifi que ja té:", "Usará la wifi que ya tiene:"}},
+    {"code", {"Codi", "Código"}},
+    {"short_code", {"El codi té 8 lletres i números.", "El código tiene 8 letras y números."}},
+    {"bad_code",
+     {"El codi no val: pot haver caducat. Crea'n un altre a la web.",
+      "El código no vale: puede haber caducado. Crea otro en la web."}},
+    {"no_api",
+     {"Ara mateix no es pot enllaçar. Torna-ho a provar d'aquí a una estona.",
+      "Ahora mismo no se puede enlazar. Vuelve a probar dentro de un rato."}},
+    {"linking", {"Enllaçant…", "Enlazando…"}},
+    {"linking_hint",
+     {"Espera un minut. Si la xarxa «Vitalai base» torna a aparèixer, no s'ha pogut: connecta-t'hi un altre cop i veuràs el motiu. Si no apareix, ja està.",
+      "Espera un minuto. Si la red «Vitalai base» vuelve a aparecer, no se ha podido: conéctate otra vez y verás el motivo. Si no aparece, ya está."}},
 };
 
 inline constexpr std::string_view STYLE = R"html(
@@ -77,12 +97,15 @@ input:focus,select:focus{outline:2px solid var(--primary);outline-offset:1px}
 /* La flecha, separada del borde como en los selectores de la web: la del sistema no se puede mover. */
 select{-webkit-appearance:none;appearance:none;padding-right:40px;background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center/16px}
 .hint{margin:4px 0 0;font-size:12px;color:var(--muted)}
+.note{margin:12px 0 0;font-size:14px;color:var(--muted)}
+.code{font-family:ui-monospace,Consolas,monospace;letter-spacing:.05em}
 button{display:block;width:100%;height:44px;margin-top:24px;border:0;border-radius:6px;background:var(--primary);color:var(--on-primary);font:inherit;font-weight:600;cursor:pointer}
 button:active{opacity:.9}
 button.short{width:auto;min-width:96px;padding:0 20px}
 .end{justify-content:flex-end}
 button.exit{width:auto;min-width:96px;margin-left:auto;padding:0 20px;background:transparent;color:var(--fg);border:1px solid var(--input)}
 .option{display:flex;gap:12px;align-items:center;padding:14px;border:1px solid var(--border);border-radius:10px;color:inherit;text-decoration:none}
+.option+.option{margin-top:12px}
 .option:active{background:var(--soft)}
 .option strong{display:block}
 .option small{color:var(--muted);font-size:13px}
@@ -105,6 +128,9 @@ inline constexpr std::string_view LOGO = R"html(<svg viewBox="0 0 24 24" fill="n
 
 inline constexpr std::string_view WIFI = R"html(<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 <path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.86a10 10 0 0 1 14 0"/><path d="M8.5 16.43a5 5 0 0 1 7 0"/></svg>)html";
+
+inline constexpr std::string_view LINK = R"html(<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M9 17H7A5 5 0 0 1 7 7h2"/><path d="M15 7h2a5 5 0 1 1 0 10h-2"/><path d="M8 12h8"/></svg>)html";
 
 inline constexpr std::string_view CHEVRON = R"html(<svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>)html";
 

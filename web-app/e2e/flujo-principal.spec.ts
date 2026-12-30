@@ -1035,7 +1035,7 @@ const conPlaca = (page: Page, placa: { online: boolean } | null) =>
       if (!status) return;
       if (line === '@estado') return { version: '0.1.2', known: status.online, ...status };
       if (line.startsWith('@wifi ')) return { joined: JSON.parse(line.slice(6)).password === 'buena' };
-      if (line.startsWith('@enlazar ')) return { paired: true };
+      if (line.startsWith('@enlazar ')) return { paired: true, password: 'psfauebtzqcx' };
     };
     const port = {
       readable: null as unknown,
@@ -1086,7 +1086,14 @@ test('una ESP32 se prepara por el cable: la wifi, corregirla si no va, y se enla
   await expect(placa.getByText('Wifi conectada')).toBeVisible();
   await expect(placa.getByText('Esperando a que la base se empareje…')).toBeVisible();
   enlazada = true;
-  await expect(ventana).toHaveCount(0, { timeout: 15_000 });
+  // Al terminar, la contraseña de su red, para la etiqueta de la caja: se cierra a mano.
+  const etiqueta = ventana.getByRole('region', { name: 'Contraseña de la placa' });
+  await expect(etiqueta).toContainText('psfauebtzqcx', { timeout: 15_000 });
+  await expect(placa).toContainText('Ya puedes desconectarla');
+  await expect(placa.getByText('Enlazada')).toBeVisible();
+  await expect(ventana.getByText('Esperando a que la base se empareje…')).toHaveCount(0);
+  await ventana.getByRole('button', { name: 'Cerrar' }).last().click();
+  await expect(ventana).toHaveCount(0);
   const base = page.getByRole('list', { name: 'Mis bases' }).getByRole('listitem').filter({ hasText: 'ESP32 de prueba' });
   // Dice qué es, sin asegurar que está al día.
   await expect(base.getByText('ESP32 · Versión 0.1.0', { exact: true })).toBeVisible();
@@ -1096,13 +1103,24 @@ test('una ESP32 se prepara por el cable: la wifi, corregirla si no va, y se enla
   await page.reload();
   await page.route('**/devices/*/pairings', (route) => route.fulfill({ status: 500, json: {} }));
   await page.getByRole('button', { name: 'Volver a enlazar ESP32 de prueba' }).click();
-  await expect(ventana.getByTestId('pairing-code')).toHaveCount(0);
-  await expect(ventana.getByRole('button', { name: 'Crear código' })).toHaveCount(0);
-  await ventana.getByRole('button', { name: 'Enlazar' }).click();
+  await expect(ventana.getByRole('button', { name: 'Crear código' })).toBeEnabled();
+  await expect(ventana.getByRole('region', { name: 'Raspberry' })).toHaveCount(0);
+  await ventana.getByRole('region', { name: 'Con el cable, en este ordenador' }).getByRole('button', { name: 'Enlazar' }).click();
   await expect(ventana.getByRole('alert')).toHaveText('No se ha podido enlazar. Vuelve a intentarlo.');
   await page.unroute('**/devices/*/pairings');
   await ventana.getByRole('button', { name: 'Volver a intentarlo' }).click();
   await expect(ventana).toHaveCount(0, { timeout: 15_000 });
+
+  // Sin cable: el código, y cómo escribirlo en la página que abre la placa.
+  await page.evaluate(() => Object.defineProperty(navigator, 'serial', { configurable: true, value: undefined }));
+  await page.getByRole('button', { name: 'Volver a enlazar ESP32 de prueba' }).click();
+  await expect(ventana.getByTestId('pairing-code')).toHaveText('R8NT-5YWE');
+  await expect(ventana.getByRole('region', { name: 'Raspberry' })).toHaveCount(0);
+  const conMovil = ventana.getByRole('region', { name: 'Con un móvil, cerca de la placa' });
+  await expect(conMovil).toContainText('psfauebtzqcx');
+  await expect(conMovil).toContainText('http://10.42.0.1');
+  await expect(ventana.getByRole('region', { name: 'Con el cable, en este ordenador' })).toHaveCount(0);
+  await ventana.getByRole('button', { name: 'Cerrar' }).last().click();
   await page.getByRole('button', { name: 'Revocar' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Revocar' }).click();
   await expect(base).toHaveCount(0);
@@ -1129,6 +1147,8 @@ test('una ESP32 sin programa: si no se puede descargar, lo dice; y sin Chrome o 
   placa = await abrir();
   await expect(placa).toContainText('abre esta página en un ordenador, con Chrome o Edge');
   await expect(placa.getByRole('button')).toHaveCount(0);
+  // Si ya lleva el programa, desde un móvil se puede enlazar: con la contraseña de su etiqueta.
+  await expect(page.getByRole('region', { name: 'Con un móvil, cerca de la placa' })).toContainText('la contraseña de la etiqueta de la placa');
 });
 
 test('volver a enlazar una base que aún no ha dicho qué es sí pregunta el tipo', async ({ page }) => {

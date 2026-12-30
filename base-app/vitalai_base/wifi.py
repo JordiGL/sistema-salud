@@ -1,9 +1,10 @@
-"""Poner la wifi de la base desde el móvil, sin acceso a la Raspberry (MEJORAS-22, punto 4).
+"""Poner la wifi de la base y enlazarla desde el móvil, sin acceso a la Raspberry (MEJORAS-22, punto 4).
 
-Sin wifi (o cuando se pide desde la web), la base crea su propia red «Vitalai base» y sirve una
-página donde se elige la wifi y se pone su contraseña. Sin wifi la base no puede preguntar a
-vitalai.cat quién es quién: la llave es la contraseña de esa red, que se ve en Ajustes → Bases y
-que conocen la web y la base (viene del token). Además cifra lo que se escribe en la página.
+Sin wifi, si la API ya no la acepta o cuando se pide desde la web, la base crea su propia red
+«Vitalai base» y sirve una página donde se elige la wifi o se escribe el código de enlace. Sin wifi
+la base no puede preguntar a vitalai.cat quién es quién: la llave es la contraseña de esa red,
+siempre la misma, que la base cuenta a la web y se ve en Ajustes → Bases. Además cifra lo que se
+escribe en la página.
 
 Usa NetworkManager (`nmcli`). Probado en una Raspberry real (17 dic 2026).
 """
@@ -11,10 +12,15 @@ Usa NetworkManager (`nmcli`). Probado en una Raspberry real (17 dic 2026).
 import asyncio
 import hashlib
 import logging
+import os
+import re
+import secrets
 import time
+from collections.abc import Awaitable, Callable
+from pathlib import Path
 from urllib.parse import parse_qs
 
-from .wifi_page import OTHER, TEXT, page, pick_lang
+from .wifi_page import OTHER, page, pick_lang
 
 log = logging.getLogger("vitalai")
 
@@ -27,6 +33,10 @@ MAX_BODY = 2000
 #: Letras de la contraseña de la red: minúsculas, y sin las que se confunden (i, l, o). Se teclean en el móvil.
 PASSWORD_LETTERS = "abcdefghjkmnpqrstuvwxyz"
 PASSWORD_LENGTH = 12
+#: Las de un código de enlace, sin contar el guion.
+CODE_LENGTH = 8
+#: Lo que se espera a volver a la wifi de siempre antes de enlazar.
+RETURN_SECONDS = 45
 
 
 class WifiError(Exception):
@@ -34,10 +44,32 @@ class WifiError(Exception):
 
 
 def wifi_password(token: str) -> str:
-    """La contraseña de la red «Vitalai base», que la web calcula igual (api-app, `wifiPassword`)."""
+    """La que se usaba antes de tener una fija; la web la calcula igual (api-app, `wifiPassword`)."""
     token_hash = hashlib.sha256(token.encode()).hexdigest()
     digest = hashlib.sha256(f"wifi:{token_hash}".encode()).digest()
     return "".join(PASSWORD_LETTERS[byte % len(PASSWORD_LETTERS)] for byte in digest[:PASSWORD_LENGTH])
+
+
+def network_password(folder: str, token: str | None) -> str:
+    """La contraseña de la red «Vitalai base»: siempre la misma, aunque se vuelva a enlazar.
+
+    Una base ya enlazada se queda con la que tenía, que es la que enseña la web.
+    """
+    path = Path(folder) / "red"
+    try:
+        saved = path.read_text().strip()
+        if re.fullmatch(f"[{PASSWORD_LETTERS}]{{{PASSWORD_LENGTH}}}", saved):
+            return saved
+    except OSError:
+        pass
+    password = wifi_password(token) if token else "".join(
+        secrets.choice(PASSWORD_LETTERS) for _ in range(PASSWORD_LENGTH))
+    try:
+        with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as file:
+            file.write(password + "\n")
+    except OSError as error:
+        log.warning("No se ha podido guardar la contraseña de la red de la base: %s", error)
+    return password
 
 
 def split_terse(line: str) -> list[str]:
@@ -88,6 +120,23 @@ class Wifi:
             return None
         return any(f[0] == "wifi" and f[1].startswith("connected")
                    for f in map(split_terse, lines) if len(f) > 1)
+
+    async def current(self) -> str:
+        """La wifi a la que está conectada, o vacío."""
+        try:
+            lines = (await self.run("-t", "-f", "IN-USE,SSID", "device", "wifi", "list", "--rescan", "no")).splitlines()
+        except WifiError:
+            return ""
+        return next((f[1] for f in map(split_terse, lines) if len(f) > 1 and f[0] == "*" and f[1] != SSID), "")
+
+    async def wait_connected(self, seconds: float) -> bool:
+        """Cerrada su red, NetworkManager vuelve solo a la de siempre."""
+        deadline = time.time() + seconds
+        while time.time() < deadline:
+            if await self.connected():
+                return True
+            await asyncio.sleep(1)
+        return False
 
     async def networks(self) -> list[str]:
         """Las wifis que se ven, de más a menos señal y sin repetir."""
@@ -156,51 +205,81 @@ class Wifi:
 
 
 class Setup:
-    def __init__(self, token: str, wifi: Wifi | None = None):
-        self.password = wifi_password(token)
+    def __init__(self, password: str, link: Callable[[str], Awaitable[str]], wifi: Wifi | None = None):
+        """`link` canjea un código; devuelve vacío o el texto (de wifi_page) de lo que ha ido mal."""
+        self.password = password
+        self.link = link
         self.wifi = wifi or Wifi()
         self.networks: list[str] = []
-        self.message: tuple[str, str] | str = ""
-        #: (ssid, contraseña) que se acaban de recibir.
+        #: La wifi que tenía al abrir su red: con ella se enlaza sin preguntar por otra.
+        self.current = ""
+        #: Si la API la acepta. Si no, lo único que se ofrece es enlazarla.
+        self.linked = True
+        #: Lo que falló la última vez, y si fue al enlazar o al poner la wifi.
+        self.notice = ""
+        self.linking = False
+        #: El código escrito, para no repetirlo si lo que falla es la wifi.
+        self.code = ""
+        #: (ssid, contraseña) y código que se acaban de recibir.
         self.pending: tuple[str, str] | None = None
+        self.pending_code = ""
         #: Se ha pulsado «Salir»: se cierra la red sin cambiar nada.
         self.leaving = False
         self.server: asyncio.AbstractServer | None = None
 
-    def view(self, lang: str, wifi: bool = False) -> str:
-        """Las opciones, o la wifi si es lo que se pide o hay un fallo que enseñar."""
-        return page(self.networks, self.message, lang=lang, menu=not (wifi or self.message))
+    def view_of(self, path: str) -> str:
+        if not self.linked:
+            return "link"
+        for start, view in (("/menu", "menu"), ("/wifi", "wifi"), ("/enlazar", "link")):
+            if path.startswith(start):
+                return view
+        # Cualquier otra dirección: el fallo que haya que enseñar o, si no, las opciones.
+        return "menu" if not self.notice else "link" if self.linking else "wifi"
 
-    def submit(self, form: dict[str, str]) -> str:
-        """Lo que llega del formulario de la wifi. Devuelve la página que se responde."""
-        self.message = ""  # el del intento anterior ya se vio
+    def show(self, view: str, lang: str) -> str:
+        notice = self.notice if view == ("link" if self.linking else "wifi") else ""
+        return page(view, lang, self.networks, notice, self.linked, self.current, self.code)
+
+    def submit(self, form: dict[str, str], linking: bool = False) -> str:
+        """Lo que llega del formulario de la wifi o del de enlazar. Devuelve la página que se responde."""
+        self.notice = ""  # el del intento anterior ya se vio
+        self.linking = linking
         lang = pick_lang(form.get("lang"))
+        view = "link" if linking else "wifi"
         # Elegida de la lista o, con «otra red» (o sin lista), escrita a mano.
         chosen = form.get("ssid", "").strip()
         ssid = form.get("other", "").strip() if chosen in ("", OTHER) else chosen
-        if not ssid:
-            return page(self.networks, TEXT["missing"], lang=lang)
-        self.pending = (ssid, form.get("password", ""))
-        return page(self.networks, connecting=True, lang=lang)
+        if linking:
+            self.code = form.get("code", "").strip()[:12]
+        if not ssid and not (linking and self.current):
+            self.notice = "missing"
+        elif linking and len(re.sub(r"[^A-Za-z0-9]", "", self.code)) != CODE_LENGTH:
+            self.notice = "short_code"
+        if self.notice:
+            return self.show(view, lang)
+        self.pending = (ssid, form.get("password", "")) if ssid else None
+        self.pending_code = self.code if linking else ""
+        return self.show("linking" if linking else "connecting", lang)
 
     async def handle(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         try:
             head = await asyncio.wait_for(reader.readuntil(b"\r\n\r\n"), timeout=10)
             lines = head.decode(errors="replace").split("\r\n")
             method, _, rest = lines[0].partition(" ")
-            query = parse_qs(rest.split(" ")[0].partition("?")[2])
+            path, _, query_text = rest.split(" ")[0].partition("?")
+            query = parse_qs(query_text)
             accept = next((l.split(":", 1)[1] for l in lines if l.lower().startswith("accept-language:")), "")
             length = next((int(l.split(":", 1)[1]) for l in lines if l.lower().startswith("content-length:")), 0)
             body = await asyncio.wait_for(reader.readexactly(min(length, MAX_BODY)), timeout=10) if length else b""
-            if method == "POST" and rest.startswith("/salir"):
+            form = {k: v[0] for k, v in parse_qs(body.decode(errors="replace")).items()}
+            if method == "POST" and path.startswith("/salir"):
                 self.leaving = True
-                content = page(self.networks, lang=pick_lang(parse_qs(body.decode(errors="replace")).get("lang", [None])[0]),
-                               bye=True)
+                content = self.show("bye", pick_lang(form.get("lang")))
             elif method == "POST":
-                content = self.submit({k: v[0] for k, v in parse_qs(body.decode(errors="replace")).items()})
+                content = self.submit(form, linking=path.startswith("/enlazar"))
             else:
                 # Cualquier dirección da una página: así el móvil la abre solo como «iniciar sesión».
-                content = self.view(pick_lang(query.get("lang", [None])[0], accept), wifi=rest.startswith("/wifi"))
+                content = self.show(self.view_of(path), pick_lang(query.get("lang", [None])[0], accept))
             data = content.encode()
             writer.write(b"HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n"
                          b"Cache-Control: no-store\r\nConnection: close\r\n"
@@ -211,35 +290,55 @@ class Setup:
         finally:
             writer.close()
 
-    async def session(self, max_seconds: float, host: str = PORTAL_IP, port: int = 80) -> bool:
-        """Abre la red y la página hasta que se conecta a una wifi o se acaba el tiempo."""
+    async def attempt(self) -> bool:
+        """Con su red cerrada: pone la wifi elegida (o vuelve a la de siempre) y, si se pidió, se enlaza."""
+        wifi, code = self.pending, self.pending_code
+        self.pending, self.pending_code = None, ""
+        if wifi:
+            log.info("Cerrando la red de la base para conectar a «%s»", wifi[0])
+            await self.wifi.close_network()
+            connected = await self.wifi.join(*wifi)
+        else:
+            log.info("Cerrando la red de la base para enlazarla")
+            await self.wifi.close_network()
+            connected = await self.wifi.wait_connected(RETURN_SECONDS)
+        if not connected:
+            self.current = ""
+            self.notice = "failed"
+            return False
+        if wifi:
+            self.current = wifi[0]
+            log.info("Conectada a la wifi «%s»", wifi[0])
+        if code:
+            self.notice = await self.link(code)
+            if self.notice == "bad_code":
+                self.code = ""
+        return not self.notice
+
+    async def session(self, max_seconds: float, linked: bool = True, host: str = PORTAL_IP, port: int = 80) -> bool:
+        """Abre la red y la página hasta que se hace lo pedido o se acaba el tiempo."""
+        self.current = await self.wifi.current()
         self.networks = await self.wifi.networks()  # antes de abrir la red: abierta no puede buscar
-        self.pending = None
-        self.leaving = False
-        joined = False
+        self.linked = linked
+        self.pending, self.pending_code, self.leaving = None, "", False
+        self.notice, self.code = "", ""
+        done = False
         try:
             await self.wifi.open_network(self.password)
             # Solo en la dirección de su red: quien entra ha puesto la contraseña.
             self.server = await asyncio.start_server(self.handle, host, port)
-            log.info("Red «%s» abierta para cambiar la wifi", SSID)
+            log.info("Red «%s» abierta para cambiar sus opciones", SSID)
             deadline = time.time() + max_seconds
-            while time.time() < deadline and not joined:
+            while time.time() < deadline and not done:
                 await asyncio.sleep(1)
                 if self.leaving:
                     await asyncio.sleep(2)  # que le llegue la respuesta al móvil
                     log.info("Opciones cerradas desde el móvil")
                     break
-                if self.pending:
-                    ssid, password = self.pending
-                    self.pending = None
+                if self.pending or self.pending_code:
                     await asyncio.sleep(2)  # que le llegue la respuesta al móvil
-                    log.info("Cerrando la red de la base para conectar a «%s»", ssid)
-                    await self.wifi.close_network()
-                    joined = await self.wifi.join(ssid, password)
-                    if joined:
-                        log.info("Conectada a la wifi «%s»", ssid)
-                    else:
-                        self.message = TEXT["failed"]
+                    done = await self.attempt()
+                    if not done:
                         log.info("Abriendo otra vez la red de la base")
                         await self.wifi.open_network(self.password)
         except (WifiError, OSError) as error:
@@ -249,6 +348,6 @@ class Setup:
                 self.server.close()
                 await self.server.wait_closed()
                 self.server = None
-            if not joined:
+            if not done:
                 await self.wifi.close_network()  # vuelve a las redes que conoce
-        return joined
+        return done

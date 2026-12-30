@@ -1,5 +1,6 @@
 // Utilidades de texto, sin nada de la placa.
 #pragma once
+#include <cstdint>
 #include <map>
 #include <string>
 #include <string_view>
@@ -29,8 +30,10 @@ std::map<std::string, std::string> parseForm(std::string_view text);
 /** SHA-256 en hexadecimal. */
 std::string sha256Hex(std::string_view text);
 
-/** Contraseña de la red «Vitalai base», que la web calcula igual (api-app, `wifiPassword`). */
+/** Contraseña de la red «Vitalai base» que usaban las bases antes de tener una fija: sale del token. */
 std::string wifiPassword(const std::string& token);
+/** Una al azar, para una placa nueva. */
+std::string randomPassword(uint32_t (*random)());
 
 /** Si la versión `a` (1.2.3) es más nueva que `b`. */
 bool isNewer(const std::string& a, const std::string& b);

@@ -39,8 +39,8 @@ export type { Device };
 /** Sin las letras que se confunden (i, l, o): se teclea en el móvil. */
 const WIFI_LETTERS = 'abcdefghjkmnpqrstuvwxyz';
 /**
- * Contraseña de la red «Vitalai base», donde se cambian las opciones de una base: siempre la misma, para
- * que la base la sepa también sin internet (base-app, `wifi.py`). Cambia al volver a enlazarla.
+ * Contraseña de la red «Vitalai base» en las bases que aún no dicen la suya (`networkPassword`): sale del
+ * token, y la base la calcula igual (base-app, `wifi.py`).
  */
 export const wifiPassword = (tokenHash: string) =>
   [
@@ -51,6 +51,13 @@ export const wifiPassword = (tokenHash: string) =>
     .slice(0, 12)
     .map((byte) => WIFI_LETTERS[byte % WIFI_LETTERS.length])
     .join('');
+
+/** Cambia cada vez que se enlaza: así sabe la web que ya se ha usado el código. No dice nada del token. */
+const linkIdOf = (tokenHash: string) =>
+  createHash('sha256')
+    .update('link:' + tokenHash)
+    .digest('hex')
+    .slice(0, 12);
 
 /** Las bases sin actualizar abren una red sin contraseña y su página pide este código. */
 const oldWifiCode = (tokenHash: string) => tokenHash.slice(0, 6).toUpperCase();
@@ -122,6 +129,8 @@ export interface Software {
   last: LastOrder | null;
   /** Su red «Vitalai base» lleva contraseña. */
   wifiPassword?: true;
+  /** La contraseña de su red: siempre la misma. Quien la dice también sabe enlazarse desde un móvil. */
+  networkPassword?: string;
 }
 /** Lo que se ve y lo que se pide desde la web de una base: solo para quien puede editarla. */
 export interface Maintenance {
@@ -148,9 +157,12 @@ const publicDevice = (
   // Con él se entra en las opciones de la base: solo para quien puede editarla.
   ...(withWifiCode
     ? {
-        wifiCode: maintenance?.software?.wifiPassword
-          ? wifiPassword(d.tokenHash)
-          : oldWifiCode(d.tokenHash),
+        wifiCode:
+          maintenance?.software?.networkPassword ??
+          (maintenance?.software?.wifiPassword
+            ? wifiPassword(d.tokenHash)
+            : oldWifiCode(d.tokenHash)),
+        linkId: linkIdOf(d.tokenHash),
         // El de la petición en curso, si hay.
         wifiRequest: request && { at: request.at },
         software: maintenance?.software ?? null,
@@ -544,6 +556,7 @@ export class DevicesService {
         available?: string;
         last?: LastOrder;
         wifiPassword?: boolean;
+        networkPassword?: string;
       };
     },
   ) {
@@ -619,6 +632,7 @@ export class DevicesService {
       available?: string;
       last?: LastOrder;
       wifiPassword?: boolean;
+      networkPassword?: string;
     },
   ) {
     const all = await this.softwares(device.profileId);
@@ -628,6 +642,9 @@ export class DevicesService {
       available: reported.available ?? null,
       last: reported.last ?? null,
       ...(reported.wifiPassword ? { wifiPassword: true as const } : {}),
+      ...(reported.networkPassword
+        ? { networkPassword: reported.networkPassword }
+        : {}),
     };
     if (JSON.stringify(all[device.id]) === JSON.stringify(next)) return;
     await this.values.mergeValue(device.profileId, SOFTWARE_KEY, {

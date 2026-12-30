@@ -23,7 +23,7 @@ from .pairing import PairingError, pair
 from .software import Software
 from .store import Store, iso
 from .stream import Stream
-from .wifi import Setup
+from .wifi import Setup, network_password
 
 SEND_SECONDS = 20
 HEARTBEAT_SECONDS = 2 * 60
@@ -39,6 +39,11 @@ BATTERY_SECONDS = 30 * 60  # cada cuánto se vuelve a leer la batería de una ba
 RETRY_SECONDS = 10
 #: Sin wifi durante este tiempo, la base abre su red para que se ponga otra.
 NO_WIFI_SECONDS = 90
+#: Veces seguidas que la API no la acepta (revocada, o enlazada otra en su lugar) para ofrecer enlazarla.
+REJECTIONS = 2
+#: Recién conectada a una wifi puede que aún no llegue a la API.
+LINK_TRIES = 3
+LINK_RETRY_SECONDS = 5
 #: Cuánto dura abierta cada vez, y cada cuánto se mira la wifi.
 SETUP_SECONDS = 10 * 60
 WIFI_CHECK_SECONDS = 10
@@ -59,7 +64,7 @@ log = logging.getLogger("vitalai")
 
 
 class Restart(Exception):
-    """Reiniciar pedido desde la web: la base se cierra y systemd la vuelve a arrancar."""
+    """Reiniciar pedido desde la web, o enlazada de nuevo desde un móvil: la base se cierra y systemd la vuelve a arrancar."""
 
 
 def clock_is_synced() -> bool:
@@ -88,15 +93,20 @@ def matches_entry(entry: dict, address: str, name: str) -> bool:
 
 class Base:
     def __init__(self, path: str):
+        self.path = path
         self.local = load_local(path)
+        folder = os.path.dirname(os.path.abspath(self.local.data_path))
+        password = network_password(folder, self.local.token)
         self.store = Store(self.local.data_path)
         self.api = Api(self.local.api_url, self.local.token)
-        self.software = Software(os.path.dirname(os.path.abspath(self.local.data_path)))
+        self.software = Software(folder, network_password=password)
         #: Reiniciar pedido: se hace al terminar de enviar lo que haya.
         self.restart_requested = False
         #: Lo último que se contó de la última orden (para avisar en cuanto cambie).
         self.reported_order = self.software.last()
-        self.setup = Setup(self.local.token)
+        self.setup = Setup(password, self.link)
+        #: Enlazada desde un móvil: se reinicia para usar el token nuevo.
+        self.relinked = False
         #: Se ha pedido desde la web cambiar la wifi.
         self.wifi_requested = False
         config = self.store.load_config()
@@ -355,8 +365,26 @@ class Base:
             self.batteries[address] = (name, level)
             log.info("Batería de %s: %s %%", name, level)
 
+    async def link(self, code: str) -> str:
+        """Canjea el código escrito en su página. Vacío si ha ido bien; si no, qué decir."""
+        for attempt in range(LINK_TRIES):
+            if attempt:
+                await asyncio.sleep(LINK_RETRY_SECONDS)
+            try:
+                await asyncio.to_thread(pair, self.path, code)
+            except PairingError as error:
+                log.warning("%s", error)
+                notice = error.notice
+                if notice == "bad_code":
+                    break
+            else:
+                log.info("Enlazada desde el móvil")
+                self.relinked = True
+                return ""
+        return notice
+
     async def watch_wifi(self) -> None:
-        """Abre la red de la base cuando no hay wifi o cuando se pide desde la web."""
+        """Abre la red de la base cuando no hay wifi, si la API ya no la acepta o cuando se pide desde la web."""
         offline_since: float | None = None
         while True:
             await asyncio.sleep(WIFI_CHECK_SECONDS)
@@ -366,13 +394,20 @@ class Base:
                     return  # sin NetworkManager (pruebas en el ordenador)
                 now = time.time()
                 offline_since = None if connected else (offline_since or now)
-                if self.wifi_requested or (offline_since and now - offline_since > NO_WIFI_SECONDS):
+                lost = bool(offline_since and now - offline_since > NO_WIFI_SECONDS)
+                rejected = self.api.rejections >= REJECTIONS
+                if self.wifi_requested or lost or rejected:
                     self.wifi_requested = False
-                    log.info("Sin wifi" if offline_since else "Cambio de wifi pedido desde la web")
-                    await self.setup.session(SETUP_SECONDS)
+                    log.info("Sin wifi" if lost else "La API no la acepta: se puede enlazar desde un móvil" if rejected
+                             else "Opciones pedidas desde la web")
+                    await self.setup.session(SETUP_SECONDS, linked=not rejected)
                     offline_since = None
+                    # Al cerrarla se vuelve a preguntar a la API: con que la rechace una vez más, basta.
+                    self.api.rejections = min(self.api.rejections, REJECTIONS - 1)
             except Exception as error:  # no se debe caer por esto
                 log.warning("Wifi: %s", error)
+            if self.relinked:
+                raise Restart
 
     async def talk_to_api(self) -> None:
         configured = False

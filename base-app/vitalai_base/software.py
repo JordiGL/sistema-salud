@@ -18,8 +18,9 @@ HERE = Path(__file__).resolve().parent.parent
 
 
 class Software:
-    def __init__(self, folder: str, repo: Path = HERE):
+    def __init__(self, folder: str, repo: Path = HERE, network_password: str = ""):
         self.folder = Path(folder)
+        self.network_password = network_password
         self.repo = repo
         self._version: str | None = None
         self._looked = False
@@ -66,8 +67,8 @@ class Software:
     def status(self) -> dict:
         """Lo que se cuenta a la API en cada aviso."""
         status = {"version": self.version(), "available": self.available(), "last": self.last(),
-                  # Su red «Vitalai base» lleva contraseña: la web enseña esa, y no el código de las antiguas.
-                  "wifiPassword": True}
+                  # La contraseña de su red «Vitalai base»: la web la enseña.
+                  "networkPassword": self.network_password}
         return {key: value for key, value in status.items() if value}
 
     def request_update(self, at: str) -> None:

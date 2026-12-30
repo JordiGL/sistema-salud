@@ -191,12 +191,20 @@ std::string sha256Hex(std::string_view text) {
   return out;
 }
 
+/** Minúsculas, y sin las que se confunden (i, l, o): se teclean en el móvil. */
+constexpr std::string_view LETTERS = "abcdefghjkmnpqrstuvwxyz";
+constexpr int PASSWORD_LENGTH = 12;
+
 std::string wifiPassword(const std::string& token) {
-  // Minúsculas, y sin las que se confunden (i, l, o): se teclean en el móvil.
-  constexpr std::string_view LETTERS = "abcdefghjkmnpqrstuvwxyz";
   const Digest digest = sha256("wifi:" + sha256Hex(token));
   std::string password;
-  for (int i = 0; i < 12; ++i) password += LETTERS[digest[i] % LETTERS.size()];
+  for (int i = 0; i < PASSWORD_LENGTH; ++i) password += LETTERS[digest[i] % LETTERS.size()];
+  return password;
+}
+
+std::string randomPassword(uint32_t (*random)()) {
+  std::string password;
+  for (int i = 0; i < PASSWORD_LENGTH; ++i) password += LETTERS[random() % LETTERS.size()];
   return password;
 }
 

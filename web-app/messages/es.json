@@ -1052,11 +1052,24 @@
         "open": "Volver a enlazar {name}",
         "warning": "Cuando uses el código nuevo, el móvil o la placa que la lleva ahora dejará de enviar. Se conservan el nombre, los dispositivos y el historial."
       },
+      "phone": {
+        "title": "Con un móvil, cerca de la placa",
+        "hint": "Si no está enlazada, la placa abre su propia wifi en un par de minutos.",
+        "join": "Conecta el móvil a la wifi <b>Vitalai base</b> con esta contraseña:",
+        "joinLabel": "Conecta el móvil a la wifi <b>Vitalai base</b> con la contraseña de la etiqueta de la placa.",
+        "open": "Si la página no se abre sola, entra en:",
+        "write": "Escribe ahí el código y pulsa <b>Enlazar</b>.",
+        "copyPassword": "Copiar contraseña",
+        "copyAddress": "Copiar dirección",
+        "labelTitle": "Contraseña de la placa",
+        "labelHint": "Apúntala en una etiqueta en la caja. Hace falta para cambiarle la wifi o volver a enlazarla con un móvil."
+      },
       "esp32": {
         "title": "ESP32",
         "connect": "Conecta la placa a este ordenador con un cable USB de datos, por el puerto «COM» o «UART».",
-        "relinkHint": "Conecta la placa a este ordenador con un cable USB de datos, por el puerto «COM» o «UART». Si ya tiene la wifi puesta, no te la volverá a pedir.",
-        "computerOnly": "Para prepararla, abre esta página en un ordenador, con Chrome o Edge.",
+        "cableTitle": "Con el cable, en este ordenador",
+        "unplug": "Ya puedes desconectarla y llevarla a donde vaya a estar.",
+        "computerOnly": "Para instalarla o enlazarla con el cable, abre esta página en un ordenador, con Chrome o Edge.",
         "install": "Instalar",
         "link": "Enlazar",
         "keepOpen": "No desconectes la placa ni cierres esta ventana.",

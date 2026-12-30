@@ -7,8 +7,16 @@
 
 namespace api {
 
-/** Canjea el código que da la web por el token. Vacío si no vale; `error` dice por qué. */
-std::string pair(const std::string& code, std::string& error);
+/**
+ * Canjea el código que da la web por el token, y lo guarda. Vacío si ha ido bien; si no, qué decir: el
+ * nombre de un texto de wifi_page_text.h.
+ */
+std::string pair(const std::string& code);
+
+/** Si la API ya no acepta el token: la han revocado, o se ha enlazado otra en su lugar. */
+bool rejected();
+/** Que vuelva a preguntar: con que la rechace una vez más, basta. */
+void askAgain();
 
 /** La configuración del perfil, en JSON. Vacío si no se puede: se reintenta más tarde. */
 std::optional<std::string> config(const std::string& token);

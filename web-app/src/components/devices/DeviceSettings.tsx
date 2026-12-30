@@ -1,7 +1,7 @@
 'use client';
 
 import { DELETE_BUTTON } from '@/components/ui/row-actions';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { Activity, Bluetooth, CircuitBoard, Download, Link2, Loader2, Pencil, Plus, Power, RefreshCw, Router, Save, Settings as SettingsIcon, Smartphone, Trash2 } from 'lucide-react';
@@ -14,11 +14,13 @@ import { SettingsCard, SettingsColumn, SettingsGrid, SettingsRows, StepperRow } 
 import { useAbility } from '@/components/profiles/use-ability';
 import { useIsTouch } from '@/hooks/useMediaQuery';
 import { ApiError, deviceApi, type Device, type DeviceCommandKind, type DeviceOptions, type Peripheral } from '@/lib/api';
+import { hasSerial } from '@/lib/esp32/board';
 import { ago, isOffline } from './last-seen';
 import { AddPeripheralDialog } from './AddPeripheralDialog';
 import { CodeRow, CopyButton } from './CopyBox';
 import { Esp32Setup } from './Esp32Setup';
 import { PeripheralList } from './PeripheralList';
+import { BASE_PAGE, BoardLabel, PhoneSteps } from './PhoneSteps';
 import { RaspberrySteps } from './RaspberrySteps';
 import { BASE_ICONS, baseKind, useLastOrderText, useSoftwareText } from './SoftwareStatus';
 
@@ -42,7 +44,6 @@ const CODE_MARGIN_MS = 60_000;
 /** Lo que tarda la base en ver la petición (2 min) más lo que deja su red abierta (10): después ya está cerrada. */
 const NETWORK_OPEN_MS = 12 * 60_000;
 /** La página de opciones de la base, dentro de su propia red. */
-const BASE_PAGE = 'http://10.42.0.1';
 /** La app de Android (MEJORAS-31). */
 const APK_PATH = '/movil/vitalai.apk';
 
@@ -71,8 +72,9 @@ type Dialog =
   | { type: 'rename'; device: Device }
   | { type: 'revoke'; device: Device }
   // Una base nueva o, con `device`, volver a enlazar esa. El código sale en la misma ventana.
-  // `esp32`: se está preparando una por el cable y no hace falta nada más.
-  | { type: 'pairing'; device?: Device; target: Target; android: boolean; issued?: Issued; esp32?: boolean }
+  // `esp32`: se está preparando una por el cable y no hace falta nada más. `password`: la de su red, cuando la
+  // dice al enlazarse (vacía en una sin actualizar). `linked`: ya está, y se enseña esa contraseña.
+  | { type: 'pairing'; device?: Device; target: Target; android: boolean; issued?: Issued; esp32?: boolean; password?: string; linked?: boolean }
   | { type: 'typed'; device: Device }
   | { type: 'options'; device: Device }
   | { type: 'software'; device: Device }
@@ -80,10 +82,10 @@ type Dialog =
   | { type: 'remove'; device: Device; peripheral: Peripheral }
   | null;
 
-/** Si ya se ha canjeado el código: hay una base nueva o, al volver a enlazar, la misma con otro token (de él sale `wifiCode`). */
+/** Si ya se ha canjeado el código: hay una base nueva o, al volver a enlazar, la misma con otro enlace. */
 const isPaired = ({ before, known }: Issued, devices: Device[]) =>
   before
-    ? devices.some((d) => d.id === before.id && d.wifiCode !== before.wifiCode)
+    ? devices.some((d) => d.id === before.id && d.linkId !== before.linkId)
     : devices.some((d) => !known.includes(d.id));
 
 async function fetchData(): Promise<Data> {
@@ -143,12 +145,22 @@ export function DeviceSettings() {
   const pairingKind = pairing?.device ? baseKind(pairing.device) : 'unknown';
   /** Al volver a enlazar una base que ya ha dicho qué es, no hace falta preguntarlo. */
   const asksType = pairingKind === 'unknown';
-  const issued = pairing?.issued && Date.parse(pairing.issued.expiresAt) > now ? pairing.issued : null;
-  /** Una ESP32 se prepara y se enlaza por el cable: el código ni se enseña. */
-  const esp32 = pairingKind === 'esp32' || !!pairing?.esp32;
+  const linked = !!pairing?.linked;
+  const issued = pairing?.issued && !linked && Date.parse(pairing.issued.expiresAt) > now ? pairing.issued : null;
+  /** Mientras se prepara por el cable, el código ni se enseña. */
+  const esp32 = !!pairing?.esp32;
+  /** Volver a enlazar una ESP32: por el cable (si el navegador puede) o desde un móvil. */
+  const relinksEsp32 = pairingKind === 'esp32';
+  /** Con un móvil se enlaza la base que ya sabe hacerlo; una nueva, donde no se puede usar el cable. */
+  const phonePassword = pairing?.device?.software?.networkPassword;
+  const byPhone = pairing?.target === 'board' && (pairing.device ? !!phonePassword : !hasSerial());
   const creating = !asksType && !esp32 && busy && !issued;
   /** El nombre ya elegido de una base nueva: con el código creado no se cambia. */
   const chosenName = (esp32 ? pairing?.issued : issued)?.name;
+  const pairingNow = useRef(pairing);
+  useEffect(() => {
+    pairingNow.current = pairing;
+  });
   useEffect(() => {
     if (!issued) return;
     const timer = setInterval(() => {
@@ -156,6 +168,13 @@ export function DeviceSettings() {
         .then((next) => {
           if (!isPaired(issued, next.devices)) return;
           setData(next);
+          // Una nueva, por el cable: antes de cerrar se enseña la contraseña de su red, para la etiqueta.
+          const { esp32, device, password } = pairingNow.current ?? {};
+          if (esp32 && !device && password === undefined) return; // la placa aún no ha contestado
+          if (esp32 && !device && password) {
+            setDialog((current) => (current?.type === 'pairing' ? { ...current, linked: true } : current));
+            return;
+          }
           setDialog(null);
           toast.success(ts('pairing.done', { name: issued.name }));
         })
@@ -211,8 +230,7 @@ export function DeviceSettings() {
     const phone = kind === 'unknown' ? android : kind === 'phone';
     open({ type: 'pairing', device, target: phone ? 'phone' : 'board', android });
     // Sin nada que elegir, el código sale ya: la base sigue con su enlace hasta que alguien lo use.
-    // El de una ESP32 se pide al enlazarla, que es cuando se usa.
-    if (kind !== 'unknown' && kind !== 'esp32') void askCode(device);
+    if (kind !== 'unknown') void askCode(device);
   };
 
   /** Pide el código, para una base nueva o para una que ya existe, y lo enseña en la misma ventana. */
@@ -350,6 +368,13 @@ export function DeviceSettings() {
     'aria-invalid': nameInUse || undefined,
     'aria-describedby': nameInUse ? 'base-name-problem' : undefined,
   };
+
+  const changePairing = (change: Partial<Extract<Dialog, { type: 'pairing' }>>) =>
+    setDialog((current) => (current?.type === 'pairing' ? { ...current, ...change } : current));
+  /** La ESP32 por el cable. */
+  const setup = (
+    <Esp32Setup relink={relinksEsp32} done={linked} onStart={() => changePairing({ esp32: true })} onAnswer={(password) => changePairing({ password })} getCode={codeForBoard} />
+  );
 
   return (
     <SettingsGrid>
@@ -638,7 +663,7 @@ export function DeviceSettings() {
         title={pairing?.device ? ts('relink.open', { name: pairing.device.name }) : t('addTitle')}
         description={pairing?.device && ts('relink.warning')}
         confirmLabel={issued || creating || esp32 ? undefined : ts('pairing.create')}
-        cancelLabel={pairing?.esp32 ? t('cancel') : issued || creating || esp32 ? t('close') : t('cancel')}
+        cancelLabel={linked ? t('close') : esp32 ? t('cancel') : issued || creating ? t('close') : t('cancel')}
         confirmDisabled={busy || !!issued || esp32 || (!pairing?.device && (!name.trim() || nameInUse))}
         asForm={!pairing?.device}
         // Con el dedo, el teclado taparía el selector nada más abrir: sale al tocar el nombre.
@@ -646,8 +671,10 @@ export function DeviceSettings() {
         onConfirm={() => askCode(pairing?.device)}
         onCancel={() => setDialog(null)}
       >
-        {pairing && (asksType || creating || esp32 || pairing.issued) && (
+        {pairing && (asksType || creating || esp32 || relinksEsp32 || pairing.issued) && (
           <>
+            {/* Sin poder usar el cable sobra, salvo que esa placa aún no sepa enlazarse con un móvil: entonces dice qué hace falta. */}
+            {relinksEsp32 && (esp32 || hasSerial() || !byPhone) && setup}
             {/* Todo en un bloque, como las filas de Opciones: lo elegido y, después, el código. */}
             {(asksType || (issued && !esp32)) && (
               <SettingsRows>
@@ -702,16 +729,12 @@ export function DeviceSettings() {
                 )}
               </SettingsRows>
             )}
-            {!esp32 && issued && pairing.target === 'board' && (
+            {!esp32 && !relinksEsp32 && issued && pairing.target === 'board' && (
               <RaspberrySteps command={issued.command} copied={copied} onCopy={(text) => void copyText(text)} />
             )}
-            {(esp32 || (issued && pairing.target === 'board' && pairingKind !== 'raspberry')) && (
-              <Esp32Setup
-                relink={pairingKind === 'esp32'}
-                onStart={() => setDialog((current) => (current?.type === 'pairing' ? { ...current, esp32: true } : current))}
-                getCode={codeForBoard}
-              />
-            )}
+            {!relinksEsp32 && (esp32 || (issued && pairing.target === 'board' && pairingKind !== 'raspberry')) && setup}
+            {linked && <BoardLabel password={pairing.password!} copied={copied} onCopy={(text) => void copyText(text)} />}
+            {!esp32 && issued && byPhone && <PhoneSteps password={phonePassword} copied={copied} onCopy={(text) => void copyText(text)} />}
             {!pairing.device && !issued && !esp32 && nameProblem}
             {creating && (
               <p role="status" className="flex items-center gap-2 text-sm">

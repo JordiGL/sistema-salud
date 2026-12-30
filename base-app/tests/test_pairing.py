@@ -58,8 +58,9 @@ class PairingTest(unittest.TestCase):
     def test_a_bad_code_says_so_and_saves_nothing(self):
         from vitalai_base.pairing import PairingError, pair
 
-        with self.assertRaisesRegex(PairingError, "caducado"):
+        with self.assertRaisesRegex(PairingError, "caducado") as caught:
             pair(str(self.config), "ZZZZ-ZZZZ", self.api(400))
+        self.assertEqual(caught.exception.notice, "bad_code")
         self.assertFalse((self.folder / "token").exists())
         with self.assertRaisesRegex(PairingError, "Demasiados"):
             pair(str(self.config), "ZZZZ-ZZZZ", self.api(429))

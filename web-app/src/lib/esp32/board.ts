@@ -22,9 +22,11 @@ export const chooseBoardPort = () => api()!.requestPort({ filters: USB_VENDORS.m
 const BAUD_RATE = 115_200;
 /** Recién encendida aún no escucha: se le vuelve a preguntar. */
 const REPEAT_MS = 1_000;
+/** Contando con que vuelva a la wifi y con que lo repita si no llega a la API. */
+const PAIR_MS = 120_000;
 
 export type BoardStatus = { version: string; online: boolean; known: boolean };
-type Answer = Partial<BoardStatus & { joined: boolean; paired: boolean }>;
+type Answer = Partial<BoardStatus & { joined: boolean; paired: boolean; password: string }>;
 
 /** Se ha soltado el cable o se ha cerrado la ventana. */
 export class BoardLostError extends Error {}
@@ -111,7 +113,11 @@ export async function openBoard(port: BoardPort) {
     status: (ms: number) => ask('@estado', 'version', ms, true) as Promise<BoardStatus | null>,
     join: async (ssid: string, password: string) =>
       (await ask(`@wifi ${JSON.stringify({ ssid, password })}`, 'joined', 100_000))?.joined ?? false,
-    pair: async (code: string) => (await ask(`@enlazar ${code}`, 'paired', 60_000))?.paired ?? false,
+    /** `password`: la de su red, para la etiqueta; las anteriores a la 0.1.3 no la dicen. */
+    pair: async (code: string) => {
+      const answer = await ask(`@enlazar ${code}`, 'paired', PAIR_MS);
+      return { paired: answer?.paired ?? false, password: answer?.password ?? '' };
+    },
     close: async () => {
       if (closing) return;
       closing = true;

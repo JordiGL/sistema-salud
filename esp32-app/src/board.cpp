@@ -2,6 +2,7 @@
 
 #include <ArduinoJson.h>
 #include <Preferences.h>
+#include <esp_random.h>
 #include <esp_sntp.h>
 #include <esp_task_wdt.h>
 #include <esp_timer.h>
@@ -10,6 +11,8 @@
 #include <algorithm>
 #include <atomic>
 #include <cstdarg>
+
+#include "text.h"
 
 namespace board {
 namespace {
@@ -20,7 +23,7 @@ constexpr size_t MAX_NETWORKS = 5;
 constexpr const char* TIME_ZONE = "CET-1CEST,M3.5.0,M10.5.0/3";
 
 std::atomic<bool> synced{false};
-std::mutex sayLock;
+std::mutex sayLock, passwordLock;
 
 }  // namespace
 
@@ -107,10 +110,25 @@ void saveNetwork(const Wifi& wifi) {
   store.putString("wifi", text);
 }
 
+std::string networkPassword() {
+  std::lock_guard<std::mutex> guard(passwordLock);
+  std::string password = saved("red");
+  if (!password.empty()) return password;
+  // Una placa ya enlazada se queda con la que tenía, que es la que enseña la web.
+  const std::string old = token();
+  password = old.empty() ? vital::randomPassword(esp_random) : vital::wifiPassword(old);
+  Preferences store;
+  store.begin(SPACE);
+  store.putString("red", password.c_str());
+  return password;
+}
+
 void forgetEverything() {
+  const std::string password = networkPassword();
   Preferences store;
   store.begin(SPACE);
   store.clear();
+  store.putString("red", password.c_str());
 }
 
 uint32_t crashes() {

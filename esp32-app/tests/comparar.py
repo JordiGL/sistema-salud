@@ -1,7 +1,7 @@
 """La placa ESP32 tiene que decidir lo mismo que la Raspberry.
 
 Mete los mismos datos en su lógica (lib/vital, en C++) y en el programa de base-app (Python) y
-compara los resultados: miles de paquetes Bluetooth, la vigilancia, la cola y la página de la wifi.
+compara los resultados: miles de paquetes Bluetooth, la vigilancia, la cola y la página de la base.
 
     python tests/comparar.py        con g++ o, si no hay, con Docker
 """
@@ -34,7 +34,6 @@ for name, attributes in {"bleak": ("BleakClient", "BleakScanner"), "httpx": ("As
 sys.path.insert(0, str(BASE_APP))
 
 from vitalai_base import __main__ as program, health, heart_rate, wifi  # noqa: E402
-from vitalai_base.wifi_page import TEXT  # noqa: E402
 
 rng = random.Random(SEED)
 KINDS = [k for k in health.KINDS if k != health.HEART]
@@ -108,9 +107,9 @@ def python_page(case: dict) -> dict:
     import asyncio
 
     async def ask():
-        setup = wifi.Setup("vtl_ejemplo", wifi=object())
-        setup.networks = case["networks"]
-        setup.message = TEXT["failed"] if case["failed"] else ""
+        setup = wifi.Setup("", link=None, wifi=object())
+        for name in ("networks", "current", "linked", "notice", "linking", "code"):
+            setattr(setup, name, case[name])
         body = case["body"].encode()
         reader = asyncio.StreamReader()
         reader.feed_data(f"{case['method']} {case['path']} HTTP/1.1\r\nAccept-Language: {case['accept']}\r\n"
@@ -119,7 +118,8 @@ def python_page(case: dict) -> dict:
         writer = Writer()
         await setup.handle(reader, writer)
         return {"html": writer.data.split(b"\r\n\r\n", 1)[1].decode(), "leaving": setup.leaving,
-                "pending": list(setup.pending) if setup.pending else None}
+                "pending": list(setup.pending) if setup.pending else None,
+                "code": setup.pending_code, "notice": setup.notice}
 
     return asyncio.run(ask())
 
@@ -131,7 +131,8 @@ def python_base(case: dict) -> dict:
         toml = Path(folder) / "base.toml"
         toml.write_text('api_url = "https://ejemplo.test"\ntoken = "vtl_ejemplo"\n'
                         'data_path = ":memory:"\n')
-        with mock.patch.object(program.time, "time", lambda: clock["now"]), mock.patch.object(program, "Api"):
+        with mock.patch.object(program.time, "time", lambda: clock["now"]), mock.patch.object(program, "Api"), \
+                mock.patch.object(program, "network_password"):
             base = program.Base(str(toml))
             base.synced = case.get("synced", True)
             base.software = types.SimpleNamespace(
@@ -323,18 +324,26 @@ def page_cases() -> list[dict]:
     from urllib.parse import quote_plus, urlencode
     networks = [[], ["Casa"], ["Casa de l'àvia", 'Mala "><script>alert(1)</script>', "A&B=C 100%", "Ñandú 😀"]]
     accepts = ["", "es-ES,es;q=0.9", "en-US,en;q=0.8, es;q=0.5", "ca", "fr"]
+    # Cómo estaba la base: con enlace o sin él, con wifi o sin ella, y lo que falló la última vez.
+    states = [{"linked": linked, "current": current, "notice": notice, "linking": linking, "code": code}
+              for linked in (True, False) for current in ("", "Casa de l'àvia <b>")
+              for notice, linking, code in (("", False, ""), ("failed", False, ""), ("failed", True, "K7MQ-3XPD"),
+                                            ("bad_code", True, ""), ("no_api", True, 'a"<b>'))]
+    paths = ("/", "/menu", "/menu?lang=ca", "/wifi", "/wifi?lang=es", "/enlazar", "/enlazar?lang=es", "/?lang=ca",
+             "/?lang=xx", "/generate_204", "/wifi?a=1&lang=es&lang=ca")
+    wifis = ({"ssid": "Casa", "password": "a b+c%&=ñ"}, {"ssid": "__other__", "other": " Otra ñ ", "password": ""},
+             {"other": "Sin lista", "password": "12345678"}, {"ssid": "__other__", "other": "  "}, {"ssid": ""})
+    codes = ("K7MQ-3XPD", " k7mq3xpd ", "K7MQ", "", "K7MQ-3XPD-otra-cosa", "ñ7MQ-3XPD", '"><script>')
     cases = []
     for nets in networks:
-        for accept in accepts:
-            for failed in (False, True):
-                for path in ("/", "/wifi", "/wifi?lang=es", "/?lang=ca", "/?lang=xx", "/generate_204", "/wifi?a=1&lang=es&lang=ca"):
-                    cases.append({"method": "GET", "path": path, "body": "", "networks": nets, "accept": accept, "failed": failed})
-        for lang in ("es", "ca", ""):
-            for form in ({"ssid": "Casa", "password": "a b+c%&=ñ"}, {"ssid": "__other__", "other": " Otra ñ ", "password": ""},
-                         {"other": "Sin lista", "password": "12345678"}, {"ssid": "__other__", "other": "  "}, {"ssid": ""}):
-                cases.append({"method": "POST", "path": "/conectar", "body": urlencode(form | {"lang": lang}, quote_via=quote_plus),
-                              "networks": nets, "accept": "es", "failed": True})
-            cases.append({"method": "POST", "path": "/salir", "body": f"lang={lang}", "networks": nets, "accept": "es", "failed": False})
+        for state in states:
+            for accept in accepts:
+                cases += [{"method": "GET", "path": path, "body": "", "accept": accept, "networks": nets} | state for path in paths]
+            for lang in ("es", "ca", ""):
+                forms = [("/conectar", form) for form in wifis] + [("/salir", {})]
+                forms += [("/enlazar", form | {"code": code}) for form in ({}, *wifis) for code in codes]
+                cases += [{"method": "POST", "path": path, "body": urlencode(form | {"lang": lang}, quote_via=quote_plus),
+                           "accept": "es", "networks": nets} | state for path, form in forms]
     return [{"op": "page"} | case for case in cases]
 
 

@@ -48,6 +48,15 @@ class FlushTest(unittest.IsolatedAsyncioTestCase):
             await self.api(handler).flush(self.store)
             self.assertEqual(len(self.store.pending()), 2)
 
+    async def test_it_counts_the_rejections_in_a_row(self):
+        answers = [401, 401, 500, 401]
+        api = self.api(lambda r: httpx.Response(answers.pop(0)))
+        counted = []
+        for _ in range(4):
+            await api.config()
+            counted.append(api.rejections)
+        self.assertEqual(counted, [1, 2, 0, 1])
+
 
 if __name__ == "__main__":
     unittest.main()

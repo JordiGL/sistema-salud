@@ -1,4 +1,4 @@
-"""Las opciones de la base (hoy, la wifi): el mismo aspecto que la web de Vitalai, sin depender de internet.
+"""Las opciones de la base (la wifi y enlazarla): el mismo aspecto que la web de Vitalai, sin depender de internet.
 
 Todo va dentro del propio HTML (estilos, logo e iconos) porque la base la sirve sin conexión.
 Catalán o castellano, con el mismo selector ES/CA que la web.
@@ -12,6 +12,8 @@ TEXT = {
     "options_intro": ("Tria què vols canviar.", "Elige qué quieres cambiar."),
     "wifi_option": ("Wifi", "Wifi"),
     "wifi_option_hint": ("Canvia la xarxa a la qual es connecta la base.", "Cambia la red a la que se conecta la base."),
+    "link_option": ("Enllaçar", "Enlazar"),
+    "link_option_hint": ("Torna-la a enllaçar amb un codi de la web.", "Vuelve a enlazarla con un código de la web."),
     "exit": ("Sortir", "Salir"),
     "bye": ("Xarxa tancada", "Red cerrada"),
     "bye_hint": (
@@ -37,6 +39,30 @@ TEXT = {
         "Espera un minut. Si la xarxa «Vitalai base» torna a aparèixer, no s'ha pogut connectar: "
         "connecta-t'hi un altre cop i veuràs el motiu. Si no apareix, ja està.",
         "Espera un minuto. Si la red «Vitalai base» vuelve a aparecer, no se ha podido conectar: "
+        "conéctate otra vez y verás el motivo. Si no aparece, ya está.",
+    ),
+    "link_title": ("Enllaçar la base", "Enlazar la base"),
+    "link_intro": ("Escriu el codi que surt a la web, a Bases.", "Escribe el código que sale en la web, en Bases."),
+    "link_wifi_intro": (
+        "Tria la wifi de la casa i escriu el codi que surt a la web, a Bases.",
+        "Elige la wifi de la casa y escribe el código que sale en la web, en Bases.",
+    ),
+    "link_same": ("Farà servir la wifi que ja té:", "Usará la wifi que ya tiene:"),
+    "code": ("Codi", "Código"),
+    "short_code": ("El codi té 8 lletres i números.", "El código tiene 8 letras y números."),
+    "bad_code": (
+        "El codi no val: pot haver caducat. Crea'n un altre a la web.",
+        "El código no vale: puede haber caducado. Crea otro en la web.",
+    ),
+    "no_api": (
+        "Ara mateix no es pot enllaçar. Torna-ho a provar d'aquí a una estona.",
+        "Ahora mismo no se puede enlazar. Vuelve a probar dentro de un rato.",
+    ),
+    "linking": ("Enllaçant…", "Enlazando…"),
+    "linking_hint": (
+        "Espera un minut. Si la xarxa «Vitalai base» torna a aparèixer, no s'ha pogut: "
+        "connecta-t'hi un altre cop i veuràs el motiu. Si no apareix, ja està.",
+        "Espera un minuto. Si la red «Vitalai base» vuelve a aparecer, no se ha podido: "
         "conéctate otra vez y verás el motivo. Si no aparece, ya está.",
     ),
 }
@@ -77,12 +103,15 @@ input:focus,select:focus{outline:2px solid var(--primary);outline-offset:1px}
 /* La flecha, separada del borde como en los selectores de la web: la del sistema no se puede mover. */
 select{-webkit-appearance:none;appearance:none;padding-right:40px;background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center/16px}
 .hint{margin:4px 0 0;font-size:12px;color:var(--muted)}
+.note{margin:12px 0 0;font-size:14px;color:var(--muted)}
+.code{font-family:ui-monospace,Consolas,monospace;letter-spacing:.05em}
 button{display:block;width:100%;height:44px;margin-top:24px;border:0;border-radius:6px;background:var(--primary);color:var(--on-primary);font:inherit;font-weight:600;cursor:pointer}
 button:active{opacity:.9}
 button.short{width:auto;min-width:96px;padding:0 20px}
 .end{justify-content:flex-end}
 button.exit{width:auto;min-width:96px;margin-left:auto;padding:0 20px;background:transparent;color:var(--fg);border:1px solid var(--input)}
 .option{display:flex;gap:12px;align-items:center;padding:14px;border:1px solid var(--border);border-radius:10px;color:inherit;text-decoration:none}
+.option+.option{margin-top:12px}
 .option:active{background:var(--soft)}
 .option strong{display:block}
 .option small{color:var(--muted);font-size:13px}
@@ -105,6 +134,9 @@ LOGO = """<svg viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap
 
 WIFI = """<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 <path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.86a10 10 0 0 1 14 0"/><path d="M8.5 16.43a5 5 0 0 1 7 0"/></svg>"""
+
+LINK = """<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<path d="M9 17H7A5 5 0 0 1 7 7h2"/><path d="M15 7h2a5 5 0 1 1 0 10h-2"/><path d="M8 12h8"/></svg>"""
 
 CHEVRON = """<svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>"""
 
@@ -137,30 +169,26 @@ def pick_lang(chosen: str | None, accept_language: str = "") -> str:
     return "ca"
 
 
-def page(networks: list[str], message: tuple[str, str] | str = "", connecting: bool = False,
-         lang: str = "ca", menu: bool = False, bye: bool = False) -> str:
-    """`menu`: la lista de opciones; si no, la de la wifi."""
+def page(view: str, lang: str = "ca", networks: list[str] | tuple = (), notice: str = "", linked: bool = True,
+         current: str = "", code: str = "") -> str:
+    """`view`: menu, wifi, link, connecting, linking o bye. `notice`: el texto (de TEXT) de lo que ha ido mal.
+
+    `current`: la wifi que ya tiene, con la que se enlaza sin preguntar por otra. Sin enlazar no hay menú al que volver.
+    """
     e = html.escape
     n = LANGS.index(lang)
 
     def t(key: str) -> str:
         return e(TEXT[key][n])
 
+    own_path = {"menu": "/menu", "link": "/enlazar", "linking": "/enlazar"}.get(view, "/wifi")
     switch = "".join(
-        f'<a href="{"/" if menu else "/wifi"}?lang={code}"{" aria-current=\"true\"" if code == lang else ""}>{code.upper()}</a>'
-        for code in ("es", "ca"))
-    notice = f'<div class="error" role="alert">{ALERT}<div>{e(message[n])}</div></div>' if message else ""
-    if bye:
-        body = f"""<div class="wait"><h1>{t('bye')}</h1><p>{t('bye_hint')}</p></div>"""
-    elif menu:
-        body = f"""<div class="head"><div><h1>{t('options')}</h1><p>{t('options_intro')}</p></div></div>
-<a class="option" href="/wifi?lang={lang}"><span class="icon">{WIFI}</span>
-<span><strong>{t('wifi_option')}</strong><small>{t('wifi_option_hint')}</small></span>{CHEVRON}</a>
-<form method="post" action="/salir"><input type="hidden" name="lang" value="{lang}"><button class="exit">{t('exit')}</button></form>"""
-    elif connecting:
-        body = f"""<div class="wait"><div class="spinner" role="status"></div>
-<h1>{t('connecting')}</h1><p>{t('connecting_hint')}</p></div>"""
-    else:
+        f'<a href="{own_path}?lang={each}"{" aria-current=\"true\"" if each == lang else ""}>{each.upper()}</a>'
+        for each in ("es", "ca"))
+    alert = f'<div class="error" role="alert">{ALERT}<div>{t(notice)}</div></div>' if notice else ""
+    back = f'<a class="back" href="/menu?lang={lang}">{t("back")}</a>' if linked else ""
+
+    def wifi_fields() -> str:
         options = "".join(f'<option value="{e(name)}">{e(name)}</option>' for name in networks)
         # Sin JavaScript el campo del nombre se ve siempre; con él, solo al elegir «otra red».
         chooser = (f"""<label>{t('ssid')}<select name="ssid"><option value="">{t('choose')}</option>{options}<option value="{OTHER}">{t('other_option')}</option></select></label>
@@ -169,18 +197,42 @@ def page(networks: list[str], message: tuple[str, str] | str = "", connecting: b
 if(s&&o){{var f=function(){{o.hidden=s.value!=="{OTHER}"}};s.onchange=f;f()}}</script>"""
                    if networks else f"""<label>{t('ssid')}<input name="other" autocomplete="off" autocapitalize="off" maxlength="32" required></label>
 <p class="hint">{t('none')}</p>""")
-        body = f"""<div class="head"><span class="icon">{WIFI}</span><div><h1>{t('title')}</h1>
-<p>{t('intro')}</p></div></div>{notice}
-<form method="post" action="/conectar"><input type="hidden" name="lang" value="{lang}">
-{chooser}
+        return f"""{chooser}
 <label for="password">{t('password')}</label>
 <div class="pass"><input id="password" name="password" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="63">
 <button type="button" class="eye" hidden aria-pressed="false" aria-label="{t('show')}" data-show="{t('show')}" data-hide="{t('hide')}">{EYE}</button></div>
-{EYE_SCRIPT}
-<div class="actions end"><a class="back" href="/?lang={lang}">{t('back')}</a><button class="short">{t('send')}</button></div></form>"""
+{EYE_SCRIPT}"""
+
+    if view == "bye":
+        body = f"""<div class="wait"><h1>{t('bye')}</h1><p>{t('bye_hint')}</p></div>"""
+    elif view == "menu":
+        body = f"""<div class="head"><div><h1>{t('options')}</h1><p>{t('options_intro')}</p></div></div>
+<a class="option" href="/wifi?lang={lang}"><span class="icon">{WIFI}</span>
+<span><strong>{t('wifi_option')}</strong><small>{t('wifi_option_hint')}</small></span>{CHEVRON}</a>
+<a class="option" href="/enlazar?lang={lang}"><span class="icon">{LINK}</span>
+<span><strong>{t('link_option')}</strong><small>{t('link_option_hint')}</small></span>{CHEVRON}</a>
+<form method="post" action="/salir"><input type="hidden" name="lang" value="{lang}"><button class="exit">{t('exit')}</button></form>"""
+    elif view in ("connecting", "linking"):
+        body = f"""<div class="wait"><div class="spinner" role="status"></div>
+<h1>{t(view)}</h1><p>{t(view + '_hint')}</p></div>"""
+    elif view == "link":
+        same = f"""\n<p class="note">{t('link_same')} <b>{e(current)}</b>.</p>""" if current else ""
+        body = f"""<div class="head"><span class="icon">{LINK}</span><div><h1>{t('link_title')}</h1>
+<p>{t('link_intro' if current else 'link_wifi_intro')}</p></div></div>{alert}
+<form method="post" action="/enlazar"><input type="hidden" name="lang" value="{lang}">
+{'' if current else wifi_fields()}
+<label>{t('code')}<input class="code" name="code" value="{e(code)}" placeholder="XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" required></label>{same}
+<div class="actions end">{back}<button class="short">{t('link_option')}</button></div></form>"""
+    else:
+        body = f"""<div class="head"><span class="icon">{WIFI}</span><div><h1>{t('title')}</h1>
+<p>{t('intro')}</p></div></div>{alert}
+<form method="post" action="/conectar"><input type="hidden" name="lang" value="{lang}">
+{wifi_fields()}
+<div class="actions end">{back}<button class="short">{t('send')}</button></div></form>"""
+    title = {"menu": "options", "link": "link_title", "linking": "link_title"}.get(view, "title")
     return f"""<!doctype html><html lang="{lang}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark">
-<title>Vitalai · {t('options' if menu else 'title')}</title><style>{STYLE}</style></head>
+<title>Vitalai · {t(title)}</title><style>{STYLE}</style></head>
 <body><main><div class="brand">{LOGO}<span class="word"><b>Vital</b><i>ai</i></span>
 <nav class="lang" aria-label="Idioma">{switch}</nav></div>
 <div class="card">{body}</div></main></body></html>"""

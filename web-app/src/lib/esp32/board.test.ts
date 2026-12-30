@@ -53,8 +53,16 @@ describe('openBoard', () => {
     await vi.advanceTimersByTimeAsync(2000);
     expect(await status).toMatchObject({ online: true });
     const none = board.pair('K7MQ-3XPD');
-    await vi.advanceTimersByTimeAsync(60_000);
-    expect(await none).toBe(false);
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(await none).toEqual({ paired: false, password: '' });
+  });
+
+  it('al enlazarla dice la contraseña de su red; una sin actualizar, no', async () => {
+    const answers = ['@{"paired":true,"password":"abcdefghjkmn"}\n', '@{"paired":true}\n'];
+    const { port } = fakePort(() => answers.shift());
+    const board = await openBoard(port);
+    expect(await board.pair('K7MQ-3XPD')).toEqual({ paired: true, password: 'abcdefghjkmn' });
+    expect(await board.pair('K7MQ-3XPD')).toEqual({ paired: true, password: '' });
   });
 
   it('manda la wifi tal cual, con espacios y comillas, y no confunde una respuesta atrasada', async () => {

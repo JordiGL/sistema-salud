@@ -52,6 +52,9 @@ void saveToken(const std::string& token);
 /** Las wifis conocidas; la primera es la última que se puso. */
 std::vector<Wifi> networks();
 void saveNetwork(const Wifi& wifi);
+/** La contraseña de la red «Vitalai base»: siempre la misma, aunque se vuelva a enlazar (va en la etiqueta). */
+std::string networkPassword();
+/** Todo menos la contraseña de su red, que está en la etiqueta de la caja. */
 void forgetEverything();
 /** Reinicios por un fallo desde que se instaló. */
 uint32_t crashes();

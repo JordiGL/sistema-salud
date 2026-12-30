@@ -2,6 +2,9 @@
 
 #include <ArduinoJson.h>
 
+#include <algorithm>
+#include <atomic>
+
 #include "board.h"
 #include "http.h"
 
@@ -11,14 +14,23 @@ namespace {
 using board::say;
 
 constexpr const char* URL = "https://sistema-salud-api-app.vercel.app";
+/** Veces seguidas que no acepta el token para darlo por perdido. */
+constexpr int REJECTIONS = 2;
+/** Recién conectada a una wifi puede que aún no llegue a la API. */
+constexpr int PAIR_TRIES = 3;
+constexpr uint32_t PAIR_RETRY_MILLISECONDS = 5000;
+
+std::atomic<int> rejections{0};
 
 std::optional<std::string> ask(const std::string& path, const std::string& token, const std::string* body = nullptr) {
   auto response = http::request(URL + path, token, body);
   if (!response) return std::nullopt;
   if (response->status == 401) {
+    ++rejections;
     say("La API no acepta el token: ¿se ha revocado la base?");
     return std::nullopt;
   }
+  rejections = 0;
   if (response->status < 200 || response->status >= 300) {
     say("La API ha respondido %d a %s", response->status, path.c_str());
     return std::nullopt;
@@ -28,27 +40,30 @@ std::optional<std::string> ask(const std::string& path, const std::string& token
 
 }  // namespace
 
-std::string pair(const std::string& code, std::string& error) {
+std::string pair(const std::string& code) {
   JsonDocument doc;
   doc["code"] = code;
   std::string body;
   serializeJson(doc, body);
-  const auto response = http::request(std::string(URL) + "/devices/pair", "", &body);
-  if (!response) {
-    error = "No se ha podido hablar con la API.";
-  } else if (response->status == 400) {
-    error = "El código no vale: puede haber caducado (15 minutos) o ya estar usado. Pide otro en la web.";
-  } else if (response->status == 429) {
-    error = "Demasiados intentos: espera un minuto.";
-  } else if (response->status != 200) {
-    error = "La API ha respondido " + std::to_string(response->status) + ".";
-  } else if (deserializeJson(doc, response->body) || !doc["token"].is<const char*>()) {
-    error = "La API ha respondido algo que no se entiende.";
-  } else {
-    return doc["token"];
+  for (int i = 0; i < PAIR_TRIES; ++i) {
+    if (i) board::rest(PAIR_RETRY_MILLISECONDS);
+    const auto response = http::request(std::string(URL) + "/devices/pair", "", &body);
+    if (!response) continue;
+    if (response->status == 400) return "bad_code";
+    if (response->status == 200 && !deserializeJson(doc, response->body) && doc["token"].is<const char*>()) {
+      board::saveToken(doc["token"]);
+      rejections = 0;
+      return "";
+    }
+    say("La API ha respondido %d al enlazar", response->status);
+    break;  // usado o no, repetirlo no lo arregla
   }
-  return "";
+  return "no_api";
 }
+
+bool rejected() { return rejections >= REJECTIONS; }
+
+void askAgain() { rejections = std::min<int>(rejections, REJECTIONS - 1); }
 
 std::optional<std::string> config(const std::string& token) { return ask("/devices/config", token); }
 

@@ -415,6 +415,8 @@ export interface Device {
   battery: number | null;
   /** Aparatos que ve la base, según su último aviso. */
   nearby: { at: string; devices: SeenDevice[] } | null;
+  /** Cambia cada vez que se enlaza: así se sabe que ya se ha usado el código. Solo para quien puede editarla. */
+  linkId?: string;
   /** Contraseña de la red de la base, donde se cambian sus opciones (en una sin actualizar, un código); solo la ven quienes pueden editarla. */
   wifiCode?: string;
   /** Las opciones de la base están abiertas: código de esta petición y hasta cuándo vale. */
@@ -444,6 +446,8 @@ export interface DeviceSoftware {
   /** La última de GitHub, si no es la que lleva. */
   available: string | null;
   last: { kind: DeviceCommandKind; at: string; ok: boolean; version?: string; message?: string } | null;
+  /** La contraseña de su red. Solo la dicen las que también se pueden enlazar desde un móvil. */
+  networkPassword?: string;
 }
 
 export type PeripheralType = "heart" | "blood_pressure" | "oximeter" | "scale" | "glucose" | "thermometer";

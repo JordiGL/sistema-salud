@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { PasswordInput } from '@/components/ui/password-input';
 import { useTranslations } from 'next-intl';
-import { Check, Download, Link2, Loader2 } from 'lucide-react';
+import { Check, Download, Link2, Loader2, Usb } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -32,9 +32,16 @@ type State = {
 /**
  * Preparar una ESP32 desde el navegador, con la placa en el cable USB: grabarle el programa, ponerle la
  * wifi y enlazarla. Se salta lo que ya tenga. `getCode` da un código que valga (con `fresh`, uno sin
- * estrenar); null si no se ha podido.
+ * estrenar); null si no se ha podido. `onAnswer`: lo que dice la placa al enlazarla (la contraseña de su red,
+ * o vacío). `done`: ya sale en la lista.
  */
-export function Esp32Setup({ relink, onStart, getCode }: { relink: boolean; onStart: () => void; getCode: (fresh: boolean) => Promise<string | null> }) {
+export function Esp32Setup({ relink, done, onStart, onAnswer, getCode }: {
+  relink: boolean;
+  done: boolean;
+  onStart: () => void;
+  onAnswer: (password: string) => void;
+  getCode: (fresh: boolean) => Promise<string | null>;
+}) {
   const t = useTranslations('Devices.software.esp32');
   const [state, setState] = useState<State | null>(null);
   const [ssid, setSsid] = useState('');
@@ -77,10 +84,11 @@ export function Esp32Setup({ relink, onStart, getCode }: { relink: boolean; onSt
     const code = await getCode(tried.current);
     tried.current = true;
     signal.throwIfAborted();
-    const paired = !!code && (await current.pair(code));
+    const answer = code ? await current.pair(code) : null;
     signal.throwIfAborted();
+    if (answer) onAnswer(answer.password);
     // Enlazada, la ventana la cierra quien espera a que salga en la lista.
-    if (!paired) setState({ step: 'pair', problem: 'pair' });
+    if (!answer?.paired) setState({ step: 'pair', problem: 'pair' });
     await current.close();
   };
 
@@ -206,7 +214,7 @@ export function Esp32Setup({ relink, onStart, getCode }: { relink: boolean; onSt
   const steps = (current: State) => (
     <ol className="space-y-3 pt-1">
       {STEPS.map((step, index) => {
-        const at = STEPS.indexOf(current.step);
+        const at = done ? STEPS.length : STEPS.indexOf(current.step);
         const active = index === at;
         return (
           <li key={step} aria-current={active ? 'step' : undefined} className="flex gap-3 text-sm">
@@ -228,15 +236,17 @@ export function Esp32Setup({ relink, onStart, getCode }: { relink: boolean; onSt
     </ol>
   );
 
-  const Icon = BASE_ICONS.esp32;
+  // Al volver a enlazar hay dos maneras: se dice que esta es la del cable.
   const usable = hasSerial();
-  const intro = usable ? (relink ? 'relinkHint' : 'connect') : 'computerOnly';
+  const Icon = relink && usable ? Usb : BASE_ICONS.esp32;
+  const title = t(relink && usable ? 'cableTitle' : 'title');
+  const intro = usable ? 'connect' : 'computerOnly';
   return (
-    <section aria-label={t('title')} className="space-y-2 rounded-xl border border-border bg-muted/30 px-4 py-3">
+    <section aria-label={title} className="space-y-2 rounded-xl border border-border bg-muted/30 px-4 py-3">
       <h3 className="flex items-center gap-2 text-sm font-semibold">
-        <Icon size={16} aria-hidden className="shrink-0 text-muted-foreground" /> {t('title')}
+        <Icon size={16} aria-hidden className="shrink-0 text-muted-foreground" /> {title}
       </h3>
-      <p className="text-sm text-muted-foreground">{t(!state ? intro : state.percent === undefined || state.problem ? 'keepPlugged' : 'keepOpen')}</p>
+      <p className="text-sm text-muted-foreground">{t(done ? 'unplug' : !state ? intro : state.percent === undefined || state.problem ? 'keepPlugged' : 'keepOpen')}</p>
       {state ? steps(state) : usable && (
         <div className="flex justify-end">
           <Button type="button" className="gap-2" onClick={() => void start()}>
