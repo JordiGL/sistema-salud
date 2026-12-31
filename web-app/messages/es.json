@@ -29,7 +29,7 @@
     "notes": "Notas Adicionales",
     "contextLabel": "Contexto",
     "contextPlaceholder": "Contexto General",
-    "locationLabel": "Lugar de pesaje",
+    "locationLabel": "Lugar",
     "locationPlaceholder": "¿Dónde?",
     "bpLabel": "Tensión",
     "pulseLabel": "Pulso",
@@ -435,10 +435,14 @@
   },
   "NewEntry": {
     "measures": "Medición",
-    "what": "¿Qué quieres apuntar?",
-    "whatHint": "Marca una o varias: un registro es un momento, con todo lo que mediste a la vez.",
-    "event": "Evento",
-    "nothing": "Marca algo para apuntarlo."
+    "add": "Añadir medida",
+    "search": "Buscar una medida…",
+    "searchValue": "Buscar un valor…",
+    "remove": "Quitar {name}",
+    "values": "{count, plural, one {# valor} other {# valores}}",
+    "done": "Hecho",
+    "nothing": "Añade una medida para apuntarla.",
+    "event": "Evento"
   },
   "LabImport": {
     "pick": "Subir un análisis",
@@ -936,7 +940,6 @@
   },
   "Sensor": {
     "measure": "Medir con Bluetooth",
-    "measureShort": "Medir",
     "title": "Medir el pulso",
     "connecting": "Conectando…",
     "keepStill": "Quédate quieto: quedan {seconds} s",
@@ -947,8 +950,7 @@
     "retry": "Repetir",
     "cancel": "Cancelar",
     "from": "Bluetooth · {name}",
-    "read": "Leer con el dispositivo",
-    "readShort": "Leer",
+    "readMeasure": "Leer con el dispositivo: {name}",
     "reading": "Leyendo…",
     "readFailed": "No se ha podido leer. Enciende el dispositivo, haz una medición y vuelve a probar.",
     "readDone": "Leído de {name}"

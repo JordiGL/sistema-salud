@@ -10,6 +10,15 @@ async function login(page: Page) {
   await expect(page).toHaveURL(/\/es(\?perfil=[^&]+)?$/);
 }
 
+/** Añade una medida desde «Añadir medida» (bloque lateral en pantallas anchas), buscándola si la lista es larga. */
+async function addMeasure(page: Page, name: string) {
+  await expect(page.getByRole('region', { name: 'Añadir medida' })).toBeVisible();
+  const search = page.getByRole('searchbox', { name: 'Buscar una medida…' });
+  if (await search.count()) await search.fill(name);
+  await page.getByRole('checkbox', { name, exact: true }).check({ force: true });
+  if (await search.count()) await search.fill('');
+}
+
 /** Abre la pantalla «Nuevo registro» con el botón de la cabecera de «Registros», yendo antes si hace falta. */
 async function openNew(page: Page) {
   const button = page.getByRole('button', { name: 'Nuevo registro' }).filter({ visible: true });
@@ -596,10 +605,9 @@ test('?nuevo=1 abre «Nuevo registro» y su dirección; guardar vuelve a Registr
   await expect(page.getByPlaceholder('120/80')).toBeVisible();
 
   // Solo salen los campos de lo elegido, y se recuerda para la próxima vez.
-  const chips = page.getByRole('group', { name: /¿Qué quieres apuntar\?/ });
-  await chips.getByRole('button', { name: 'Peso' }).click();
+  await addMeasure(page, 'Peso');
   await expect(page.getByLabel('kg')).toBeVisible();
-  await chips.getByRole('button', { name: 'Tensión arterial' }).click();
+  await page.getByRole('checkbox', { name: 'Tensión arterial', exact: true }).uncheck({ force: true });
   await expect(page.getByPlaceholder('120/80')).toHaveCount(0);
 
   // «Atrás» no vuelve al formulario tras guardar.
@@ -1295,7 +1303,7 @@ test('gráficas: en el móvil «Filtros y opciones» abre una hoja y se cierra c
 test('medidas nuevas: se activa la glucosa, se apunta y sale en su pantalla', async ({ page }) => {
   await login(page);
   // Vienen desactivadas: ni campo ni pantalla.
-  await expect(page.getByLabel(/^Glucosa/)).toHaveCount(0);
+  await expect(page.getByRole('spinbutton', { name: /^Glucosa/ })).toHaveCount(0);
   await page.getByRole('button', { name: 'Ajustes' }).click();
   await page.getByRole('tab', { name: 'Perfiles' }).click();
   await page.getByRole('listitem').filter({ hasText: 'Principal' }).getByRole('button', { name: 'Medidas' }).click();
@@ -1308,8 +1316,8 @@ test('medidas nuevas: se activa la glucosa, se apunta y sale en su pantalla', as
   // Se apunta una glucosa fuera de rango (aviso).
   await page.goto('/es');
   await openNew(page);
-  await page.getByRole('group', { name: /¿Qué quieres apuntar\?/ }).getByRole('button', { name: 'Glucosa' }).click();
-  await page.getByLabel(/^Glucosa/).fill('200');
+  await addMeasure(page, 'Glucosa');
+  await page.getByRole('spinbutton', { name: /^Glucosa/ }).fill('200');
   await page.getByRole('button', { name: 'Guardar', exact: true }).click();
   await expect(page.getByText('Registro guardado correctamente')).toBeVisible();
   await expect(page.getByRole('row').filter({ hasText: '200' })).toBeVisible();
@@ -1367,9 +1375,9 @@ test('glucosa y temperatura: «Leer con el dispositivo» rellena el campo con el
   await dialog.getByRole('button', { name: 'Hecho' }).click();
 
   await openNew(page);
-  await page.getByRole('group', { name: /¿Qué quieres apuntar\?/ }).getByRole('button', { name: 'Glucosa' }).click();
-  await page.getByRole('button', { name: 'Leer con el dispositivo' }).click();
-  await expect(page.getByLabel(/^Glucosa/)).toHaveValue('100');
+  await addMeasure(page, 'Glucosa');
+  await page.getByRole('button', { name: 'Leer con el dispositivo: Glucosa' }).click();
+  await expect(page.getByRole('spinbutton', { name: /^Glucosa/ })).toHaveValue('100');
 
   // Se deja como estaba para las demás pruebas.
   await page.getByRole('button', { name: 'Ajustes' }).click();
@@ -1400,7 +1408,7 @@ test('activar una medida y escribir enseguida un registro: la página no se reca
   await dialog.getByRole('switch', { name: 'Temperatura' }).click();
   await dialog.getByRole('button', { name: 'Hecho' }).click();
   await openNew(page);
-  await expect(page.getByRole('group', { name: /¿Qué quieres apuntar\?/ }).getByRole('button', { name: 'Temperatura' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Añadir medida' }).getByRole('checkbox', { name: 'Temperatura' })).toHaveCount(1);
   const notes = page.locator('textarea').first();
   await notes.fill('Nota a medias');
   await page.waitForTimeout(2500);
@@ -1442,9 +1450,9 @@ test('medidas propias: se crea el colesterol, se apunta en Análisis y sale en e
   // Su campo sale en el bloque de análisis, con los límites que se pusieron.
   await page.goto('/es');
   await openNew(page);
-  await page.getByRole('group', { name: /¿Qué quieres apuntar\?/ }).getByRole('button', { name: 'Colesterol' }).click();
-  await expect(page.getByText('Análisis', { exact: true })).toBeVisible();
-  const field = page.getByLabel(/^Colesterol \(mg\/dL\)/);
+  await addMeasure(page, 'Colesterol');
+  await expect(page.getByRole('button', { name: /^Análisis .*valor/ })).toBeVisible();
+  const field = page.getByRole('spinbutton', { name: /^Colesterol mg\/dL/ });
   await field.fill('9');
   await page.getByRole('button', { name: 'Guardar', exact: true }).click();
   await expect(page.getByText('Registro guardado correctamente')).toHaveCount(0);

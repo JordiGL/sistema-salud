@@ -20,7 +20,6 @@ import { EXTRA_KEYS } from '@/lib/extra-measures';
 import { customOutOfRange } from '@/lib/custom-measures';
 import { useCustomMeasures } from '@/components/custom-measures-provider';
 import type { ProfileMeasure } from '@/lib/measures';
-import { useMeasures } from '@/components/measures-provider';
 import { MeasurePulse, type SensorResult } from './MeasurePulse';
 import type { DataChange } from '@/types/metrics';
 import { useSavedFlash } from '@/hooks/useSavedFlash';
@@ -51,10 +50,12 @@ function onlySelected(data: MetricFormValues, selected: readonly ProfileMeasure[
   return copy;
 }
 
-export function MetricEntryForm({ onSuccess, selected }: {
+export function MetricEntryForm({ onSuccess, selected, onRemove, actions }: {
   onSuccess: (change?: DataChange) => void;
   /** Medidas elegidas en «Nuevo registro»; sin indicar, todas las del perfil. */
   selected?: readonly ProfileMeasure[];
+  onRemove?: (measure: ProfileMeasure) => void;
+  actions?: React.ReactNode;
 }) {
   const t = useTranslations();
 
@@ -66,8 +67,6 @@ export function MetricEntryForm({ onSuccess, selected }: {
   const { saved: justSaved, flash } = useSavedFlash();
 
   // Pulso puesto por un aparato: mientras no se cambie a mano, la medición lleva su origen.
-  const enabled = useMeasures();
-  const measures = selected ? enabled.filter((m) => selected.includes(m)) : enabled;
   const [sensor, setSensor] = useState<SensorResult | null>(null);
   const pulse = useWatch({ control: form.control, name: 'pulse' });
   const fromSensor = sensor !== null && pulse === String(sensor.value);
@@ -114,7 +113,20 @@ export function MetricEntryForm({ onSuccess, selected }: {
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-        <MetricFields control={form.control} selected={selected} />
+        <MetricFields
+          control={form.control}
+          selected={selected}
+          onRemove={onRemove}
+          actions={actions}
+          pulseAction={
+            <MeasurePulse
+              onResult={(result) => {
+                setSensor(result);
+                form.setValue('pulse', String(result.value), { shouldDirty: true, shouldValidate: form.formState.isSubmitted });
+              }}
+            />
+          }
+        />
         {selected && (
           <div className="grid grid-cols-2 gap-3 sm:w-80">
             <FormField control={form.control} name="editDate" render={({ field }) => (
@@ -138,14 +150,6 @@ export function MetricEntryForm({ onSuccess, selected }: {
           </p>
         )}
         <div className="flex flex-wrap gap-3 justify-end">
-          {measures.includes('pulse') && (
-            <MeasurePulse
-              onResult={(result) => {
-                setSensor(result);
-                form.setValue('pulse', String(result.value), { shouldDirty: true, shouldValidate: form.formState.isSubmitted });
-              }}
-            />
-          )}
           <HoldToClearButton title={t('Form.holdToClear')} onComplete={clear} />
           <SaveButton isSubmitting={form.formState.isSubmitting} saved={justSaved} label={t('History.save')} />
         </div>

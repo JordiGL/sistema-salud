@@ -1,4 +1,4 @@
-// Glucosa (0x2A18) y temperatura (0x2A1C) de los aparatos Bluetooth estándar. Copia en TypeScript
+// Tensión (0x2A35), oxígeno (0x2A5E), glucosa (0x2A18) y temperatura (0x2A1C) de los aparatos Bluetooth estándar. Copia en TypeScript
 // de base-app/vitalai_base/health.py; sin probar con aparatos reales, solo con datos de ejemplo.
 
 /** Número de 16 bits de IEEE 11073: 4 de exponente y 12 de mantisa. null: sin valor. */
@@ -41,4 +41,28 @@ export function parseTemperature(data: DataView): number | null {
   if (degrees === null) return null;
   if (data.getUint8(0) & 0x01) degrees = ((degrees - 32) * 5) / 9; // en °F
   return degrees >= 30 && degrees <= 45 ? Math.round(degrees * 10) / 10 : null;
+}
+
+const pulseOf = (value: number | null) => (value !== null && value > 0 && value <= 250 ? { pulse: Math.round(value) } : {});
+
+/** Blood Pressure Measurement: «sistólica/diastólica» en mmHg y, si lo trae, el pulso. */
+export function parseBloodPressure(data: DataView): { bloodPressure: string; pulse?: number } | null {
+  if (data.byteLength < 7) return null;
+  const flags = data.getUint8(0);
+  let systolic = sfloat(data, 1);
+  let diastolic = sfloat(data, 3);
+  if (systolic === null || diastolic === null) return null;
+  if (flags & 0x01) [systolic, diastolic] = [systolic * 7.50062, diastolic * 7.50062]; // en kPa
+  if (!(diastolic > 0 && diastolic <= systolic && systolic < 400)) return null;
+  const at = 7 + (flags & 0x02 ? 7 : 0); // tras la fecha, si la lleva
+  const pulse = flags & 0x04 && data.byteLength >= at + 2 ? sfloat(data, at) : null;
+  return { bloodPressure: `${Math.round(systolic)}/${Math.round(diastolic)}`, ...pulseOf(pulse) };
+}
+
+/** PLX (medición suelta o continua, empiezan igual): oxígeno en % y pulso. */
+export function parseOximeter(data: DataView): { spo2: number; pulse?: number } | null {
+  if (data.byteLength < 5) return null;
+  const spo2 = sfloat(data, 1);
+  if (spo2 === null || !(spo2 > 0 && spo2 <= 100)) return null;
+  return { spo2: Math.round(spo2), ...pulseOf(sfloat(data, 3)) };
 }

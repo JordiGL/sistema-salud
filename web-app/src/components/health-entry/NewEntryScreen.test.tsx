@@ -27,9 +27,12 @@ describe('NewEntryScreen', () => {
         <NewEntryScreen onSaved={() => {}} />
       </MeasuresProvider>,
     );
-    expect(screen.queryByLabelText(/^Glucosa/)).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Glucosa' }));
-    expect(screen.getByLabelText(/^Glucosa/)).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Glucosa' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.queryByRole('spinbutton', { name: /^Glucosa/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Añadir medida' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Glucosa' }));
+    // La lista flotante tapa lo de detrás mientras está abierta (`hidden`).
+    expect(screen.getByRole('spinbutton', { name: /^Glucosa/, hidden: true })).toBeTruthy();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Glucosa' }));
+    expect(screen.queryByRole('spinbutton', { name: /^Glucosa/ })).toBeNull();
   });
 });

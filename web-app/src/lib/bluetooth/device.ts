@@ -10,7 +10,7 @@ export interface HeartRateDevice {
   removeEventListener(type: 'gattserverdisconnected', listener: () => void): void;
 }
 interface Service {
-  getCharacteristic(uuid: string): Promise<Characteristic>;
+  getCharacteristic(uuid: string | number): Promise<Characteristic>;
 }
 interface Characteristic {
   value?: DataView;
@@ -59,38 +59,67 @@ export async function listenHeartRate(
   return stop;
 }
 
+interface Readable {
+  service: string;
+  /** Vale la primera que tenga el aparato. */
+  characteristics: (string | number)[];
+  /** Lo que se espera a la medición. */
+  timeoutMs: number;
+  /** Algunos envían primero las que tienen guardadas: vale la última antes de este silencio. */
+  quietMs?: number;
+}
 const READABLE = {
-  glucose: { service: 'glucose', characteristic: 'glucose_measurement' },
-  temperature: { service: 'health_thermometer', characteristic: 'temperature_measurement' },
-} as const;
+  // Con tiempo para hacer la medición después de pulsar.
+  bloodPressure: { service: 'blood_pressure', characteristics: ['blood_pressure_measurement'], timeoutMs: 120_000, quietMs: 2_000 },
+  // Medición suelta (0x2A5E) o, si no la tiene, la continua (0x2A5F).
+  spo2: { service: 'pulse_oximeter', characteristics: [0x2a5e, 0x2a5f], timeoutMs: 60_000 },
+  glucose: { service: 'glucose', characteristics: ['glucose_measurement'], timeoutMs: 30_000 },
+  temperature: { service: 'health_thermometer', characteristics: ['temperature_measurement'], timeoutMs: 30_000 },
+} satisfies Record<string, Readable>;
 
-/** Segundos que se espera a que el aparato envíe su medición. */
-const READ_TIMEOUT_MS = 30_000;
+export type ReadableKind = keyof typeof READABLE;
 
 /**
- * Elige un glucómetro o un termómetro, le pide su última medición y la devuelve ya en mg/dL o °C.
+ * Elige un aparato, espera su medición y la devuelve ya interpretada.
  * Tiene que llamarse desde un toque. Falla si no llega nada a tiempo o el aparato no sigue el estándar.
  */
-export async function readHealthDevice(
-  kind: keyof typeof READABLE,
-  parse: (data: DataView) => number | null,
-): Promise<{ value: number; name: string }> {
-  const { service: serviceName, characteristic: characteristicName } = READABLE[kind];
+export async function readHealthDevice<T>(
+  kind: ReadableKind,
+  parse: (data: DataView) => T | null,
+): Promise<{ value: T; name: string }> {
+  const { service: serviceName, characteristics, timeoutMs, quietMs }: Readable = READABLE[kind];
   const device = await api()!.requestDevice({ filters: [{ services: [serviceName] }] });
   const server = await device.gatt!.connect();
   try {
     const service = await server.getPrimaryService(serviceName);
-    const characteristic = await service.getCharacteristic(characteristicName);
-    const value = await new Promise<number>((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error('timeout')), READ_TIMEOUT_MS);
-      const onDisconnect = () => reject(new Error('disconnected'));
+    let found: Characteristic | undefined;
+    for (const uuid of characteristics) {
+      found = await service.getCharacteristic(uuid).catch(() => undefined);
+      if (found) break;
+    }
+    if (!found) throw new Error('unsupported');
+    const characteristic = found;
+    const value = await new Promise<T>((resolve, reject) => {
+      let last: T | null = null;
+      let quiet: ReturnType<typeof setTimeout> | undefined;
+      const finish = () => {
+        clearTimeout(timer);
+        clearTimeout(quiet);
+        device.removeEventListener('gattserverdisconnected', onDisconnect);
+        if (last === null) reject(new Error('timeout'));
+        else resolve(last);
+      };
+      const timer = setTimeout(finish, timeoutMs);
+      // Muchos se desconectan nada más enviar.
+      const onDisconnect = () => finish();
       device.addEventListener('gattserverdisconnected', onDisconnect);
       const listener = () => {
         const parsed = characteristic.value ? parse(characteristic.value) : null;
         if (parsed === null) return;
-        clearTimeout(timer);
-        device.removeEventListener('gattserverdisconnected', onDisconnect);
-        resolve(parsed);
+        last = parsed;
+        if (!quietMs) return finish();
+        clearTimeout(quiet);
+        quiet = setTimeout(finish, quietMs);
       };
       characteristic.addEventListener('characteristicvaluechanged', listener);
       (async () => {

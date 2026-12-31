@@ -2,27 +2,20 @@
 
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Activity, Calendar, ChevronDown, Ruler, Droplets, Heart, Plus, Scale, TestTube, type LucideIcon } from 'lucide-react';
+import { Calendar, ChevronDown, Plus } from 'lucide-react';
 import { useMeasures } from '@/components/measures-provider';
 import { useCurrentProfile, useProfiles } from '@/components/profiles/profile-context';
-import { EXTRA_ICONS } from '@/components/extra-measure-icons';
-import { useMeasureName } from '@/hooks/useMeasureName';
+import { useCustomMeasures } from '@/components/custom-measures-provider';
+import { groupOf, isCustomKey } from '@/lib/custom-measures';
 import type { ProfileMeasure } from '@/lib/measures';
 import type { DataChange } from '@/types/metrics';
 import { Collapse } from '@/components/ui/collapse';
 import { MetricEntryForm } from './MetricEntryForm';
 import { EventEntryForm } from './EventEntryForm';
+import { MeasurePanel, MeasurePicker } from './MeasurePicker';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 
 type Choice = ProfileMeasure;
-
-const ICONS: Partial<Record<Choice, LucideIcon>> = {
-  bloodPressure: Activity,
-  pulse: Heart,
-  spo2: Droplets,
-  ca125: TestTube,
-  weight: Scale,
-  ...EXTRA_ICONS,
-};
 
 const storageKey = (profileId?: string) => `vitalai:new-entry:${profileId ?? ''}`;
 
@@ -42,13 +35,13 @@ function initialChoice(profileId: string | undefined, available: readonly Choice
 }
 
 /**
- * Pantalla «Nuevo registro»: primero se elige qué se apunta (una o varias medidas, y/o un
- * evento) y solo salen los campos de lo elegido. Fecha, contexto, lugar y notas, debajo.
+ * Pantalla «Nuevo registro»: salen los campos de lo que se apuntó la última vez, y el resto se
+ * añade con «Añadir medida». Debajo, el evento.
  */
 export function NewEntryScreen({ onSaved }: { onSaved: (change?: DataChange) => void }) {
   const t = useTranslations('NewEntry');
   const measures = useMeasures();
-  const measureName = useMeasureName();
+  const { custom } = useCustomMeasures();
   const profile = useCurrentProfile();
   const profileId = profile?.id;
   const several = useProfiles().length > 1;
@@ -66,19 +59,25 @@ export function NewEntryScreen({ onSaved }: { onSaved: (change?: DataChange) => 
     const next = chosen.includes(choice) ? chosen.filter((c) => c !== choice) : [...chosen, choice];
     setChosen(next);
     try {
-      localStorage.setItem(storageKey(profileId), JSON.stringify(next));
+      // Los análisis propios no se recuerdan: tras apuntar una analítica saldrían todos.
+      const usual = next.filter((m) => !(isCustomKey(m) && groupOf(m, custom) === 'lab'));
+      localStorage.setItem(storageKey(profileId), JSON.stringify(usual));
     } catch {
       // Sin almacenamiento, no se recuerda.
     }
   };
 
   const selectedMeasures = measures.filter((m) => chosen.includes(m));
-  const label = (choice: Choice) => measureName(choice);
+  // En pantallas anchas la lista va al lado; si no, tras un botón.
+  const wide = useMediaQuery('(min-width: 1280px)');
+  const list = { available: measures, selected: chosen, onToggle: toggle };
+  const picker = wide ? undefined : <MeasurePicker {...list} />;
   const [measuresOpen, setMeasuresOpen] = useState(true);
   const [eventOpen, setEventOpen] = useState(false);
 
   return (
-    <div className="animate-in fade-in space-y-4 duration-200">
+    <div className={`animate-in fade-in duration-200 ${wide ? 'grid grid-cols-[minmax(0,1fr)_18rem] items-start gap-4' : ''}`}>
+      <div className="space-y-4">
       <Section
         id="new-entry-measures"
         icon={<Plus size={18} aria-hidden />}
@@ -93,37 +92,13 @@ export function NewEntryScreen({ onSaved }: { onSaved: (change?: DataChange) => 
         onToggle={() => setMeasuresOpen(!measuresOpen)}
       >
         <div className="space-y-6 p-6">
-          <div className="space-y-3">
-            <div>
-              <h2 id="new-entry-what" className="font-semibold">{t('what')}</h2>
-              <p className="text-sm text-muted-foreground">{t('whatHint')}</p>
-            </div>
-            <div role="group" aria-labelledby="new-entry-what" className="flex flex-wrap gap-2">
-              {measures.map((choice) => {
-                const Icon = ICONS[choice] ?? Ruler;
-                const on = chosen.includes(choice);
-                return (
-                  <button
-                    key={choice}
-                    type="button"
-                    aria-pressed={on}
-                    onClick={() => toggle(choice)}
-                    className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium shadow-sm transition-[color,background-color,scale] duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                      on
-                        ? 'border-primary bg-primary text-primary-foreground'
-                        : 'border-border bg-card text-muted-foreground hover:text-foreground'
-                    }`}
-                  >
-                    <Icon size={16} aria-hidden /> {label(choice)}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
           {selectedMeasures.length > 0 ? (
-            <MetricEntryForm selected={selectedMeasures} onSuccess={onSaved} />
+            <MetricEntryForm selected={selectedMeasures} onSuccess={onSaved} onRemove={toggle} actions={picker} />
           ) : (
-            <p className="text-sm text-muted-foreground">{t('nothing')}</p>
+            <>
+              <p className="text-sm text-muted-foreground">{t('nothing')}</p>
+              {picker}
+            </>
           )}
         </div>
       </Section>
@@ -139,6 +114,8 @@ export function NewEntryScreen({ onSaved }: { onSaved: (change?: DataChange) => 
           <EventEntryForm onSuccess={onSaved} />
         </div>
       </Section>
+      </div>
+      {wide && <MeasurePanel {...list} />}
     </div>
   );
 }

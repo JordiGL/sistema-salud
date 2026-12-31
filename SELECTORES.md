@@ -9,7 +9,7 @@ El ancho lo marca **la opción más larga**, no el hueco que queda. Nunca a todo
 | Caso | Ancho |
 |---|---|
 | Opciones cortas en un formulario | `w-44` a `w-52`, con `max-w-full` |
-| Contexto y listas parecidas en «Nuevo registro» | `w-64` en ancho (`@3xl:w-64`); a lo ancho solo cuando se apila en el móvil |
+| Contexto y lugar de pesaje en «Nuevo registro» | `w-44` en ancho (`@xl:w-44`); a lo ancho solo cuando se apila en el móvil |
 | Varios filtros en una barra | `min-w-[170px]` cada uno, y se reparten la fila (`HistoryFiltersBar`) |
 
 ## Cuál usar
@@ -21,9 +21,13 @@ El ancho lo marca **la opción más larga**, no el hueco que queda. Nunca a todo
 | Elegir en el móvil algo con explicación | hoja desde abajo (ver [MODALES.md](MODALES.md)) |
 | Marcar varias | en el ordenador, menú con ✓; en el móvil, hoja desde abajo ([ColumnChooser.tsx](web-app/src/components/health-history/ColumnChooser.tsx)) |
 
+## Los márgenes
+
+A la izquierda del texto, poco (`pl-2`, también en las opciones: la ✓ va a la derecha): así el desplegable puede ser más corto. Ya vienen en `Select`.
+
 ## La flecha
 
-Siempre con **12 px a su derecha** (como `px-3`): ni pegada al borde ni separada de más.
+Siempre con **8 px a su derecha** (como `p-2`): ni pegada al borde ni separada de más.
 
 - `Select` ya lo trae: no cambiarle el relleno de la derecha.
 - Un `<select>` del navegador lo toma de `globals.css`. No usar su flecha propia.

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { Loader2, Pencil } from 'lucide-react';
@@ -20,6 +20,9 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { MetricFields, NoValuesError } from '@/components/health-entry/MetricFields';
+import { MeasurePicker } from '@/components/health-entry/MeasurePicker';
+import { useMeasures } from '@/components/measures-provider';
+import { measureValue, type ProfileMeasure } from '@/lib/measures';
 import { metricApi, ApiError } from '@/lib/api';
 import { Metric } from '@/types/metrics';
 import { fromAppDateTime, toAppDateTime } from '@/lib/app-time';
@@ -36,6 +39,12 @@ interface EditMetricModalProps {
 export function EditMetricModal({ isOpen, onClose, metric, onSuccess }: EditMetricModalProps) {
   const t = useTranslations();
   const { custom } = useCustomMeasures();
+  const enabled = useMeasures();
+  // Solo salen las que este registro tiene; el resto se añade.
+  const [selected, setSelected] = useState<ProfileMeasure[]>(() =>
+    enabled.filter((m) => (measureValue(metric, m) ?? '') !== ''),
+  );
+  const available = enabled.filter((m) => !custom.some((c) => c.key === m && c.archived));
 
   const form = useForm<MetricFormInput, unknown, MetricFormValues>({
     resolver: zodResolver(metricSchema),
@@ -78,6 +87,18 @@ export function EditMetricModal({ isOpen, onClose, metric, onSuccess }: EditMetr
       });
     }
   }, [metric, isOpen, form, custom]);
+
+  /** Quitar una medida borra su valor al guardar; si se vuelve a añadir, recupera el que tenía. */
+  const toggle = (measure: ProfileMeasure) => {
+    const name = (measure.startsWith('custom:') ? `custom.${measure.slice('custom:'.length)}` : measure) as 'pulse';
+    const removing = selected.includes(measure);
+    setSelected(removing ? selected.filter((m) => m !== measure) : [...selected, measure]);
+    const also = measure === 'weight' ? [name, 'weightLocation' as const] : [name];
+    for (const field of also) {
+      if (removing) form.setValue(field, '', { shouldDirty: true });
+      else form.resetField(field);
+    }
+  };
 
   const handleSubmit = async (data: MetricFormValues) => {
     const bad = customOutOfRange(data.custom, custom);
@@ -156,7 +177,14 @@ export function EditMetricModal({ isOpen, onClose, metric, onSuccess }: EditMetr
             </div>
 
             <div className="lg:col-span-12">
-              <MetricFields control={form.control} examples={false} />
+              <MetricFields
+                control={form.control}
+                examples={false}
+                selected={selected}
+                onRemove={toggle}
+                closedLab
+                actions={<MeasurePicker available={available} selected={selected} onToggle={toggle} />}
+              />
             </div>
 
             <div className="lg:col-span-12">

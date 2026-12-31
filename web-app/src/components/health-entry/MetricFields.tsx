@@ -1,13 +1,18 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useFormState, useWatch, type Control } from 'react-hook-form';
+import { useFormContext, useFormState, useWatch, type Control } from 'react-hook-form';
 import { useState, useSyncExternalStore } from 'react';
+import { DeviceAction } from './DeviceAction';
+import { groupOf } from '@/lib/custom-measures';
+import { useIsMobile } from '@/hooks/useMediaQuery';
 import { toast } from 'sonner';
-import { Bluetooth, Heart, Scale, TestTube } from 'lucide-react';
+import { Bluetooth, ChevronDown, Heart, Loader2, Scale, TestTube, X } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Collapse } from '@/components/ui/collapse';
 import { Button } from '@/components/ui/button';
-import { hasBluetooth, readHealthDevice } from '@/lib/bluetooth/device';
-import { parseGlucose, parseTemperature } from '@/lib/bluetooth/health-measurements';
+import { hasBluetooth, readHealthDevice, type ReadableKind } from '@/lib/bluetooth/device';
+import { parseBloodPressure, parseGlucose, parseOximeter, parseTemperature } from '@/lib/bluetooth/health-measurements';
 import { INPUT_PLACEHOLDER, SELECT_PLACEHOLDER } from './placeholder-style';
 import { useMetricManager } from '@/hooks/useMetricManager';
 import { useMeasures } from '@/components/measures-provider';
@@ -34,7 +39,7 @@ function exampleValue(key: ExtraMeasure): string {
 const subscribe = () => () => {};
 
 const NUMBER_INPUT_CLASS =
-  `text-center font-mono bg-background border-input text-foreground ${INPUT_PLACEHOLDER}`;
+  `text-center font-mono bg-background border-input text-foreground [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none ${INPUT_PLACEHOLDER}`;
 
 export type MetricControl = Control<MetricFormInput, unknown, MetricFormValues>;
 
@@ -55,10 +60,35 @@ export function NoValuesError({ control }: { control: MetricControl }) {
   );
 }
 
-const PARSERS = { glucose: parseGlucose, temperature: parseTemperature } as const;
+/** Lo que rellena cada aparato: el tensiómetro y el pulsioxímetro dan además el pulso. */
+const PARSERS: Record<ReadableKind, (data: DataView) => { value: string; pulse?: number } | null> = {
+  bloodPressure: (data) => {
+    const read = parseBloodPressure(data);
+    return read && { value: read.bloodPressure, pulse: read.pulse };
+  },
+  spo2: (data) => {
+    const read = parseOximeter(data);
+    return read && { value: String(read.spo2), pulse: read.pulse };
+  },
+  glucose: (data) => {
+    const value = parseGlucose(data);
+    return value === null ? null : { value: String(value) };
+  },
+  temperature: (data) => {
+    const value = parseTemperature(data);
+    return value === null ? null : { value: String(value) };
+  },
+};
 
-/** Botón «Leer con el aparato»: pide la última medición a un glucómetro o termómetro Bluetooth. */
-function ReadFromDevice({ kind, onValue }: { kind: 'glucose' | 'temperature'; onValue: (value: number) => void }) {
+/** Botón «Leer con el dispositivo»: espera la medición de un aparato Bluetooth. */
+function ReadFromDevice({ kind, measure, fillPulse, onValue }: {
+  kind: ReadableKind;
+  measure: string;
+  /** El pulso solo se rellena si está en el registro. */
+  fillPulse?: boolean;
+  onValue: (value: string) => void;
+}) {
+  const { setValue } = useFormContext<MetricFormInput>();
   const t = useTranslations('Sensor');
   const available = useSyncExternalStore(subscribe, hasBluetooth, () => false);
   const [reading, setReading] = useState(false);
@@ -68,7 +98,8 @@ function ReadFromDevice({ kind, onValue }: { kind: 'glucose' | 'temperature'; on
     setReading(true);
     try {
       const { value, name } = await readHealthDevice(kind, PARSERS[kind]);
-      onValue(value);
+      onValue(value.value);
+      if (value.pulse && fillPulse) setValue('pulse', String(value.pulse), { shouldDirty: true });
       toast.success(t('readDone', { name }));
     } catch (error) {
       // Lista cerrada sin elegir ningún aparato: no es un fallo.
@@ -79,21 +110,159 @@ function ReadFromDevice({ kind, onValue }: { kind: 'glucose' | 'temperature'; on
   }
 
   return (
-    <Button type="button" variant="outline" size="sm" className="ml-auto flex w-fit gap-1.5" disabled={reading} aria-label={reading ? undefined : t('read')} title={t('read')} onClick={read}>
-      <Bluetooth size={14} aria-hidden /> {t(reading ? 'reading' : 'readShort')}
+    <Button type="button" variant="outline" size="icon" className="shrink-0" disabled={reading} aria-label={reading ? t('reading') : t('readMeasure', { name: measure })} title={t('readMeasure', { name: measure })} onClick={read}>
+      {reading ? <Loader2 size={18} className="animate-spin" aria-hidden /> : <Bluetooth size={18} aria-hidden />}
     </Button>
   );
 }
 
-/** Campo de texto corto centrado (tensión, pulso, SpO2, CA125, peso). */
-function ValueField({ control, name, label, placeholder, type = 'number', readWith }: {
+/** La × que quita una medida del registro. */
+function RemoveButton({ name, onClick }: { name: string; onClick: () => void }) {
+  const t = useTranslations('NewEntry');
+  return (
+    <button
+      type="button"
+      aria-label={t('remove', { name })}
+      title={t('remove', { name })}
+      onClick={onClick}
+      className="-my-1.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <X size={14} aria-hidden />
+    </button>
+  );
+}
+
+/** «Glucosa (mg/dL)»: el nombre y, detrás, la unidad en pequeño y gris. */
+function UnitText({ label }: { label: string }) {
+  const [, name, unit] = label.match(/^(.*) \(([^()]+)\)$/) ?? [null, label, ''];
+  return (
+    <>
+      {name}
+      {unit && <>{' '}<span className="text-xs font-normal text-muted-foreground">{unit}</span></>}
+    </>
+  );
+}
+
+/** La etiqueta y, si se puede quitar, la × a su derecha. */
+function FieldTitle({ label, name, onRemove }: { label: string; name: string; onRemove?: () => void }) {
+  return (
+    <div className="flex items-center justify-between gap-1">
+      <FormLabel><UnitText label={label} /></FormLabel>
+      {onRemove && <RemoveButton name={name} onClick={onRemove} />}
+    </div>
+  );
+}
+
+/** Un análisis, en una línea: son muchos y con campos grandes llenarían la pantalla. */
+function LabRow({ control, name, label, removeName, placeholder, onRemove, hidden }: {
+  control: MetricControl;
+  name: 'ca125' | 'hba1c' | `custom.${string}`;
+  label: string;
+  removeName: string;
+  placeholder: string;
+  onRemove?: () => void;
+  hidden: boolean;
+}) {
+  return (
+    <FormField
+      control={control}
+      name={name}
+      render={({ field }) => (
+        <FormItem className={`flex flex-wrap items-center gap-x-2 space-y-0 px-3 py-1.5 ${hidden ? 'hidden' : ''}`}>
+          <FormLabel className="min-w-0 flex-1"><UnitText label={label} /></FormLabel>
+          <FormControl>
+            <Input
+              type="number"
+              inputMode="decimal"
+              step="any"
+              placeholder={placeholder}
+              className={`w-20 ${NUMBER_INPUT_CLASS}`}
+              {...field}
+              value={(field.value as string) || ''}
+            />
+          </FormControl>
+          {onRemove && <RemoveButton name={removeName} onClick={onRemove} />}
+          <FormMessage className="w-full text-right" />
+        </FormItem>
+      )}
+    />
+  );
+}
+
+interface LabItem {
+  key: string;
+  name: 'ca125' | 'hba1c' | `custom.${string}`;
+  label: string;
+  removeName: string;
+  placeholder: string;
+  onRemove?: () => void;
+}
+
+/** Bloque plegable de análisis, con buscador cuando son muchos. */
+function LabBlock({ control, items, startClosed }: { control: MetricControl; items: LabItem[]; startClosed: boolean }) {
+  const t = useTranslations();
+  const { errors } = useFormState({ control });
+  // Al editar uno con muchos valores, plegado.
+  const [opened, setOpened] = useState(() => !(startClosed && items.length > 4));
+  const [query, setQuery] = useState('');
+  const failed = items.some((item) => {
+    const [first, id] = item.name.split('.');
+    const error = errors[first as keyof typeof errors] as Record<string, unknown> | undefined;
+    return Boolean(id ? error?.[id] : error);
+  });
+  // Un valor con error no se queda escondido.
+  const open = opened || failed;
+  const wanted = query.trim().toLowerCase();
+
+  return (
+    <div className="@3xl:col-span-12 overflow-hidden rounded-xl border border-border bg-muted/30">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpened(!open)}
+        className="flex w-full items-center gap-2 px-4 py-3 text-left font-bold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+      >
+        <TestTube size={18} aria-hidden />
+        <span className="min-w-0 flex-1">{t('Form.labData')}</span>
+        <Badge tone="count">{t('NewEntry.values', { count: items.length })}</Badge>
+        <ChevronDown size={18} aria-hidden className={`shrink-0 text-muted-foreground transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
+      </button>
+      <Collapse open={open}>
+        <div className="border-t border-border">
+          {items.length > 8 && (
+            <div className="px-3 pt-3 sm:w-72">
+              <Input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('NewEntry.searchValue')} aria-label={t('NewEntry.searchValue')} className="bg-background" />
+            </div>
+          )}
+          <div className="grid grid-cols-1 gap-x-6 py-1.5 @3xl:grid-cols-2">
+            {items.map(({ key, ...item }) => (
+              <LabRow key={key} control={control} {...item} hidden={!item.removeName.toLowerCase().includes(wanted)} />
+            ))}
+          </div>
+        </div>
+      </Collapse>
+    </div>
+  );
+}
+
+/** Campo de texto corto centrado (tensión, pulso, SpO2, peso). */
+function ValueField({ control, name, label, placeholder, type = 'number', width = '@xl:w-16', buttonWidth, readWith, fillPulse, action, measure, onRemove }: {
+  /** Ancho del campo en pantallas anchas, según lo que cabe en él. */
+  width?: string;
+  buttonWidth?: string;
+  fillPulse?: boolean;
   control: MetricControl;
   name: 'bloodPressure' | 'pulse' | 'spo2' | 'ca125' | 'weight' | ExtraMeasure;
   label: string;
   placeholder: string;
   type?: 'number' | 'text';
   /** Aparato Bluetooth del que se puede leer el valor (glucómetro o termómetro). */
-  readWith?: 'glucose' | 'temperature';
+  readWith?: ReadableKind;
+  /** Botón junto al campo (medir el pulso). */
+  action?: React.ReactNode;
+  /** Nombre de la medida, para su ×. */
+  measure: string;
+  onRemove?: () => void;
 }) {
   return (
     <FormField
@@ -101,18 +270,21 @@ function ValueField({ control, name, label, placeholder, type = 'number', readWi
       name={name}
       render={({ field }) => (
         <FormItem>
-          <FormLabel>{label}</FormLabel>
-          <FormControl>
-            <Input
-              type={type}
-              inputMode={type === 'number' ? 'decimal' : 'text'}
-              placeholder={placeholder}
-              className={NUMBER_INPUT_CLASS}
-              {...field}
-              value={field.value || ''}
-            />
-          </FormControl>
-          {readWith && <ReadFromDevice kind={readWith} onValue={(value) => field.onChange(String(value))} />}
+          <FieldTitle label={label} name={measure} onRemove={onRemove} />
+          <DeviceAction width={width} buttonWidth={buttonWidth} action={readWith ? <ReadFromDevice kind={readWith} measure={measure} fillPulse={fillPulse} onValue={field.onChange} /> : action}>
+            {(inputClass) => (
+              <FormControl>
+                <Input
+                  type={type}
+                  inputMode={type === 'number' ? 'decimal' : 'text'}
+                  placeholder={placeholder}
+                  className={`${NUMBER_INPUT_CLASS} ${inputClass}`}
+                  {...field}
+                  value={field.value || ''}
+                />
+              </FormControl>
+            )}
+          </DeviceAction>
           <FormMessage />
         </FormItem>
       )}
@@ -121,7 +293,7 @@ function ValueField({ control, name, label, placeholder, type = 'number', readWi
 }
 
 /** Campo de una medida propia: su valor va en `custom.<id>` del formulario. */
-function CustomField({ control, measure, example }: { control: MetricControl; measure: CustomMeasure; example: boolean }) {
+function CustomField({ control, measure, example, onRemove }: { control: MetricControl; measure: CustomMeasure; example: boolean; onRemove?: () => void }) {
   const id = measure.key.slice('custom:'.length);
   const { min, max, decimals } = measure;
   const lo = measure.warning.min ?? min;
@@ -132,14 +304,14 @@ function CustomField({ control, measure, example }: { control: MetricControl; me
       name={`custom.${id}`}
       render={({ field }) => (
         <FormItem>
-          <FormLabel>{`${measure.name}${measure.unit ? ` (${measure.unit})` : ''}`}</FormLabel>
+          <FieldTitle label={`${measure.name}${measure.unit ? ` (${measure.unit})` : ''}`} name={measure.name} onRemove={onRemove} />
           <FormControl>
             <Input
               type="number"
               inputMode="decimal"
               step="any"
               placeholder={example ? ((lo + hi) / 2).toFixed(decimals) : ''}
-              className={NUMBER_INPUT_CLASS}
+              className={`@xl:w-20 ${NUMBER_INPUT_CLASS}`}
               {...field}
               value={field.value || ''}
             />
@@ -195,8 +367,16 @@ function OptionField({ control, name, label, placeholder, noneLabel, options, re
  * Se adapta al ancho de su contenedor (no al de la pantalla): en el formulario de la
  * página van en una fila; en el diálogo de editar, en dos.
  */
-export function MetricFields({ control, examples = true, selected }: {
+export function MetricFields({ control, examples = true, selected, onRemove, closedLab = false, actions, pulseAction }: {
   control: MetricControl;
+  /** Quita una medida: en el móvil cada campo lleva su ×. */
+  onRemove?: (measure: ProfileMeasure) => void;
+  /** Empieza con los análisis plegados (al editar). */
+  closedLab?: boolean;
+  /** Medir el pulso con un aparato: va junto a su campo. */
+  pulseAction?: React.ReactNode;
+  /** Va detrás de los campos, antes de las notas. */
+  actions?: React.ReactNode;
   /** Solo los campos de estas medidas (pantalla «Nuevo registro»); sin indicar, todas las del perfil. */
   selected?: readonly ProfileMeasure[];
   /** Valores de ejemplo en los campos vacíos; al editar no, para no confundirlos con datos. */
@@ -209,15 +389,55 @@ export function MetricFields({ control, examples = true, selected }: {
   // Solo las medidas que lleva el perfil; si falta un bloque, el otro ocupa toda la fila.
   const enabled = useMeasures();
   const measures = selected ? enabled.filter((m) => selected.includes(m)) : enabled;
-  const vitals = (['bloodPressure', 'pulse', 'spo2'] as const).some((m) => measures.includes(m));
   // Las propias activas, y dónde sale cada una: los análisis van en su bloque.
   const { custom } = useCustomMeasures();
   const own = custom.filter((m) => !m.archived && measures.includes(m.key));
   const labExtras = (['ca125', 'hba1c'] as const).filter((key) => measures.includes(key));
   const labOwn = own.filter((m) => m.group === 'lab');
-  const otherExtras = EXTRA_KEYS.filter((key) => key !== 'hba1c' && measures.includes(key));
-  const otherOwn = own.filter((m) => m.group !== 'lab');
+  // Las constantes (glucosa, temperatura y las propias) van en «Datos fisiológicos»; el resto, aparte.
+  const extras = EXTRA_KEYS.filter((key) => key !== 'hba1c' && measures.includes(key));
+  const vitalExtras = extras.filter((key) => groupOf(key, custom) === 'vitals');
+  const otherExtras = extras.filter((key) => groupOf(key, custom) !== 'vitals');
+  const vitalOwn = own.filter((m) => m.group === 'vitals');
+  const otherOwn = own.filter((m) => m.group === 'body');
+  const vitals = measures.some((m) => m !== 'weight' && groupOf(m, custom) === 'vitals');
   const weight = measures.includes('weight');
+  // La × solo en el móvil: en el ordenador se quita desmarcando en la lista.
+  const isMobile = useIsMobile();
+  const remove = (measure: ProfileMeasure) => (isMobile && onRemove ? () => onRemove(measure) : undefined);
+  const field = (measure: ProfileMeasure) => ({ measure: measureName(measure), onRemove: remove(measure) });
+  const customField = (m: CustomMeasure) => <CustomField key={m.key} control={control} measure={m} example={examples} onRemove={remove(m.key)} />;
+  const extraField = (key: (typeof EXTRA_KEYS)[number]) => (
+    <ValueField
+      key={key}
+      {...field(key)}
+      control={control}
+      name={key}
+      label={`${measureName(key)} (${EXTRA_MEASURES[key].unit})`}
+      placeholder={example(exampleValue(key))}
+      // Grasa, agua o metabolismo llevan decimales o cuatro cifras.
+      width={groupOf(key, custom) === 'vitals' ? '@xl:w-16' : '@xl:w-20'}
+      readWith={key === 'glucose' || key === 'temperature' ? key : undefined}
+    />
+  );
+  const lab: LabItem[] = [
+    ...labExtras.map((key) => ({
+      key,
+      name: key,
+      label: key === 'ca125' ? t('Form.ca125Label') : `${measureName(key)} (${EXTRA_MEASURES[key].unit})`,
+      removeName: measureName(key),
+      placeholder: example(key === 'ca125' ? '35.5' : exampleValue(key)),
+      onRemove: remove(key),
+    })),
+    ...labOwn.map((m) => ({
+      key: m.key,
+      name: `custom.${m.key.slice('custom:'.length)}` as const,
+      label: `${m.name}${m.unit ? ` (${m.unit})` : ''}`,
+      removeName: m.name,
+      placeholder: examples ? ((( m.warning.min ?? m.min) + (m.warning.max ?? Math.min(m.max, (m.warning.min ?? m.min) * 2))) / 2).toFixed(m.decimals) : '',
+      onRemove: remove(m.key),
+    })),
+  ];
 
   return (
     <div className="@container">
@@ -229,8 +449,8 @@ export function MetricFields({ control, examples = true, selected }: {
             <Heart size={18} /> {t('Form.physiologicalData')}
           </div>
 
-          <div className="grid grid-cols-2 @lg:grid-cols-4 @3xl:flex @3xl:flex-row gap-4 pt-2">
-            <div className="col-span-2 @lg:col-span-3 @3xl:w-64 @3xl:flex-none">
+          <div className="grid grid-cols-2 @xl:flex @xl:flex-wrap gap-x-3 gap-y-4 pt-2">
+            <div className="col-span-2 @xl:w-44 @xl:flex-none">
               <OptionField
                 control={control}
                 name="measurementContext"
@@ -242,20 +462,22 @@ export function MetricFields({ control, examples = true, selected }: {
               />
             </div>
             {measures.includes('bloodPressure') && (
-            <div className="@3xl:w-24">
-              <ValueField control={control} name="bloodPressure" label={t('Form.bpLabel')} placeholder={example('120/80')} type="text" />
+            <div>
+              <ValueField {...field('bloodPressure')} width="@xl:w-24" buttonWidth="@xl:w-32" readWith="bloodPressure" fillPulse={measures.includes('pulse')} control={control} name="bloodPressure" label={t('Form.bpLabel')} placeholder={example('120/80')} type="text" />
             </div>
             )}
             {measures.includes('pulse') && (
-            <div className="@3xl:w-24">
-              <ValueField control={control} name="pulse" label={t('Form.pulseLabel')} placeholder={example('80')} />
+            <div>
+              <ValueField {...field('pulse')} action={pulseAction} control={control} name="pulse" label={t('Form.pulseLabel')} placeholder={example('80')} />
             </div>
             )}
             {measures.includes('spo2') && (
-            <div className="@3xl:w-24">
-              <ValueField control={control} name="spo2" label={t('Form.spo2Label')} placeholder={example('98')} />
+            <div>
+              <ValueField {...field('spo2')} readWith="spo2" fillPulse={measures.includes('pulse')} control={control} name="spo2" label={t('Form.spo2Label')} placeholder={example('98')} />
             </div>
             )}
+            {vitalExtras.map((key) => <div key={key}>{extraField(key)}</div>)}
+            {vitalOwn.map((m) => <div key={m.key}>{customField(m)}</div>)}
           </div>
         </div>
         )}
@@ -267,7 +489,7 @@ export function MetricFields({ control, examples = true, selected }: {
             <Scale size={18} /> {t('Form.weightControl')}
           </div>
           <div className="flex flex-row gap-4 grow">
-            <div className="flex-1 min-w-[120px]">
+            <div className="flex-1 min-w-0 @xl:max-w-44">
               <OptionField
                 control={control}
                 name="weightLocation"
@@ -277,8 +499,8 @@ export function MetricFields({ control, examples = true, selected }: {
                 renderOption={(opt) => translateOption('LocationOptions', opt)}
               />
             </div>
-            <div className="w-24 shrink-0">
-              <ValueField control={control} name="weight" label={t('Form.kgLabel')} placeholder={example('75.5')} />
+            <div className="w-24 shrink-0 @xl:w-20">
+              <ValueField {...field('weight')} width="@xl:w-20" control={control} name="weight" label={`${measureName('weight')} (${t('Form.kgLabel')})`} placeholder={example('75.5')} />
             </div>
           </div>
         </div>
@@ -289,43 +511,16 @@ export function MetricFields({ control, examples = true, selected }: {
         {(otherExtras.length > 0 || otherOwn.length > 0) && (
           <div className="@3xl:col-span-12 p-5 rounded-xl border border-border bg-muted/30">
             <div className="flex flex-wrap gap-4 [&>*]:w-40">
-              {otherOwn.map((m) => <CustomField key={m.key} control={control} measure={m} example={examples} />)}
-              {otherExtras.map((key) => (
-                <ValueField
-                  key={key}
-                  control={control}
-                  name={key}
-                  label={`${measureName(key)} (${EXTRA_MEASURES[key].unit})`}
-                  placeholder={example(exampleValue(key))}
-                  readWith={key === 'glucose' || key === 'temperature' ? key : undefined}
-                />
-              ))}
+              {otherOwn.map(customField)}
+              {otherExtras.map(extraField)}
             </div>
           </div>
         )}
 
         {/* ANÁLISIS: lo que sale de una analítica de sangre u orina */}
-        {(labExtras.length > 0 || labOwn.length > 0) && (
-          <div className="@3xl:col-span-12 p-5 rounded-xl border border-border bg-muted/30">
-            <div className="flex items-center gap-2 mb-4 text-foreground font-bold border-b border-border pb-2">
-              <TestTube size={18} /> {t('Form.labData')}
-            </div>
-            <div className="flex flex-wrap gap-4 [&>*]:w-40">
-              {measures.includes('ca125') && (
-                <ValueField control={control} name="ca125" label={t('Form.ca125Label')} placeholder={example('35.5')} />
-              )}
-              {measures.includes('hba1c') && (
-                <ValueField
-                  control={control}
-                  name="hba1c"
-                  label={`${measureName('hba1c')} (${EXTRA_MEASURES.hba1c.unit})`}
-                  placeholder={example(exampleValue('hba1c'))}
-                />
-              )}
-              {labOwn.map((m) => <CustomField key={m.key} control={control} measure={m} example={examples} />)}
-            </div>
-          </div>
-        )}
+        {lab.length > 0 && <LabBlock control={control} items={lab} startClosed={closedLab} />}
+
+        {actions && <div className="@3xl:col-span-12">{actions}</div>}
 
         {/* NOTAS */}
         <div className="@3xl:col-span-12">

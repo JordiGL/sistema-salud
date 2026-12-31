@@ -138,12 +138,12 @@ export function MeasurePulse({ onResult }: { onResult: (result: SensorResult) =>
 
   return (
     <>
-      <Button type="button" variant="outline" className="mr-auto h-auto self-stretch rounded-xl px-4 font-bold"
+      <Button type="button" variant="outline" size="icon" className="shrink-0"
         aria-label={t('measure')}
         title={t('measure')}
         onClick={choose}
       >
-        <Bluetooth size={18} /> {t('measureShort')}
+        <Bluetooth size={18} aria-hidden />
       </Button>
       <ConfirmDialog
         open={device !== null}

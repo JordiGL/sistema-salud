@@ -29,7 +29,7 @@
     "notes": "Notes addicionals",
     "contextLabel": "Context",
     "contextPlaceholder": "Context General",
-    "locationLabel": "Lloc de pesatge",
+    "locationLabel": "Lloc",
     "locationPlaceholder": "On?",
     "bpLabel": "Tensió",
     "pulseLabel": "Pulsacions",
@@ -435,10 +435,14 @@
   },
   "NewEntry": {
     "measures": "Mesura",
-    "what": "Què vols apuntar?",
-    "whatHint": "Marca'n una o diverses: un registre és un moment, amb tot el que has mesurat alhora.",
-    "event": "Esdeveniment",
-    "nothing": "Marca alguna cosa per apuntar-la."
+    "add": "Afegir mesura",
+    "search": "Cerca una mesura…",
+    "searchValue": "Cerca un valor…",
+    "remove": "Treure {name}",
+    "values": "{count, plural, one {# valor} other {# valors}}",
+    "done": "Fet",
+    "nothing": "Afegeix una mesura per apuntar-la.",
+    "event": "Esdeveniment"
   },
   "LabImport": {
     "pick": "Pujar una anàlisi",
@@ -936,7 +940,6 @@
   },
   "Sensor": {
     "measure": "Mesurar amb Bluetooth",
-    "measureShort": "Mesurar",
     "title": "Mesurar el pols",
     "connecting": "S'està connectant…",
     "keepStill": "No et moguis: queden {seconds} s",
@@ -947,8 +950,7 @@
     "retry": "Repetir",
     "cancel": "Cancel·lar",
     "from": "Bluetooth · {name}",
-    "read": "Llegeix amb el dispositiu",
-    "readShort": "Llegeix",
+    "readMeasure": "Llegeix amb el dispositiu: {name}",
     "reading": "Llegint…",
     "readFailed": "No s'ha pogut llegir. Encén el dispositiu, fes una mesura i torna-ho a provar.",
     "readDone": "Llegit de {name}"
