@@ -997,6 +997,7 @@
       "copyPassword": "Copiar la contrasenya",
       "showCode": "Veure la contrasenya",
       "reopen": "Obrir de nou",
+      "reopened": "Demanat. La xarxa pot trigar fins a 2 minuts.",
       "openUntil": "Fins a les {time}"
     },
     "peripherals": {

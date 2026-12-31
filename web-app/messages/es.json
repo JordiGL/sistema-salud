@@ -997,6 +997,7 @@
       "copyPassword": "Copiar contraseña",
       "showCode": "Ver la contraseña",
       "reopen": "Abrir de nuevo",
+      "reopened": "Pedido. La red puede tardar hasta 2 minutos.",
       "openUntil": "Hasta las {time}"
     },
     "peripherals": {

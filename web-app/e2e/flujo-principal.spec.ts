@@ -991,8 +991,9 @@ test('base en casa: añadirla muestra el token una vez, se le añaden aparatos, 
   await wifi.getByRole('button', { name: 'Copiar contraseña' }).click();
   await expect(wifi.getByRole('status').filter({ hasText: 'Copiado' })).toHaveCount(1);
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('psfauebtzqcx');
-  // Con la red recién pedida no se pide otra.
-  await expect(wifi.getByRole('button', { name: 'Abrir de nuevo' })).toHaveCount(0);
+  // Se puede volver a pedir cuando haga falta: la base la cierra al usarla.
+  await wifi.getByRole('button', { name: 'Abrir de nuevo' }).click();
+  await expect(page.getByText('Pedido. La red puede tardar hasta 2 minutos.')).toBeVisible();
   await wifi.getByRole('button', { name: 'Cerrar' }).last().click();
   // Mientras está abierta, la base lo dice y se puede volver a ver sin pedirla otra vez.
   let repeated = 0;

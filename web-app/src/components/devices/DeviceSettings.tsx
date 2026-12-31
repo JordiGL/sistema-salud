@@ -279,11 +279,12 @@ export function DeviceSettings() {
       toast.success(t('peripherals.added'));
     });
 
-  const requestWifi = (id: string) =>
+  const requestWifi = (id: string, again = false) =>
     run(async () => {
       try {
         const wifiRequest = await deviceApi.requestWifi(id);
         setData((current) => current && { ...current, devices: current.devices.map((d) => (d.id === id ? { ...d, wifiRequest } : d)) });
+        if (again) toast.success(t('options.reopened'));
       } catch (error) {
         setDialog(null);
         throw error;
@@ -538,10 +539,11 @@ export function DeviceSettings() {
         open={dialog?.type === 'options'}
         icon={<SettingsIcon size={22} />}
         title={t('options.baseOptions', { name: dialog?.type === 'options' ? dialog.device.name : '' })}
-        // Con la ventana a la vista, la red de la base se ha cerrado: se puede pedir otra vez.
-        confirmLabel={dialog?.type === 'options' && !busy && !openUntil(latest(dialog.device)) ? t('options.reopen') : undefined}
+        // Siempre: la base cierra su red al usarla y aquí no se sabe.
+        confirmLabel={dialog?.type === 'options' ? t('options.reopen') : undefined}
+        confirmDisabled={busy}
         cancelLabel={t('close')}
-        onConfirm={() => dialog?.type === 'options' && requestWifi(dialog.device.id)}
+        onConfirm={() => dialog?.type === 'options' && requestWifi(dialog.device.id, true)}
         onCancel={() => setDialog(null)}
       >
         {dialog?.type === 'options' && dialog.device.wifiCode && (
