@@ -125,7 +125,7 @@ export function EditEventModal({ isOpen, onClose, event, onSuccess }: EditEventM
                             )}
                         />
 
-                        <div className="grid grid-cols-2 gap-4">
+                        <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-4">
                             <FormField
                                 control={form.control}
                                 name="date"

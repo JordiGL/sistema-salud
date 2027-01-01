@@ -93,7 +93,7 @@ export function EventEntryForm({ onSuccess }: { onSuccess: (change?: DataChange)
             )}
           />
 
-          <div className="grid grid-cols-2 gap-2 md:w-80">
+          <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-2 md:w-80">
             <FormField
               control={form.control}
               name="date"

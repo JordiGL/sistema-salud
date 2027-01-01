@@ -147,7 +147,7 @@ export function EditMetricModal({ isOpen, onClose, metric, onSuccess }: EditMetr
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
 
             {/* DATE (Full width top) */}
-            <div className="lg:col-span-12 grid grid-cols-2 gap-4 md:w-2/3 lg:w-1/2">
+            <div className="lg:col-span-12 grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-4 md:w-2/3 lg:w-1/2">
               <FormField
                 control={form.control}
                 name="editDate"

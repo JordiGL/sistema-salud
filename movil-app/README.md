@@ -53,5 +53,11 @@ keyPassword=…
 2. `./gradlew clean testDebugUnitTest assembleRelease`
 3. `cp app/build/outputs/apk/release/app-release.apk vitalai.apk` y `gh release create movil-v0.7 vitalai.apk --title "Móvil 0.7" --latest`
 4. Pon la misma versión en `web-app/public/movil/version.json` y publica la web: la app avisa en un día.
+5. Comprobar lo publicado, no lo compilado: tiene que decir la versión nueva. Si no, quien la instale verá siempre el aviso de actualizar.
+
+   ```sh
+   curl -sL -o publicada.apk https://vitalai.cat/movil/vitalai.apk
+   "$LOCALAPPDATA/Android/Sdk/build-tools/36.0.0/aapt2.exe" dump badging publicada.apk | head -1
+   ```
 
 Quien tenga instalada la versión de desarrollo (firmada de otra forma) tiene que desinstalarla y volver a emparejar.

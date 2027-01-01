@@ -128,7 +128,7 @@ export function MetricEntryForm({ onSuccess, selected, onRemove, actions }: {
           }
         />
         {selected && (
-          <div className="grid grid-cols-2 gap-3 sm:w-80">
+          <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-3 sm:w-80">
             <FormField control={form.control} name="editDate" render={({ field }) => (
               <FormItem>
                 <FormLabel>{t('HealthEvents.date')}</FormLabel>
