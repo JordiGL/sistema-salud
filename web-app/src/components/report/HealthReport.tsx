@@ -11,7 +11,7 @@ import {
   REPORT_CHARTS, SIMPLE_ALERTS, reportMeasures, changePct, filterPeriod, lastEventPerType, summarize,
   type ReportEvents, type ReportPeriod, type ReportSection, type ReportType,
 } from '@/lib/report';
-import { fromDevice } from '@/lib/source';
+import { sourcesOf } from '@/lib/source';
 import { APP_TIME_ZONE } from '@/config/time';
 import { chartConfigFor } from '@/components/charts/chart-configs';
 import { isCustomKey, type CustomMeasure } from '@/lib/custom-measures';
@@ -22,7 +22,7 @@ import { useOptions } from '@/components/options-provider';
 import { useMetricManager } from '@/hooks/useMetricManager';
 import { ReportChart } from './ReportChart';
 import { TemplateMissing, TemplateSummary } from './TemplateSummary';
-import type { ProfileMeasure } from '@/lib/measures';
+import { CHART_MEASURE, type ProfileMeasure } from '@/lib/measures';
 
 const CHART_TITLES = { bp: 'bpTitle', pulse: 'pulseTitle', spo2: 'spo2Title', ca125: 'ca125Title', weight: 'weightTitle' } as const;
 
@@ -87,8 +87,13 @@ export function HealthReport({ template, type, eventsMode = 'all', metrics, even
   const eventName = (type: string) => options.label('event', type);
 
   // Cuántas de las mediciones del periodo se tomaron con un aparato, y con cuáles.
-  const measured = inPeriod.metrics.filter(m => fromDevice(m) && measures.some(ms => ms.getValue(m) !== null));
-  const devices = [...new Set(measured.map(m => m.sourceName).filter(Boolean))].join(', ');
+  const shownKeys = measures.map(m => (isCustomKey(m.chart) ? m.chart : CHART_MEASURE[m.chart]));
+  const measured = inPeriod.metrics.flatMap(m => {
+    const sources = sourcesOf(m);
+    const names = shownKeys.flatMap(key => sources[key] ?? []);
+    return names.length ? [names] : [];
+  });
+  const devices = [...new Set(measured.flat().filter(Boolean))].join(', ');
 
   const full = type === 'full';
   // Último de cada tipo: el más reciente hasta el final del periodo, aunque sea de antes.

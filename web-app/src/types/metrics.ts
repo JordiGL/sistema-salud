@@ -18,6 +18,8 @@ export interface CreateMetricDto {
     /** «bluetooth»: medida con un aparato desde la app. Sin indicar, a mano. «document»: leída del PDF de un análisis. */
     source?: 'manual' | 'bluetooth' | 'device' | 'document';
     sourceName?: string | null;
+    /** Qué aparato midió cada valor: `{ glucose: 'Contour' }`. Para leerlo, `sourcesOf` (lib/source.ts). */
+    sources?: Record<string, string> | null;
 }
 
 export interface Metric extends CreateMetricDto {

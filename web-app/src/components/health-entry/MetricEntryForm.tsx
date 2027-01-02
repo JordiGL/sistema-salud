@@ -20,7 +20,8 @@ import { EXTRA_KEYS } from '@/lib/extra-measures';
 import { customOutOfRange } from '@/lib/custom-measures';
 import { useCustomMeasures } from '@/components/custom-measures-provider';
 import type { ProfileMeasure } from '@/lib/measures';
-import { MeasurePulse, type SensorResult } from './MeasurePulse';
+import { namesOf, readSources, type Readings } from '@/lib/source';
+import { MeasurePulse } from './MeasurePulse';
 import type { DataChange } from '@/types/metrics';
 import { useSavedFlash } from '@/hooks/useSavedFlash';
 
@@ -37,6 +38,9 @@ const EMPTY_METRIC: MetricFormInput = {
   editDate: '',
   editTime: '',
 };
+
+/** Lo que se puede leer de un aparato. */
+const READABLE = ['bloodPressure', 'pulse', 'spo2', 'glucose', 'temperature'] as const;
 
 /** Medidas que no se han elegido no llevan valor, aunque se hubiera escrito algo antes de quitarlas. */
 function onlySelected(data: MetricFormValues, selected: readonly ProfileMeasure[]): MetricFormValues {
@@ -66,14 +70,16 @@ export function MetricEntryForm({ onSuccess, selected, onRemove, actions }: {
 
   const { saved: justSaved, flash } = useSavedFlash();
 
-  // Pulso puesto por un aparato: mientras no se cambie a mano, la medición lleva su origen.
-  const [sensor, setSensor] = useState<SensorResult | null>(null);
-  const pulse = useWatch({ control: form.control, name: 'pulse' });
-  const fromSensor = sensor !== null && pulse === String(sensor.value);
+  // Valores puestos por un aparato: mientras no se cambien a mano, la medición lleva su origen.
+  const [readings, setReadings] = useState<Readings>({});
+  const values = useWatch({ control: form.control, name: READABLE });
+  const devices = namesOf(
+    readSources(readings, Object.fromEntries(READABLE.map((key, i) => [key, !selected || selected.includes(key) ? values[i] : '']))),
+  );
 
   const clear = () => {
     form.reset(EMPTY_METRIC);
-    setSensor(null);
+    setReadings({});
   };
 
   const { custom } = useCustomMeasures();
@@ -85,12 +91,14 @@ export function MetricEntryForm({ onSuccess, selected, onRemove, actions }: {
       form.setError(`custom.${bad.id}`, { message: bad.message });
       return;
     }
-    // El mismo identificador en el primer envío y en los reintentos.
-    const origin = sensor && data.pulse === sensor.value ? { source: 'bluetooth' as const, sourceName: sensor.name } : {};
     // Fecha y hora opcionales: vacías, es ahora.
     const { editDate, editTime, createdAt: _ignored, ...fields } = selected ? onlySelected(data, selected) : data;
     void _ignored;
     const when = editDate ? { createdAt: fromAppDateTime(editDate, editTime) } : {};
+    const sources = readSources(readings, fields);
+    const sourceName = namesOf(sources);
+    const origin = sourceName ? { source: 'bluetooth' as const, sourceName, sources } : {};
+    // El mismo identificador en el primer envío y en los reintentos.
     const entry = { ...fields, ...when, ...origin, clientId: newClientId() };
     try {
       const saved = await metricApi.create(entry);
@@ -118,11 +126,12 @@ export function MetricEntryForm({ onSuccess, selected, onRemove, actions }: {
           selected={selected}
           onRemove={onRemove}
           actions={actions}
+          onDeviceRead={(read) => setReadings((before) => ({ ...before, ...read }))}
           pulseAction={
             <MeasurePulse
-              onResult={(result) => {
-                setSensor(result);
-                form.setValue('pulse', String(result.value), { shouldDirty: true, shouldValidate: form.formState.isSubmitted });
+              onResult={({ value, name }) => {
+                setReadings((before) => ({ ...before, pulse: { value: String(value), name } }));
+                form.setValue('pulse', String(value), { shouldDirty: true, shouldValidate: form.formState.isSubmitted });
               }}
             />
           }
@@ -144,9 +153,9 @@ export function MetricEntryForm({ onSuccess, selected, onRemove, actions }: {
           </div>
         )}
         <NoValuesError control={form.control} />
-        {fromSensor && (
+        {devices && (
           <p className="flex items-center justify-end gap-1.5 text-xs text-muted-foreground">
-            <Bluetooth size={12} /> {t('Sensor.from', { name: sensor.name })}
+            <Bluetooth size={12} /> {t('Sensor.from', { name: devices })}
           </p>
         )}
         <div className="flex flex-wrap gap-3 justify-end">

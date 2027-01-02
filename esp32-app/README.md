@@ -94,6 +94,6 @@ Las placas la ven en un día como mucho, y se instala desde la web. Si la versi�
 python tests/comparar.py
 ```
 
-Mete los mismos datos en este programa y en el de la Raspberry y exige el mismo resultado: 63 833 casos entre paquetes Bluetooth, vigilancia, cola y la página de la base. Usa `g++` o, si no hay, Docker. **Si se cambia algo en `base-app`, hay que cambiarlo aquí**: esta prueba lo avisa.
+Mete los mismos datos en este programa y en el de la Raspberry y exige el mismo resultado: 63 833 casos entre paquetes Bluetooth, vigilancia, cola y la página de la base. Usa `g++` o, si no hay, Docker. **Si se cambia algo en `base-app`, hay que cambiarlo aquí**: esta prueba lo avisa, y la CI la pasa en cada push.
 
 La lógica está en `lib/vital`, sin nada de la placa; el Bluetooth, la wifi y la API, en `src`.

@@ -16,6 +16,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { SourceMark } from '@/components/ui/SourceMark';
 import { BloodPressureValue, StatusValue } from '@/components/ui/StatusValue';
+import type { ProfileMeasure } from '@/lib/measures';
 import { valueChange } from '@/lib/stats';
 import type { MetricChartConfig } from './chart-types';
 
@@ -135,7 +136,7 @@ function ValueRow({ config, metric, previous, hasNotes, onViewNote }: {
       </div>
 
       <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap font-bold tabular-nums">
-        {config.series[0].key === 'pulse' && <SourceMark metric={metric} value="pulse" />}
+        <SourceMark metric={metric} value={second ? 'bloodPressure' : (config.series[0].key as ProfileMeasure)} />
         {second ? (
           <BloodPressureValue
             sys={first.value}

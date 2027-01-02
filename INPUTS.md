@@ -8,11 +8,26 @@ El ancho lo marca **lo que se va a escribir**, no el hueco que queda. Un número
 
 | Qué se escribe | Ancho |
 |---|---|
-| Un número (medida, decimales, límite) | `w-40` como mucho |
-| Varios números en fila | `flex flex-wrap gap-4 [&>*]:w-40` (como en «Nuevo registro») |
+| Un número (límite, ajuste) | `w-40` como mucho |
+| Varios números en fila | `flex flex-wrap gap-4 [&>*]:w-40` |
+| Una medida en un registro | según sus cifras: ver [Medidas](#medidas-de-un-registro) |
 | Unidad o código corto | `w-20` a `w-40` |
-| Fecha y hora | la mitad de una columna del formulario, no más |
+| Fecha y hora, juntas | `grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]`: la fecha necesita más, y a medias sale cortada en el móvil |
 | Nombre, correo, búsqueda, nota | el ancho de su columna |
+
+## Medidas de un registro
+
+En [MetricFields.tsx](web-app/src/components/health-entry/MetricFields.tsx), para «Nuevo registro» y «Editar». En el móvil ocupan su columna; con sitio (`@xl`), lo justo:
+
+| Medida | Ancho | Con botón Bluetooth |
+|---|---|---|
+| Hasta tres cifras o un decimal (pulso, SpO₂, glucosa, temperatura) | `@xl:w-16` | `@xl:w-24` |
+| Tensión | `@xl:w-24` | `@xl:w-32` |
+| Peso, composición corporal y medidas propias | `@xl:w-20` | — |
+| Análisis, en filas | `w-20` | — |
+
+- **Leer con un dispositivo:** el botón va **dentro del campo**, pegado a su borde derecho, con `DeviceAction` ([DeviceAction.tsx](web-app/src/components/health-entry/DeviceAction.tsx)). Nunca suelto al lado. Sin Bluetooth en el navegador no sale, y el campo vuelve a su ancho.
+- **La unidad** va detrás del nombre, pequeña y en gris, sin paréntesis: `UnitText`.
 
 ## Etiquetas y textos
 

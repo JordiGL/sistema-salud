@@ -16,6 +16,7 @@ import type { DataChange } from '@/types/metrics';
 import { useItemMotion } from '@/lib/item-motion';
 import { SourceMark } from '@/components/ui/SourceMark';
 import { EXTRA_KEYS } from '@/lib/extra-measures';
+import type { ProfileMeasure } from '@/lib/measures';
 import { isCustomKey } from '@/lib/custom-measures';
 import { useCustomMeasures, useValueInfo } from '@/components/custom-measures-provider';
 import { EXTRA_ICONS } from '@/components/extra-measure-icons';
@@ -29,14 +30,12 @@ interface MetricCardProps {
 }
 
 interface CardValue {
-  key: string;
+  key: ProfileMeasure;
   icon: LucideIcon;
   label: ReactNode;
   value: ReactNode;
   unit: string;
   extra?: ReactNode;
-  /** Icono del aparato con el que se midió. */
-  mark?: ReactNode;
 }
 
 /**
@@ -59,10 +58,10 @@ export function MetricCard({ data, onRefresh }: MetricCardProps) {
 
   const values: CardValue[] = [];
   if (data.bloodPressure) values.push({
-    key: 'bp', icon: Activity, label: t('Form.bpLabel'), unit: 'mmHg',
+    key: 'bloodPressure', icon: Activity, label: t('Form.bpLabel'), unit: 'mmHg',
     value: <BloodPressureValue sys={bp?.sys ?? 0} dia={bp?.dia ?? 0} sysStatus={statuses?.systolic ?? 'normal'} diaStatus={statuses?.diastolic ?? 'normal'} separatorClassName="text-muted-foreground font-light mx-0.5" />,
   });
-  if (data.pulse) values.push({ key: 'pulse', icon: Heart, label: t('Form.pulseLabel'), unit: 'bpm', value: <StatusValue value={data.pulse} status={statuses?.pulse ?? 'normal'} />, mark: <SourceMark metric={data} value="pulse" /> });
+  if (data.pulse) values.push({ key: 'pulse', icon: Heart, label: t('Form.pulseLabel'), unit: 'bpm', value: <StatusValue value={data.pulse} status={statuses?.pulse ?? 'normal'} /> });
   if (data.spo2) values.push({ key: 'spo2', icon: Droplets, label: t('Form.spo2Label'), unit: '%', value: <StatusValue value={data.spo2} status={statuses?.spo2 ?? 'normal'} /> });
   if (data.ca125) values.push({ key: 'ca125', icon: TestTube, label: t('Form.ca125Label'), unit: 'U/mL', value: <StatusValue value={data.ca125} status={statuses?.ca125 ?? 'normal'} /> });
   if (data.weight) values.push({
@@ -92,7 +91,7 @@ export function MetricCard({ data, onRefresh }: MetricCardProps) {
                   <div className="mt-1 flex items-baseline gap-1.5">
                     <span className="text-3xl font-bold tracking-tight">{main.value}</span>
                     <span className="text-sm text-muted-foreground">{main.unit}</span>
-                    {main.mark}
+                    <SourceMark metric={data} value={main.key} />
                   </div>
                   <span className="text-xs text-muted-foreground flex items-center gap-1">
                     <main.icon size={12} /> {main.label}
@@ -115,7 +114,7 @@ export function MetricCard({ data, onRefresh }: MetricCardProps) {
                   <span className="sr-only">{it.label}</span>
                   <span className="font-bold">{it.value}</span>
                   <span className="text-xs text-muted-foreground">{it.unit}</span>
-                  {it.mark}
+                  <SourceMark metric={data} value={it.key} />
                   {it.extra && <span className="text-xs text-muted-foreground flex items-center gap-0.5"><MapPin size={10} />{it.extra}</span>}
                 </span>
               ))}

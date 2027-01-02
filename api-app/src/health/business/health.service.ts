@@ -8,6 +8,12 @@ import {
   storedValues,
 } from '../../settings/business/extra-values.js';
 import { isKnownOption } from '../../settings/business/custom-options.js';
+import {
+  areValidSources,
+  namesOf,
+  sourcesOf,
+  type Sources,
+} from './metric-sources.js';
 
 export interface CreateHealthData {
   bloodPressure?: string;
@@ -24,6 +30,8 @@ export interface CreateHealthData {
   clientId?: string;
   source?: string;
   sourceName?: string;
+  /** Qué aparato midió cada valor; lo que no está se escribió a mano. */
+  sources?: Sources;
 }
 
 export interface CreateEventData {
@@ -163,7 +171,10 @@ export class HealthService {
 
     // Reenvío de un registro que ya se guardó: se devuelve, sin duplicar ni volver a avisar.
     // Si el id ya existe en otro perfil, la base de datos lo rechaza (409).
-    const { clientId, source, sourceName, ...fields } = data;
+    const { clientId, source, sourceName, sources, ...fields } = data;
+    if (sources && !areValidSources(sources, fields)) {
+      throw new BadRequestException('INVALID_SOURCES');
+    }
     const existing =
       clientId && (await this.repository.findMetric(profileId, clientId));
     if (existing) return existing;
@@ -171,7 +182,9 @@ export class HealthService {
     const created = await this.repository.createMetric(profileId, {
       ...fields,
       ...(clientId ? { id: clientId } : {}),
-      ...(source === 'bluetooth' ? { source, sourceName } : {}),
+      ...(source === 'bluetooth'
+        ? { source, sourceName, ...(sources ? { sources } : {}) }
+        : {}),
       // Siempre la cuenta de la sesión, nunca lo que diga la petición.
       createdById: authorId ?? null,
     });
@@ -217,6 +230,7 @@ export class HealthService {
     const { createdAt, ...rest } = data;
     delete rest.source;
     delete rest.sourceName;
+    delete rest.sources;
     assertBloodPressureOrder(rest.bloodPressure);
     if (rest.values !== undefined) {
       rest.values = parseValues(
@@ -234,7 +248,7 @@ export class HealthService {
       ...(values === undefined
         ? {}
         : { values: await this.mergedValues(profileId, id, values) }),
-      ...(await this.manualIfValueChanged(profileId, id, rest)),
+      ...(await this.originAfter(profileId, id, rest)),
       ...(createdAt ? { createdAt: new Date(createdAt) } : {}),
     });
   }
@@ -258,8 +272,11 @@ export class HealthService {
       : null;
   }
 
-  /** Si se corrige un valor medido con un aparato, la medición pasa a ser manual. */
-  private async manualIfValueChanged(
+  /**
+   * El origen al corregir valores: los que cambian pasan a estar escritos a mano y los demás
+   * conservan su aparato. Sin ninguno medido, la medición pasa a ser manual.
+   */
+  private async originAfter(
     profileId: string,
     id: string,
     changes: Partial<CreateHealthData>,
@@ -273,15 +290,24 @@ export class HealthService {
     const current = await this.repository.findMetric(profileId, id);
     if (!current || (current.source ?? 'manual') === 'manual') return {};
     const before = storedValues(current.values) as Record<string, number>;
-    const changed =
-      VALUE_FIELDS.some(
+    const changed: string[] = [
+      ...VALUE_FIELDS.filter(
         (field) =>
           changes[field] !== undefined && changes[field] !== current[field],
-      ) ||
-      Object.entries(changes.values ?? {}).some(
-        ([key, value]) => (value ?? undefined) !== before[key],
-      );
-    return changed ? { source: 'manual', sourceName: null } : {};
+      ),
+      ...Object.entries(changes.values ?? {})
+        .filter(([key, value]) => (value ?? undefined) !== before[key])
+        .map(([key]) => key),
+    ];
+    if (!changed.length) return {};
+    const left = Object.fromEntries(
+      Object.entries(sourcesOf(current)).filter(
+        ([key]) => !changed.includes(key),
+      ),
+    );
+    return Object.keys(left).length
+      ? { sourceName: namesOf(left), sources: left }
+      : { source: 'manual', sourceName: null, sources: null };
   }
 
   /** Al editar no se puede dejar el registro sin ninguna medición. */

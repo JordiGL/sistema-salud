@@ -50,7 +50,8 @@ Para saber qué se ha medido con un aparato y cuál, en la API:
   - `source`: `manual` (por defecto), `bluetooth` (medida con un aparato desde la app) o `device` (enviada por una base, MEJORAS-11).
   - `sourceName` opcional: el nombre del aparato («Coospo H6M»), tal como lo anuncia por Bluetooth y como mucho 60 caracteres.
 - Con la sesión de una cuenta solo se aceptan `manual` y `bluetooth`. `device` queda reservado para el token de una base.
-- Al **editar** una medición y cambiar un valor medido, pasa a `manual`.
+  - `sources` (desde el 2 de enero de 2027): qué aparato midió cada valor, `{ "glucose": "Contour" }`. Lo que no está se escribió a mano.
+- Al **editar** un valor medido, ese pasa a estar escrito a mano y los demás conservan su aparato. Si no queda ninguno, la medición pasa a `manual`.
 - Hace falta una migración, que lanzarías tú con `npx prisma migrate deploy`. Solo añade, así que se puede aplicar antes de desplegar.
 - Se incluye en las copias de seguridad, en la restauración y en las exportaciones (CSV, XML, JSON).
 

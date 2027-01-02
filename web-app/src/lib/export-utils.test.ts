@@ -42,6 +42,12 @@ describe('origen de la medición', () => {
     expect(csv.split('\r\n')[0]).toContain('date,source,');
     expect(csv).toContain('bluetooth · H6M 123');
   });
+
+  it('si no todo viene del mismo aparato, dice qué midió cada uno', () => {
+    const mixed = { bloodPressure: '118/76', pulse: 70, spo2: 97, source: 'bluetooth', sourceName: 'Omron, Oxi' } as const;
+    expect(buildCSV([metric({ ...mixed, sources: { bloodPressure: 'Omron', pulse: 'Omron', spo2: 'Oxi' } })], t)).toContain('"bluetooth · Omron (bp, pulse); Oxi (spo2)"');
+    expect(buildCSV([metric({ ...mixed, sources: { spo2: 'Oxi' } })], t)).toContain('bluetooth · Oxi (spo2)');
+  });
 });
 
 describe('fecha exportada', () => {

@@ -1,4 +1,5 @@
-import { hasOrigin } from '@/lib/source';
+import { hasOrigin, measuredKeys, sourcesOf } from '@/lib/source';
+import { isMeasure, type ProfileMeasure } from '@/lib/measures';
 import type { HealthEvent, Metric } from "@/types/metrics";
 import type { ThresholdConfig } from "@/types/thresholds";
 import { APP_TIME_ZONE } from "@/config/time";
@@ -59,6 +60,18 @@ const formatDataForExport = (data: ExportItem[], t: Translate, locale?: string, 
     const own = custom.find((m) => m.key === key);
     return own ? `${own.name}${own.unit ? ` (${own.unit})` : ''}` : `${t(`ExtraMeasures.${key}`)} (${EXTRA_MEASURES[key as ExtraMeasure].unit})`;
   };
+  const measureName = (key: ProfileMeasure) => (isMeasure(key) ? t(`Export.${key === "bloodPressure" ? "bp" : key}`) : extraName(key));
+  /** «Bluetooth · Omron M7»; si no todo lo midió el mismo, con lo de cada uno: «Oxi (Oxígeno)». */
+  const origin = (row: Metric) => {
+    const kind = t(`Export.sources.${row.source}`);
+    const sources = Object.entries(sourcesOf(row)) as [ProfileMeasure, string][];
+    const names = [...new Set(sources.map(([, name]) => name))];
+    if (names.length <= 1 && (!sources.length || sources.length === measuredKeys(row).length)) {
+      return [kind, row.sourceName].filter(Boolean).join(" · ");
+    }
+    const each = names.map((name) => `${name} (${sources.filter(([, n]) => n === name).map(([key]) => measureName(key)).join(", ")})`.trim());
+    return `${kind} · ${each.join("; ")}`;
+  };
   const clean = (notes?: string | null) => (notes ? notes.replace(/(\r\n|\n|\r)/gm, " ") : "-");
 
   return sorted.map((row) => {
@@ -73,7 +86,7 @@ const formatDataForExport = (data: ExportItem[], t: Translate, locale?: string, 
       base[t("Export.source")] = isEvent(row)
         ? "-"
         : withOrigin(row)
-          ? [t(`Export.sources.${row.source}`), row.sourceName].filter(Boolean).join(" · ")
+          ? origin(row as Metric)
           : t("Export.sources.manual");
     }
 

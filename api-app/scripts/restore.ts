@@ -126,9 +126,10 @@ const results = await prisma.$transaction([
   }),
   prisma.healthMetric.createMany({
     // Una columna JSON vacía no se puede escribir como null: se omite.
-    data: healthMetrics.map(({ values, ...metric }) => ({
+    data: healthMetrics.map(({ values, sources, ...metric }) => ({
       ...metric,
       ...(values ? { values } : {}),
+      ...(sources ? { sources } : {}),
     })),
     skipDuplicates: true,
   }),

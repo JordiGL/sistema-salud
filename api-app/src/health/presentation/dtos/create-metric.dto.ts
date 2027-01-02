@@ -87,6 +87,11 @@ export class CreateMetricDto {
   @MaxLength(60)
   sourceName?: string;
 
+  /** Qué aparato midió cada valor: `{ "glucose": "Contour" }`. Se valida en el servicio. */
+  @IsOptional()
+  @IsObject()
+  sources?: Record<string, string>;
+
   /** Identificador generado en el dispositivo: reenviar el mismo registro no lo duplica. */
   @IsOptional()
   @IsUUID()

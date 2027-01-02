@@ -13,6 +13,7 @@ import { EXTRA_KEYS, type ExtraMeasure } from "@/lib/extra-measures";
 import type { CustomMeasure, MeasureGroup } from "@/lib/custom-measures";
 import { Metric, MetricsFilters, HealthEvent } from "@/types/metrics";
 import type { ThresholdConfig } from "@/types/thresholds";
+import type { Sources } from "./source";
 
 /** Datos de un registro tal y como salen del formulario (texto, número o vacío). */
 export type MetricInput = {
@@ -20,6 +21,8 @@ export type MetricInput = {
     string | number | null;
 } & {
   createdAt?: string; clientId?: string; source?: 'bluetooth'; sourceName?: string;
+  /** Qué aparato midió cada valor. */
+  sources?: Sources;
   /** Medidas propias: valor por su identificador (sin `custom:`). */
   custom?: Record<string, string | number | null | undefined>;
 };
@@ -106,8 +109,8 @@ async function httpClient<T>(
 }
 
 // Convierte cadenas vacías y NaN en null antes de enviar a la API.
-function preparePayload(data: MetricInput): Record<string, string | number | Record<string, number | null> | null> {
-  const clean: Record<string, string | number | Record<string, number | null> | null> = {};
+function preparePayload(data: MetricInput): Record<string, string | number | Record<string, string | number | null> | null> {
+  const clean: Record<string, string | number | Record<string, string | number | null> | null> = {};
 
   const cleanNumber = (val: unknown) => {
     if (val === '' || val === null || val === undefined) return null;
@@ -138,6 +141,7 @@ function preparePayload(data: MetricInput): Record<string, string | number | Rec
   if (data.source) {
     clean.source = data.source;
     clean.sourceName = cleanString(data.sourceName);
+    if (data.sources) clean.sources = data.sources as Record<string, string>;
   }
 
   clean.pulse = cleanNumber(data.pulse);

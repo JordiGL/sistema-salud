@@ -885,7 +885,7 @@ test('medir el pulso con una banda Bluetooth rellena el formulario y guarda su o
 
   const sent = page.waitForRequest((r) => r.method() === 'POST' && r.url().includes('/metrics'));
   await page.getByRole('button', { name: 'Guardar' }).click();
-  expect((await sent).postDataJSON()).toMatchObject({ pulse: 72, source: 'bluetooth', sourceName: 'H6M 123' });
+  expect((await sent).postDataJSON()).toMatchObject({ pulse: 72, source: 'bluetooth', sourceName: 'H6M 123', sources: { pulse: 'H6M 123' } });
   await expect(page.getByText('Bluetooth · H6M 123')).toHaveCount(0);
 
   // La fila lleva la marca del aparato y el informe lo dice al pie.

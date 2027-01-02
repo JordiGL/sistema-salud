@@ -161,6 +161,66 @@ describe('HealthService', () => {
         pulse: 72,
         source: 'manual',
         sourceName: null,
+        sources: null,
+      });
+    });
+
+    it('guarda qué aparato midió cada valor', async () => {
+      const entry = {
+        pulse: 70,
+        spo2: 97,
+        source: 'bluetooth',
+        sourceName: 'Oxi',
+        sources: { spo2: 'Oxi' },
+      };
+      await service.recordHealthData(P, { ...entry });
+      expect(repository.createMetric).toHaveBeenCalledWith(P, {
+        ...entry,
+        createdById: null,
+      });
+    });
+
+    it.each([
+      ['de una medida que el registro no lleva', { spo2: 'Oxi' }],
+      ['sin nombre', { pulse: ' ' }],
+      ['con un nombre demasiado largo', { pulse: 'a'.repeat(61) }],
+      ['con algo que no es texto', { pulse: 3 as unknown as string }],
+    ])('rechaza un origen %s', async (_, sources) => {
+      await expect(
+        service.recordHealthData(P, {
+          pulse: 70,
+          source: 'bluetooth',
+          sources,
+        }),
+      ).rejects.toThrow('INVALID_SOURCES');
+    });
+
+    it('al corregir un valor, los demás conservan su aparato', async () => {
+      repository.findMetric.mockResolvedValue({
+        ...measured,
+        bloodPressure: '118/76',
+        spo2: 97,
+        sourceName: 'Omron, Oxi',
+        sources: { bloodPressure: 'Omron', pulse: 'Omron', spo2: 'Oxi' },
+      });
+      await service.updateHealthData(P, 'm1', { spo2: 95 });
+      expect(repository.updateMetric).toHaveBeenCalledWith(P, 'm1', {
+        spo2: 95,
+        sourceName: 'Omron',
+        sources: { bloodPressure: 'Omron', pulse: 'Omron' },
+      });
+    });
+
+    it('de una base viene todo: lo que se añade después no es suyo', async () => {
+      repository.findMetric.mockResolvedValue({
+        ...measured,
+        source: 'device',
+      });
+      await service.updateHealthData(P, 'm1', { spo2: 95 });
+      expect(repository.updateMetric).toHaveBeenCalledWith(P, 'm1', {
+        spo2: 95,
+        sourceName: 'H6M 123',
+        sources: { pulse: 'H6M 123' },
       });
     });
 
@@ -171,6 +231,7 @@ describe('HealthService', () => {
         notes: 'ok',
         source: 'bluetooth',
         sourceName: 'otro',
+        sources: { pulse: 'otro' },
       });
       expect(repository.updateMetric).toHaveBeenCalledWith(P, 'm1', {
         pulse: 70,

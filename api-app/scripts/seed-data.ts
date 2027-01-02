@@ -37,6 +37,7 @@ export interface SeedMetric {
   values: Record<string, number> | undefined;
   source: string;
   sourceName: string | null;
+  sources: Record<string, string> | undefined;
   deviceId: string | null;
 }
 
@@ -251,6 +252,14 @@ export function seedData(now: Date) {
           : source === 'bluetooth'
             ? 'Tensiómetro de prueba'
             : null,
+      // Del tensiómetro, la tensión y el pulso; el resto, a mano.
+      sources:
+        source === 'bluetooth'
+          ? {
+              bloodPressure: 'Tensiómetro de prueba',
+              pulse: 'Tensiómetro de prueba',
+            }
+          : undefined,
       deviceId: source === 'device' ? BASE : null,
     });
   }

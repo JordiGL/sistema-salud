@@ -12,6 +12,8 @@ import { LAB_TESTS } from './lab/catalog';
 import { LAB_NAMES, labMeasureName } from './lab-names';
 import { LAB_NAMES as API_LAB_NAMES } from '../../../api-app/src/settings/business/lab-names';
 import type { Metric } from '@/types/metrics';
+import { sourcesOf } from './source';
+import { sourcesOf as apiSourcesOf } from '../../../api-app/src/health/business/metric-sources';
 
 // Web y API tienen copias de estas listas y valores: si cambia una, este test avisa.
 describe('valores compartidos con la API', () => {
@@ -32,6 +34,16 @@ describe('valores compartidos con la API', () => {
     expect(LAB_NAMES).toEqual(LAB_TESTS.filter((t) => !t.key && t.name.es !== t.name.ca).map((t) => [t.name.es, t.name.ca]));
     expect(API_LAB_NAMES).toEqual(LAB_NAMES);
     expect([labMeasureName('Hematòcrit', 'es'), labMeasureName('Hematocrito', 'ca'), labMeasureName('Mi medida', 'ca')]).toEqual(['Hematocrito', 'Hematòcrit', 'Mi medida']);
+  });
+
+  it('qué aparato midió cada valor se decide igual', () => {
+    const values = { bloodPressure: '118/76', pulse: 64, values: { glucose: 104 }, sourceName: 'Omron' };
+    for (const source of ['manual', 'document', 'bluetooth', 'device'] as const) {
+      for (const sources of [undefined, null, { glucose: 'Contour', spo2: 'Oxi' }]) {
+        const metric = { id: '1', createdAt: '', ...values, source, sources };
+        expect(sourcesOf(metric)).toEqual(apiSourcesOf(metric));
+      }
+    }
   });
 
   it('los umbrales por defecto coinciden', () => {

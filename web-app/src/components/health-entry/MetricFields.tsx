@@ -13,6 +13,7 @@ import { Collapse } from '@/components/ui/collapse';
 import { Button } from '@/components/ui/button';
 import { hasBluetooth, readHealthDevice, type ReadableKind } from '@/lib/bluetooth/device';
 import { parseBloodPressure, parseGlucose, parseOximeter, parseTemperature } from '@/lib/bluetooth/health-measurements';
+import type { Readings } from '@/lib/source';
 import { INPUT_PLACEHOLDER, SELECT_PLACEHOLDER } from './placeholder-style';
 import { useMetricManager } from '@/hooks/useMetricManager';
 import { useMeasures } from '@/components/measures-provider';
@@ -81,12 +82,13 @@ const PARSERS: Record<ReadableKind, (data: DataView) => { value: string; pulse?:
 };
 
 /** Botón «Leer con el dispositivo»: espera la medición de un aparato Bluetooth. */
-function ReadFromDevice({ kind, measure, fillPulse, onValue }: {
+function ReadFromDevice({ kind, measure, fillPulse, onValue, onDeviceRead }: {
   kind: ReadableKind;
   measure: string;
   /** El pulso solo se rellena si está en el registro. */
   fillPulse?: boolean;
   onValue: (value: string) => void;
+  onDeviceRead?: (read: Readings) => void;
 }) {
   const { setValue } = useFormContext<MetricFormInput>();
   const t = useTranslations('Sensor');
@@ -99,7 +101,9 @@ function ReadFromDevice({ kind, measure, fillPulse, onValue }: {
     try {
       const { value, name } = await readHealthDevice(kind, PARSERS[kind]);
       onValue(value.value);
-      if (value.pulse && fillPulse) setValue('pulse', String(value.pulse), { shouldDirty: true });
+      const pulse = value.pulse && fillPulse ? String(value.pulse) : undefined;
+      if (pulse) setValue('pulse', pulse, { shouldDirty: true });
+      onDeviceRead?.({ [kind]: { value: value.value, name }, ...(pulse ? { pulse: { value: pulse, name } } : {}) });
       toast.success(t('readDone', { name }));
     } catch (error) {
       // Lista cerrada sin elegir ningún aparato: no es un fallo.
@@ -246,11 +250,12 @@ function LabBlock({ control, items, startClosed }: { control: MetricControl; ite
 }
 
 /** Campo de texto corto centrado (tensión, pulso, SpO2, peso). */
-function ValueField({ control, name, label, placeholder, type = 'number', width = '@xl:w-16', buttonWidth, readWith, fillPulse, action, measure, onRemove }: {
+function ValueField({ control, name, label, placeholder, type = 'number', width = '@xl:w-16', buttonWidth, readWith, fillPulse, onDeviceRead, action, measure, onRemove }: {
   /** Ancho del campo en pantallas anchas, según lo que cabe en él. */
   width?: string;
   buttonWidth?: string;
   fillPulse?: boolean;
+  onDeviceRead?: (read: Readings) => void;
   control: MetricControl;
   name: 'bloodPressure' | 'pulse' | 'spo2' | 'ca125' | 'weight' | ExtraMeasure;
   label: string;
@@ -271,7 +276,7 @@ function ValueField({ control, name, label, placeholder, type = 'number', width 
       render={({ field }) => (
         <FormItem>
           <FieldTitle label={label} name={measure} onRemove={onRemove} />
-          <DeviceAction width={width} buttonWidth={buttonWidth} action={readWith ? <ReadFromDevice kind={readWith} measure={measure} fillPulse={fillPulse} onValue={field.onChange} /> : action}>
+          <DeviceAction width={width} buttonWidth={buttonWidth} action={readWith ? <ReadFromDevice kind={readWith} measure={measure} fillPulse={fillPulse} onValue={field.onChange} onDeviceRead={onDeviceRead} /> : action}>
             {(inputClass) => (
               <FormControl>
                 <Input
@@ -367,7 +372,7 @@ function OptionField({ control, name, label, placeholder, noneLabel, options, re
  * Se adapta al ancho de su contenedor (no al de la pantalla): en el formulario de la
  * página van en una fila; en el diálogo de editar, en dos.
  */
-export function MetricFields({ control, examples = true, selected, onRemove, closedLab = false, actions, pulseAction }: {
+export function MetricFields({ control, examples = true, selected, onRemove, closedLab = false, actions, pulseAction, onDeviceRead }: {
   control: MetricControl;
   /** Quita una medida: en el móvil cada campo lleva su ×. */
   onRemove?: (measure: ProfileMeasure) => void;
@@ -375,6 +380,8 @@ export function MetricFields({ control, examples = true, selected, onRemove, clo
   closedLab?: boolean;
   /** Medir el pulso con un aparato: va junto a su campo. */
   pulseAction?: React.ReactNode;
+  /** Se ha leído de un aparato: los valores puestos y el nombre del aparato. */
+  onDeviceRead?: (read: Readings) => void;
   /** Va detrás de los campos, antes de las notas. */
   actions?: React.ReactNode;
   /** Solo los campos de estas medidas (pantalla «Nuevo registro»); sin indicar, todas las del perfil. */
@@ -418,6 +425,7 @@ export function MetricFields({ control, examples = true, selected, onRemove, clo
       // Grasa, agua o metabolismo llevan decimales o cuatro cifras.
       width={groupOf(key, custom) === 'vitals' ? '@xl:w-16' : '@xl:w-20'}
       readWith={key === 'glucose' || key === 'temperature' ? key : undefined}
+      onDeviceRead={onDeviceRead}
     />
   );
   const lab: LabItem[] = [
@@ -463,7 +471,7 @@ export function MetricFields({ control, examples = true, selected, onRemove, clo
             </div>
             {measures.includes('bloodPressure') && (
             <div>
-              <ValueField {...field('bloodPressure')} width="@xl:w-24" buttonWidth="@xl:w-32" readWith="bloodPressure" fillPulse={measures.includes('pulse')} control={control} name="bloodPressure" label={t('Form.bpLabel')} placeholder={example('120/80')} type="text" />
+              <ValueField {...field('bloodPressure')} width="@xl:w-24" buttonWidth="@xl:w-32" readWith="bloodPressure" onDeviceRead={onDeviceRead} fillPulse={measures.includes('pulse')} control={control} name="bloodPressure" label={t('Form.bpLabel')} placeholder={example('120/80')} type="text" />
             </div>
             )}
             {measures.includes('pulse') && (
@@ -473,7 +481,7 @@ export function MetricFields({ control, examples = true, selected, onRemove, clo
             )}
             {measures.includes('spo2') && (
             <div>
-              <ValueField {...field('spo2')} readWith="spo2" fillPulse={measures.includes('pulse')} control={control} name="spo2" label={t('Form.spo2Label')} placeholder={example('98')} />
+              <ValueField {...field('spo2')} readWith="spo2" onDeviceRead={onDeviceRead} fillPulse={measures.includes('pulse')} control={control} name="spo2" label={t('Form.spo2Label')} placeholder={example('98')} />
             </div>
             )}
             {vitalExtras.map((key) => <div key={key}>{extraField(key)}</div>)}

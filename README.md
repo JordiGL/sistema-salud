@@ -1,6 +1,6 @@
 # Vitalai
 
-Aplicación para registrar y seguir mediciones de salud: tensión, pulso, oxígeno (SpO₂), peso, glucosa, temperatura, composición corporal, análisis de laboratorio y medidas propias, además de eventos como sesiones de quimioterapia o visitas médicas. Se apuntan a mano, se importan de un PDF de análisis o las envía sola una base en casa. Colorea cada valor según unos umbrales configurables (aviso / alerta), dibuja gráficas, funciona sin conexión, se puede instalar como app y puede enviar notificaciones push cuando se registra un valor en alerta.
+Aplicación para registrar y seguir mediciones de salud: tensión, pulso, oxígeno (SpO₂), peso, glucosa, temperatura, composición corporal, análisis de laboratorio y medidas propias, además de eventos como sesiones de quimioterapia o visitas médicas. Se apuntan a mano, se importan de un PDF de análisis o las envía sola una base en casa (una Raspberry Pi, una placa ESP32 o un móvil Android). Colorea cada valor según unos umbrales configurables (aviso / alerta), dibuja gráficas, funciona sin conexión, se puede instalar como app y puede enviar notificaciones push cuando se registra un valor en alerta.
 
 En el móvil o el ordenador se puede [entrar con la huella](#entrar-con-huella) (opcional).
 
@@ -14,7 +14,7 @@ Navegador ──► web-app (Next.js, Vercel) ──► api-app (NestJS, Vercel)
                │  /api/auth/*     (login y logout)
                └─ service worker (sin conexión y notificaciones)
 
-Dispositivos Bluetooth ──► base-app (Raspberry Pi) o movil-app (Android) ──► api-app
+Dispositivos Bluetooth ──► base-app (Raspberry Pi), esp32-app (placa ESP32) o movil-app (Android) ──► api-app
 ```
 
 - **web-app**: Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS, componentes de shadcn/ui, Recharts para las gráficas y next-intl para los idiomas.
@@ -25,6 +25,7 @@ Dispositivos Bluetooth ──► base-app (Raspberry Pi) o movil-app (Android) �
   - Módulos: `auth` (sesión, contraseña y huellas), `health` (mediciones, eventos y análisis), `settings` (umbrales, medidas y listas propias, y plantillas de informe), `profiles` (perfiles y accesos), `devices` (bases en casa), `notifications` (avisos y recordatorios), `admin` (cuentas). Los permisos están en `permissions`.
   - Al guardar una medición nueva fuera de rango, avisa a los dispositivos suscritos con web-push.
 - **base-app**: Python, para una Raspberry Pi. Lee los dispositivos Bluetooth de casa y envía las mediciones a un perfil con su propio token. Ver [base-app/README.md](base-app/README.md).
+- **esp32-app**: el mismo programa en C++ para una placa ESP32-S3, en pruebas. Se instala y se enlaza desde la web. Ver [esp32-app/README.md](esp32-app/README.md).
 - **movil-app**: «Vitalai Base», en Kotlin: un móvil Android que hace lo mismo que la Raspberry. Se descarga desde la web. Ver [movil-app/README.md](movil-app/README.md).
 
 Algunas listas y reglas existen en los dos proyectos (claves de contexto y lugar, umbrales por defecto, cálculo de estados). Un test de la web (`src/lib/shared-with-api.test.ts`) comprueba que coinciden.
@@ -114,9 +115,10 @@ El service worker solo se registra en modo producción. Para probar la instalaci
 | api-app | `npm run arch:check` | Reglas entre capas. |
 | api-app | `npm run check:restore` | Una copia de seguridad se recupera entera, en dos bases temporales. Hace falta `npm run db:up`. |
 | base-app | `python -m unittest discover -s tests -t .` | La Raspberry, sin Bluetooth real. |
+| esp32-app | `python tests/comparar.py` | Decide lo mismo que la Raspberry. Usa `g++` o Docker. |
 | movil-app | `./gradlew testDebugUnitTest lintDebug` | La app Android, sin Bluetooth real. |
 
-La CI de GitHub Actions (`.github/workflows/ci.yml`) ejecuta todo esto en cada push y en cada PR, además de `npm audit` de las dependencias de producción. Dependabot propone actualizaciones de los cuatro proyectos.
+La CI de GitHub Actions (`.github/workflows/ci.yml`) ejecuta todo esto en cada push y en cada PR, además de compilar el programa de la ESP32 y de `npm audit` de las dependencias de producción. Dependabot propone actualizaciones de todos los proyectos menos la ESP32, que lleva sus versiones fijas en `platformio.ini`.
 
 El estado del proyecto, lo que falta y el mantenimiento están en [ESTADO.md](ESTADO.md).
 

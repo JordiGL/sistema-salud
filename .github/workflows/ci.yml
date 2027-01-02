@@ -89,6 +89,25 @@ jobs:
       - name: Tests
         run: python -m unittest discover -s tests -t .
 
+  esp32:
+    # Que compile y que decida lo mismo que la Raspberry: un cambio solo en base-app falla aquí.
+    name: Base (ESP32)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: esp32-app
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Da lo mismo que la Raspberry
+        run: python tests/comparar.py
+      # Sin caché: el compilador ocupa más de 4 GB y echaría a las de los demás trabajos.
+      - run: pip install https://github.com/pioarduino/platformio-core/archive/refs/tags/v6.2.2.zip
+      - name: Compilar
+        run: sh compilar.sh
+
   movil:
     name: Móvil (Android)
     runs-on: ubuntu-latest

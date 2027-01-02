@@ -66,9 +66,11 @@ Mediciones (tensión, pulso, oxígeno, CA-125, peso y, si se activan, glucosa, H
 
 El nombre de una **plantilla de informe** también puede decir algo de la salud: se guarda con el perfil, sale como título del informe y no aparece en la dirección de la página.
 
-## Aparatos de medida
+## Dispositivos de medida
 
-Si una medición se toma con un aparato Bluetooth (MEJORAS-21), se guarda junto a ella que vino de un aparato y **el nombre con el que se anuncia** (por ejemplo, «H6M 123»), no su identificador Bluetooth. Los datos van del aparato a la app y de la app a la API, sin pasar por la app ni la nube del fabricante.
+Si al apuntar un registro se lee un valor de un dispositivo Bluetooth (pulso, tensión, oxígeno, glucosa o temperatura; MEJORAS-21), se guarda que ese valor vino de un dispositivo y **el nombre con el que se anuncia** (por ejemplo, «H6M 123»), no su identificador Bluetooth. Los datos van del dispositivo a la web y de la web a la API, sin pasar por la app ni la nube del fabricante.
+
+Se guarda valor por valor: lo escrito o corregido a mano no lleva ningún dispositivo. Tampoco lo que se lee al editar un registro ya guardado.
 
 ## Subir un análisis en PDF
 
@@ -79,7 +81,14 @@ Si una medición se toma con un aparato Bluetooth (MEJORAS-21), se guarda junto 
 
 ## La base en casa
 
-Una base (MEJORAS-11) envía mediciones a **un solo perfil** con su propio token, no con tu contraseña. Con él solo puede enviar mediciones y leer los umbrales, las medidas y las opciones de vigilancia de ese perfil: **no puede leer el historial**, ni borrar nada, ni ver otros perfiles. Del token solo se guarda su huella (hash). Si se pierde la base, se revoca y deja de valer al momento. Se guardan también el nombre que le pongas, cuándo se conectó por última vez y la batería de los dispositivos. Para poder elegirla en la web, la base envía además el nombre, la dirección Bluetooth y el tipo de los dispositivos de salud que ve cerca (bandas de pulso, tensiómetros, pulsioxímetros, básculas, glucómetros y termómetros; ni móviles ni auriculares); de esa lista se guarda solo la última, además de los dispositivos que se hayan añadido. Para cambiar su wifi, la base abre durante unos minutos una red propia cifrada, con una contraseña que ven solo propietarios y editores; la contraseña de la wifi nueva se guarda solo en la Raspberry, nunca en Vitalai.
+Una base (MEJORAS-11) envía mediciones a **un solo perfil** con su propio token, no con tu contraseña. Con él solo puede enviar mediciones y leer los umbrales, las medidas y las opciones de vigilancia de ese perfil: **no puede leer el historial**, ni borrar nada, ni ver otros perfiles. Del token solo se guarda su huella (hash). Si se pierde la base, se revoca y deja de valer al momento. Se guardan también el nombre que le pongas, cuándo se conectó por última vez y la batería de los dispositivos. Para poder elegirla en la web, la base envía además el nombre, la dirección Bluetooth y el tipo de los dispositivos de salud que ve cerca (bandas de pulso, tensiómetros, pulsioxímetros, básculas, glucómetros y termómetros; ni móviles ni auriculares); de esa lista se guarda solo la última, además de los dispositivos que se hayan añadido. Para cambiar su wifi o volver a enlazarla, la base abre una red propia cifrada, «Vitalai base».
+
+Son dos contraseñas distintas:
+
+- **La de la red de la base** sí se guarda en Vitalai, sin cifrar aparte: la base la envía para que la web pueda enseñarla, solo a propietarios y editores. Es siempre la misma. Sirve para entrar en la página de la base estando cerca y con su red abierta, no para ver datos de salud.
+- **La de la wifi de casa** se guarda solo en la base, nunca en Vitalai.
+
+**Una placa ESP32 puede hacer de base** (MEJORAS-33) con las mismas limitaciones. Guarda en su memoria, **sin cifrar**, la clave de la wifi, su token y las mediciones que falten por enviar: quien la tenga en la mano podría leerlos. Si se pierde, hay que borrar la base en la web y cambiar la clave de la wifi. Al prepararla desde la web por el cable, la clave de la wifi va del navegador a la placa, sin pasar por Vitalai. Las versiones nuevas las descarga de GitHub, sin enviar ningún dato del perfil.
 
 **Un móvil Android puede hacer de base** (MEJORAS-31) con las mismas limitaciones. Guarda en el propio móvil su token (cifrado con el almacén de claves de Android), la última configuración del perfil y las mediciones que falten por enviar; no entra en las copias de seguridad de Android, y todo se borra al desvincularlo. El pulso en directo solo se ve con la app abierta, no en la pantalla de bloqueo. No pide la ubicación. Además de con Vitalai, solo se conecta una vez al día a `vitalai.cat` para saber si hay una versión nueva, sin enviar ningún dato del perfil; la descarga de la app la sirve GitHub.
 

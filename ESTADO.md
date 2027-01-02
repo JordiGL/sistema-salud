@@ -1,8 +1,8 @@
 # Estado del proyecto
 
-Tercera revisión completa: 1 de enero de 2027, sobre el commit `917ee88`. La anterior fue el 27 de diciembre.
+Tercera revisión completa: 1 de enero de 2027, sobre el commit `917ee88`. La anterior fue el 27 de diciembre. El 2 de enero se corrigió lo que tenía arreglo: queda lo que hay que comprobar con los dispositivos o esperar.
 
-**En resumen:** todo lo publicado funciona y pasa sus pruebas. No hay nada urgente. Lo más importante que queda es terminar de probar la placa ESP32 y poner al día cuatro documentos.
+**En resumen:** todo lo publicado funciona y pasa sus pruebas. No hay nada urgente. Lo más importante que queda es terminar de probar la placa ESP32.
 
 > El repositorio es público. Los fallos de seguridad que alguien de fuera podría aprovechar no se escriben aquí hasta que están corregidos.
 
@@ -36,9 +36,9 @@ Dispositivos Bluetooth
 
 | Qué | Resultado |
 |---|---|
-| Web | ✅ 429 de 429 |
+| Web | ✅ 441 de 441 |
 | Web de principio a fin, con accesibilidad | ✅ 57 de 57 |
-| API | ✅ 795 de 795 |
+| API | ✅ 802 de 802 |
 | Raspberry | ✅ 70 de 70, en la CI |
 | Android | ✅ 56 de 56, del 30 de diciembre; su código no ha cambiado desde entonces |
 | ESP32 | ✅ Decide lo mismo que la Raspberry en 63 833 casos |
@@ -49,10 +49,10 @@ Dispositivos Bluetooth
 | Qué | Resultado |
 |---|---|
 | Vulnerabilidades en lo que se publica | ✅ 0 en la web y 0 en la API |
-| Vulnerabilidades en las herramientas de desarrollo | ⚠️ 6 avisos de GitHub, todos de `minimatch` (A1) |
+| Vulnerabilidades en las herramientas de desarrollo | ✅ 0. Había 6 avisos, todos de `minimatch` |
 | Claves o contraseñas en lo subido desde la última revisión | ✅ Ninguna |
 | Código nuevo de las bases y de las plantillas de informe | ✅ Leído: cada ruta pide su permiso y su perfil, y los códigos de enlace valen una vez y 15 minutos |
-| Migraciones en la base de datos real | ✅ Todas aplicadas |
+| Migraciones en la base de datos real | ✅ Todas aplicadas, también la del 2 de enero (`metric_sources`) |
 | Recuperar una copia de seguridad | ✅ La CI hace una copia, la restaura y la compara, con datos inventados |
 | Copia automática | ✅ Diaria y sin faltar ningún día desde el 19 de diciembre; la última, hoy |
 
@@ -65,19 +65,16 @@ Dispositivos Bluetooth
 | Textos en castellano y catalán | ✅ 946 en cada idioma, sin faltar ninguno |
 | Código repetido | ✅ 1,6 %, como en la revisión anterior |
 | Código sin usar o tareas a medias (`TODO`) | ✅ Nada importante |
-| Documentos | ⚠️ Cuatro se han quedado atrás (A4) |
+| Documentos | ✅ Al día |
 
 ## 3. Pendiente
 
-### A. Conviene hacerlo
+### A. Comprobar la ESP32 en uso
 
-| | Qué | Por qué |
-|---|---|---|
-| **A1** | Actualizar `minimatch` en la web y en la API | Solo lo usan las herramientas de desarrollo: no llega a lo publicado. La PR 27 de Dependabot arregla la web, pero va a `main`: mejor hacerlo en `dev`. En la API la trae `@nestjs/cli`, que en su última versión (12.1.0) sigue pidiendo la antigua: un `overrides` en su `package.json`, o esperar |
-| **A2** | Comprobar que la ESP32 en uso lleva la 0.1.3 y poner la contraseña de su red en una etiqueta | Solo desde esa versión se puede volver a enlazar con un móvil. Hacerlo **antes de llevarla a otra casa** |
-| **A3** | Guardar de qué dispositivo viene una medición leída desde la web | Ahora solo lo hace el pulso. La tensión, el oxígeno, la glucosa y la temperatura quedan como escritas a mano, y [PRIVACIDAD.md](PRIVACIDAD.md) dice lo contrario |
-| **A4** | Poner al día cuatro documentos | [README.md](README.md) no nombra la ESP32. [PRIVACIDAD.md](PRIVACIDAD.md) tampoco, ni que la contraseña de la red de la base se guarda en Vitalai. [MEJORAS-33.md](MEJORAS-33.md) da por probar el enlace desde el móvil, que ya funciona. [INPUTS.md](INPUTS.md) no recoge los anchos nuevos ni el botón Bluetooth dentro del campo |
-| **A5** | Que la CI compile la ESP32 y la compare con la Raspberry | Hoy esa prueba se lanza a mano: un cambio en `base-app` podría separarlas sin que nadie se entere |
+Antes de llevarla a otra casa:
+
+- **Que lleva la 0.1.3**, en Ajustes → Bases. Solo desde esa versión se puede volver a enlazar con un móvil.
+- **Que la contraseña de su red está en una etiqueta** en la caja. Se ve en las «Opciones» de la base.
 
 ### B. Terminar de probar la placa ESP32
 
@@ -96,10 +93,11 @@ La lista completa está en [MEJORAS-33.md](MEJORAS-33.md), punto 5. Lo que decid
 - Aún no tiene los códigos de error como `P2002`, que la API usa para responder 404, 400 o 409.
 - Prisma 7 recibe arreglos y parches de seguridad **hasta el 22 de junio de 2028**.
 
-**C2. Quitar dos apoyos de las herramientas cuando sobren.** Volver a mirarlo a finales de marzo de 2027.
+**C2. Quitar tres apoyos de las herramientas cuando sobren.** Volver a mirarlo a finales de marzo de 2027.
 
 - **TypeScript 6**, que sigue instalado junto al 7 para `typescript-eslint`, Next.js y Nest. Sobra cuando los tres funcionen solo con el 7.
 - **`@eslint/compat` y los `overrides`** de [package.json](web-app/package.json) de la web. Sobran cuando `react`, `jsx-a11y` e `import` admitan ESLint 10.
+- **El `overrides` de `@nestjs/cli`** en [package.json](api-app/package.json) de la API. Sobra cuando pida `minimatch` 11.0.25 o posterior.
 
 ## 4. Qué ha cambiado desde la revisión anterior
 
@@ -126,6 +124,10 @@ Lo corregido el 26 y el 27 de diciembre está en la [versión anterior de este d
 | Al quedarse sin wifi a mitad de los cambios, la red de la base desaparecía y había que esperar | «Abrir de nuevo» en la web |
 | La descarga de la app 0.7 era, por error, la 0.3: avisaba siempre de una versión nueva y llevaba el icono antiguo | Publicado el archivo correcto. El README de la app pide ahora comprobar lo publicado |
 | En el móvil, la fecha salía cortada al editar un registro | Tiene más ancho que la hora, en los cuatro formularios |
+| La tensión, el oxígeno, la glucosa y la temperatura leídos desde la web quedaban como escritos a mano | Se guarda qué dispositivo midió cada valor, y su marca sale junto a él. Al corregir uno, los demás conservan el suyo. Con una migración (`20270102000000_metric_sources`) |
+| Seis avisos de `minimatch` en las herramientas de desarrollo | Actualizado en la web y en la API. En la API, con un `overrides` (C2) |
+| Un cambio en `base-app` podía separar la ESP32 de la Raspberry sin que nadie se enterase | La CI la compila y las compara |
+| README, PRIVACIDAD, MEJORAS-33 e INPUTS se habían quedado atrás | Al día |
 
 ## 5. Sin probar en la realidad
 
@@ -154,7 +156,7 @@ La banda de pulso sí está probada: en la Raspberry, en el móvil (también una
 | **Cada 3 meses** (la próxima, a finales de marzo) | Descifrar la última copia sin restaurarla: desde `api-app`, `npm run restore -- "G:/Mi unidad/Copias Vital.ai/<archivo>"`, **sin** `--confirm`. Enseña cuántos datos hay y no cambia nada |
 | **Cada 6 meses** | Mirar los avisos de Supabase (Advisors) y GitHub (Security). Actualizar el sistema de la Raspberry: `sudo apt update && sudo apt upgrade` |
 | **Cada año** | Comprobar que el dominio se renueva |
-| **Al cambiar `base-app`** | Cambiar también `esp32-app` y lanzar `python esp32-app/tests/comparar.py` (hasta que lo haga la CI, A5) |
+| **Al cambiar `base-app`** | Cambiar también `esp32-app`: si no, falla la CI. Para mirarlo antes, `python esp32-app/tests/comparar.py` |
 
 **Lo que no se puede perder.** Tiene que estar guardado también fuera de tu ordenador:
 

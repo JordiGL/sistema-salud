@@ -14,6 +14,7 @@ import { ActionsCell, DateCell, Empty } from './RowParts';
 import { SourceMark } from '@/components/ui/SourceMark';
 import { useItemMotion } from '@/lib/item-motion';
 import { Badge } from '@/components/ui/badge';
+import type { ProfileMeasure } from '@/lib/measures';
 import { groupSummary, type HistoryColumn } from '@/lib/history-columns';
 import { useTranslations } from 'next-intl';
 import { CircleAlert, TriangleAlert } from 'lucide-react';
@@ -56,12 +57,20 @@ export function MetricRow({
     (['systolic', 'diastolic', 'pulse', 'spo2', 'ca125', 'weight', ...valueKeys] as Parameters<typeof status>[0][]).map(status),
   )];
 
+  /** El valor y, si lo midió un aparato, su marca. */
+  const marked = (key: ProfileMeasure, value: ReactNode) => (
+    <span className="inline-flex items-center gap-1">
+      {value}
+      <SourceMark metric={metric} value={key} />
+    </span>
+  );
+
   const cells: Record<string, (border?: string) => ReactNode> = {
     createdAt: () => <DateCell date={new Date(metric.createdAt)} authorId={metric.createdById} timeClassName="text-muted-foreground" />,
     bloodPressure: (border) => (
       <TableCell className={border}>
         {metric.bloodPressure ? (
-          <span className="font-medium">
+          <span className="inline-flex items-center gap-1 font-medium">
             <BloodPressureValue
               sys={bp?.sys ?? 0}
               dia={bp?.dia ?? 0}
@@ -69,20 +78,16 @@ export function MetricRow({
               diaStatus={status('diastolic')}
               separatorClassName="text-muted-foreground/40 mx-0.5"
             />
+            <SourceMark metric={metric} value="bloodPressure" />
           </span>
         ) : <Empty />}
       </TableCell>
     ),
     pulse: (border) => (
-      <TableCell className={cn('font-medium', border)}>{metric.pulse ? (
-        <span className="inline-flex items-center gap-1">
-          <StatusValue value={metric.pulse} status={status('pulse')} />
-          <SourceMark metric={metric} value="pulse" />
-        </span>
-      ) : <Empty />}</TableCell>
+      <TableCell className={cn('font-medium', border)}>{metric.pulse ? marked('pulse', <StatusValue value={metric.pulse} status={status('pulse')} />) : <Empty />}</TableCell>
     ),
     spo2: (border) => (
-      <TableCell className={cn('font-medium', border)}>{metric.spo2 ? <StatusValue value={metric.spo2} status={status('spo2')} /> : <Empty />}</TableCell>
+      <TableCell className={cn('font-medium', border)}>{metric.spo2 ? marked('spo2', <StatusValue value={metric.spo2} status={status('spo2')} />) : <Empty />}</TableCell>
     ),
     ca125: (border) => (
       <TableCell className={border}>
@@ -98,7 +103,7 @@ export function MetricRow({
     ),
     weight: (border) => (
       <TableCell className={border}>
-        {metric.weight ? <span className="font-medium"><StatusValue value={metric.weight} status={status('weight')} /></span> : <Empty />}
+        {metric.weight ? <span className="font-medium">{marked('weight', <StatusValue value={metric.weight} status={status('weight')} />)}</span> : <Empty />}
       </TableCell>
     ),
     weightLocation: (border) => (
@@ -137,7 +142,7 @@ export function MetricRow({
           <Fragment key={key}>
             {inValues ? (
               <TableCell className={cn('font-medium', border)}>
-                {value != null ? <StatusValue value={value} status={status(key as Parameters<typeof status>[0])} /> : <Empty />}
+                {value != null ? marked(key as ProfileMeasure, <StatusValue value={value} status={status(key as Parameters<typeof status>[0])} />) : <Empty />}
               </TableCell>
             ) : (
               cells[key](border)

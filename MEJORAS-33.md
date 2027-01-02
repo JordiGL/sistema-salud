@@ -2,7 +2,7 @@
 
 Objetivo: que una placa ESP32-S3 de unos 7,50 € haga **lo mismo que la Raspberry**: leer los dispositivos, vigilar el pulso y enviar las mediciones. Y saber si aguanta semanas sin fallar.
 
-**Estado (29 dic 2026):** programa escrito en [esp32-app](esp32-app/README.md). Compila y su lógica da los mismos resultados que la de la Raspberry en 63 833 casos. **Probado en una placa:** lee el pulso, una lectura por segundo, y lo envía a la web. Faltan las pruebas de que no pierde nada y los siete días.
+**Estado (2 ene 2027):** programa escrito en [esp32-app](esp32-app/README.md), versión 0.1.3. Compila y su lógica da los mismos resultados que la de la Raspberry en 63 833 casos; la CI lo comprueba. **Probado en una placa:** lee el pulso, una lectura por segundo, lo envía a la web y se enlaza por el cable o desde un móvil. Faltan las pruebas de que no pierde nada y los siete días.
 
 ```
 Dispositivos ──Bluetooth──► Placa ESP32 ──wifi──► API ──► perfil ──► web
@@ -73,7 +73,7 @@ Lo último es lo que más dudas da, y solo se aclara con la placa delante.
 | Cambiar la wifi desde el móvil | ✅ Abrir su red y su página. Falta: conectarse a la nueva; con la contraseña mal, decirlo y conservar la de antes |
 | Actualizarla desde la web | ✅ Quedarse con la nueva (de la 0.1.0 a la 0.1.1, sin cable). Falta: si no arranca, volver a la anterior y contarlo |
 | Borrar la base en la web | Dejar de enviar, sin reiniciarse en bucle, y abrir su red para enlazarla |
-| Enlazarla desde un móvil, sin cable | Con la wifi que tiene, y sin ninguna; con un código mal, decirlo y dejar repetir |
+| Enlazarla desde un móvil, sin cable | ✅ Enlazarse. Falta: comprobar los dos casos, con la wifi que tiene y sin ninguna; con un código mal, decirlo y dejar repetir |
 | Enlazarla por el cable con su red abierta | Cerrarla, volver a la wifi y enlazarse |
 
 ### Siete días seguidos
@@ -98,11 +98,11 @@ Con su cargador, donde iría la base. La banda, cuando apetezca llevarla: al men
 ## 7. Si se queda
 
 - ✅ **Hecho:** «Nueva base» lleva un bloque por placa, **Raspberry** y **ESP32**, con el mismo código. «Volver a enlazar» ya sabe qué es la base: enseña directamente el código y solo sus pasos. «Placa» tiene un icono propio, distinto del de cada una. Cada base dice qué es, con el suyo: la placa lo manda en `software.platform: "esp32"`, y **la API se publica antes**, porque rechaza lo que no conoce.
-- Un trabajo en la CI que la compile y la compare con la Raspberry.
+- ✅ **Hecho:** un trabajo en la CI la compila y la compara con la Raspberry.
 - ✅ **Hecho:** las versiones se publican en GitHub (*release* `esp32`). El botón «Actualizar» funciona: probado de la 0.1.0 a la 0.1.1. La web no dice «Al día» de una ESP32: la placa no cuenta si ha podido mirar si hay otra.
-- **Hecho:** una ESP32 se prepara **desde la web**, con la placa en el USB de un ordenador con Chrome o Edge: «Instalar» le graba el programa, pide la wifi y la enlaza, sin consola ni órdenes. Probado con la placa de repuesto, vacía: instalar, wifi y enlazar. **La 0.1.2 se publica antes que la web**, con un archivo más: `esp32-completo.bin`.
-- **Escrito, falta probarlo en la placa (0.1.3):** volver a enlazarla **desde un móvil**, sin ordenador, para una base en casa de alguien que no lo tiene. La contraseña de su red deja de salir del enlace y pasa a ser siempre la misma, para la etiqueta de la caja; las placas ya enlazadas se quedan con la que tenían. La Raspberry, igual. **La API se publica antes que las bases**, porque rechaza lo que no conoce (`software.networkPassword`).
-- PRIVACIDAD.md. La caja ya está: de plástico, redonda, con tiras de nylon.
+- ✅ **Hecho:** una ESP32 se prepara **desde la web**, con la placa en el USB de un ordenador con Chrome o Edge: «Instalar» le graba el programa, pide la wifi y la enlaza, sin consola ni órdenes. Probado con la placa de repuesto, vacía: instalar, wifi y enlazar. **La 0.1.2 se publica antes que la web**, con un archivo más: `esp32-completo.bin`.
+- ✅ **Hecho (0.1.3) y probado en la placa:** volver a enlazarla **desde un móvil**, sin ordenador, para una base en casa de alguien que no lo tiene. La contraseña de su red deja de salir del enlace y pasa a ser siempre la misma, para la etiqueta de la caja; las placas ya enlazadas se quedan con la que tenían. La Raspberry, igual. **La API se publica antes que las bases**, porque rechaza lo que no conoce (`software.networkPassword`).
+- ✅ **Hecho:** [PRIVACIDAD.md](PRIVACIDAD.md) cuenta qué guarda la placa. La caja ya está: de plástico, redonda, con tiras de nylon.
 
 **El coste de fondo:** es un tercer programa de base que mantener, además del de Python y el de Android. Con una sola base en casa no compensa; con varias, puede que sí.
 

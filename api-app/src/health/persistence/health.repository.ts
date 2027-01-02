@@ -134,12 +134,14 @@ export class HealthRepository {
   async updateMetric(
     profileId: string,
     id: string,
-    data: Omit<Prisma.HealthMetricUpdateInput, 'values'> & {
+    data: Omit<Prisma.HealthMetricUpdateInput, 'values' | 'sources'> & {
       /** null: el registro se queda sin medidas nuevas. */
       values?: Prisma.InputJsonValue | null;
+      /** null: ya no queda nada medido con un aparato. */
+      sources?: Prisma.InputJsonValue | null;
     },
   ): Promise<HealthMetric> {
-    const { values, ...rest } = data;
+    const { values, sources, ...rest } = data;
     return this.prisma.healthMetric.update({
       where: { id, profileId },
       data: {
@@ -147,6 +149,9 @@ export class HealthRepository {
         ...(values === undefined
           ? {}
           : { values: values === null ? Prisma.DbNull : values }),
+        ...(sources === undefined
+          ? {}
+          : { sources: sources === null ? Prisma.DbNull : sources }),
       },
     });
   }
