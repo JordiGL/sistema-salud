@@ -44,6 +44,7 @@ const SCREENS = [
   ['ajustes: apariencia', '/es?seccion=ajustes&pestana=apariencia'],
   ['ajustes: cuenta', '/es?seccion=ajustes&pestana=cuenta'],
   ['informe', '/es/informe'],
+  ['informe completo', '/es/informe?tipo=completo&desde=2020-01-01&hasta=2099-12-31'],
   ['cambiar contraseña', '/es/cambiar-contrasena'],
 ] as const;
 
@@ -64,6 +65,8 @@ for (const [theme, viewport] of [
     for (const [name, url] of SCREENS) {
       await page.goto(url);
       for (const message of await violations(page)) failures.push(`${name}: ${message}`);
+      const isDark = await page.evaluate(() => document.documentElement.classList.contains('dark'));
+      if (isDark !== (theme === 'dark')) failures.push(`${name}: no está en el tema ${theme}`);
       // La página de error es accesible: sin esto, una pantalla rota pasaría por buena.
       if (await page.getByRole('heading', { name: 'Algo ha fallado' }).count()) failures.push(`${name}: no se ha podido mostrar`);
     }
@@ -108,6 +111,49 @@ for (const [theme, viewport] of [
     expect(failures).toEqual([]);
   });
 }
+
+test('gráficas según la medida: barras del día, por horas y un solo análisis', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await login(page);
+  // Un pulso por hora durante cuatro días y un análisis. Se borran al acabar.
+  const ids = await page.evaluate(async () => {
+    const add = async (data: object) => {
+      const response = await fetch('/api/backend/profiles/p1/metrics', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+      return ((await response.json()) as { id: string }).id;
+    };
+    const start = Date.now() - 15 * 86_400_000;
+    const hours = Array.from({ length: 96 }, (_, i) => ({ createdAt: new Date(start + i * 3_600_000).toISOString(), pulse: i === 50 ? 135 : 68 + (i % 9) }));
+    return Promise.all([...hours, { createdAt: new Date(start).toISOString(), ca125: 20 }].map(add));
+  });
+  const failures: string[] = [];
+  try {
+    for (const theme of ['light', 'dark']) {
+      await page.context().addCookies([{ name: 'theme', value: theme, url: page.url() }]);
+      await page.goto('/es?seccion=pulso');
+      await expect(page.locator('.range-bar').first()).toBeAttached();
+      await expect(page.getByText(/^Del mínimo al máximo de cada/)).toBeVisible();
+      await expect(page.locator('.range-marks [data-status="danger"]')).not.toHaveCount(0);
+      for (const message of await violations(page)) failures.push(`barras, ${theme}: ${message}`);
+
+      await page.getByRole('button', { name: 'Por horas' }).click();
+      await expect(page.getByText('Del mínimo al máximo de cada hora del día')).toBeVisible();
+      await expect(page.locator('.range-bar')).toHaveCount(24);
+      const chart = (await page.locator('.recharts-surface').first().boundingBox())!;
+      await page.mouse.move(chart.x + chart.width / 2, chart.y + chart.height / 2);
+      await expect(page.getByTestId('point-bar')).toContainText(/\d{2}:00–\d{2}:00.*Media \d+ · \d+ mediciones/);
+      for (const message of await violations(page)) failures.push(`por horas, ${theme}: ${message}`);
+
+      await page.goto('/es?seccion=ca125');
+      await expect(page.getByTestId('single-value')).toContainText('20');
+      await expect(page.locator('.recharts-surface')).toHaveCount(0);
+      for (const message of await violations(page)) failures.push(`un solo análisis, ${theme}: ${message}`);
+    }
+  } finally {
+    await page.evaluate((all) => Promise.all(all.map((id) => fetch(`/api/backend/profiles/p1/metrics/${id}`, { method: 'DELETE' }))), ids);
+  }
+  expect(failures).toEqual([]);
+});
 
 test('la gráfica tiene nombre y se ve cuándo tiene el foco', async ({ page }) => {
   await login(page);

@@ -5,10 +5,11 @@ import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { metricApi } from '@/lib/api';
 import { fitDomain, inTimeOfDay } from '@/lib/chart-utils';
-import { activeTrend, rangeLevels, weightTrendLimits } from '@/lib/thresholds';
 import { useThresholds } from '@/components/thresholds/ThresholdsContext';
 import type { HealthEvent, Metric } from '@/types/metrics';
-import type { ChartPoint, DateRange, MetricChartConfig, TimeOfDay } from './chart-types';
+import { hasVariedHours } from '@/lib/chart-buckets';
+import { chartPoints, limitLines, limitZone, weightLoss, withSegments, zeroCounts } from './chart-data';
+import type { DateRange, MetricChartConfig, TimeOfDay } from './chart-types';
 
 const RANGE_DAYS: Record<Exclude<DateRange, 'all'>, number> = { '7d': 7, '15d': 15, '30d': 30 };
 
@@ -24,7 +25,7 @@ export function useChartData(config: MetricChartConfig, initialData: Metric[], e
   const t = useTranslations();
   // Los estados ya los calcula el contexto para la tabla: se reutilizan.
   const { thresholds, statuses } = useThresholds();
-  const { series, filterBy } = config;
+  const { series, filterBy, form, joinWithinHours } = config;
   const primary = series[0];
 
   const [dateRange, setRange] = useState<DateRange>(() => readRange(config.exportName));
@@ -77,13 +78,18 @@ export function useChartData(config: MetricChartConfig, initialData: Metric[], e
   );
 
   // Registros que tienen la métrica, filtrados por franja horaria y ordenados por fecha.
+  const measured = useMemo(() => chartData.filter(d => primary.getValue(d) !== null), [chartData, primary]);
   const finalData = useMemo(() => {
-    return chartData
-      .filter(d => primary.getValue(d) !== null)
+    return measured
       .filter(d => inTimeOfDay(d.createdAt, timeOfDay))
       .map(d => ({ ...d, timestamp: new Date(d.createdAt).getTime() }))
       .sort((a, b) => a.timestamp - b.timestamp);
-  }, [chartData, timeOfDay, primary]);
+  }, [measured, timeOfDay]);
+  // Se mira antes del momento del día: con «Mañana» no debe desaparecer el botón.
+  const canSeeHours = useMemo(
+    () => config.byHour === true && hasVariedHours(measured.map(d => ({ timestamp: Date.parse(d.createdAt) }))),
+    [config.byHour, measured],
+  );
 
   const filteredEvents = useMemo(() => {
     if (dateRange === 'all') return events;
@@ -104,47 +110,22 @@ export function useChartData(config: MetricChartConfig, initialData: Metric[], e
   }, [filteredEvents, finalData]);
 
   // Peso: la regla de pérdida, registro a registro, para dibujarla (solo en su gráfica).
-  const weightRule = series.some(s => s.statusKey === 'weight') ? activeTrend(thresholds.weight) : null;
-  const lossLimits = useMemo(() => (weightRule ? weightTrendLimits(initialData, weightRule) : null), [initialData, weightRule]);
-
-  const combinedData = useMemo<ChartPoint[]>(
-    () => finalData.map(m => {
-      const point: ChartPoint = { ...m };
-      series.forEach(s => {
-        const statusKey = s.statusKey ?? s.thresholdKey;
-        point[s.key] = s.getValue(m);
-        if (statusKey) point[`${s.key}_status`] = statuses.get(m.id)?.[statusKey];
-      });
-      const limits = lossLimits?.get(m.id);
-      if (limits) {
-        point.lossWarning = limits.warning;
-        point.lossDanger = limits.danger;
-      }
-      return point;
-    }),
-    [finalData, series, statuses, lossLimits],
+  const loss = useMemo(() => weightLoss(series, thresholds, initialData), [series, thresholds, initialData]);
+  const combinedData = useMemo(
+    () => withSegments(chartPoints(finalData, series, statuses, loss?.limits), { form, joinWithinHours }),
+    [finalData, series, statuses, loss, form, joinWithinHours],
   );
-
-  // Líneas de referencia: límites de aviso y alerta de cada serie (sin repetir valores).
-  const referenceLines = useMemo(() => {
-    const lines = new Map<number, 'warning' | 'danger'>();
-    for (const s of series) {
-      const levels = s.levels ?? (s.thresholdKey ? rangeLevels(thresholds[s.thresholdKey]) : null);
-      if (!levels) continue;
-      const { warning, danger } = levels;
-      for (const v of [warning.min, warning.max]) if (v !== null && !lines.has(v)) lines.set(v, 'warning');
-      for (const v of [danger.min, danger.max]) if (v !== null) lines.set(v, 'danger');
-    }
-    return [...lines.entries()].map(([y, level]) => ({ y, level }));
-  }, [series, thresholds]);
+  const referenceLines = useMemo(() => limitLines(series, thresholds), [series, thresholds]);
+  const zone = useMemo(() => (form === 'points' || form === 'lab' ? limitZone(series, thresholds) : null), [form, series, thresholds]);
 
   // Eje Y calculado con todos los datos para que no salte al filtrar.
   const yDomain = useMemo(() => {
-    const values = initialData.flatMap(m => series.map(s => s.getValue(m))).filter((v): v is number => v !== null && v > 0);
+    const zero = zeroCounts(series);
+    const values = initialData.flatMap(m => series.map(s => s.getValue(m))).filter((v): v is number => v !== null && (v > 0 || zero));
     // Las líneas de pérdida de peso tienen que verse enteras.
-    for (const { warning, danger } of lossLimits?.values() ?? []) values.push(...[warning, danger].filter(v => v !== null));
+    for (const { warning, danger } of loss?.limits.values() ?? []) values.push(...[warning, danger].filter(v => v !== null));
     return fitDomain(values, referenceLines.map(l => l.y), config.yScale);
-  }, [config.yScale, initialData, series, referenceLines, lossLimits]);
+  }, [config.yScale, initialData, series, referenceLines, loss]);
 
   return {
     filters: { dateRange, setDateRange, filterValue, setFilterValue, timeOfDay, setTimeOfDay, filterOptions },
@@ -155,6 +136,8 @@ export function useChartData(config: MetricChartConfig, initialData: Metric[], e
     chartEvents,
     combinedData,
     referenceLines,
-    weightRule,
+    zone,
+    canSeeHours,
+    weightRule: loss?.rule ?? null,
   };
 }

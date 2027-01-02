@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, type ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { ArrowLeft, Printer } from 'lucide-react';
@@ -20,6 +20,7 @@ import { Button } from '@/components/ui/button';
 import { isExtraMeasure } from '@/lib/extra-measures';
 import { useOptions } from '@/components/options-provider';
 import { useMetricManager } from '@/hooks/useMetricManager';
+import { LabTable } from './LabTable';
 import { ReportChart } from './ReportChart';
 import { TemplateMissing, TemplateSummary } from './TemplateSummary';
 import { CHART_MEASURE, type ProfileMeasure } from '@/lib/measures';
@@ -60,20 +61,20 @@ export function HealthReport({ template, type, eventsMode = 'all', metrics, even
   const locale = useLocale();
   const { renderContext } = useMetricManager();
 
-  // Se imprime siempre en claro, aunque la app esté en oscuro.
-  useEffect(() => {
-    const html = document.documentElement;
-    const wasDark = html.classList.contains('dark');
-    html.classList.remove('dark');
-    return () => { if (wasDark) html.classList.add('dark'); };
-  }, []);
-
   const charts = [...REPORT_CHARTS, ...custom.map(m => m.key)].filter(c => sections.includes(c));
   const statuses = useMemo(() => computeStatuses(metrics, thresholds, custom), [metrics, thresholds, custom]);
   const inPeriod = useMemo(() => filterPeriod(metrics, events, period), [metrics, events, period]);
   const summary = useMemo(() => summarize(inPeriod.metrics, statuses, charts, custom), [inPeriod.metrics, statuses, charts, custom]);
   // Con plantilla, sin gráficas de un solo punto: los análisis suelen traer un valor por periodo.
   const drawn = charts.filter(c => summary.some(s => s.measure.chart === c && s.count >= (template ? 2 : 1)));
+  // Los análisis van juntos en una tabla; el CA-125, con su gráfica, como siempre.
+  const labRows = drawn.flatMap(chart => {
+    const config = chart === 'ca125' ? null : chartConfigFor(chart, custom);
+    if (config?.form !== 'lab') return [];
+    const measure = config.series[0];
+    return [{ chart, name: measure.label ?? tAll(`ExtraMeasures.${measure.labelKey}`), config, metrics: inPeriod.metrics.filter(m => measure.getValue(m) !== null) }];
+  });
+  const figures = drawn.filter(chart => !labRows.some(row => row.chart === chart));
   const measures = reportMeasures(custom).filter(m => charts.includes(m.chart));
 
   const num = (value: number, decimals: number) => value.toLocaleString(locale, { maximumFractionDigits: decimals });
@@ -105,9 +106,9 @@ export function HealthReport({ template, type, eventsMode = 'all', metrics, even
   const shown = (m: Metric, key: keyof MetricStatuses) => full || statuses.get(m.id)?.[key] === 'danger';
 
   return (
-    <div className="report min-h-screen bg-white text-slate-900 print:min-h-0">
+    <div className="min-h-screen bg-white text-slate-900 print:min-h-0">
       {/* Barra de pantalla: no sale en el papel. */}
-      <div className="print:hidden sticky top-0 z-10 border-b border-border bg-card/95">
+      <div className="print:hidden sticky top-0 z-10 border-b border-border bg-card/95 text-foreground">
         <div className="mx-auto max-w-[800px] px-4 py-3 flex flex-wrap items-center gap-3">
           <Button variant="ghost" size="sm" asChild>
             <Link href={`/${locale}`}><ArrowLeft size={16} className="mr-1" /> {t('back')}</Link>
@@ -119,7 +120,7 @@ export function HealthReport({ template, type, eventsMode = 'all', metrics, even
         </div>
       </div>
 
-      <main className="mx-auto max-w-[800px] px-4 py-6 print:p-0 print:max-w-none text-sm">
+      <main className="report-sheet mx-auto max-w-[800px] px-4 py-6 print:p-0 print:max-w-none text-sm">
         <header className="flex flex-wrap items-end justify-between gap-2 border-b-2 border-slate-900 pb-3">
           <div>
             <h1 className="text-2xl font-bold">{template?.name ?? t('title')}{profileName && ` · ${profileName}`} <span className="text-base font-medium text-muted-foreground">· {t(`types.${type}`)}</span></h1>
@@ -142,7 +143,7 @@ export function HealthReport({ template, type, eventsMode = 'all', metrics, even
         {!template && summary.length > 0 && (
           <Section title={t('summary')}>
               <div className="overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" role="region" tabIndex={0} aria-label={t('summary')}>
-                <table className="w-full text-left border-collapse break-inside-avoid">
+                <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="border-b border-border text-xs text-muted-foreground">
                       <th className="py-1.5 pr-2 font-semibold">{t('measure')}</th>
@@ -157,7 +158,7 @@ export function HealthReport({ template, type, eventsMode = 'all', metrics, even
                   <tbody>
                     {summary.map(({ measure, last, lastAt, avg, min, max, count, outOfRange: out }) => {
                       return (
-                      <tr key={measure.key} className="border-b border-border/60">
+                      <tr key={measure.key} className="border-b border-border/60 break-inside-avoid">
                         <td className="py-1.5 pr-2 font-medium">{measureName(measure.key)} <span className="text-xs text-muted-foreground">({measure.unit})</span></td>
                         <td className="py-1.5 px-2 text-right font-bold tabular-nums align-top">
                           <StatusValue value={num(last, measure.decimals)} status={statuses.get(inPeriod.metrics.findLast(m => measure.getValue(m) !== null)?.id ?? '')?.[measure.key] ?? 'normal'} />
@@ -181,7 +182,7 @@ export function HealthReport({ template, type, eventsMode = 'all', metrics, even
         {full && drawn.length > 0 && (
           <Section title={t('charts')}>
             <div className="space-y-6">
-              {drawn.map(chart => {
+              {figures.map(chart => {
                 const config = chartConfigFor(chart, custom);
                 if (!config) return null;
                 const chartMetrics = inPeriod.metrics.filter(m => config.series[0].getValue(m) !== null);
@@ -201,6 +202,7 @@ export function HealthReport({ template, type, eventsMode = 'all', metrics, even
                   </figure>
                 );
               })}
+              {labRows.length > 0 && <LabTable rows={labRows} statuses={statuses} thresholds={thresholds} />}
             </div>
           </Section>
         )}

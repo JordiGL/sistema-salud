@@ -1,10 +1,10 @@
 import { Activity, Ruler, Dumbbell, Flame, Heart, Percent, Scale, Droplets, Droplet, TestTube2, Thermometer, Waves } from 'lucide-react';
-import type { CustomKey, CustomMeasure } from '@/lib/custom-measures';
+import type { CustomKey, CustomMeasure, MeasureGroup } from '@/lib/custom-measures';
 import { isCustomKey } from '@/lib/custom-measures';
 import { EXTRA_KEYS, EXTRA_MEASURES, type ExtraMeasure } from '@/lib/extra-measures';
 import type { ReactNode } from 'react';
 import { Metric } from '@/types/metrics';
-import type { MetricChartConfig } from './chart-types';
+import type { ChartForm, MetricChartConfig } from './chart-types';
 import { numeric } from '@/lib/chart-utils';
 import { parseBloodPressure } from '@/lib/thresholds';
 
@@ -23,6 +23,19 @@ const EXTRA_ICONS: Record<ExtraMeasure, ReactNode> = {
   basalMetabolism: <Flame size={32} className={ICON_CLASS} />,
 };
 
+const EXTRA_FORM: Record<ExtraMeasure, ChartForm> = {
+  glucose: 'points',
+  temperature: 'points',
+  hba1c: 'lab',
+  bodyFat: 'line',
+  muscleMass: 'line',
+  bodyWater: 'line',
+  basalMetabolism: 'line',
+};
+
+/** Las medidas propias, según el grupo que se eligió al crearlas. */
+const GROUP_FORM: Record<MeasureGroup, ChartForm> = { vitals: 'points', body: 'line', lab: 'lab' };
+
 /** Una medida de serie nueva: su valor sale de `metric.values` y sus umbrales, de los de su clave. */
 const extraConfig = (key: ExtraMeasure): MetricChartConfig => {
   const info = EXTRA_MEASURES[key];
@@ -31,6 +44,10 @@ const extraConfig = (key: ExtraMeasure): MetricChartConfig => {
     exportName: `${key}_data`,
     icon: EXTRA_ICONS[key],
     unit: info.unit,
+    form: EXTRA_FORM[key],
+    // Un día y medio: une las tomas de un episodio de fiebre, no las de dos episodios.
+    ...(key === 'temperature' ? { joinWithinHours: 36 } : {}),
+    ...(key === 'glucose' ? { byHour: true } : {}),
     filterBy: 'context',
     yScale: { minSpan: info.decimals ? 2 : 20 },
     avgDecimals: info.decimals,
@@ -53,6 +70,7 @@ export const customConfig = (measure: CustomMeasure): MetricChartConfig => {
     exportName: `${name.replace(/[^\p{L}\p{N}]+/gu, '_')}_data`,
     icon: <Ruler size={32} className={ICON_CLASS} />,
     unit,
+    form: GROUP_FORM[measure.group],
     filterBy: 'context',
     yScale: { minSpan: decimals ? 2 : 20 },
     avgDecimals: decimals,
@@ -84,6 +102,7 @@ export const CHART_CONFIGS: Record<Exclude<ChartTab, CustomKey>, MetricChartConf
     exportName: 'tension_arterial',
     icon: <Activity size={32} className={ICON_CLASS} />,
     unit: 'mmHg',
+    form: 'pressure',
     filterBy: 'context',
     yScale: { minSpan: 40 },
     series: [
@@ -109,6 +128,9 @@ export const CHART_CONFIGS: Record<Exclude<ChartTab, CustomKey>, MetricChartConf
     exportName: 'pulsaciones_data',
     icon: <Heart size={32} className={ICON_CLASS} />,
     unit: 'bpm',
+    form: 'points',
+    band: 'range',
+    byHour: true,
     filterBy: 'context',
     yScale: { minSpan: 40 },
     series: [{ key: 'pulse', thresholdKey: 'pulse', getValue: m => numeric(m.pulse), labelKey: 'pulseTitle', color: 'var(--chart-metric)' }],
@@ -117,6 +139,7 @@ export const CHART_CONFIGS: Record<Exclude<ChartTab, CustomKey>, MetricChartConf
     exportName: 'peso_data',
     icon: <Scale size={32} className={ICON_CLASS} />,
     unit: 'kg',
+    form: 'line',
     filterBy: 'location',
     yScale: { minSpan: 10 },
     avgDecimals: 1,
@@ -126,6 +149,9 @@ export const CHART_CONFIGS: Record<Exclude<ChartTab, CustomKey>, MetricChartConf
     exportName: 'spo2_data',
     icon: <Droplets size={32} className={ICON_CLASS} />,
     unit: '%',
+    form: 'points',
+    band: 'low',
+    byHour: true,
     filterBy: 'context',
     yScale: { minSpan: 10, max: 100 },
     series: [{ key: 'spo2', thresholdKey: 'spo2', getValue: m => numeric(m.spo2), labelKey: 'spo2Title', color: 'var(--chart-metric)' }],
@@ -134,9 +160,9 @@ export const CHART_CONFIGS: Record<Exclude<ChartTab, CustomKey>, MetricChartConf
     exportName: 'ca125_data',
     icon: <TestTube2 size={32} className={ICON_CLASS} />,
     unit: 'U/ml',
+    form: 'lab',
     filterBy: 'context',
     yScale: { minSpan: 20, fromZero: true },
-    showAvg: false,
     series: [{ key: 'ca125', thresholdKey: 'ca125', getValue: m => numeric(m.ca125), labelKey: 'ca125Title', color: 'var(--chart-metric)' }],
   },
 };

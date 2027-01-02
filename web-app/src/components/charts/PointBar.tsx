@@ -23,7 +23,8 @@ export function PointBar({
   renderFilterValue: (value: string) => string;
 }) {
   const locale = useLocale();
-  const date = new Date(point.timestamp);
+  // No `timestamp`: «Por horas» pone ahí la hora del día.
+  const date = new Date(point.createdAt ?? point.timestamp);
   const format = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, { timeZone: APP_TIME_ZONE, ...options }).format(date);
   const detail = [filterLabel && renderFilterValue(filterLabel), point.notes && `“${point.notes}”`].filter(Boolean).join(' · ');
 

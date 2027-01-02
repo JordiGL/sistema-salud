@@ -255,13 +255,20 @@ test('la pantalla de inicio: sin scroll mientras se ve, y una recarga tardía no
 
 test('las gráficas se dibujan y responden a los filtros', async ({ page }) => {
   await login(page);
-  // Tensión: dos líneas (sistólica y diastólica) con los datos de la carga inicial.
+  // Tensión: dos series (sistólica y diastólica) con los datos de la carga inicial.
   await page.getByRole('button', { name: 'Tensión' }).first().click();
   await expect(page.locator('.recharts-line-curve')).toHaveCount(2);
+  // Una barra por medición, sin línea entre ellas ni franja.
+  await expect(page.locator('.pressure-bar')).not.toHaveCount(0);
+  await expect(page.locator('.metric-line')).toHaveCount(0);
+  await expect(page.locator('.limit-zone')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Pulso' }).first().click();
   await expect(page.locator('.recharts-line-curve')).toBeVisible();
   await expect(page.locator('.recharts-line-dots circle')).not.toHaveCount(0);
+  // Pulso: puntos sobre la franja de los límites del perfil, con su leyenda.
+  await expect(page.locator('.limit-zone')).toBeVisible();
+  await expect(page.getByText('Dentro de tus límites')).toBeVisible();
   // El filtro por fechas pide los datos a la API y la gráfica se vuelve a dibujar.
   await page.getByRole('button', { name: '7 días' }).click();
   await expect(page.locator('.recharts-line-curve')).toBeVisible();

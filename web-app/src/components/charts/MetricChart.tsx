@@ -16,13 +16,18 @@ import { ChartHeader } from './ChartHeader';
 import { ChartTooltipBody } from './ChartTooltipBody';
 import { PointBar } from './PointBar';
 import { ValueList } from './ValueList';
-import { DenseDots, XAxisTick, levelColor, renderDot, type DotProps } from './chart-parts';
+import { LimitZone, SegmentLine, XAxisTick, levelColor, renderDot, type DotProps } from './chart-parts';
 import { EventStrip, PLOT_LEFT, PLOT_RIGHT } from './EventStrip';
 import { useChartData } from './useChartData';
-import { axisTicks, dateTicks, eventColor, groupByDay, isDenseChart, labelledLimits, movingAverage, TREND_DAYS } from '@/lib/chart-utils';
+import { chartPlot, zeroCounts } from './chart-data';
+import { axisTicks, eventColor, groupByDay, labelledLimits, TREND_DAYS } from '@/lib/chart-utils';
 import { useIsMobile } from '@/hooks/useMediaQuery';
 import type { ChartPoint, MetricChartConfig } from './chart-types';
 import { Badge } from '@/components/ui/badge';
+import { ChartKeys } from './ChartKeys';
+import { ChartLayers } from './ChartLayers';
+import { BandDetails } from './BandDetails';
+import { SingleValue } from './SingleValue';
 
 export type { ChartSeries, MetricChartConfig } from './chart-types';
 
@@ -56,12 +61,14 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
   const { renderContext, renderLocation } = useMetricManager();
 
   const { series } = config;
+  const name = series.map(s => seriesLabel(s)).join(' / ');
+  const zero = zeroCounts(series);
   const byContext = config.filterBy === 'context';
   const renderFilterValue = byContext ? renderContext : renderLocation;
 
   const {
     filters, loading, isEmpty, yDomain, finalData, chartEvents,
-    combinedData, referenceLines, weightRule,
+    combinedData, referenceLines, zone, canSeeHours, weightRule,
   } = useChartData(config, initialData, events);
 
   // Los tipos que hay en el periodo; los quitados no se dibujan ni salen en la leyenda.
@@ -75,18 +82,19 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
     localStorage.setItem(HIDDEN_TYPES_KEY, JSON.stringify(next));
   };
   const isMobile = useIsMobile();
-  const dense = isDenseChart(combinedData.length, isMobile);
-  // Con muchos registros, la línea es la media de esos días y cada medición, un punto suelto.
-  const plotData = useMemo(() => {
-    if (!dense) return combinedData;
-    const averages = series.map(s =>
-      movingAverage(combinedData.map(p => ({ timestamp: p.timestamp, value: p[s.key] as number | null })), TREND_DAYS),
-    );
-    return combinedData.map((point, i) => ({
-      ...point,
-      ...Object.fromEntries(series.map((s, j) => [`${s.key}_trend`, averages[j][i]])),
-    }));
-  }, [combinedData, series, dense]);
+  const [wantsHours, setWantsHours] = useState(false);
+  const clock = wantsHours && canSeeHours;
+  const plot = useMemo(
+    () => (combinedData.length > 0 ? chartPlot(combinedData, config, { mobile: isMobile, clock, ticks: isMobile ? 4 : 7 }) : null),
+    [combinedData, config, isMobile, clock],
+  );
+  const mode = plot?.mode;
+  // Las barras se señalan enteras y no llevan puntos propios.
+  const bars = mode === 'pressure' || mode === 'band';
+  const band = mode === 'band' ? plot?.data[0]?.band : undefined;
+  // Un análisis con una sola medición: dónde cae, sin gráfica.
+  const single = config.form === 'lab' && combinedData.length === 1 ? combinedData[0] : null;
+  const shownZone = mode === 'band' ? null : zone;
   // Días señalados en la franja. Sus líneas se dibujan siempre; las demás, solo con la opción activada.
   const [activeDays, setActiveDays] = useState<string[]>([]);
   const [showLines, setShowLines] = useState(readEventLines);
@@ -121,10 +129,6 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
   const yTicks = numericDomain ? axisTicks(yMin, yMax) : undefined;
   const labelled = numericDomain ? labelledLimits(yMin, yMax, referenceLines).map(l => l.y) : [];
 
-  const dates = combinedData.length
-    ? dateTicks(combinedData[0].timestamp, combinedData[combinedData.length - 1].timestamp, isMobile ? 4 : 7)
-    : null;
-
   // La regla de pérdida en palabras, con los valores configurados.
   const lossRules = weightRule
     ? [
@@ -145,8 +149,9 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
           byContext={byContext}
           renderFilterValue={renderFilterValue}
           filters={filters}
+          hours={canSeeHours ? { value: wantsHours, onChange: setWantsHours } : undefined}
           options={
-            shownEvents.length > 0
+            shownEvents.length > 0 && !clock
               ? [{ key: 'eventLines', label: tCharts('eventLines'), checked: showLines, onChange: toggleLines }]
               : []
           }
@@ -160,18 +165,31 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
         />
 
         <CardContent>
-          {finalData.length === 0 ? (
+          {!plot ? (
             <div className="flex flex-col items-center justify-center text-muted-foreground animate-in fade-in duration-200">
               <div className="p-4 bg-muted rounded-md mb-3 opacity-20">{config.icon}</div>
               <p className="font-medium text-sm text-muted-foreground">{tCharts('noData')}</p>
             </div>
+          ) : single ? (
+            <SingleValue
+              value={Number(single[series[0].key])}
+              unit={config.unit}
+              at={String(single.createdAt)}
+              status={single[`${series[0].key}_status`] as string | undefined}
+              zone={zone}
+              lines={referenceLines}
+              zoneLabel={tCharts('withinLimits')}
+              // Con más mediciones fuera del periodo, la evolución ya se puede ver.
+              note={initialData.filter(m => series[0].getValue(m) !== null).length === 1 ? tCharts('firstValue') : undefined}
+            />
           ) : (
             <div className={`flex flex-col gap-4 ${loading ? 'opacity-50' : 'opacity-100'} transition-opacity duration-300`}>
               {/* Leyenda de eventos. En móvil, la barra del registro señalado ocupa este sitio, y la
                   altura se reserva aunque no haya eventos para que la gráfica no salte. */}
-              <div className={isMobile ? 'relative min-h-12' : eventTypes.length > 0 ? '' : 'hidden'}>
+              <div className={isMobile ? 'relative min-h-12' : eventTypes.length > 0 && !clock ? '' : 'hidden'}>
                 <div className="flex flex-wrap gap-x-3 gap-y-1 px-2">
-                  {eventTypes.map(type => (
+                  {/* Por horas no hay fechas: los eventos no tienen sitio. */}
+                  {!clock && eventTypes.map(type => (
                     <div key={type} className="flex items-center gap-1.5">
                       <span className="w-2 h-2 rounded-[2px]" style={{ backgroundColor: eventColor(type) }} />
                       <span data-legend className="text-xs font-medium text-muted-foreground">{getEventLabel(type)}</span>
@@ -182,28 +200,28 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
               </div>
 
               <div className="flex-1 min-w-0">
-                {shownEvents.length > 0 && combinedData.length > 0 && (
+                {shownEvents.length > 0 && !clock && (
                   <EventStrip
                     events={shownEvents}
-                    start={combinedData[0].timestamp}
-                    end={combinedData[combinedData.length - 1].timestamp}
+                    start={plot.domain[0]}
+                    end={plot.domain[1]}
                     activeDays={activeDays}
                     onActiveChange={setActiveDays}
                     getEventLabel={getEventLabel}
                   />
                 )}
                 <ChartContainer config={chartConfig} className="w-full h-[400px]">
-                  <LineChart title={tCharts('chartLabel', { name: series.map(s => seriesLabel(s)).join(' / ') })} data={plotData} margin={{ top: 10, right: PLOT_RIGHT, left: 0, bottom: 0 }}>
+                  <LineChart title={band ? tCharts('chartLabelBand', { name, unit: band.unit }) : tCharts('chartLabel', { name })} data={plot.data} margin={{ top: 10, right: PLOT_RIGHT, left: 0, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" opacity={0.25} vertical={false} stroke="var(--muted-foreground)" />
                     <XAxis
                       dataKey="timestamp"
                       type="number"
-                      domain={['dataMin', 'dataMax']}
-                      ticks={dates?.ticks}
+                      domain={plot.domain}
+                      ticks={plot.ticks}
                       // Los meses llevan el año en una segunda línea.
-                      height={dates?.unit === 'month' ? 42 : 30}
+                      height={plot.tickUnit === 'month' ? 42 : 30}
                       tick={({ x, y, payload }) => (
-                        <XAxisTick x={Number(x)} y={Number(y)} payload={payload} locale={locale} unit={dates?.unit ?? 'day'} first={payload.value === dates?.ticks[0]} />
+                        <XAxisTick x={Number(x)} y={Number(y)} payload={payload} locale={locale} unit={plot.tickUnit} first={payload.value === plot.ticks[0]} />
                       )}
                       interval={0}
                       axisLine={false}
@@ -214,10 +232,12 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
                       portal={isMobile ? pointBar : undefined}
                       wrapperStyle={isMobile ? { width: '100%' } : undefined}
                       // Con un evento señalado no se muestra además el cuadro de un registro.
-                      cursor={{ stroke: 'var(--border)', strokeWidth: 2 }}
+                      // Las barras de tensión se señalan solas: pueden no estar justo en su hora.
+                      cursor={mode === 'pressure' ? false : { stroke: 'var(--border)', strokeWidth: 2 }}
                       content={({ active, payload }) => {
                         if (!active || !payload || !payload.length || activeDays.length > 0) return null;
                         const point = payload[0].payload as ChartPoint;
+                        if (point.band) return <BandDetails band={point.band} unit={config.unit} mobile={isMobile} />;
                         const details = {
                           point,
                           series,
@@ -229,58 +249,27 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
                       }}
                     />
 
-                    {dense && series.map(s => (
-                      <Line
-                        key={`trend-${s.key}`}
-                        type="linear"
-                        dataKey={`${s.key}_trend`}
-                        className="trend-line"
-                        stroke={s.color}
-                        strokeWidth={2.5}
-                        dot={false}
-                        activeDot={false}
-                        isAnimationActive={false}
-                      />
-                    ))}
+                    {shownZone && <LimitZone zone={shownZone} />}
 
                     {/* Peso: por debajo de estas líneas, aviso o alerta por pérdida. */}
                     {weightRule && LOSS_LINES.map(({ key, level }) => (
-                      <Line
-                        key={key}
-                        type="linear"
-                        dataKey={key}
-                        className="loss-line"
-                        stroke={levelColor(level)}
-                        strokeDasharray="6 4"
-                        strokeWidth={1.5}
-                        dot={false}
-                        activeDot={false}
-                        isAnimationActive={false}
-                        // Un registro sin peso anterior no tiene límite: que no corte la línea.
-                        connectNulls
-                        // El número de la línea, a la derecha de su final.
-                        label={({ x, y, value, index }) => index === plotData.findLastIndex(p => p[key] != null) && value != null
-                          ? <text key={key} x={Number(x) + 5} y={Number(y) + 3} fontSize={10} fontWeight={700} fill={levelColor(level)}>{Number(value).toFixed(1)}</text>
-                          : <g key={`${key}-${index}`} />}
-                      />
+                      <SegmentLine key={key} className="loss-line" data={plot.data} dataKey={key} stroke={levelColor(level)} strokeDasharray="6 4" strokeWidth={1.5} endLabel />
                     ))}
+
+                    <ChartLayers plot={plot} config={config} />
 
                     {series.map(s => (
                       <Line
                         key={s.key}
-                        // Recta de una medición a la siguiente: una curva inventaría valores.
                         type="linear"
                         dataKey={s.key}
-                        // Sin trazo entre mediciones cuando ya está la línea de tendencia.
-                        stroke={dense ? 'transparent' : s.color}
-                        strokeWidth={3}
-                        // Con muchos registros, los puntos los dibuja DenseDots de una vez.
-                        dot={dense ? false : (props: DotProps) => renderDot(props, s.key, s.color, false, false)}
-                        activeDot={(props: DotProps) => renderDot(props, s.key, s.color, true, dense)}
+                        // Solo los puntos y el cuadro: lo demás lo dibuja ChartLayers.
+                        stroke="transparent"
+                        dot={mode === 'dense' || bars ? false : (props: DotProps) => renderDot(props, s.key, s.color, false, false)}
+                        activeDot={bars ? false : (props: DotProps) => renderDot(props, s.key, s.color, true, mode === 'dense')}
                         isAnimationActive={false}
                       />
                     ))}
-                    {dense && series.map(s => <DenseDots key={`dots-${s.key}`} data={plotData} seriesKey={s.key} color={s.color} />)}
 
                     {referenceLines.map(({ y, level }) => (
                       <ReferenceLine
@@ -314,10 +303,17 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
                       )}
                   </LineChart>
                 </ChartContainer>
+                {(shownZone || bars) && (
+                  <ChartKeys
+                    zone={shownZone ? tCharts('withinLimits') : undefined}
+                    bars={mode === 'pressure' ? series : undefined}
+                    band={band && { unit: band.unit, low: config.band === 'low' }}
+                  />
+                )}
                 {weightRule && lossNote && (
                   <p className="mt-2 text-center text-xs text-muted-foreground">{lossNote}</p>
                 )}
-                {dense && (
+                {mode === 'dense' && !clock && (
                   <p className="mt-2 text-center text-xs text-muted-foreground">{tCharts('trendNote', { days: TREND_DAYS })}</p>
                 )}
               </div>
@@ -326,20 +322,22 @@ export function MetricChart({ config, data: initialData, events = [] }: MetricCh
         </CardContent>
 
         {/* --- ESTADÍSTICAS --- */}
-        {finalData.length > 0 && (
+        {finalData.length > 0 && !single && (
           <CardFooter className="pt-6 border-t border-border block">
             <div className={`w-full grid grid-cols-1 gap-8 ${series.length > 1 ? 'md:grid-cols-2' : ''}`}>
-              {series.map(s => (
+              {series.map((s, i) => (
                 <StatsSummary
                   key={s.key}
                   label={seriesLabel(s)}
-                  data={finalData.map(s.getValue).filter((v): v is number => v !== null && v > 0)}
+                  data={finalData.map(s.getValue).filter((v): v is number => v !== null && (v > 0 || zero))}
                   colorClass={s.stats?.colorClass ?? 'text-muted-foreground'}
                   bgClass={s.stats?.bgClass ?? 'bg-muted/50'}
                   unit={series.length > 1 ? undefined : config.unit}
-                  showAvg={config.showAvg}
+                  // Con cuatro análisis en un año, la media no dice nada.
+                  showAvg={config.form !== 'lab'}
                   avgDecimals={config.avgDecimals}
                   legendDotColor={s.color}
+                  legendDotHollow={mode === 'pressure' && i === 1}
                 />
               ))}
             </div>

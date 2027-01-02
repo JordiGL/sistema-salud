@@ -118,10 +118,38 @@ export function movingAverage(points: { timestamp: number; value: number | null 
 
 /** Puntos que caben dibujados sin pisarse: en móvil muchos menos que en escritorio. */
 export const MAX_DOTS = { mobile: 40, desktop: 200 };
+/** Lo mismo para las barras de tensión, que ocupan más. */
+export const MAX_BARS = { mobile: 40, desktop: 90 };
 
 /** Con demasiados puntos para el ancho: puntos sueltos y línea de tendencia. */
-export const isDenseChart = (points: number, mobile: boolean) =>
-  points > (mobile ? MAX_DOTS.mobile : MAX_DOTS.desktop);
+export const isDenseChart = (points: number, mobile: boolean, max = MAX_DOTS) =>
+  points > (mobile ? max.mobile : max.desktop);
+
+/**
+ * Separa las posiciones que quedan a menos de `gap`, moviéndolas lo menos posible y sin cambiar su
+ * orden. Si no caben entre `min` y `max`, el hueco se encoge para que quepan.
+ */
+export function spreadApart(positions: number[], gap: number, min: number, max: number): number[] {
+  const n = positions.length;
+  if (n < 2) return positions;
+  const step = Math.min(gap, (max - min) / (n - 1));
+  // Sin el hueco, basta con que no bajen: las que bajarían se juntan en su media.
+  const groups: { sum: number; count: number }[] = [];
+  positions.forEach((position, i) => {
+    let group = { sum: position - i * step, count: 1 };
+    while (groups.length > 0) {
+      const previous = groups[groups.length - 1];
+      if (previous.sum / previous.count <= group.sum / group.count) break;
+      groups.pop();
+      group = { sum: previous.sum + group.sum, count: previous.count + group.count };
+    }
+    groups.push(group);
+  });
+  const top = max - (n - 1) * step;
+  return groups
+    .flatMap(({ sum, count }) => Array<number>(count).fill(Math.min(top, Math.max(min, sum / count))))
+    .map((base, i) => base + i * step);
+}
 
 /**
  * Color de un tipo de evento: la variable `--event-*`, que cambia con el tema. Las de serie

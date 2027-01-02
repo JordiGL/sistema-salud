@@ -24,6 +24,28 @@ function offsetAt(utcMs: number): number {
   return Date.parse(`${date}T${time}:00Z`) - Math.floor(utcMs / 60_000) * 60_000;
 }
 
+const DAY_MS = 86_400_000;
+const dayOffsets = new Map<number, number>();
+
+/** Como `offsetAt`, para miles de mediciones: dar formato a una fecha es lento y solo hace falta si ese día cambia la hora. */
+function fastOffset(utcMs: number): number {
+  const day = Math.floor(utcMs / DAY_MS);
+  const [from, to] = [day, day + 1].map((d) => {
+    const known = dayOffsets.get(d);
+    if (known !== undefined) return known;
+    const offset = offsetAt(d * DAY_MS);
+    dayOffsets.set(d, offset);
+    return offset;
+  });
+  return from === to ? from : offsetAt(utcMs);
+}
+
+/** Lo que marca el reloj de la app en un instante, en milisegundos y como si fuera UTC: para agrupar por horas y días. */
+export const toAppClock = (utcMs: number): number => utcMs + fastOffset(utcMs);
+
+/** Lo contrario de `toAppClock`. */
+export const fromAppClock = (clockMs: number): number => clockMs - fastOffset(clockMs - fastOffset(clockMs));
+
 /**
  * Instante (ISO, UTC) de una fecha y hora escritas en la zona de la app, sea cual sea
  * la zona del navegador. Ej.: "2026-01-15" "20:30" → "2026-01-15T19:30:00.000Z".

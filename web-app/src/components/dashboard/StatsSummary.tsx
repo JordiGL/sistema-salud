@@ -11,12 +11,13 @@ interface StatsSummaryProps {
   unit?: string;
   label?: string;
   legendDotColor?: string;
-  legendDotClassName?: string;
+  /** Hueco, como el punto de la diastólica en la gráfica. */
+  legendDotHollow?: boolean;
   showAvg?: boolean;
   avgDecimals?: number;
 }
 
-export function StatsSummary({ data, colorClass, unit = '', label, legendDotColor, legendDotClassName, showAvg = true, avgDecimals }: StatsSummaryProps) {
+export function StatsSummary({ data, colorClass, unit = '', label, legendDotColor, legendDotHollow = false, showAvg = true, avgDecimals }: StatsSummaryProps) {
   const t = useTranslations('Charts.stats');
   const locale = useLocale();
   const stats = calculateStats(data, avgDecimals);
@@ -36,10 +37,10 @@ export function StatsSummary({ data, colorClass, unit = '', label, legendDotColo
       {label && (
         <div className="flex items-center gap-2 mb-1">
           {/* Si pasamos un color, mostramos el punto */}
-          {(legendDotColor || legendDotClassName) && (
+          {legendDotColor && (
             <span
-              className={`w-3 h-3 rounded-full shadow-sm border border-background ${legendDotClassName || ''}`}
-              style={legendDotColor ? { backgroundColor: legendDotColor } : undefined}
+              className={`w-3 h-3 rounded-full ${legendDotHollow ? 'border-2' : 'shadow-sm border border-background'}`}
+              style={legendDotHollow ? { borderColor: legendDotColor } : { backgroundColor: legendDotColor }}
             />
           )}
           <span className="text-sm font-medium">

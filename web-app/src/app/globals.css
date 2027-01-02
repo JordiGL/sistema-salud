@@ -2,7 +2,9 @@
 @config "../../tailwind.config.ts";
 
 @layer base {
-   :root {
+   /* La hoja del informe es blanca siempre: usa estos colores también con el tema oscuro. */
+   :root,
+   .report-sheet {
       /* ========================================================================
        1. GLOBAL PAGE BACKGROUND & TEXT
        Color principal del fondo de la web y texto base
@@ -256,6 +258,8 @@ input:-webkit-autofill:focus {
    html,
    body {
       background: #ffffff !important;
+      /* Con el tema oscuro, los márgenes de la hoja saldrían negros. */
+      color-scheme: light !important;
       -webkit-print-color-adjust: exact;
       print-color-adjust: exact;
    }

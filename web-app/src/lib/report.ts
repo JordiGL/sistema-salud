@@ -102,7 +102,7 @@ export interface ReportMeasure {
   unit: string;
   decimals: number;
   getValue: (m: Metric) => number | null;
-  /** Sin media: interesan el último valor, el mínimo y el máximo (peso y CA125). */
+  /** Sin media: interesan el último valor, el mínimo y el máximo (peso y análisis). */
   noAvg?: boolean;
 }
 
@@ -123,6 +123,7 @@ export const REPORT_MEASURES: ReportMeasure[] = [
     unit: EXTRA_MEASURES[key].unit,
     decimals: EXTRA_MEASURES[key].decimals,
     getValue: m => numeric(m.values?.[key]),
+    ...(key === 'hba1c' ? { noAvg: true } : {}),
   })),
 ];
 
@@ -135,6 +136,7 @@ export const reportMeasures = (custom: readonly CustomMeasure[]): ReportMeasure[
     unit: m.unit,
     decimals: m.decimals,
     getValue: x => numeric(x.values?.[m.key]),
+    ...(m.group === 'lab' ? { noAvg: true } : {}),
   })),
 ];
 

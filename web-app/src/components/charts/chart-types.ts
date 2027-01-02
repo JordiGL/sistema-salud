@@ -1,4 +1,5 @@
 import type { YScale } from '@/lib/chart-utils';
+import type { BucketUnit } from '@/lib/chart-buckets';
 import type { ReactNode } from 'react';
 import type { Metric, MetricsFilters } from '@/types/metrics';
 import type { LevelRanges, RangeMetric } from '@/types/thresholds';
@@ -26,22 +27,62 @@ export interface ChartSeries {
   stats?: { colorClass?: string; bgClass?: string };
 }
 
+/**
+ * Cómo se dibuja una medida (MEJORAS-34):
+ * - `line`: una línea, cortada donde pasa mucho más tiempo del habitual sin medirse.
+ * - `points`: puntos sueltos sobre la franja de los límites.
+ * - `pressure`: una barra por medición, de la segunda serie a la primera.
+ * - `lab`: análisis; pocos valores y muy separados, siempre unidos y con su número escrito.
+ */
+export type ChartForm = 'line' | 'points' | 'pressure' | 'lab';
+
 export interface MetricChartConfig {
   /** Nombre base de los ficheros exportados. */
   exportName: string;
   icon: ReactNode;
   unit: string;
   series: ChartSeries[];
+  form: ChartForm;
+  /**
+   * Con muchas mediciones, una barra por día del mínimo al máximo, en vez de una nube de puntos.
+   * `low` marca además el mínimo de cada una: en el oxígeno es lo que importa.
+   */
+  band?: 'range' | 'low';
+  /** Ofrece «Por horas»: todos los días en uno de 24 horas. */
+  byHour?: boolean;
+  /** Con `points`, se unen las mediciones separadas como mucho estas horas; sin él, ninguna. */
+  joinWithinHours?: number;
   /** Filtro de la cabecera: por contexto de medición o por lugar (peso). */
   filterBy: 'context' | 'location';
   /** Cómo se ajusta el eje Y a los datos. */
   yScale: YScale;
-  showAvg?: boolean;
   avgDecimals?: number;
+}
+
+/** Las mediciones de una hora, un día… resumidas. */
+export interface Band {
+  unit: BucketUnit | 'clock';
+  /** Instantes; con `clock`, las horas del día. */
+  start: number;
+  end: number;
+  min: number;
+  max: number;
+  avg: number;
+  count: number;
+  /** Cuántas están fuera de límites. */
+  out: number;
+  minStatus?: string;
+  maxStatus?: string;
 }
 
 /** Punto de la gráfica: un registro, con el valor y el estado de cada serie. */
 export type ChartPoint = Partial<Metric> & {
   timestamp: number;
+  /** Tramo de la línea: solo se unen los puntos del mismo. */
+  segment?: number;
+  /** Lo mismo para la línea de tendencia. */
+  trendSegment?: number;
+  /** Si resume varias mediciones, cuáles. El valor de la serie es entonces la media. */
+  band?: Band;
   [seriesKey: string]: unknown;
 };

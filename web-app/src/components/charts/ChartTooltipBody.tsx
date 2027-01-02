@@ -25,7 +25,8 @@ export function ChartTooltipBody({
   const seriesLabel = useSeriesLabel();
   const tFilter = useTranslations('Filters');
   const locale = useLocale();
-  const date = new Date(point.timestamp);
+  // No `timestamp`: «Por horas» pone ahí la hora del día.
+  const date = new Date(point.createdAt ?? point.timestamp);
 
   return (
     <div className="w-[200px] rounded-2xl border border-border/10 shadow-xl bg-card/95 backdrop-blur-md p-3 text-foreground">

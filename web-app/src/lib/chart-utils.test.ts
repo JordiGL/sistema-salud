@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { hourInAppZone, inTimeOfDay, axisTicks, labelledLimits, eventsNear, timePosition, groupByDay, splitFill, numeric, fitDomain, dateTicks, movingAverage, isDenseChart } from './chart-utils';
+import { hourInAppZone, inTimeOfDay, axisTicks, labelledLimits, eventsNear, timePosition, groupByDay, splitFill, numeric, fitDomain, dateTicks, movingAverage, isDenseChart, spreadApart } from './chart-utils';
 
 describe('numeric', () => {
   it('convierte valores válidos y devuelve null en los vacíos', () => {
@@ -150,5 +150,30 @@ describe('marcas del eje vertical', () => {
 
   it('rotula los límites que entran y, de dos casi iguales, la alerta', () => {
     expect(labelledLimits(0, 100, [warning(50), danger(51), danger(300), warning(80)]).map(l => l.y)).toEqual([51, 80]);
+  });
+});
+
+describe('barras que se pisan', () => {
+  const gaps = (xs: number[]) => xs.slice(1).map((x, i) => x - xs[i]);
+
+  it('no mueve las que ya están separadas', () => {
+    expect(spreadApart([0, 20, 50], 10, 0, 100)).toEqual([0, 20, 50]);
+  });
+
+  it('separa tres tomas seguidas alrededor de su sitio, sin mover las demás', () => {
+    expect(spreadApart([0, 50, 50, 50, 100], 10, 0, 100)).toEqual([0, 40, 50, 60, 100]);
+  });
+
+  it('no se salen del eje ni cambian de orden', () => {
+    const result = spreadApart([0, 1, 2, 99, 100], 10, 0, 100);
+    expect(result[0]).toBeGreaterThanOrEqual(0);
+    expect(result[4]).toBeLessThanOrEqual(100);
+    for (const gap of gaps(result)) expect(gap).toBeGreaterThanOrEqual(10 - 1e-9);
+  });
+
+  it('si no caben, el hueco se encoge', () => {
+    const result = spreadApart(Array<number>(11).fill(50), 20, 0, 100);
+    expect(result[0]).toBeCloseTo(0);
+    expect(result[10]).toBeCloseTo(100);
   });
 });
